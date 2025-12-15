@@ -32,6 +32,17 @@
         "NT": ["MEN1"],
         "LAND": ["INFO"]
       }
+    },
+    {
+      "id": "test",
+      "filename": "test.docx",
+      "name": "test",
+      "description": "",
+      "groups": ["NT","LAND"],
+      "placeholders": {
+        "NT": ["MEN1"],
+        "LAND": ["INFO"]
+      }
     }
   ],
   "groups": [
@@ -85,7 +96,7 @@
         {"name":"TTGLVD","label":"TT tài sản gắn liền","type":"textarea","placeholder":"Thông tin tài sản gắn liền"},
         {"name":"Money","label":"Giá chuyển nhượng","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
         {"name":"MoneyText","label":"Giá chuyển nhượng (chữ)","type":"text","hidden":true},
-        {"name":"Gia1m","label":"Giá 1m2 đất","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
+        {"name":"Gia1m","label":"Giá 1m² đất","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
         {"name":"Resp","label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true},
         {"name":"Sum_A","label":"Tổng số loại cây A","type":"text-or-dots","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","label":"Tổng số loại cây B","type":"text-or-dots","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},

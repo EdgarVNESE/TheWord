@@ -78,7 +78,39 @@ const xmlUtils = {
         return xml.replace(/(<w:t[^>]*>)([^<]*?)(m2)([^<]*?)(<\/w:t>)/g, (match, openTag, before, m2, after, closeTag) => {
             return `${openTag}${before}m²${after}${closeTag}`;
         });
+    },
+
+    cleanCommaSegments: function(text) {
+        if (!text) return '';
+        
+        const connectingWords = ['đồng thuận', 'cùng', 'và', 'được', 'là', 'có', 'do', 'tại', 'theo'];
+        
+        const parts = text
+            .split(',')
+            .map(p => p.trim())
+            .filter(p => p.length > 0 && p !== '');
+        
+        if (parts.length === 0) return '';
+        
+        const result = [];
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            const nextPart = i < parts.length - 1 ? parts[i + 1] : null;
+            
+            const nextStartsWithConnectingWord = nextPart && connectingWords.some(word => 
+                nextPart.toLowerCase().startsWith(word)
+            );
+            
+            if (nextStartsWithConnectingWord) {
+                result.push(part);
+            } else if (i === parts.length - 1) {
+                result.push(part);
+            } else {
+                result.push(part + ',');
+            }
+        }
+        
+        return result.join(' ').trim();
     }
 };
-
 module.exports = xmlUtils;
