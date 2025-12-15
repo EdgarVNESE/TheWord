@@ -218,8 +218,7 @@
         });
       }
       mergeDuplicateGroupsAcrossFiles(dataGroups, existingData, fileName);
-      const groupsToRemove = [];
-      
+      const groupsToRemove = [];  
       if (reusedGroups?.size > 0) {
         reusedGroups.forEach((reusedKey) => {
           try {
@@ -345,13 +344,13 @@
                 existingData[sourceFileName].dataGroups[sourceGroupKey][matchedFieldName] = htsdData;
               }
             } catch (err) {
-              console.error('Error processing HTSD input:', err);
             }
           });
           
           const normalizedCurrent = normalizeDataForComparison(dataGroups[groupKey]);
           const normalizedSource = normalizeDataForComparison(sourceData);
           const changeAnalysis = analyzeChanges(normalizedSource, normalizedCurrent);
+          
           if (changeAnalysis.type === "NO_CHANGE" || changeAnalysis.type === "ONLY_ADDITIONS") {
             const mergedData = { ...sourceData };
             Object.keys(dataGroups[groupKey]).forEach(key => {
@@ -360,21 +359,29 @@
             
             dataGroups[groupKey] = mergedData;
           } else {
-            // HAS_MODIFICATIONS: Check if only land_type or htsd fields changed
             if (sourceFileName && sourceGroupKey && existingData[sourceFileName]?.dataGroups?.[sourceGroupKey]) {
               const modifiedFields = [];
               const modifiedLandTypes = new Map();
               let hasNonLandTypeNonHtsdChanges = false;
+
+              const allKeys = new Set([
+                ...Object.keys(dataGroups[groupKey] || {}),
+                ...Object.keys(existingData[sourceFileName].dataGroups[sourceGroupKey] || {})
+              ]);
               
-              // Analyze what changed
-              Object.keys(dataGroups[groupKey]).forEach(key => {
+              allKeys.forEach(key => {
                 const oldValue = existingData[sourceFileName].dataGroups[sourceGroupKey][key];
                 const newValue = dataGroups[groupKey][key];
+                const oldEmpty = oldValue === undefined || oldValue === null || oldValue === '';
+                const newEmpty = newValue === undefined || newValue === null || newValue === '';
+                
+                if (oldEmpty && newEmpty) return;
+                if (!oldEmpty && newEmpty) {
+                  return;
+                }
                 
                 if (oldValue !== newValue) {
                   modifiedFields.push(key);
-                  
-                  // Check if it's a land type field
                   const landTypeMatch = key.match(/^(Loai_Dat)(_[FD])?(\d*)$/);
                   if (landTypeMatch) {
                     const suffix = landTypeMatch[3] || '';
@@ -389,48 +396,61 @@
                       });
                     }
                   }
-                  // Check if it's an HTSD field
                   else if (key.match(/^HTSD\d*$/)) {
-                    // HTSD field changed, this is OK to update in place
                   }
-                  // Other field changed
+                  else if (key.match(/^SV\d*$/)) {
+                  }
                   else {
                     hasNonLandTypeNonHtsdChanges = true;
                   }
                 }
               });
               
-              // Only update session in place if ONLY land_type or htsd fields changed
               if (!hasNonLandTypeNonHtsdChanges && (modifiedLandTypes.size > 0 || modifiedFields.length > 0)) {
-                // Update all changed fields
                 Object.keys(dataGroups[groupKey]).forEach(key => {
                   existingData[sourceFileName].dataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
                 });
                 
-                // Regenerate related land type fields
                 if (window.LandTypeHandlers && modifiedLandTypes.size > 0) {
                   modifiedLandTypes.forEach((info, suffix) => {
                     const { loaiDatKey, loaiDatFKey, loaiDatDKey, modifiedField } = info;
                     const targetGroup = existingData[sourceFileName].dataGroups[sourceGroupKey];
+                    
                     const loaiDat = targetGroup[loaiDatKey];
                     const loaiDatF = targetGroup[loaiDatFKey];
                     const loaiDatD = targetGroup[loaiDatDKey];
-                    if (modifiedField === 'basic' && loaiDat) {
-                      targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
-                      targetGroup[loaiDatDKey] = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
+
+                    if (modifiedField === '_D' && loaiDatD) {
+                      targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
+                      targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
                     } else if (modifiedField === '_F' && loaiDatF) {
                       targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
                       targetGroup[loaiDatDKey] = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatF);
-                    } else if (modifiedField === '_D' && loaiDatD) {
-                      targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
-                      targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
+                    } else if (modifiedField === 'basic' && loaiDat) {
+                      targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
+                      targetGroup[loaiDatDKey] = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
+                    } else {
+                      const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
+                        const parts = e.split('|');
+                        return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
+                      });
+                      const hasDetailInF = loaiDatF && loaiDatF.match(/\d+(?:\.\d+)?/);
+                      
+                      if (hasDetailInD && loaiDatD) {
+                        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
+                        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
+                      } else if (hasDetailInF && loaiDatF) {
+                        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
+                        targetGroup[loaiDatDKey] = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatF);
+                      } else if (loaiDat) {
+                        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
+                        targetGroup[loaiDatDKey] = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
+                      }
                     }
                   });
                 }
-                
                 delete dataGroups[groupKey];
               }
-              // Otherwise, create new session (don't delete dataGroups[groupKey])
             }
           }
           } catch (err) {

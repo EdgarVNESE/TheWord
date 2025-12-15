@@ -1123,9 +1123,9 @@ function reSetupAllInputs() {
         container.dataset.landTypeDetailSetup = 'true';
       }
     } else if (type === 'land_type_size') {
-      const inputId = container.querySelector('.tag-input')?.id;
-      if (inputId && !container.dataset.landTypeSizeSetup) {
-        setupLandTypeSizeInput(container, inputId);
+      const containerId = container.id.replace('_container', '');
+      if (containerId && !container.dataset.landTypeSizeSetup) {
+        setupLandTypeSizeInput(container, containerId);
         container.dataset.landTypeSizeSetup = 'true';
       }
     }
@@ -1202,136 +1202,16 @@ function formatInputValue(value, ph, map) {
 }
 
 
-function setupLandTypeDetailInput(container, inputId) {
-  const typeInput = document.getElementById(`${inputId}_type`);
-  const locationInput = document.getElementById(`${inputId}_location`);
-  const areaInput = document.getElementById(`${inputId}_area`);
-  const dropdown = document.getElementById(`${inputId}_dropdown`);
-  const addBtn = document.getElementById(`${inputId}_addBtn`);
-  const tagsWrapper = document.getElementById(`${inputId}_tags`);
-  const ph = container.dataset.ph;
-  
-  if (!typeInput || !locationInput || !areaInput || !dropdown || !addBtn || !tagsWrapper) {
-    return;
-  }
-  
-  const getLandKeys = () => {
-    return window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
-  };  
-  
-  let tags = [];
+function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   let selectedIndex = -1;
-  let currentTagIndex = -1;
+  const getLandKeys = () => window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
   
-  function showAllInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    
-    if (inputWrapper) inputWrapper.classList.add('show');
-    if (locationWrapper) locationWrapper.style.display = 'block';
-    if (areaWrapper) areaWrapper.style.display = 'block';
-    addBtn.style.display = 'inline-flex';
-  }
-  
-  function hideExtraInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    
-    if (inputWrapper) inputWrapper.classList.add('show');
-    if (locationWrapper) locationWrapper.style.display = 'none';
-    if (areaWrapper) areaWrapper.style.display = 'none';
-    addBtn.style.display = 'none';
-    locationInput.value = '';
-    areaInput.value = '';
-    typeInput.value = '';
-    currentTagIndex = -1;
-    document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
-  }
-  
-  function renderTags() {
-    tagsWrapper.innerHTML = '';
-    
-    tags.forEach((tag, idx) => {
-      const tagEl = document.createElement('div');
-      tagEl.className = 'land-type-tag';
-      tagEl.dataset.tagIndex = idx;
-      
-      const codeSpan = document.createElement('span');
-      codeSpan.className = 'tag-code';
-      codeSpan.textContent = tag.code;
-      
-      const locationSpan = document.createElement('span');
-      locationSpan.className = 'tag-location';
-      locationSpan.textContent = tag.location ? ` - ${tag.location}` : '';
-      locationSpan.dataset.tagIndex = idx;
-      
-      const areaSpan = document.createElement('span');
-      areaSpan.className = 'tag-area';
-      areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';
-      areaSpan.dataset.tagIndex = idx;
-      
-      const deleteBtn = document.createElement('button');
-      deleteBtn.className = 'tag-delete';
-      deleteBtn.innerHTML = '×';
-      deleteBtn.title = 'Xóa';
-      deleteBtn.onclick = (e) => {
-        e.stopPropagation();
-        tags.splice(idx, 1);
-        renderTags();
-        updateHiddenValue();
-      };
-      
-      tagEl.appendChild(codeSpan);
-      tagEl.appendChild(locationSpan);
-      tagEl.appendChild(areaSpan);
-      tagEl.appendChild(deleteBtn);
-      
-      tagEl.onclick = (e) => {
-        if (e.target === deleteBtn || e.target.parentElement === deleteBtn) return;
-        
-        currentTagIndex = idx;
-        showAllInputs();
-        typeInput.value = tag.code;
-        locationInput.value = tag.location || '';
-        areaInput.value = tag.area || '';
-        typeInput.focus();
-        updateDropdown(tag.code);
-        document.querySelectorAll('.land-detail-tag').forEach(t => t.classList.remove('editing'));
-        tagEl.classList.add('editing');
-      };
-      
-      tagsWrapper.appendChild(tagEl);
-    });
-    
-    updateHiddenValue();
-  }
-  
-  function updateHiddenValue() {
-    const hiddenInput = document.getElementById(inputId);
-    if (!hiddenInput) {
-      return;
-    }
-    
-    if (tags.length === 0) {
-      hiddenInput.value = '';
-    } else {
-      const value = tags.map(t => `${t.code}|${t.location || ''}|${t.area || ''}`).join(';');
-      hiddenInput.value = value;
-    }
-    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  
-  function updateDropdown(query) {
+  function updateDropdown(query, excludeCodes = []) {
     if (!dropdown) return;
     selectedIndex = -1;
-    
     const landKeys = getLandKeys();
-    const selectedCodes = tags.map(t => t.code);
     const filtered = landKeys.filter(key => 
-      !selectedCodes.includes(key) && 
+      !excludeCodes.includes(key) && 
       (!query || key.toUpperCase().includes(query.toUpperCase()))
     );
     
@@ -1343,19 +1223,10 @@ function setupLandTypeDetailInput(container, inputId) {
       .join("");
     
     dropdown.style.display = filtered.length ? "block" : "none";
+    return filtered;
   }
   
-  typeInput.addEventListener('input', (e) => {
-    const query = e.target.value.trim().toUpperCase();
-    updateDropdown(query);
-  });
-  
-  typeInput.addEventListener('focus', () => {
-    const query = typeInput.value.trim().toUpperCase();
-    updateDropdown(query);
-  });
-  
-  typeInput.addEventListener('keydown', (e) => {
+  function handleKeydown(e, nextFocusElement) {
     const items = dropdown.querySelectorAll('.suggestion-item');
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -1378,55 +1249,149 @@ function setupLandTypeDetailInput(container, inputId) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (selectedIndex >= 0 && items[selectedIndex]) {
-        const key = items[selectedIndex].dataset.key;
-        typeInput.value = key;
-        dropdown.style.display = 'none';
-        selectedIndex = -1;
-        showAllInputs();
-        setTimeout(() => {
-          locationInput.focus();
-        }, 50);
+        onSelect(items[selectedIndex].dataset.key, nextFocusElement);
       } else if (items.length === 1) {
-        const key = items[0].dataset.key;
-        typeInput.value = key;
-        dropdown.style.display = 'none';
-        selectedIndex = -1;
-        showAllInputs();
-        setTimeout(() => {
-          locationInput.focus();
-        }, 50);
+        onSelect(items[0].dataset.key, nextFocusElement);
       }
     } else if (e.key === 'Escape') {
       dropdown.style.display = 'none';
       selectedIndex = -1;
-    } else if (e.key === 'Tab') {
-      if (items.length === 1) {
-        e.preventDefault();
-        const key = items[0].dataset.key;
-        typeInput.value = key;
-        dropdown.style.display = 'none';
-        selectedIndex = -1;
-        showAllInputs();
-        setTimeout(() => {
-          locationInput.focus();
-        }, 50);
-      }
+    } else if (e.key === 'Tab' && items.length === 1) {
+      e.preventDefault();
+      onSelect(items[0].dataset.key, nextFocusElement);
     }
+  }
+  
+  return { updateDropdown, handleKeydown, getSelectedIndex: () => selectedIndex };
+}
+
+function setupLandTypeDetailInput(container, inputId) {
+  const typeInput = document.getElementById(`${inputId}_type`);
+  const locationInput = document.getElementById(`${inputId}_location`);
+  const areaInput = document.getElementById(`${inputId}_area`);
+  const dropdown = document.getElementById(`${inputId}_dropdown`);
+  const addBtn = document.getElementById(`${inputId}_addBtn`);
+  const tagsWrapper = document.getElementById(`${inputId}_tags`);
+  
+  if (!typeInput || !locationInput || !areaInput || !dropdown || !addBtn || !tagsWrapper) return;
+  
+  let tags = [];
+  let currentTagIndex = -1;
+  
+  const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {
+    typeInput.value = key;
+    dropdown.style.display = 'none';
+    showAllInputs();
+    setTimeout(() => nextFocus?.focus(), 50);
+  });
+  
+  function showAllInputs() {
+    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
+    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
+    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
+    if (inputWrapper) inputWrapper.classList.add('show');
+    if (locationWrapper) locationWrapper.style.display = 'block';
+    if (areaWrapper) areaWrapper.style.display = 'block';
+    addBtn.style.display = 'inline-flex';
+  }
+  
+  function hideExtraInputs() {
+    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
+    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
+    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
+    if (inputWrapper) inputWrapper.classList.add('show');
+    if (locationWrapper) locationWrapper.style.display = 'none';
+    if (areaWrapper) areaWrapper.style.display = 'none';
+    addBtn.style.display = 'none';
+    locationInput.value = '';
+    areaInput.value = '';
+    typeInput.value = '';
+    currentTagIndex = -1;
+    document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
+  }
+  
+  function renderTags() {
+    tagsWrapper.innerHTML = '';
+    tags.forEach((tag, idx) => {
+      const tagEl = document.createElement('div');
+      tagEl.className = 'land-type-tag';
+      tagEl.dataset.tagIndex = idx;
+      
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'tag-code';
+      codeSpan.textContent = tag.code;
+      
+      const locationSpan = document.createElement('span');
+      locationSpan.className = 'tag-location';
+      locationSpan.textContent = tag.location ? ` - ${tag.location}` : '';
+      
+      const areaSpan = document.createElement('span');
+      areaSpan.className = 'tag-area';
+      areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';
+      
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'tag-delete';
+      deleteBtn.innerHTML = '×';
+      deleteBtn.title = 'Xóa';
+      deleteBtn.onclick = (e) => {
+        e.stopPropagation();
+        tags.splice(idx, 1);
+        renderTags();
+        updateHiddenValue();
+      };
+      
+      tagEl.appendChild(codeSpan);
+      tagEl.appendChild(locationSpan);
+      tagEl.appendChild(areaSpan);
+      tagEl.appendChild(deleteBtn);
+      
+      tagEl.onclick = (e) => {
+        if (e.target === deleteBtn || e.target.parentElement === deleteBtn) return;
+        currentTagIndex = idx;
+        showAllInputs();
+        typeInput.value = tag.code;
+        locationInput.value = tag.location || '';
+        areaInput.value = tag.area || '';
+        typeInput.focus();
+        dropdownHelper.updateDropdown(tag.code, tags.map(t => t.code));
+        document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
+        tagEl.classList.add('editing');
+      };
+      
+      tagsWrapper.appendChild(tagEl);
+    });
+    updateHiddenValue();
+  }
+  
+  function updateHiddenValue() {
+    const hiddenInput = document.getElementById(inputId);
+    if (!hiddenInput) return;
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(t => `${t.code}|${t.location || ''}|${t.area || ''}`).join(';');
+    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  
+  typeInput.addEventListener('input', (e) => {
+    dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
+  });
+  
+  typeInput.addEventListener('focus', () => {
+    dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
+  });
+  
+  typeInput.addEventListener('keydown', (e) => {
+    dropdownHelper.handleKeydown(e, locationInput);
   });
   
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
     if (e.target.classList.contains('suggestion-item')) {
       const key = e.target.dataset.key;
       typeInput.value = key;
       dropdown.style.display = 'none';
-      selectedIndex = -1;
       showAllInputs();
-      setTimeout(() => {
-        locationInput.focus();
-      }, 50);
+      setTimeout(() => locationInput.focus(), 50);
     }
   });
   
@@ -1440,9 +1405,7 @@ function setupLandTypeDetailInput(container, inputId) {
   areaInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
     const parts = value.split('.');
-    if (parts.length > 2) {
-      value = parts[0] + '.' + parts.slice(1).join('');
-    }
+    if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
     e.target.value = value;
   });
   
@@ -1476,9 +1439,7 @@ function setupLandTypeDetailInput(container, inputId) {
   });
   
   const handleClickOutside = (e) => {
-    if (!container.contains(e.target)) {
-      dropdown.style.display = 'none';
-    }
+    if (!container.contains(e.target)) dropdown.style.display = 'none';
   };
   document.addEventListener('click', handleClickOutside);
   
@@ -1486,8 +1447,7 @@ function setupLandTypeDetailInput(container, inputId) {
   if (hiddenInput && hiddenInput.value) {
     const existingValue = hiddenInput.value.trim();
     if (existingValue) {
-      const parts = existingValue.split(';').map(p => p.trim()).filter(Boolean);
-      parts.forEach(part => {
+      existingValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
         const [code, location, area] = part.split('|');
         if (code) {
           tags.push({
@@ -1502,11 +1462,10 @@ function setupLandTypeDetailInput(container, inputId) {
   }
   
   container.reloadLandTypeDetailValue = function() {
-    tags.length = 0; 
+    tags.length = 0;
     const currentValue = hiddenInput.value.trim();
     if (currentValue) {
-      const parts = currentValue.split(';').map(p => p.trim()).filter(Boolean);
-      parts.forEach(part => {
+      currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
         const [code, location, area] = part.split('|');
         if (code) {
           tags.push({
@@ -1518,7 +1477,6 @@ function setupLandTypeDetailInput(container, inputId) {
       });
     }
     renderTags();
-  
     locationInput.value = '';
     areaInput.value = '';
     typeInput.value = '';
@@ -1541,87 +1499,46 @@ window.setupDatePickers = setupDatePickers;
 window.setupAddressSelects = setupAddressSelects;
 window.setupLandTypeDetailInput = setupLandTypeDetailInput;
 function setupLandTypeSizeInput(container, inputId) {
-  const input = document.getElementById(inputId);
-  const tagsWrapper = container.querySelector('.tags-wrapper');
-  const dropdown = container.querySelector('.land-type-dropdown');
-  const addBtn = container.querySelector('.tag-add-btn');
-  const inputWrapper = container.querySelector('.tag-input-wrapper');
-  const ph = container.dataset.ph;
+  const typeInput = document.getElementById(`${inputId}_type`);
+  const areaInput = document.getElementById(`${inputId}_area`);
+  const dropdown = document.getElementById(`${inputId}_dropdown`);
+  const addBtn = document.getElementById(`${inputId}_addBtn`);
+  const tagsWrapper = document.getElementById(`${inputId}_tags`);
   
-  if (!input || !tagsWrapper || !dropdown || !addBtn || !inputWrapper) {
-    return;
-  }
+  if (!typeInput || !areaInput || !dropdown || !addBtn || !tagsWrapper) return;
   
-  const landKeys = window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
-  let tags = []; 
-  let selectedIndex = -1;
-  let currentTagIndex = -1; 
+  let tags = [];
+  let currentTagIndex = -1;
   
-  function showInput() {
-    inputWrapper.classList.add('show');
-    input.value = '';
-    input.focus();
-    updateDropdown('');
-  }
-  
-  function hideInput() {
-    inputWrapper.classList.remove('show');
+  const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {
+    typeInput.value = key;
     dropdown.style.display = 'none';
-    input.value = '';
+    showAllInputs();
+    setTimeout(() => nextFocus?.focus(), 50);
+  });
+  
+  function showAllInputs() {
+    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
+    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
+    if (inputWrapper) inputWrapper.classList.add('show');
+    if (areaWrapper) areaWrapper.style.display = 'block';
+    addBtn.style.display = 'inline-flex';
+  }
+  
+  function hideExtraInputs() {
+    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
+    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
+    if (inputWrapper) inputWrapper.classList.add('show');
+    if (areaWrapper) areaWrapper.style.display = 'none';
+    addBtn.style.display = 'none';
+    areaInput.value = '';
+    typeInput.value = '';
     currentTagIndex = -1;
     document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
   }
   
-  function loadExistingValue() {
-    const existingValue = input.value.trim();
-    if (!existingValue) return;
-    
-    const parts = existingValue.split(/\s+/);
-    if (parts.length === 0) return;
-    
-    if (parts.length === 2 && parts[1].includes(';')) {
-      const codes = parts[0].split('+').map(c => c.trim().toUpperCase());
-      const areas = parts[1].split(';').map(a => a.trim().replace(/m2/g, '').trim());
-      
-      codes.forEach((code, idx) => {
-        if (code && areas[idx]) {
-          tags.push({ code: code, area: areas[idx] });
-        }
-      });
-    } else {
-      const pairs = existingValue.split(';').map(p => p.trim());
-      pairs.forEach(pair => {
-        let match = pair.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)\s*m2?$/i);
-        if (match) {
-          tags.push({ code: match[1].toUpperCase(), area: match[2] });
-        } else {
-          match = pair.match(/^(\d+(?:\.\d+)?)\s*m2?\s*([A-Z]+)$/i);
-          if (match) {
-            tags.push({ code: match[2].toUpperCase(), area: match[1] });
-          } else {
-            match = pair.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)$/);
-            if (match) {
-              tags.push({ code: match[1].toUpperCase(), area: match[2] });
-            } else {
-              match = pair.match(/^([A-Z]+)$/i);
-              if (match) {
-                tags.push({ code: match[1].toUpperCase(), area: '' });
-              }
-            }
-          }
-        }
-      });
-    }
-    
-    renderTags();
-    if (tags.length > 0) {
-      hideInput();
-    }
-  }
-  
   function renderTags() {
     tagsWrapper.innerHTML = '';
-    
     tags.forEach((tag, idx) => {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
@@ -1630,28 +1547,10 @@ function setupLandTypeSizeInput(container, inputId) {
       const codeSpan = document.createElement('span');
       codeSpan.className = 'tag-code';
       codeSpan.textContent = tag.code;
-      codeSpan.contentEditable = 'false';
       
       const areaSpan = document.createElement('span');
       areaSpan.className = 'tag-area';
-      areaSpan.textContent = ` - ${tag.area}m²`;
-      areaSpan.dataset.tagIndex = idx;
-      
-      const areaInput = document.createElement('input');
-      areaInput.type = 'text';
-      areaInput.className = 'tag-area-input';
-      areaInput.value = tag.area || '';
-      areaInput.dataset.tagIndex = idx;
-      areaInput.style.display = 'none';
-      areaInput.style.width = '60px';
-      areaInput.style.padding = '2px 4px';
-      areaInput.style.border = '1px solid rgba(255, 255, 255, 0.3)';
-      areaInput.style.borderRadius = '3px';
-      areaInput.style.background = 'rgba(255, 255, 255, 0.2)';
-      areaInput.style.color = 'white';
-      areaInput.style.fontSize = '0.875rem';
-      areaInput.style.textAlign = 'center';
-      areaInput.style.outline = 'none';
+      areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';
       
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'tag-delete';
@@ -1666,245 +1565,133 @@ function setupLandTypeSizeInput(container, inputId) {
       
       tagEl.appendChild(codeSpan);
       tagEl.appendChild(areaSpan);
-      tagEl.appendChild(areaInput);
       tagEl.appendChild(deleteBtn);
       
       tagEl.onclick = (e) => {
         if (e.target === deleteBtn || e.target.parentElement === deleteBtn) return;
-        if (e.target === areaInput || e.target === areaSpan) {
-          e.stopPropagation();
-          areaSpan.style.display = 'none';
-          areaInput.style.display = 'inline-block';
-          areaInput.focus();
-          areaInput.select();
-          return;
-        }
-        
         currentTagIndex = idx;
-        showInput();
-        input.value = tag.code;
-        updateDropdown(input.value);
-        document.querySelectorAll('.land-type-tag[data-tag-index]').forEach(t => t.classList.remove('editing'));
+        showAllInputs();
+        typeInput.value = tag.code;
+        areaInput.value = tag.area || '';
+        typeInput.focus();
+        dropdownHelper.updateDropdown(tag.code, tags.map(t => t.code));
+        document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
         tagEl.classList.add('editing');
       };
       
-      areaSpan.addEventListener('click', (e) => {
-        e.stopPropagation();
-        areaSpan.style.display = 'none';
-        areaInput.style.display = 'inline-block';
-        areaInput.focus();
-        areaInput.select();
-      });
-      
-      areaInput.addEventListener('input', (e) => {
-        let value = e.target.value.replace(/[^\d.]/g, '');
-        const parts = value.split('.');
-        if (parts.length > 2) {
-          value = parts[0] + '.' + parts.slice(1).join('');
-        }
-        e.target.value = value;
-      });
-      
-      areaInput.addEventListener('blur', () => {
-        const newArea = areaInput.value.trim();
-        if (newArea && !isNaN(parseFloat(newArea)) && parseFloat(newArea) >= 0) {
-          tag.area = newArea;
-          areaSpan.textContent = ` - ${newArea}m²`;
-          areaInput.style.display = 'none';
-          areaSpan.style.display = 'inline';
-          updateHiddenValue();
-        } else if (newArea === '') {
-          areaInput.value = tag.area || '';
-          areaInput.style.display = 'none';
-          areaSpan.style.display = 'inline';
-        } else {
-          areaInput.value = tag.area || '';
-          areaInput.style.display = 'none';
-          areaSpan.style.display = 'inline';
-        }
-      });
-      
-      areaInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          areaInput.blur();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          areaInput.value = tag.area || '';
-          areaInput.blur();
-        }
-      });
-      
       tagsWrapper.appendChild(tagEl);
     });
-    
     updateHiddenValue();
   }
   
   function updateHiddenValue() {
-
-    
-    if (tags.length === 0) {
-      input.value = '';
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      return;
-    }
-    
-    const value = tags.map(t => `${t.code} ${t.area}`).join('; ');
-    input.value = value;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const hiddenInput = document.getElementById(inputId);
+    if (!hiddenInput) return;
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(t => `${t.code}|${t.area || ''}`).join(';');
+    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
   
-  function updateDropdown(query) {
-    if (!dropdown) return;
-    selectedIndex = -1;
-    
-    const selectedCodes = tags.map(t => t.code);
-    const filtered = landKeys.filter(key => 
-      !selectedCodes.includes(key) && 
-      (!query || key.toUpperCase().includes(query.toUpperCase()))
-    );
-    
-    dropdown.innerHTML = filtered
-      .map(key => {
-        const desc = window.landTypeMap ? window.landTypeMap[key] : key;
-        return `<div class="suggestion-item" data-key="${key}">${key}: ${desc}</div>`;
-      })
-      .join("");
-    
-    dropdown.style.display = filtered.length ? "block" : "none";
-  }
-  
-  input.addEventListener('input', (e) => {
-    const query = e.target.value.trim().toUpperCase();
-    updateDropdown(query);
-    document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
-    currentTagIndex = -1;
+  typeInput.addEventListener('input', (e) => {
+    dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
   });
   
-  input.addEventListener('focus', () => {
-    const query = input.value.trim().toUpperCase();
-    updateDropdown(query);
+  typeInput.addEventListener('focus', () => {
+    dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
   });
   
-  input.addEventListener('keydown', (e) => {
-    const items = dropdown.querySelectorAll('.suggestion-item');
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (items.length > 0) {
-        selectedIndex = (selectedIndex + 1) % items.length;
-        items.forEach((item, i) => {
-          item.classList.toggle('selected', i === selectedIndex);
-          if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
-        });
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (items.length > 0) {
-        selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
-        items.forEach((item, i) => {
-          item.classList.toggle('selected', i === selectedIndex);
-          if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
-        });
-      }
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (selectedIndex >= 0 && items[selectedIndex]) {
-        items[selectedIndex].click();
-      } else if (input.value.trim()) {
-        const code = input.value.trim().toUpperCase();
-        if (landKeys.includes(code) && !tags.find(t => t.code === code)) {
-          addTag(code, '');
-          input.value = '';
-          input.focus();
-        }
-      }
-    } else if (e.key === 'Escape') {
-      hideInput();
-    }
+  typeInput.addEventListener('keydown', (e) => {
+    dropdownHelper.handleKeydown(e, areaInput);
   });
   
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    const item = e.target.closest('.suggestion-item');
-    if (item) {
-      const code = item.dataset.key;
-      addTag(code, '');
-      input.value = '';
+    if (e.target.classList.contains('suggestion-item')) {
+      const key = e.target.dataset.key;
+      typeInput.value = key;
       dropdown.style.display = 'none';
-      input.focus();
+      showAllInputs();
+      setTimeout(() => areaInput.focus(), 50);
     }
   });
   
-  function addTag(code, area = '') {
-    if (currentTagIndex >= 0 && currentTagIndex < tags.length) {
-      tags[currentTagIndex].code = code;
-      if (area) tags[currentTagIndex].area = area;
+  areaInput.addEventListener('input', (e) => {
+    let value = e.target.value.replace(/[^\d.]/g, '');
+    const parts = value.split('.');
+    if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
+    e.target.value = value;
+  });
+  
+  areaInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addBtn.click();
+    }
+  });
+  
+  addBtn.addEventListener('click', () => {
+    const code = typeInput.value.trim().toUpperCase();
+    const area = areaInput.value.trim();
+    
+    if (!code) {
+      typeInput.focus();
+      return;
+    }
+    
+    if (currentTagIndex >= 0) {
+      tags[currentTagIndex] = { code, area };
       currentTagIndex = -1;
     } else {
-      const existingIndex = tags.findIndex(t => t.code === code);
-      if (existingIndex >= 0) {
-        const tagEl = tagsWrapper.querySelector(`[data-tag-index="${existingIndex}"]`);
-        if (tagEl) tagEl.click();
-        return;
-      }
-      
-      tags.push({ code: code, area: area || '' });
+      tags.push({ code, area });
     }
     
     renderTags();
-    
-    if (!area) {
-      const newTagIndex = tags.findIndex(t => t.code === code);
-      if (newTagIndex >= 0) {
-        setTimeout(() => {
-          const tagEl = tagsWrapper.querySelector(`[data-tag-index="${newTagIndex}"]`);
-          if (tagEl) {
-            const areaSpan = tagEl.querySelector('.tag-area');
-            if (areaSpan) {
-              areaSpan.focus();
-              const range = document.createRange();
-              range.selectNodeContents(areaSpan);
-              const sel = window.getSelection();
-              sel.removeAllRanges();
-              sel.addRange(range);
-            }
-          }
-          hideInput();
-        }, 50);
-      } else {
-        hideInput();
-      }
-    } else {
-      hideInput();
+    hideExtraInputs();
+    dropdown.style.display = 'none';
+  });
+  
+  const handleClickOutside = (e) => {
+    if (!container.contains(e.target)) dropdown.style.display = 'none';
+  };
+  document.addEventListener('click', handleClickOutside);
+  
+  const hiddenInput = document.getElementById(inputId);
+  if (hiddenInput && hiddenInput.value) {
+    const existingValue = hiddenInput.value.trim();
+    if (existingValue) {
+      existingValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
+        const [code, area] = part.split('|');
+        if (code) {
+          tags.push({
+            code: code.trim(),
+            area: area ? area.trim() : ''
+          });
+        }
+      });
+      renderTags();
     }
   }
   
-  addBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (inputWrapper.classList.contains('show')) {
-      input.focus();
-    } else {
-      showInput();
-    }
-  });
-  
-  document.addEventListener('click', (e) => {
-    if (!container.contains(e.target)) {
-      hideInput();
-    }
-  });
-  
-
   container.reloadLandTypeSizeValue = function() {
-    tags = []; 
-    loadExistingValue();
+    tags.length = 0;
+    const currentValue = hiddenInput.value.trim();
+    if (currentValue) {
+      currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
+        const [code, area] = part.split('|');
+        if (code) {
+          tags.push({
+            code: code.trim(),
+            area: area ? area.trim() : ''
+          });
+        }
+      });
+    }
+    renderTags();
+    areaInput.value = '';
+    typeInput.value = '';
+    currentTagIndex = -1;
   };
-  loadExistingValue();
 }
 
 window.reSetupAllInputs = reSetupAllInputs;

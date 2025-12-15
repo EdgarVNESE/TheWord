@@ -39,10 +39,10 @@ function setupLandTypeSync() {
           const parts = entry.split('|');
           const code = parts[0] ? parts[0].trim() : '';
           const area = parts[2] ? parts[2].trim() : '';
-          return code && area ? `${code} ${area}` : code;
+          return code && area ? `${code}|${area}` : code;
         }).filter(Boolean);
         
-        loaiDatFInput.value = converted.join('; ');
+        loaiDatFInput.value = converted.join(';');
         loaiDatFInput.dispatchEvent(new Event('change', { bubbles: true }));
         loaiDatFInput.dispatchEvent(new Event('input', { bubbles: true }));
       };
@@ -118,17 +118,9 @@ function populateDynamicOptions(groupData, targetSuffix) {
   if (areas.length === 0 && sizeField && groupData[sizeField]) {
     const entries = groupData[sizeField].split(';').map(e => e.trim()).filter(Boolean);
     entries.forEach(entry => {
-      let match = entry.match(/^[A-Z]+\s+(\d+(?:\.\d+)?)/i);
-      if (match) {
-        const area = match[1];
-        if (!areas.includes(area)) {
-          areas.push(area);
-        }
-        return;
-      }
-      match = entry.match(/^(\d+(?:\.\d+)?)\s*m2?\s+[A-Z]+/i);
-      if (match) {
-        const area = match[1];
+      const pipeMatch = entry.match(/^[A-Z]+\|(\d+(?:\.\d+)?)/i);
+      if (pipeMatch) {
+        const area = pipeMatch[1];
         if (!areas.includes(area)) {
           areas.push(area);
         }
@@ -205,8 +197,8 @@ function convertLoaiDatDtoF(loaiDatD) {
     const parts = entry.split('|');
     const code = parts[0] ? parts[0].trim() : '';
     const area = parts[2] ? parts[2].trim() : '';
-    return area ? `${code} ${area}` : code;
-  }).filter(Boolean).join('; ');
+    return area ? `${code}|${area}` : code;
+  }).filter(Boolean).join(';');
 }
 
 function convertLoaiDatDtoBasic(loaiDatD) {
@@ -221,9 +213,9 @@ function convertLoaiDatDtoBasic(loaiDatD) {
 function convertLoaiDatFtoD(loaiDatF) {
   const entries = loaiDatF.split(';').map(e => e.trim()).filter(Boolean);
   return entries.map(entry => {
-    const match = entry.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)/i);
-    if (match) {
-      return `${match[1]}||${match[2]}`;
+    const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+    if (pipeMatch) {
+      return `${pipeMatch[1]}||${pipeMatch[2]}`;
     }
     const codeMatch = entry.match(/^([A-Z]+)$/i);
     if (codeMatch) {
@@ -236,8 +228,10 @@ function convertLoaiDatFtoD(loaiDatF) {
 function convertLoaiDatFtoBasic(loaiDatF) {
   const entries = loaiDatF.split(';').map(e => e.trim()).filter(Boolean);
   const codes = entries.map(entry => {
-    const match = entry.match(/^([A-Z]+)/i);
-    return match ? match[1] : '';
+    const pipeMatch = entry.match(/^([A-Z]+)\|/i);
+    if (pipeMatch) return pipeMatch[1];
+    const codeMatch = entry.match(/^([A-Z]+)$/i);
+    return codeMatch ? codeMatch[1] : '';
   }).filter(Boolean);
   return codes.join('+');
 }
@@ -249,7 +243,7 @@ function convertLoaiDatBasicToD(loaiDat) {
 
 function convertLoaiDatBasicToF(loaiDat) {
   const codes = loaiDat.split('+').map(c => c.trim()).filter(Boolean);
-  return codes.join('; ');
+  return codes.join(';');
 }
 
 function fillLandTypeDetailField(placeholder, valueString) {
@@ -288,75 +282,35 @@ function fillLandTypeDetailField(placeholder, valueString) {
 
 function fillLandTypeSizeField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
+  const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
+  if (!hiddenInput) {
+    return;
+  }
   
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
   if (!container) {
     return;
   }
+  const isSetup = container.dataset.landTypeSizeSetup === 'true';
   
-  const input = container.querySelector('.tag-input');
-  if (!input) {
-    return;
-  }
-  
-  const pairs = valueString.split(';').map(p => p.trim()).filter(Boolean);
-  const convertedPairs = [];
-  
-  pairs.forEach(pair => {
-
-    const match = pair.match(/^(\d+(?:\.\d+)?)\s*m2?\s*([A-Z]+)$/i);
-    if (match) {
-      const area = match[1];
-      const code = match[2].toUpperCase();
-      convertedPairs.push(`${code} ${area}`);
-    } else {
-      const match2 = pair.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)\s*m2?$/i);
-      if (match2) {
-        const code = match2[1].toUpperCase();
-        const area = match2[2];
-        convertedPairs.push(`${code} ${area}`);
-      } else {
-        const codeMatch = pair.match(/^([A-Z]+)$/i);
-        if (codeMatch) {
-          const code = codeMatch[1].toUpperCase();
-          convertedPairs.push(code);
-        } else {
-          convertedPairs.push(pair);
-        }
+  if (!isSetup) {
+    hiddenInput.value = valueString;
+    
+    if (window.setupLandTypeSizeInput && typeof window.setupLandTypeSizeInput === 'function') {
+      const containerId = hiddenInput.id;
+      if (containerId) {
+        window.setupLandTypeSizeInput(container, containerId);
+        container.dataset.landTypeSizeSetup = 'true';
       }
     }
-  });
-  
-  if (convertedPairs.length === 0) {
-    return;
-  }
-  
- 
-  const convertedValue = convertedPairs.join('; ');
-
-  if (!container.dataset.landTypeSizeSetup && window.setupLandTypeSizeInput) {
-    const inputId = input.id;
-    if (inputId) {
-      input.value = convertedValue;
-      window.setupLandTypeSizeInput(container, inputId);
-      container.dataset.landTypeSizeSetup = 'true';
-      return;
-    }
-  }
-  
-  input.value = convertedValue;
-  
-  if (container.reloadLandTypeSizeValue && typeof container.reloadLandTypeSizeValue === 'function') {
-    container.reloadLandTypeSizeValue();
   } else {
-    setTimeout(() => {
-      if (container.reloadLandTypeSizeValue && typeof container.reloadLandTypeSizeValue === 'function') {
-        container.reloadLandTypeSizeValue();
-      } else {
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    }, 200);
+    hiddenInput.value = valueString;
+    if (container.reloadLandTypeSizeValue && typeof container.reloadLandTypeSizeValue === 'function') {
+      container.reloadLandTypeSizeValue();
+    } else {
+      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+      hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   }
 }
 

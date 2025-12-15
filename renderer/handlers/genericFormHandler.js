@@ -1055,9 +1055,9 @@ function collectGenericFormData() {
           value = pairs.join('; ');
         } else {
           const formatted = pairsWithArea.map(pair => {
-            const match = pair.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)/);
-            if (match) {
-              return `${match[2]}m2 ${match[1]}`;
+            const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
+            if (pipeMatch) {
+              return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;
             }
             return pair;
           }).join('; ');
