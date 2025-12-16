@@ -29,7 +29,7 @@
       "description": "",
       "groups": ["NT","LAND","PAGE"],
       "placeholders": {
-        "NT": ["MEN1"],
+        "NT": ["MEN1","MEN2"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -119,10 +119,11 @@
       "group": "NT",
       "schema": "PersonalInfo",
       "subgroups": [
-        {"id":"MEN1","label":"Thông tin cá nhân","visible":true}
+        {"id":"MEN1","label":"Thông tin cá nhân","visible":true},
+        {"id":"MEN2","label":"Thông tin cá nhân","visible":false}
       ],
-      "suffixes": ["1"],
-      "defaultGenders": ["Ông"]
+      "suffixes": ["1","2"],
+      "defaultGenders": ["Ông","Bà"]
     },
     {
       "group": "CG",

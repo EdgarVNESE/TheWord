@@ -218,7 +218,6 @@
                 const area = pipeMatch[2];
                 return `${area}m² ${code}`;
               }
-              
               if (pair.match(/^\d+(?:\.\d+)?\s*m²\s*[A-Z]+$/i)) {
                 return pair;
               }
@@ -232,7 +231,6 @@
         if (data[loaiDatDKey] && typeof data[loaiDatDKey] === 'string' && data[loaiDatDKey].trim()) {
           try {
             const entries = data[loaiDatDKey].split(';').map(e => e.trim()).filter(Boolean);
-            
             if (entries.length > 0) {
               const formattedEntries = entries.map((entry, index) => {
                 const parts = entry.split('|');
@@ -240,18 +238,13 @@
                   const code = parts[0] ? parts[0].trim() : '';
                   const location = parts[1] ? parts[1].trim() : '';
                   const area = parts[2] ? parts[2].trim() : '';
-                  
                   if (!code) return '';
-                  
                   const locationPart = location ? `       ${location}` : '';
                   const areaPart = area ? `                     Diện tích: ${area}m²` : '';
-                  
-                  
                   return `\t+ Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}.`;
                 }
                 return '';
               }).filter(Boolean);
-              
               if (formattedEntries.length > 0) {
                 data[loaiDatDKey] = formattedEntries.join('\n');
               } else {
@@ -272,7 +265,6 @@
       
       suffixes.forEach(suffix => {
         const tdcsplKey = suffix ? `TDCSPL${suffix}` : 'TDCSPL';
-        
         if (data[tdcsplKey] && data[tdcsplKey].trim()) {
           const dateValue = data[tdcsplKey].trim();
           data[tdcsplKey] = `. Thay đổi cơ sở pháp lý ngày ${dateValue}`;
@@ -300,22 +292,18 @@
       
       Object.keys(data).forEach(key => {
         const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
-        
         if (isHTSDField) {
           let value, printMode;
-          
           if (typeof data[key] === 'object' && data[key] !== null) {
             value = data[key].value;
             printMode = data[key].printMode;
           } else if (typeof data[key] === 'string') {
             value = data[key];
           }
-          
           if (!value) {
             data[key] = '';
             return;
           }
-          
           const parts = value.split('|');
           const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
           const selectValue = parts.find(p => selectOptions.includes(p));
@@ -326,19 +314,16 @@
               const areaText = [];
               const chungValue = parseFloat(numbers[0] || 0);
               const riengValue = parseFloat(numbers[1] || 0);
-              
               if (chungValue > 0) {
                 areaText.push(`${numbers[0]}m² Chung`);
               } else {
                 areaText.push(`Không m² Chung`);
               }
-              
               if (riengValue > 0) {
                 areaText.push(`${numbers[1]}m² Riêng`);
               } else {
                 areaText.push(`Không m² Riêng`);
               }
-              
               data[key] = areaText.join('; ');
             } else {
               data[key] = '';
@@ -355,13 +340,11 @@
             if (numbers.length > 0) {
               const chungValue = parseFloat(numbers[0] || 0);
               const riengValue = parseFloat(numbers[1] || 0);
-              
               if (chungValue > 0) {
                 outputs.push(`${numbers[0]}m² Chung`);
               } else if (numbers[0] !== undefined) {
                 outputs.push(`Không m² Chung`);
               }
-              
               if (riengValue > 0) {
                 outputs.push(`${numbers[1]}m² Riêng`);
               } else if (numbers[1] !== undefined) {
@@ -386,7 +369,6 @@
         const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                            key.match(/^SV(\d*)$/) || 
                            key.match(/^DT(_[A-Z]+)?(\d*)$/);
-        
         if (isAreaField && data[key] && typeof data[key] === 'string') {
           const value = data[key].trim();
           if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
@@ -397,22 +379,18 @@
       
       Object.keys(fullData).forEach(key => {
         const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
-        
         if (isHTSDField) {
           let value, printMode;
-          
           if (typeof fullData[key] === 'object' && fullData[key] !== null) {
             value = fullData[key].value;
             printMode = fullData[key].printMode;
           } else if (typeof fullData[key] === 'string') {
             value = fullData[key];
           }
-          
           if (!value) {
             fullData[key] = '';
             return;
           }
-          
           const parts = value.split('|');
           const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
           const selectValue = parts.find(p => selectOptions.includes(p));
@@ -423,19 +401,16 @@
               const areaText = [];
               const chungValue = parseFloat(numbers[0] || 0);
               const riengValue = parseFloat(numbers[1] || 0);
-              
               if (chungValue > 0) {
                 areaText.push(`${numbers[0]}m² Chung`);
               } else {
                 areaText.push(`Không m² Chung`);
               }
-              
               if (riengValue > 0) {
                 areaText.push(`${numbers[1]}m² Riêng`);
               } else {
                 areaText.push(`Không m² Riêng`);
               }
-              
               fullData[key] = areaText.join('; ');
             } else {
               fullData[key] = '';
@@ -452,13 +427,11 @@
             if (numbers.length > 0) {
               const chungValue = parseFloat(numbers[0] || 0);
               const riengValue = parseFloat(numbers[1] || 0);
-              
               if (chungValue > 0) {
                 outputs.push(`${numbers[0]}m² Chung`);
               } else if (numbers[0] !== undefined) {
                 outputs.push(`Không m² Chung`);
               }
-              
               if (riengValue > 0) {
                 outputs.push(`${numbers[1]}m² Riêng`);
               } else if (numbers[1] !== undefined) {
@@ -483,7 +456,6 @@
         const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                            key.match(/^SV(\d*)$/) || 
                            key.match(/^DT(_[A-Z]+)?(\d*)$/);
-        
         if (isAreaField && fullData[key] && typeof fullData[key] === 'string') {
           const value = fullData[key].trim();
           if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
@@ -492,7 +464,6 @@
         }
       });
       const processedData = applyDotPlaceholder(fullData, options.phMapping || {});
-
       try {
         doc.render(processedData);
       } catch (error) {
@@ -500,13 +471,11 @@
           error.message.includes('Unclosed tag') || 
           error.message.includes('Multi error')
         );
-        
         if (isUnclosedTagError && error.properties && Array.isArray(error.properties.errors)) {
           const hasUnclosedTags = error.properties.errors.some(e => 
             (e.message && e.message.includes('Unclosed tag')) ||
             (e.explanation && e.explanation.includes('Unclosed tag'))
           );
-          
           if (hasUnclosedTags) {
             const msg = `❌ Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
               `📝 Hướng dẫn khắc phục:\n` +
@@ -532,7 +501,6 @@
       try {
         const renderedZip = doc.getZip();
         const xmlProcessingPromises = [];
-        
         Object.keys(renderedZip.files).forEach(filename => {
           if (filename.endsWith('.xml') && !renderedZip.files[filename].dir) {
             let xml = renderedZip.files[filename].asText();
@@ -548,11 +516,9 @@
                   return textMatch;
                 });
                 const fullText = textNodes.join('');
-                
                 if (!/,\s*,\s*(,\s*)+/.test(fullText) && !fullText.includes(', ,')) {
                   return match;
-                }
-                
+                } 
                 let paraModified = false;
                 const cleanedPara = paraContent.replace(/<w:t([^>]*)>([^<>&]*)<\/w:t>/g, (textMatch, attrs, textContent) => {
                   if (!textContent || textContent.trim().length === 0) {
@@ -565,31 +531,25 @@
                   }
                   return textMatch;
                 });
-                
                 if (paraModified) {
                   return `<w:p${paraAttrs}>${cleanedPara}</w:p>`;
                 }
                 return match;
               });
-              
               renderedZip.file(filename, xml);
             }
           }
         });
-        
         await Promise.all(xmlProcessingPromises);
       } catch (cleanupError) {
       }
-
       const buffer = doc.getZip().generate({
         type: "nodebuffer",
         compression: "DEFLATE"
       });
       fs.writeFileSync(outputPath, buffer);
-     
       return outputPath;
-    } catch (error) {
-      
+    } catch (error) {  
       throw error;
     }
   }
