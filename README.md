@@ -84,7 +84,10 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Dropdown "Tái Sử Dụng"** với timestamp để theo dõi phiên bản dữ liệu
 - **Sync thông minh**: 
   - HTSD tự động sync với session gốc khi cùng base type (INFO, INFO2, INFO3...)
-  - Loai_Dat_D không ảnh hưởng logic merge
+  - Loại đất tự động sync khi chỉ thay đổi một trong 3 format (basic/F/D)
+  - Sử dụng `data-synced-from` attribute để track field nào được user edit
+  - Chỉ field được user edit trực tiếp mới được coi là "source of truth"
+  - Field mới được thêm không coi là "modification" (không tạo session mới)
 
 ### 🗂️ Quản Lý Subgroup Động
 - **Thêm/Xóa** subgroup (người, phần) động
@@ -119,7 +122,128 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 ---
 
 
-## 🆕 Tính Năng Mới (v6.0)
+## 🆕 Tính Năng Mới (v6.2)
+
+### 1. Xuất Dữ Liệu Vào Textbox
+**Vấn đề giải quyết:** Trước đây chỉ hỗ trợ xuất vào text runs, không hỗ trợ textbox trong Word
+
+**Tính năng:**
+- **Textbox detection**: Tự động phát hiện và xử lý textbox trong template
+- **Smart mapping**: Map placeholder trong textbox với data chính xác
+- **Preserve formatting**: Giữ nguyên format của textbox (border, background, font...)
+- **Mixed content**: Hỗ trợ cả text runs và textbox trong cùng một document
+
+**Cách sử dụng:**
+```
+1. Tạo textbox trong Word template
+2. Thêm placeholder {{FieldName}} vào textbox
+3. TheWord tự động phát hiện và điền dữ liệu
+4. Format của textbox được giữ nguyên
+```
+
+**Lợi ích:**
+- Linh hoạt hơn trong thiết kế template
+- Hỗ trợ layout phức tạp với textbox
+- Không cần workaround với text runs
+
+### 2. Dynamic Field Types (Loại Bỏ Hardcode)
+**Vấn đề giải quyết:** Field types bị hardcode trong code, khó mở rộng và maintain
+
+**Tính năng:**
+- **Config-driven types**: Field types được định nghĩa trong config, không hardcode
+- **Easy extension**: Thêm field type mới chỉ cần update config
+- **Type validation**: Tự động validate dựa trên type definition
+- **Flexible mapping**: Map type với handler tương ứng động
+
+**Trước đây (Hardcoded):**
+```javascript
+if (fieldName.includes('CCCD')) {
+  // Hardcode logic cho CCCD
+} else if (fieldName.includes('Money')) {
+  // Hardcode logic cho Money
+}
+```
+
+**Bây giờ (Dynamic):**
+```javascript
+const fieldType = config.getFieldType(fieldName);
+const handler = typeHandlers[fieldType];
+handler.process(value);
+```
+
+**Lợi ích:**
+- Dễ thêm field type mới
+- Code sạch hơn, dễ maintain
+- Tách biệt logic và configuration
+- Giảm coupling giữa các module
+
+### 3. Unified Land Type Communication
+**Vấn đề giải quyết:** Logic giao tiếp giữa 3 loại đất (basic, F, D) phức tạp và không nhất quán
+
+**Tính năng:**
+- **Single source of truth**: Xác định rõ field nào là "source" khi sync
+- **Bidirectional sync**: Sync 2 chiều giữa các format
+- **Smart detection**: Tự động phát hiện format nào được user edit
+- **Consistent conversion**: Logic convert giữa các format thống nhất
+
+**Flow mới:**
+```
+User edit Loai_Dat_D (detail)
+  ↓
+  Set data-synced-from attribute
+  ↓
+  Auto sync → Loai_Dat_F (size)
+  ↓
+  Auto sync → Loai_Dat (basic)
+  ↓
+  Session save: Chỉ track Loai_Dat_D là source
+  ↓
+  Convert từ D → F và D → basic
+```
+
+**Lợi ích:**
+- Logic rõ ràng, dễ hiểu
+- Không bị conflict khi sync
+- Dễ debug khi có vấn đề
+- Consistent behavior
+
+### 4. Enhanced Generate.js
+**Vấn đề giải quyết:** generate.js cũ khó maintain, logic phức tạp
+
+**Cải tiến:**
+- **Modular structure**: Tách logic thành các module nhỏ
+- **Better error handling**: Xử lý lỗi chi tiết hơn
+- **Type-aware processing**: Xử lý dựa trên field type
+- **Cleaner code**: Loại bỏ code duplicate và hardcode
+
+**Ví dụ cải tiến:**
+```javascript
+// Trước: Hardcode
+function processField(field, value) {
+  if (field === 'Money') {
+    return formatMoney(value);
+  } else if (field === 'Date') {
+    return formatDate(value);
+  }
+  // ... nhiều if-else
+}
+
+// Sau: Dynamic
+function processField(field, value, type) {
+  const processor = processors[type];
+  return processor ? processor(value) : value;
+}
+```
+
+**Lợi ích:**
+- Dễ thêm processor mới
+- Code ngắn gọn hơn
+- Performance tốt hơn
+- Dễ test
+
+---
+
+## 🆕 Tính Năng Trước Đây (v6.0-6.1)
 
 ### 1. Hệ Thống HTSD (Hình Thức Sử Dụng Đất)
 **Vấn đề giải quyết:** Cần nhập hình thức sử dụng đất linh hoạt với 2 cách hiển thị khác nhau
@@ -547,6 +671,178 @@ HAS_MODIFICATIONS:
 
 ---
 
+## 🔧 Hướng Dẫn Kỹ Thuật (Cho Developers)
+
+### Thêm Field Type Mới
+
+**Bước 1: Định nghĩa type trong config**
+```javascript
+// renderer/config/config.json
+{
+  "fieldSchemas": {
+    "mySchema": {
+      "fields": [
+        {
+          "name": "MyField",
+          "type": "my_custom_type",
+          "required": true
+        }
+      ]
+    }
+  }
+}
+```
+
+**Bước 2: Tạo handler trong formHelpers.js**
+```javascript
+// renderer/core/formHelpers.js
+function setupMyCustomTypeInput(el) {
+  el.addEventListener('input', (e) => {
+    // Custom logic
+  });
+}
+
+// Export
+window.setupMyCustomTypeInput = setupMyCustomTypeInput;
+```
+
+**Bước 3: Đăng ký trong reSetupAllInputs**
+```javascript
+// renderer/core/formHelpers.js
+function reSetupAllInputs() {
+  // ... existing code
+  
+  document.querySelectorAll('input[data-type="my_custom_type"]').forEach(input => {
+    setupMyCustomTypeInput(input);
+  });
+}
+```
+
+**Bước 4: Thêm processor trong generate.js (nếu cần)**
+```javascript
+// logic/generate.js
+const processors = {
+  my_custom_type: (value) => {
+    // Custom processing
+    return processedValue;
+  }
+};
+```
+
+### Thêm Conversion Logic Cho Land Type
+
+**Trong landTypeHandlers.js:**
+```javascript
+// renderer/handlers/other/landTypeHandlers.js
+
+// Thêm conversion function
+function convertMyFormatToBasic(value) {
+  // Parse và convert
+  return basicFormat;
+}
+
+// Export
+window.LandTypeHandlers = {
+  // ... existing
+  convertMyFormatToBasic,
+};
+```
+
+### Customize Session Merge Logic
+
+**Trong sessionStorageManager.js:**
+```javascript
+// renderer/core/sessionStorageManager.js
+
+function analyzeChanges(sourceData, currentData) {
+  // Thêm field đặc biệt không ảnh hưởng merge
+  const specialFields = ['HTSD', 'Loai_Dat_D', 'MySpecialField'];
+  
+  // Logic phân tích
+  // ...
+}
+```
+
+### Debug Tips
+
+**1. Enable console logs:**
+```javascript
+// Thêm vào đầu file cần debug
+const DEBUG = true;
+function log(...args) {
+  if (DEBUG) console.log('[ModuleName]', ...args);
+}
+```
+
+**2. Kiểm tra session data:**
+```javascript
+// Trong DevTools Console
+JSON.parse(sessionStorage.getItem('theword_session_data'))
+```
+
+**3. Kiểm tra field attributes:**
+```javascript
+// Trong DevTools Console
+document.querySelector('[data-ph="Loai_Dat_D"]').getAttribute('data-synced-from')
+```
+
+**4. Test validation:**
+```javascript
+// Trong DevTools Console
+window.validateForm()
+```
+
+### Performance Optimization
+
+**1. DOM Caching:**
+```javascript
+// Sử dụng stateManager để cache DOM queries
+const element = window.stateManager.getElement('myId');
+```
+
+**2. Event Delegation:**
+```javascript
+// Thay vì attach nhiều listeners
+document.addEventListener('click', (e) => {
+  if (e.target.matches('.my-button')) {
+    // Handle click
+  }
+});
+```
+
+**3. Debounce Input:**
+```javascript
+function debounce(func, wait) {
+  let timeout;
+  return function(...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func.apply(this, args), wait);
+  };
+}
+
+input.addEventListener('input', debounce(handleInput, 300));
+```
+
+### Testing
+
+**Manual Testing Checklist:**
+- [ ] Form render đúng với tất cả field types
+- [ ] Validation hoạt động cho tất cả trường
+- [ ] Tái sử dụng data không mất thông tin
+- [ ] Land type sync đúng giữa các format
+- [ ] HTSD sync với session gốc
+- [ ] Export file Word thành công
+- [ ] Textbox được điền đúng
+- [ ] Session được lưu và khôi phục đúng
+
+**Common Issues:**
+- **Form không render**: Kiểm tra config.json syntax
+- **Validation fail**: Kiểm tra regex patterns
+- **Sync không hoạt động**: Kiểm tra data-synced-from attribute
+- **Export lỗi**: Kiểm tra placeholder format trong Word
+
+---
+
 ## 🐛 Troubleshooting
 
 ### Hệ thống chỉ chấp nhận file .docx, không phải .doc
@@ -592,7 +888,26 @@ HAS_MODIFICATIONS:
 
 ## 📝 Lịch Sử Phiên Bản
 
-### v6.0 - HTSD System & Smart Session Sync (Current)
+### v6.2 - Generate.js Enhancement & Dynamic Field Types (Current)
+- **Textbox output support**: Hệ thống có thể xuất dữ liệu vào ô textbox trong Word
+- **Dynamic field types**: Loại bỏ hardcode, field types được xác định động từ config
+- **Unified land type communication**: Logic giao tiếp giữa các loại đất (basic, F, D) thống nhất và rõ ràng hơn
+- **Improved generate.js**: Code generation logic được tối ưu và dễ maintain
+- **Better type handling**: Xử lý các loại field linh hoạt hơn, không phụ thuộc vào hardcode
+- **Enhanced data mapping**: Mapping giữa placeholder và data chính xác hơn
+
+### v6.1 - Code Optimization & Session Logic Enhancement
+- **Major refactoring**: formHelpers.js giảm từ 1763 dòng xuống ~900 dòng (49%)
+- **Helper functions**: Tạo các helper chung để tái sử dụng code
+- **Smart land type tracking**: Sử dụng `data-synced-from` để phân biệt field user edit vs auto-sync
+- **Improved session logic**: 
+  - Chỉ cập nhật session cũ khi thay đổi loại đất/HTSD/SV
+  - Bỏ qua field mới được thêm (không coi là "modification")
+  - Tạo session mới khi có thay đổi field khác
+- **Better code maintainability**: Code ngắn gọn, dễ đọc, dễ maintain
+- **Performance**: Giảm memory footprint và tăng tốc độ xử lý
+
+### v6.0 - HTSD System & Smart Session Sync
 - **Hệ thống HTSD** với dual-mode input (Loại 1 + Loại 2)
 - **Smart HTSD sync** với base type matching
 - **Tự động khôi phục session** khi khởi động lại
