@@ -9,14 +9,14 @@
 
   function processXmlWithMarkers(xmlString, data, options) {
     return xmlString.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
-      const markerMatch = paraContent.match(/^<!--KIRO_PH:([^:]*):([^:]*)-->/);
+      const markerMatch = paraContent.match(/^<!--TNG_PH:([^:]*):([^:]*)-->/);
       if (!markerMatch) {
         return match;
       }
       
       const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
       const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
-      const contentWithoutMarker = paraContent.replace(/^<!--KIRO_PH:[^>]*-->/, '');
+      const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
       if (subgroups.length > 0) {
         const subgroupsSet = new Set(subgroups);
         const shouldRemove = checkRemovalPolicy(subgroupsSet, placeholders, options, data);
@@ -99,7 +99,7 @@
           }
         });
       }
-      const marker = `<!--KIRO_PH:${placeholdersInPara.join(',')}:${subgroupsInPara.join(',')}-->`;
+      const marker = `<!--TNG_PH:${placeholdersInPara.join(',')}:${subgroupsInPara.join(',')}-->`;
       return `<w:p${paraAttrs ? ' ' + paraAttrs : ''}>${marker}${paraContent}</w:p>`;
     });
   }
