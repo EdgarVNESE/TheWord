@@ -38,17 +38,6 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
-    },
-    {
-      "id": "gender45",
-      "filename": "Gender45.docx",
-      "name": "Gender45",
-      "description": "",
-      "groups": ["BCN","LAND"],
-      "placeholders": {
-        "BCN": ["MEN1"],
-        "LAND": ["INFO","INFO2"]
-      }
     }
   ],
   "groups": [
