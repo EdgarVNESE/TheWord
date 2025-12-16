@@ -2,11 +2,16 @@ function setupLandTypeSync() {
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
   const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allLoaiDatDInputs = document.querySelectorAll('input[data-type="land_type_detail"]');
+  
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
     const suffix = detailPh.replace('Loai_Dat_D', '');
     const sizePh = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
     const basicPh = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
+    
+    loaiDatDInput.addEventListener('focus', () => {
+      loaiDatDInput.removeAttribute('data-synced-from');
+    });
     
     let loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
     let loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
@@ -30,6 +35,10 @@ function setupLandTypeSync() {
     }
     
     if (loaiDatFInput) {
+      loaiDatFInput.addEventListener('focus', () => {
+        loaiDatFInput.removeAttribute('data-synced-from');
+      });
+      
       const syncDtoF = () => {
         const value = loaiDatDInput.value;
         if (!value) return;
@@ -43,6 +52,7 @@ function setupLandTypeSync() {
         }).filter(Boolean);
         
         loaiDatFInput.value = converted.join(';');
+        loaiDatFInput.setAttribute('data-synced-from', detailPh);
         loaiDatFInput.dispatchEvent(new Event('change', { bubbles: true }));
         loaiDatFInput.dispatchEvent(new Event('input', { bubbles: true }));
       };
@@ -52,6 +62,10 @@ function setupLandTypeSync() {
     }
     
     if (loaiDatFInput && loaiDatInput) {
+      loaiDatInput.addEventListener('focus', () => {
+        loaiDatInput.removeAttribute('data-synced-from');
+      });
+      
       const syncFtoBasic = () => {
         const value = loaiDatFInput.value;
         if (!value) return;
@@ -62,7 +76,9 @@ function setupLandTypeSync() {
           return match ? match[1] : '';
         }).filter(Boolean);
         
+        const syncSource = loaiDatFInput.getAttribute('data-synced-from') || sizePh;
         loaiDatInput.value = codes.join('+');
+        loaiDatInput.setAttribute('data-synced-from', syncSource);
         loaiDatInput.dispatchEvent(new Event('change', { bubbles: true }));
       };
       

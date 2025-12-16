@@ -379,6 +379,10 @@
                 if (!oldEmpty && newEmpty) {
                   return;
                 }
+
+                if (oldEmpty && !newEmpty) {
+                  return;
+                }
                 
                 if (oldValue !== newValue) {
                   modifiedFields.push(key);
@@ -386,8 +390,10 @@
                   if (landTypeMatch) {
                     const suffix = landTypeMatch[3] || '';
                     const fieldType = landTypeMatch[2];
-                    
-                    if (!modifiedLandTypes.has(suffix)) {
+                    const fieldInput = document.querySelector(`[data-ph="${key}"]`);
+                    const syncedFrom = fieldInput?.getAttribute('data-synced-from');
+
+                    if (!syncedFrom && !modifiedLandTypes.has(suffix)) {
                       modifiedLandTypes.set(suffix, {
                         loaiDatKey: suffix ? `Loai_Dat${suffix}` : 'Loai_Dat',
                         loaiDatFKey: suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F',
@@ -405,7 +411,6 @@
                   }
                 }
               });
-              
               if (!hasNonLandTypeNonHtsdChanges && (modifiedLandTypes.size > 0 || modifiedFields.length > 0)) {
                 Object.keys(dataGroups[groupKey]).forEach(key => {
                   existingData[sourceFileName].dataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
