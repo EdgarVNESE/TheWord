@@ -78,7 +78,21 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} />
       ${wrapperEnd}
     `;
-  } else if (type === "land-type" || type === "land_type") {
+  } else if (type === "compass") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="compass" class="input-field compass-input" placeholder="${placeholder}" />
+      ${wrapperEnd}
+    `;
+  } else if (type === "currency") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="currency" class="input-field currency-input" placeholder="${placeholder}" />
+      ${wrapperEnd}
+    `;
+  } else if (type === "land_type") {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
@@ -129,6 +143,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           type="text" 
           id="${safeId}" 
           data-ph="${ph}" 
+          data-type="editable-select"
           class="input-field editable-select-input dynamic-options-field" 
           placeholder="${placeholder}"
           autocomplete="off"
@@ -159,13 +174,6 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           <span>+</span>
         </button>
       </div>
-      ${wrapperEnd}
-    `;
-  } else if (type === "money" || type === "currency") {
-    inputHtml = `
-      ${wrapperStart}
-      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="input-field money-input" placeholder="${placeholder}" />
       ${wrapperEnd}
     `;
   } else if (type === "textarea") {
@@ -273,6 +281,17 @@ function setupEditableSelectInput(input) {
     }
   };
   
+  function cleanValue(value) {
+    if (!value || value === '') return '';
+    let cleaned = value.replace(/[^\d.,]/g, '');
+    cleaned = cleaned.replace(/,/g, '.');
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      cleaned = parts[0] + '.' + parts.slice(1).join('');
+    }
+    return cleaned;
+  }
+  
   input.addEventListener('focus', () => {
     const options = getCurrentOptions();
     if (options.length > 0) {
@@ -282,15 +301,28 @@ function setupEditableSelectInput(input) {
   });
   
   input.addEventListener('input', (e) => {
+    const cleaned = cleanValue(e.target.value);
+    if (e.target.value !== cleaned) {
+      const cursorPos = e.target.selectionStart;
+      e.target.value = cleaned;
+      e.target.setSelectionRange(cursorPos, cursorPos);
+    }
+    
     const options = getCurrentOptions();
     if (options.length > 0) {
-      const filterText = e.target.value.toLowerCase();
+      const filterText = cleaned.toLowerCase();
       renderDropdownOptions(dropdown, options, filterText);
       dropdown.style.display = 'block';
     }
   });
   
-  input.addEventListener('blur', () => {
+  input.addEventListener('blur', (e) => {
+    let rawValue = cleanValue(e.target.value);
+    if (rawValue.endsWith('.')) {
+      rawValue = rawValue.slice(0, -1);
+    }
+    e.target.value = rawValue;
+    
     setTimeout(() => {
       dropdown.style.display = 'none';
     }, 200);

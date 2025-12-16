@@ -10,7 +10,6 @@
   function processXmlWithMarkers(xmlString, data, options) {
     return xmlString.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
       const markerMatch = paraContent.match(/^<!--KIRO_PH:([^:]*):([^:]*)-->/);
-      
       if (!markerMatch) {
         return match;
       }
@@ -18,7 +17,6 @@
       const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
       const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
       const contentWithoutMarker = paraContent.replace(/^<!--KIRO_PH:[^>]*-->/, '');
-      
       if (subgroups.length > 0) {
         const subgroupsSet = new Set(subgroups);
         const shouldRemove = checkRemovalPolicy(subgroupsSet, placeholders, options, data);
@@ -214,47 +212,15 @@
             let formattedValue = data[loaiDatFKey];
             const pairs = formattedValue.split(';').map(p => p.trim()).filter(Boolean);
             const formattedPairs = pairs.map(pair => {
-              if (pair.includes('m²')) {
-                const m2Match = pair.match(/^(\d+(?:\.\d+)?)\s*m²\s*(.+)$/i);
-                if (m2Match) {
-                  const area = m2Match[1];
-                  const rest = m2Match[2].trim();
-                  if (/^[A-Z]{2,4}$/.test(rest)) {
-                    return `${area}m² ${rest}`;
-                  } else {
-                    const foundCode = Object.keys(landTypeMap).find(code => landTypeMap[code] === rest);
-                    if (foundCode) {
-                      return `${area}m² ${foundCode}`;
-                    }
-                    return pair;
-                  }
-                }
+              const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+              if (pipeMatch) {
+                const code = pipeMatch[1].toUpperCase();
+                const area = pipeMatch[2];
+                return `${area}m² ${code}`;
+              }
+              
+              if (pair.match(/^\d+(?:\.\d+)?\s*m²\s*[A-Z]+$/i)) {
                 return pair;
-              }
-              let match = pair.match(/^(\d+(?:\.\d+)?)\s*m2\s*([A-Z]+)$/i);
-              if (match) {
-                const area = match[1];
-                const code = match[2].toUpperCase();
-                return `${area}m² ${code}`;
-              }
-              match = pair.match(/^([A-Z]+)\s+(\d+(?:\.\d+)?)$/i);
-              if (match) {
-                const code = match[1].toUpperCase();
-                const area = match[2];
-                return `${area}m² ${code}`;
-              }
-              match = pair.match(/^(\d+(?:\.\d+)?)\s*m2\s*(.+)$/i);
-              if (match) {
-                const area = match[1];
-                const nameOrCode = match[2].trim();
-                if (/^[A-Z]{2,4}$/.test(nameOrCode)) {
-                  return `${area}m² ${nameOrCode}`;
-                } else {
-                  const foundCode = Object.keys(landTypeMap).find(code => landTypeMap[code] === nameOrCode);
-                  if (foundCode) {
-                    return `${area}m² ${foundCode}`;
-                  }
-                }
               }
               return pair;
             });
@@ -277,7 +243,7 @@
                   
                   if (!code) return '';
                   
-                  const locationPart = location ? `   ${location}` : '';
+                  const locationPart = location ? `       ${location}` : '';
                   const areaPart = area ? `                     Diện tích: ${area}m²` : '';
                   
                   
@@ -358,8 +324,21 @@
           if (printMode === 'loai2') {
              if (numbers.length > 0) {
               const areaText = [];
-              if (numbers[0]) areaText.push(`${numbers[0]}m² Chung`);
-              if (numbers[1]) areaText.push(`${numbers[1]}m² Riêng`);
+              const chungValue = parseFloat(numbers[0] || 0);
+              const riengValue = parseFloat(numbers[1] || 0);
+              
+              if (chungValue > 0) {
+                areaText.push(`${numbers[0]}m² Chung`);
+              } else {
+                areaText.push(`Không m² Chung`);
+              }
+              
+              if (riengValue > 0) {
+                areaText.push(`${numbers[1]}m² Riêng`);
+              } else {
+                areaText.push(`Không m² Riêng`);
+              }
+              
               data[key] = areaText.join('; ');
             } else {
               data[key] = '';
@@ -374,8 +353,20 @@
                outputs.push(selectValue);
             }
             if (numbers.length > 0) {
-              if (numbers[0]) outputs.push(`${numbers[0]}m² Chung`);
-              if (numbers[1]) outputs.push(`${numbers[1]}m² Riêng`);
+              const chungValue = parseFloat(numbers[0] || 0);
+              const riengValue = parseFloat(numbers[1] || 0);
+              
+              if (chungValue > 0) {
+                outputs.push(`${numbers[0]}m² Chung`);
+              } else if (numbers[0] !== undefined) {
+                outputs.push(`Không m² Chung`);
+              }
+              
+              if (riengValue > 0) {
+                outputs.push(`${numbers[1]}m² Riêng`);
+              } else if (numbers[1] !== undefined) {
+                outputs.push(`Không m² Riêng`);
+              }
             }
              data[key] = outputs.join('; ');
           }
@@ -390,6 +381,20 @@
           }
         }
       });
+      
+      Object.keys(data).forEach(key => {
+        const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
+                           key.match(/^SV(\d*)$/) || 
+                           key.match(/^DT(_[A-Z]+)?(\d*)$/);
+        
+        if (isAreaField && data[key] && typeof data[key] === 'string') {
+          const value = data[key].trim();
+          if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
+            data[key] = `${value}m²`;
+          }
+        }
+      });
+      
       Object.keys(fullData).forEach(key => {
         const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
         
@@ -416,8 +421,21 @@
           if (printMode === 'loai2') {
             if (numbers.length > 0) {
               const areaText = [];
-              if (numbers[0]) areaText.push(`${numbers[0]}m² Chung`);
-              if (numbers[1]) areaText.push(`${numbers[1]}m² Riêng`);
+              const chungValue = parseFloat(numbers[0] || 0);
+              const riengValue = parseFloat(numbers[1] || 0);
+              
+              if (chungValue > 0) {
+                areaText.push(`${numbers[0]}m² Chung`);
+              } else {
+                areaText.push(`Không m² Chung`);
+              }
+              
+              if (riengValue > 0) {
+                areaText.push(`${numbers[1]}m² Riêng`);
+              } else {
+                areaText.push(`Không m² Riêng`);
+              }
+              
               fullData[key] = areaText.join('; ');
             } else {
               fullData[key] = '';
@@ -432,8 +450,20 @@
                outputs.push(selectValue);
             }
             if (numbers.length > 0) {
-              if (numbers[0]) outputs.push(`${numbers[0]}m² Chung`);
-              if (numbers[1]) outputs.push(`${numbers[1]}m² Riêng`);
+              const chungValue = parseFloat(numbers[0] || 0);
+              const riengValue = parseFloat(numbers[1] || 0);
+              
+              if (chungValue > 0) {
+                outputs.push(`${numbers[0]}m² Chung`);
+              } else if (numbers[0] !== undefined) {
+                outputs.push(`Không m² Chung`);
+              }
+              
+              if (riengValue > 0) {
+                outputs.push(`${numbers[1]}m² Riêng`);
+              } else if (numbers[1] !== undefined) {
+                outputs.push(`Không m² Riêng`);
+              }
             }
              fullData[key] = outputs.join('; ');
           }
@@ -448,7 +478,19 @@
           }
         }
       });
-
+      
+      Object.keys(fullData).forEach(key => {
+        const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
+                           key.match(/^SV(\d*)$/) || 
+                           key.match(/^DT(_[A-Z]+)?(\d*)$/);
+        
+        if (isAreaField && fullData[key] && typeof fullData[key] === 'string') {
+          const value = fullData[key].trim();
+          if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
+            fullData[key] = `${value}m²`;
+          }
+        }
+      });
       const processedData = applyDotPlaceholder(fullData, options.phMapping || {});
 
       try {
@@ -489,23 +531,16 @@
 
       try {
         const renderedZip = doc.getZip();
-        
-        // Post-processing: Apply m² replacement and cleanup to ALL XML files
         const xmlProcessingPromises = [];
         
         Object.keys(renderedZip.files).forEach(filename => {
           if (filename.endsWith('.xml') && !renderedZip.files[filename].dir) {
             let xml = renderedZip.files[filename].asText();
-            
-            // Replace m2 with m²
             xml = replaceM2InXml(xml);
-            
-            // Cleanup double commas in paragraphs
             if (filename === 'word/document.xml') {
               xml = processXmlWithMarkers(xml, processedData, options);
               renderedZip.file(filename, xml);
             } else {
-              // For normal files, use regex cleanup
               xml = xml.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
                 const textNodes = [];
                 paraContent.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (textMatch, text) => {

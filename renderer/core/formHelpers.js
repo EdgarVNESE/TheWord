@@ -356,6 +356,39 @@ function setupLandTypeInput(el, id) {
   });
 }
 
+function setupCurrencyInput(el) {
+  const ph = el.getAttribute('data-ph');
+  const textKey = `${ph}Text`;
+  
+  el.addEventListener("input", (e) => {
+    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
+    e.target.value = value; 
+  });
+  
+  el.addEventListener("focus", (e) => {
+    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
+    e.target.value = value;
+  });
+  
+  el.addEventListener("blur", (e) => {
+    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
+    if (value.length === 0) {
+      const textField = document.querySelector(`[data-ph="${textKey}"]`);
+      if (textField) {
+        textField.value = "";
+      }
+      return;
+    }
+    const formatted = window.formatWithCommas ? window.formatWithCommas(value) : value;
+    e.target.value = formatted;
+    const moneyText = window.numberToVietnameseWords ? window.numberToVietnameseWords(value) : "";
+    const textField = document.querySelector(`[data-ph="${textKey}"]`);
+    if (textField && moneyText) {
+      textField.value = moneyText;
+    }
+  });
+}
+
 function setupMoneyInput(el) {
   const ph = el.getAttribute('data-ph');
   const match = ph ? ph.match(/^Money(\d*)$/) : null;
@@ -387,6 +420,44 @@ function setupMoneyInput(el) {
     if (moneyTextField && moneyText) {
       moneyTextField.value = moneyText;
     }
+  });
+}
+
+function setupCompassInput(el) {
+  function cleanValue(value) {
+    if (!value || value === '') return '';
+    let cleaned = value.replace(/[^\d.,]/g, '');
+    cleaned = cleaned.replace(/,/g, '.');
+    const parts = cleaned.split('.');
+    if (parts.length > 2) {
+      cleaned = parts[0] + '.' + parts.slice(1).join('');
+    }
+    return cleaned;
+  }
+
+  el.addEventListener("input", (e) => {
+    const cleaned = cleanValue(e.target.value);
+    e.target.value = cleaned;
+  });
+
+  el.addEventListener("focus", (e) => {
+    const cleaned = cleanValue(e.target.value);
+    e.target.value = cleaned;
+  });
+
+  el.addEventListener("blur", (e) => {
+    let rawValue = cleanValue(e.target.value);
+    
+    if (rawValue.length === 0 || rawValue === '.') {
+      e.target.value = '';
+      return;
+    }
+    
+    if (rawValue.endsWith('.')) {
+      rawValue = rawValue.slice(0, -1);
+    }
+    
+    e.target.value = rawValue;
   });
 }
 
@@ -1096,6 +1167,14 @@ function reSetupAllInputs() {
     }
   });
   
+  document.querySelectorAll('input[data-type="compass"]').forEach(input => {
+    setupCompassInput(input);
+  });
+  
+  document.querySelectorAll('input[data-type="currency"]').forEach(input => {
+    setupCurrencyInput(input);
+  });
+  
   document.querySelectorAll('input[data-ph^="S"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph && ph.match(/^S\d*$/)) {
@@ -1492,7 +1571,9 @@ window.setupEmailInput = setupEmailInput;
 window.isValidEmail = isValidEmail;
 window.setupNameInput = setupNameInput;
 window.setupLandTypeInput = setupLandTypeInput;
+window.setupCurrencyInput = setupCurrencyInput;
 window.setupMoneyInput = setupMoneyInput;
+window.setupCompassInput = setupCompassInput;
 window.setupAreaInput = setupAreaInput;
 window.setupNoteTextarea = setupNoteTextarea;
 window.setupDatePickers = setupDatePickers;

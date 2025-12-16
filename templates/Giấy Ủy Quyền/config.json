@@ -46,7 +46,7 @@
         {"name":"Ngay_CapD","label":"Ngày cấp","type":"date","required":true},
         {"name":"TDS","label":"Thửa đất số","type":"text","required":true},
         {"name":"TBD","label":"Tờ bản đồ số","type":"text","required":true},
-        {"name":"S","label":"Diện tích (m²)","type":"number","required":true},
+        {"name":"S","label":"Diện tích (m²)","type":"compass","required":true},
         {"name":"S_Text","label":"Diện tích (chữ)","type":"text","hidden":true},
         {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"Noi_CapD","label":"Nơi cấp","type":"textarea","required":true},

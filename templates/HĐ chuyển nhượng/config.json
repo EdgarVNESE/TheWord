@@ -83,7 +83,7 @@
         {"name":"Ngay_CapD","label":"Ngày cấp","type":"date","required":true},
         {"name":"TDS","label":"Thửa đất số","type":"text","required":true},
         {"name":"TBD","label":"Tờ bản đồ số","type":"text","required":true},
-        {"name":"S","label":"Diện tích (m²)","type":"number","required":true},
+        {"name":"S","label":"Diện tích (m²)","type":"compass","required":true},
         {"name":"S_Text","label":"Diện tích (chữ)","type":"text","hidden":true},
         {"name":"SV","label":"Diện tích đất trồng","type":"editable-select","options":[],"required":true},
         {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
@@ -115,6 +115,7 @@
         {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","required":true},
         {"name":"Ngay","label":"Ngày tháng năm","type":"date","required":true},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
+        {"name":"AddressTBT","label":"Địa chỉ thông báo thuế","type":"address-select","required":true},
         {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","required":true}
       ]
     }
