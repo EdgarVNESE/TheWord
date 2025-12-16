@@ -38,6 +38,17 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "test",
+      "filename": "test.docx",
+      "name": "test",
+      "description": "",
+      "groups": ["BCN","LAND"],
+      "placeholders": {
+        "BCN": ["MEN1"],
+        "LAND": ["INFO"]
+      }
     }
   ],
   "groups": [

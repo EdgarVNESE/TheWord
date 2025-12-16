@@ -27,9 +27,10 @@
       "filename": "Thuế_CN_PNN.docx",
       "name": "Thuế_CN_PNN",
       "description": "",
-      "groups": ["NT","LAND","PAGE"],
+      "groups": ["NT","NTT","LAND","PAGE"],
       "placeholders": {
-        "NT": ["MEN1","MEN2"],
+        "NT": ["MEN1"],
+        "NTT": ["MEN2"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -37,6 +38,7 @@
   ],
   "groups": [
     {"id":"NT","label":"Người nộp thuế","order":1},
+    {"id":"NTT","label":"Người nộp thuế","order":1},
     {"id":"CG","label":"Người chuyển giao","order":2},
     {"id":"LAND","label":"Thông tin thửa đất","order":3},
     {"id":"PAGE","label":"Thông tin khác","order":4}
@@ -44,7 +46,7 @@
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "Thông tin cá nhân",
-      "applicableTo": ["NT","CG"],
+      "applicableTo": ["NT","NT1","CG"],
       "fields": [
         {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"required":true},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
@@ -119,11 +121,19 @@
       "group": "NT",
       "schema": "PersonalInfo",
       "subgroups": [
-        {"id":"MEN1","label":"Thông tin cá nhân","visible":true},
-        {"id":"MEN2","label":"Thông tin cá nhân","visible":false}
+        {"id":"MEN1","label":"Thông tin cá nhân","visible":true}
       ],
-      "suffixes": ["1","2"],
-      "defaultGenders": ["Ông","Bà"]
+      "suffixes": ["1"],
+      "defaultGenders": ["Ông"]
+    },
+     {
+      "group": "NTT",
+      "schema": "PersonalInfo",
+      "subgroups": [
+        {"id":"MEN2","label":"Thông tin cá nhân","visible":true}
+      ],
+      "suffixes": ["2"],
+      "defaultGenders": ["Ông"]
     },
     {
       "group": "CG",
