@@ -127,29 +127,24 @@ const BASE_PLACEHOLDERS = {
     order: 4
   },
 
-  Noi_XN: {
-    type: "textarea",
-    order: 5
-  },
-
   Dia_Chi: {
     type: "text",
-    order: 6
+    order: 5
   },
 
   Ngay: {
     type: "date",
+    order: 6
+  },
+
+  Noi_XN: {
+    type: "textarea",
     order: 7
   },
 
   Chuc_Vu: {
     type: "textarea",
     order: 8
-  },
-
-  Ngay_Full: {
-    type: "text",
-    order: 9
   },
 
   ///////////////////////////////////////////////////////////////////

@@ -34,6 +34,18 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "thu-kt-pnn",
+      "filename": "Thuế_KT_PNN.docx",
+      "name": "Thuế_KT_PNN",
+      "description": "",
+      "groups": ["NT","LAND","PAGE"],
+      "placeholders": {
+        "NT": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
     }
   ],
   "groups": [
@@ -126,7 +138,7 @@
       "suffixes": ["1"],
       "defaultGenders": ["Ông"]
     },
-     {
+    {
       "group": "NTT",
       "schema": "PersonalInfo",
       "subgroups": [
