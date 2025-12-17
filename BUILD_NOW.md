@@ -168,6 +168,10 @@ dist\TheWord Setup 5.3.2.exe
 ```bash
 npm run build:mac
 npm run build:linux
+git add .                   Chấp nhận các file thay đổi
+git commit -m ""            Ghi commit 
+git push                    Đẩy code lên git
+git restore .               Quay lại code mới nhất trên git
 ```
 
 **That's it! 🚀**

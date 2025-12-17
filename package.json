@@ -40,6 +40,10 @@
     "files": [
       "**/*",
       "!**/*.md",
+      "!format-all-configs.js",
+      "!format-config.js",
+      "!.gitignore",
+      "!PLACEHOLDER_GUIDE.txt",
       "!dist/**/*"
     ],
     "extraResources": [
