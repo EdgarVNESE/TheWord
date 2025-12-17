@@ -826,14 +826,14 @@ input.addEventListener('input', debounce(handleInput, 300));
 ### Testing
 
 **Manual Testing Checklist:**
-- [ ] Form render đúng với tất cả field types
-- [ ] Validation hoạt động cho tất cả trường
-- [ ] Tái sử dụng data không mất thông tin
-- [ ] Land type sync đúng giữa các format
-- [ ] HTSD sync với session gốc
-- [ ] Export file Word thành công
-- [ ] Textbox được điền đúng
-- [ ] Session được lưu và khôi phục đúng
+- [✔] Form render đúng với tất cả field types
+- [✔] Validation hoạt động cho tất cả trường
+- [✔] Tái sử dụng data không mất thông tin
+- [✔] Land type sync đúng giữa các format
+- [✔] HTSD sync với session gốc
+- [✔] Export file Word thành công
+- [✔] Textbox được điền đúng
+- [✔] Session được lưu và khôi phục đúng
 
 **Common Issues:**
 - **Form không render**: Kiểm tra config.json syntax
@@ -989,6 +989,5 @@ ISC License - Xem file LICENSE để biết chi tiết
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
 
 ---
-
 
 **Made with ❤️ by LuuTung0102**
