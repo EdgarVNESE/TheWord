@@ -523,7 +523,12 @@ function setupDatePickers() {
           },
         });
       };
-      createFlatpickr();
+      const currentValue = input.value.trim();
+      const isYearOnly = /^\d{4}$/.test(currentValue);
+      if (!isYearOnly) {
+        createFlatpickr();
+      }
+      
       input.addEventListener('input', function(e) {
         const val = e.target.value.trim();
         const isYearOnly = /^\d{4}$/.test(val);
