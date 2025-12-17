@@ -8,7 +8,6 @@ function getPlaceholders(filePath) {
     const xml = zip.files["word/document.xml"].asText();
     const { normalizePlaceholders } = require("./xmlUtils");
     let cleanedXml = normalizePlaceholders(xml);
-
     let cleanText = cleanedXml.replace(/<[^>]*>/g, "");
     cleanText = cleanText.replace(/\s+/g, " ").trim();
     const regex = /{{(.*?)}}/g;

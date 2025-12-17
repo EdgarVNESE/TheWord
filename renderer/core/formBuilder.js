@@ -1,6 +1,5 @@
 (function() {
   class FormBuilder {
-
     static buildField(config) {
       const {
         type = 'text',
@@ -13,16 +12,13 @@
         fullWidth = false,
         className = 'person-form'
       } = config;
-
       const requiredMark = required ? ' *' : '';
       const widthClass = fullWidth ? ' full-width' : '';
-
       if (type === 'select') {
         const optionsHTML = options.map(opt => {
           const selected = opt.value === value ? 'selected' : '';
           return `<option value="${opt.value}" ${selected}>${opt.label}</option>`;
         }).join('');
-
         return `
           <div class="${className}-field${widthClass}">
             <label class="${className}-label">${label}${requiredMark}</label>
@@ -32,7 +28,6 @@
           </div>
         `;
       }
-
       return `
         <div class="${className}-field${widthClass}">
           <label class="${className}-label">${label}${requiredMark}</label>
@@ -41,11 +36,9 @@
         </div>
       `;
     }
-
     static buildPersonFormFields(mode = 'add', personData = {}) {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
-
       const genderLabel = window.personDataService?.getLabel('Gender') || 'Giới tính';
       const nameLabel = window.personDataService?.getLabel('Name') || 'Họ và tên';
       const dateLabel = window.personDataService?.getLabel('Date') || 'Ngày sinh';
@@ -53,7 +46,6 @@
       const noiCapLabel = window.personDataService?.getLabel('Noi_Cap') || 'Nơi cấp';
       const ngayCapLabel = window.personDataService?.getLabel('Ngay_Cap') || 'Ngày cấp';
       const addressLabel = window.personDataService?.getLabel('Address') || 'Địa chỉ';
-
       const fields = [
         {
           type: 'select',
@@ -119,15 +111,12 @@
           fullWidth: true
         }
       ];
-
       return fields.map(field => this.buildField(field)).join('');
     }
-
     static buildPersonForm(mode = 'add', personData = {}, personId = null) {
       const title = mode === 'edit' 
         ? `✏️ Sửa ${personId} - ${personData.Name || ''}` 
         : '➕ Thêm PERSON mới';
-
       return `
         <div class="person-form-container">
           <div class="person-form-title">${title}</div>
@@ -142,10 +131,8 @@
         </div>
       `;
     }
-
     static collectPersonFormData(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
-
       return {
         Gender: document.getElementById(`${prefix}Gender`)?.value || '',
         Name: document.getElementById(`${prefix}Name`)?.value.trim() || '',
@@ -156,7 +143,6 @@
         Address: document.getElementById(`${prefix}Address`)?.value.trim() || ''
       };
     }
-
     static showFormError(message) {
       const errorDiv = document.getElementById('personFormError');
       if (errorDiv) {
@@ -164,7 +150,6 @@
         errorDiv.style.display = 'block';
       }
     }
-
     static hideFormError() {
       const errorDiv = document.getElementById('personFormError');
       if (errorDiv) {
@@ -172,11 +157,9 @@
       }
     }
   }
-
   if (typeof window !== 'undefined') {
     window.FormBuilder = FormBuilder;
   }
-
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { FormBuilder };
   }

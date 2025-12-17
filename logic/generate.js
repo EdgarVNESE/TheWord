@@ -31,11 +31,8 @@
         return textMatch;
       });
       const fullText = textNodes.join('');
-      
       let finalContent = contentWithoutMarker;
-      
       const hasDoubleComma = /,\s*,/.test(fullText);
-      
       if (hasDoubleComma) {
         const cleanedText = cleanCommaSegments(fullText);
         
@@ -51,7 +48,6 @@
           });
         }
       }
-      
       return `<w:p${paraAttrs ? ' ' + paraAttrs : ''}>${finalContent}</w:p>`;
     });
   }
@@ -66,7 +62,6 @@
       }
       const value = processedData[ph];
       const isEmpty = !value || (typeof value === 'string' && value.trim() === '');
-      
       if (isEmpty) {
         const dotPlaceholder = fieldDef.dotPlaceholder || "...........";
         processedData[ph] = dotPlaceholder;
@@ -79,7 +74,6 @@
   function markParagraphsWithPlaceholders(xmlString, templatePhs, options) {
     return xmlString.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
       let cleanText = paraContent.replace(/<[^>]*>/g, "");
-      
       const placeholdersInPara = templatePhs.filter(ph => {
         const phPattern = ph.split('').join('\\s*');
         const regex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
@@ -109,12 +103,9 @@
       const stats = fs.statSync(templatePath);
       const fileSizeInMB = stats.size / (1024 * 1024);
       const useStreaming = true;
-
       const content = fs.readFileSync(templatePath);
       const zip = new PizZip(content);
-      
       const templatePhs = getPlaceholders(templatePath);
-      
       const docXml = zip.files["word/document.xml"].asText();
       const markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
       zip.file("word/document.xml", markedXml);
@@ -134,13 +125,11 @@
           error.message.includes('Unclosed tag') || 
           error.message.includes('Multi error')
         );
-        
         if (isUnclosedTagError && error.properties && Array.isArray(error.properties.errors)) {
           const hasUnclosedTags = error.properties.errors.some(e => 
             (e.message && e.message.includes('Unclosed tag')) ||
             (e.explanation && e.explanation.includes('Unclosed tag'))
           );
-          
           if (hasUnclosedTags) {
             const msg = `❌ Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
               `📝 Hướng dẫn khắc phục:\n` +
@@ -151,7 +140,6 @@
             throw new Error(msg);
           }
         }
-        
         let msg = `❌ Lỗi biên dịch template ${path.basename(templatePath)}: ${error.message}`;
         if (error.properties && Array.isArray(error.properties.errors)) {
           const details = error.properties.errors.map((e, idx) => {
@@ -163,13 +151,11 @@
         }
         throw new Error(msg);
       }
-    
       Object.keys(data).forEach(k => {
         const isHTSDField = (k === 'HTSD' || k.match(/^HTSD\d*$/)) && !k.includes('_');
         if (isHTSDField && typeof data[k] === 'object') {
           return;
         }
-        
         if (data[k] === null || data[k] === undefined) data[k] = "";
         else if (typeof data[k] !== 'string') data[k] = String(data[k]);
       });
@@ -181,7 +167,6 @@
       } catch (error) {
         landTypeMap = {};
       }
-      
       const loaiDatKeys = Object.keys(data).filter(k => k.match(/^Loai_Dat(_[FD])?(\d*)$/));
       const suffixes = new Set(['']);
       loaiDatKeys.forEach(k => {
@@ -193,7 +178,6 @@
         const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
         const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
         const loaiDatDKey = suffix ? `Loai_Dat_D${suffix}` : 'Loai_Dat_D';
-        
         if (data[loaiDatKey] && data[loaiDatKey].trim()) {
           try {
             const expandedNames = data[loaiDatKey]
@@ -206,7 +190,6 @@
           } catch (error) {
           }
         }
-        
         if (data[loaiDatFKey] && data[loaiDatFKey].trim()) {
           try {
             let formattedValue = data[loaiDatFKey];
@@ -227,7 +210,6 @@
           } catch (error) {
           }
         }
-
         if (data[loaiDatDKey] && typeof data[loaiDatDKey] === 'string' && data[loaiDatDKey].trim()) {
           try {
             const entries = data[loaiDatDKey].split(';').map(e => e.trim()).filter(Boolean);
@@ -262,7 +244,6 @@
           }
         }
       });
-      
       suffixes.forEach(suffix => {
         const tdcsplKey = suffix ? `TDCSPL${suffix}` : 'TDCSPL';
         if (data[tdcsplKey] && data[tdcsplKey].trim()) {
@@ -270,12 +251,10 @@
           data[tdcsplKey] = `. Thay đổi cơ sở pháp lý ngày ${dateValue}`;
         }
       });
-      
       const fullData = {};
       templatePhs.forEach(ph => {
         fullData[ph] = data[ph] !== undefined ? data[ph] : '';
       });
-      
       templatePhs.forEach(ph => {
         const nameTMatch = ph.match(/^NameT(\d+)$/);
         if (nameTMatch) {
@@ -289,7 +268,6 @@
           }
         }
       });
-      
       Object.keys(data).forEach(key => {
         const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
         if (isHTSDField) {
@@ -308,7 +286,6 @@
           const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
           const selectValue = parts.find(p => selectOptions.includes(p));
           const numbers = parts.filter(p => !selectOptions.includes(p) && !isNaN(parseFloat(p)));
-          
           if (printMode === 'loai2') {
              if (numbers.length > 0) {
               const areaText = [];
@@ -354,7 +331,6 @@
              data[key] = outputs.join('; ');
           }
         }
-        
         if (typeof data[key] === 'string') {
           if (data[key] && data[key].includes('m2')) {
             data[key] = data[key].replace(/m2/g, 'm²');
@@ -364,7 +340,6 @@
           }
         }
       });
-      
       Object.keys(data).forEach(key => {
         const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                            key.match(/^SV(\d*)$/) || 
@@ -376,7 +351,6 @@
           }
         }
       });
-      
       Object.keys(fullData).forEach(key => {
         const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
         if (isHTSDField) {
@@ -395,7 +369,6 @@
           const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
           const selectValue = parts.find(p => selectOptions.includes(p));
           const numbers = parts.filter(p => !selectOptions.includes(p) && !isNaN(parseFloat(p)));
-          
           if (printMode === 'loai2') {
             if (numbers.length > 0) {
               const areaText = [];
@@ -441,7 +414,6 @@
              fullData[key] = outputs.join('; ');
           }
         }
-        
         if (typeof fullData[key] === 'string') {
           if (fullData[key] && fullData[key].includes('m2')) {
             fullData[key] = fullData[key].replace(/m2/g, 'm²');
@@ -451,7 +423,6 @@
           }
         }
       });
-      
       Object.keys(fullData).forEach(key => {
         const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                            key.match(/^SV(\d*)$/) || 
@@ -486,7 +457,6 @@
             throw new Error(msg);
           }
         }
-        
         let msg = `Lỗi render template ${path.basename(templatePath)}: ${error.message}`;
         if (error.properties && Array.isArray(error.properties.errors)) {
           const details = error.properties.errors.map((e, idx) => {
@@ -497,7 +467,6 @@
         }
         throw new Error(msg);
       }
-
       try {
         const renderedZip = doc.getZip();
         const xmlProcessingPromises = [];

@@ -14,7 +14,6 @@
 
     async init(onCloseCallback) {
       this.onCloseCallback = onCloseCallback;
-      
       if (!this.isInitialized) {
         this.createModal();
         this.setupEventListeners();
@@ -23,16 +22,13 @@
       await this.onInit();
       this.show();
     }
-
     async onInit() {}
-
     getModalBodyHTML() {
       return '<div>Override getModalBodyHTML() in subclass</div>';
     }
 
     createModal() {
       const baseClass = this.modalClass.replace(/-modal$/, '');
-      
       const modalHtml = `
         <div id="${this.modalId}" class="${this.modalClass}" style="display: none;">
           <div class="${baseClass}-overlay"></div>
@@ -56,7 +52,6 @@
       if (!this.modal) {
         return;
       }
-
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const closeBtn = this.modal.querySelector(`.${baseClass}-close`);
       if (closeBtn) {
@@ -67,14 +62,12 @@
     }
 
     setupCustomEventListeners() {}
-
     addEventListener(element, event, handler, options) {
       if (!element) return;
       
       element.addEventListener(event, handler, options);
       this.eventListeners.push({ element, event, handler, options });
     }
-
     addDelegatedListener(parentElement, selector, event, handler) {
       if (!parentElement) return;
       const delegatedHandler = (e) => {
@@ -83,7 +76,6 @@
           handler.call(target, e);
         }
       };
-
       this.addEventListener(parentElement, event, delegatedHandler);
     }
     show() {
@@ -102,7 +94,6 @@
         this.onCloseCallback();
       }
     }
-
     cleanup() {
       this.eventListeners.forEach(({ element, event, handler, options }) => {
         if (element) {
@@ -112,44 +103,36 @@
       this.eventListeners = [];
       this.onCleanup();
     }
-
     destroy() {
       this.cleanup();
       
       if (this.modal && this.modal.parentNode) {
         this.modal.parentNode.removeChild(this.modal);
       }
-      
       this.modal = null;
       this.isInitialized = false;
     }
-
     onCleanup() {
     }
 
     updateBody(html) {
       if (!this.modal) return;
-
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const body = this.modal.querySelector(`.${baseClass}-body`);
       if (body) {
         body.innerHTML = html;
       }
     }
-
     querySelector(selector) {
       return this.modal ? this.modal.querySelector(selector) : null;
     }
-
     querySelectorAll(selector) {
       return this.modal ? this.modal.querySelectorAll(selector) : [];
     }
   }
-
   if (typeof window !== 'undefined') {
     window.BaseModal = BaseModal;
   }
-
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { BaseModal };
   }
