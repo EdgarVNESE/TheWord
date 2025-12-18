@@ -255,14 +255,24 @@ class MainApp {
   async selectFolder(folderName) {
     try {
       if (this.expandedFolder === folderName) {
-        this.expandedFolder = null;
-        this.selectedFolder = null;
-        this.selectedFile = null;
-        this.files = [];
+        // Nếu folder đã mở và đang có file được chọn, chỉ đóng folder mà không reset file
+        if (this.selectedFile) {
+          this.expandedFolder = null;
+          // Giữ nguyên selectedFolder và selectedFile
+        } else {
+          // Nếu chưa có file được chọn, reset hoàn toàn
+          this.expandedFolder = null;
+          this.selectedFolder = null;
+          this.selectedFile = null;
+          this.files = [];
+        }
       } else {
         this.expandedFolder = folderName;
         this.selectedFolder = folderName;
-        this.selectedFile = null; 
+        // Chỉ reset selectedFile nếu đang chuyển sang folder khác
+        if (this.selectedFolder !== folderName) {
+          this.selectedFile = null;
+        }
         
         await this.loadFilesInFolder(folderName);
       }
@@ -271,7 +281,7 @@ class MainApp {
       this.updateFormStatus();
       this.renderTemplates(); 
       
-      if (!this.expandedFolder) {
+      if (!this.expandedFolder && !this.selectedFile) {
         this.clearFormArea();
       }
       
