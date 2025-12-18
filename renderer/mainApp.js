@@ -67,10 +67,10 @@ class MainApp {
             <h3 class="modal-title">🔄 Khôi phục</h3>
           </div>
           <div class="modal-body">
-            <p>Phát hiện có dữ liệu từ lần trước. Bạn có muốn khôi phục không?</p>
+            <p>Có dữ liệu trong hệ thống. Bạn có muốn giữ lại không?</p>
             <div class="modal-actions">
               <button class="btn btn-primary" id="restoreSessionBtn">
-                Khôi phục
+                Giữ lại
               </button>
               <button class="btn btn-secondary" id="newSessionBtn">
                 Làm mới

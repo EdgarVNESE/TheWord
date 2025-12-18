@@ -45,7 +45,7 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 ### 🏷️ Hệ Thống Loại Đất Nâng Cao
 - **3 định dạng thông minh**:
   - `Loai_Dat`: Mã cơ bản (CLN+NST)
-  - `Loai_Dat_F`: Có diện tích (CLN 1236.5m²)
+  - `Loai_Dat_F`: Có diện tích (CLN|1236.5)
   - `Loai_Dat_D`: Chi tiết với vị trí (CLN|Vị trí|1236.5)
 - **Tự động đồng bộ** giữa các định dạng
 - **Chuyển đổi tự động** khi tái sử dụng giữa các template
