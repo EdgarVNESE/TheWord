@@ -588,8 +588,7 @@
       
       existingData[fileName] = {
         fileName,
-        dataGroups: mergedDataGroups,
-        rawData: formData
+        dataGroups: mergedDataGroups
       };
       
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
