@@ -8,7 +8,9 @@
     "build": "electron-builder",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
-    "build:linux": "electron-builder --linux"
+    "build:linux": "electron-builder --linux",
+    "build:installer": "node build-installer.js",
+    "generate:keys": "node generate-keys.js"
   },
   "keywords": [
     "word",
@@ -42,6 +44,7 @@
       "!**/*.md",
       "!format-all-configs.js",
       "!format-config.js",
+      "!build-installer.js",
       "!.gitignore",
       "!PLACEHOLDER_GUIDE.txt",
       "!dist/**/*"
