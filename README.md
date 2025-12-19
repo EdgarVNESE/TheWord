@@ -309,6 +309,8 @@ File B: Tái sử dụng INFO2 cho form INFO
 - 4GB RAM (khuyến nghị 8GB)
 - 500MB dung lượng trống
 - **Template Word phải định dạng .docx** (không phải .doc)
+- **NSIS 3.x** (chỉ cần khi build installer)
+
 ### Cài Đặt Nhanh
 ```bash
 # Clone repository
@@ -319,7 +321,10 @@ npm install
 # Chạy ứng dụng
 npm start
 ```
+
 ### Build Production
+
+#### Build Electron App
 ```bash
 # Windows
 npm run build:win
@@ -328,6 +333,50 @@ npm run build:mac
 # Linux
 npm run build:linux
 ```
+
+#### Build Installer với License Key (Windows)
+
+**Yêu cầu:**
+- NSIS 3.x: https://nsis.sourceforge.io/Download
+
+**Build installer:**
+```bash
+# Build tự động (Electron + NSIS)
+npm run build:installer
+
+# Hoặc chỉ NSIS (nếu đã có Electron build)
+cd installer
+makensis installer.nsi
+```
+
+**Output:**
+- File: `dist/TheWord-Setup.exe` (~120-150 MB)
+- Yêu cầu license key khi cài đặt
+
+**License Keys mặc định (vĩnh viễn):**
+```
+TW-ABCD-1234-5678-MASTER
+TW-DEMO-TEST-FULL-ACCESS
+TW-2024-PERM-ANENT-LICENS
+TW-FULL-VERS-ION-2024
+TW-PREM-IUM-LICE-NSE2024
+```
+
+**Tạo keys mới:**
+```bash
+npm run generate:keys
+```
+
+**Tính năng installer:**
+- ✅ Xác thực license key trước khi cài đặt
+- ✅ Keys không có thời hạn
+- ✅ Tùy chọn Desktop shortcut
+- ✅ Start Menu shortcuts
+- ✅ Uninstaller đầy đủ
+
+**Xem thêm:**
+- [INSTALLER_GUIDE.md](INSTALLER_GUIDE.md) - Hướng dẫn chi tiết
+- [QUICK_BUILD.md](QUICK_BUILD.md) - Hướng dẫn nhanh
 ---
 ## 📖 Hướng Dẫn Sử Dụng
 ### 1. Chọn Folder Template
