@@ -495,7 +495,7 @@
         if (fd?.dataGroups && Object.keys(fd.dataGroups).length === 0) delete existingData[f];
       });
       if (Object.keys(dataGroups).length === 0) {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
+        window.fileStorage?.session?.setItemSync(STORAGE_KEY, existingData);
         return false;
       }
       const oldDataGroups = existingData[fileName]?.dataGroups || {};
@@ -591,7 +591,7 @@
         dataGroups: mergedDataGroups
       };
       
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
+      window.fileStorage?.session?.setItemSync(STORAGE_KEY, existingData);
       return true;
     } catch (err) {
       return false;
@@ -771,68 +771,43 @@
 
   function getAllSessionData() {
     try {
-      const data = sessionStorage.getItem(STORAGE_KEY);
-      return data ? JSON.parse(data) : {};
+      const data = window.fileStorage?.session?.getItemSync(STORAGE_KEY);
+      
+      // Xử lý migration từ format cũ (string) sang format mới (object)
+      if (typeof data === 'string') {
+        try {
+          const parsed = JSON.parse(data);
+          // Lưu lại dạng object để lần sau không cần parse nữa
+          window.fileStorage?.session?.setItemSync(STORAGE_KEY, parsed);
+          return parsed;
+        } catch (parseError) {
+          return {};
+        }
+      }
+      
+      return data || {};
     } catch {
       return {};
     }
   }
 
   function clearAllSessionData() {
-    sessionStorage.removeItem(STORAGE_KEY);
+    window.fileStorage?.session?.removeItemSync(STORAGE_KEY);
   }
 
-  function persistSessionToLocalStorage() {
-    try {
-      const sessionData = sessionStorage.getItem(STORAGE_KEY);
-      if (sessionData) {
-        localStorage.setItem(STORAGE_KEY, sessionData);
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('Lỗi lưu session vào localStorage:', error);
-      return false;
-    }
-  }
 
-  function restoreSessionFromLocalStorage() {
-    try {
-      const persistedData = localStorage.getItem(STORAGE_KEY);
-      if (persistedData) {
-        sessionStorage.setItem(STORAGE_KEY, persistedData);
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('Lỗi khôi phục session từ localStorage:', error);
-      return false;
-    }
-  }
-
-  function clearPersistedSession() {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      return true;
-    } catch (error) {
-      console.error('Lỗi xóa session đã lưu:', error);
-      return false;
-    }
-  }
+  // Các function persist/restore đã được loại bỏ vì session file tự động persist
 
   function hasPersistedSession() {
     try {
-      const persistedData = localStorage.getItem(STORAGE_KEY);
-      return !!persistedData;
+      const sessionData = window.fileStorage?.session?.getItemSync(STORAGE_KEY);
+      return !!sessionData;
     } catch (error) {
       return false;
     }
   }
 
   if (typeof window !== "undefined") {
-    window.addEventListener('beforeunload', () => {
-      persistSessionToLocalStorage();
-    });
   }
 
   if (typeof window !== "undefined") {
@@ -842,9 +817,6 @@
       getAvailableMenGroups,
       getMenGroupData,
       clearAllSessionData,
-      persistSessionToLocalStorage,
-      restoreSessionFromLocalStorage,
-      clearPersistedSession,
       hasPersistedSession,
     };
   }

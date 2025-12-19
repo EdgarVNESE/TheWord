@@ -409,7 +409,9 @@ body {
 
 .footer-actions {
   display: flex;
-  gap: 1rem;
+  padding: 1rem;
+  background: white;
+  border-top: 1px solid #e2e8f0;
 }
 
 
@@ -417,15 +419,17 @@ body {
   background: #3b82f6;
   color: white;
   border: none;
-  padding: 0.75rem 1.5rem;
+  padding: 1rem 2rem;
   border-radius: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  width: 100%;
 }
 
 .export-btn:hover:not(:disabled) {
@@ -3090,24 +3094,7 @@ label.required::after {
 }
 
 
-.clear-all-session-btn {
-    padding: 10px 20px;
-    background: #f44336;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    margin-left: 10px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.clear-all-session-btn:hover {
-    background: #d32f2f; /* màu hover tối hơn */
-}
+/* Nút "Làm mới" đã được loại bỏ - chức năng này có trong Quản Lý Dữ Liệu */
 
 .form-subgroup {
     border: 2px solid #2196F3;
@@ -3337,4 +3324,121 @@ label.required::after {
     width: 100%;
     min-width: unset;
   }
+}
+
+/* ============================================
+   Storage Manager Styles
+   ============================================ */
+
+.storage-manager-modal {
+  max-width: 750px !important;
+}
+
+.storage-actions-grid {
+  display: flex;
+  gap: 15px;
+  justify-content: space-between;
+}
+
+.storage-action-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 15px;
+  background: #f8f9fa;
+  border-radius: 10px;
+  border: 2px solid #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+.storage-action-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.export-card:hover {
+  border-color: #388e3c;
+  background: #f1f8f4;
+}
+
+.import-card:hover {
+  border-color: #f57c00;
+  background: #fff8f0;
+}
+
+.delete-card:hover {
+  border-color: #d32f2f;
+  background: #fff5f5;
+}
+
+.action-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.action-content {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.action-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 5px 0;
+}
+
+.action-desc {
+  font-size: 12px;
+  color: #666;
+  margin: 0;
+}
+
+.btn-action {
+  width: 100%;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+@media (max-width: 768px) {
+  .storage-actions-grid {
+    flex-direction: column;
+  }
+  
+  .storage-manager-modal {
+    max-width: 90% !important;
+  }
+}
+
+
+
+.btn-danger {
+  background: #d32f2f;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #b71c1c;
+}
+
+.btn-warning {
+  background: #f57c00;
+  color: white;
+}
+
+.btn-warning:hover {
+  background: #e65100;
+}
+
+.btn-success {
+  background: #388e3c;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #2e7d32;
 }

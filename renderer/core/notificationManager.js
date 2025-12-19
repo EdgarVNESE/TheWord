@@ -59,42 +59,47 @@
     }
 
     confirm(message, onConfirm, onCancel) {
-      const modal = document.createElement('div');
-      modal.className = 'notification-modal';
-      modal.innerHTML = `
-        <div class="notification-modal-overlay"></div>
-        <div class="notification-modal-content">
-          <div class="notification-modal-icon">⚠️</div>
-          <div class="notification-modal-message">${this.escapeHtml(message)}</div>
-          <div class="notification-modal-actions">
-            <button class="notification-btn notification-btn-cancel">Hủy</button>
-            <button class="notification-btn notification-btn-confirm">Xác nhận</button>
+      return new Promise((resolve) => {
+        const modal = document.createElement('div');
+        modal.className = 'notification-modal';
+        modal.innerHTML = `
+          <div class="notification-modal-overlay"></div>
+          <div class="notification-modal-content">
+            <div class="notification-modal-icon">⚠️</div>
+            <div class="notification-modal-message">${this.escapeHtml(message)}</div>
+            <div class="notification-modal-actions">
+              <button class="notification-btn notification-btn-cancel">Hủy</button>
+              <button class="notification-btn notification-btn-confirm">Xác nhận</button>
+            </div>
           </div>
-        </div>
-      `;
-      
-      document.body.appendChild(modal);
-      setTimeout(() => modal.classList.add('show'), 10);
-      
-      const close = () => {
-        modal.classList.remove('show');
-        setTimeout(() => modal.remove(), 300);
-      };
-      
-      modal.querySelector('.notification-btn-cancel').onclick = () => {
-        close();
-        if (onCancel) onCancel();
-      };
-      
-      modal.querySelector('.notification-btn-confirm').onclick = () => {
-        close();
-        if (onConfirm) onConfirm();
-      };
-      
-      modal.querySelector('.notification-modal-overlay').onclick = () => {
-        close();
-        if (onCancel) onCancel();
-      };
+        `;
+        
+        document.body.appendChild(modal);
+        setTimeout(() => modal.classList.add('show'), 10);
+        
+        const close = () => {
+          modal.classList.remove('show');
+          setTimeout(() => modal.remove(), 300);
+        };
+        
+        modal.querySelector('.notification-btn-cancel').onclick = () => {
+          close();
+          if (onCancel) onCancel();
+          resolve(false);
+        };
+        
+        modal.querySelector('.notification-btn-confirm').onclick = () => {
+          close();
+          if (onConfirm) onConfirm();
+          resolve(true);
+        };
+        
+        modal.querySelector('.notification-modal-overlay').onclick = () => {
+          close();
+          if (onCancel) onCancel();
+          resolve(false);
+        };
+      });
     }
 
     getIcon(type) {

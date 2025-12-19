@@ -20,13 +20,16 @@
           <div class="management-card" data-action="file-management">
             <div class="management-card-icon">📄</div>
             <h3 class="management-card-title">Quản lý File Word</h3>
-            <p class="management-card-description">Xem, thêm, xóa và chỉnh sửa các file Word template</p>
           </div>
           
           <div class="management-card" data-action="data-management">
             <div class="management-card-icon">👥</div>
-            <h3 class="management-card-title">Quản lý Dữ liệu</h3>
-            <p class="management-card-description">Quản lý dữ liệu PERSON đã lưu</p>
+            <h3 class="management-card-title">Quản lý Người UQ</h3>
+          </div>
+
+          <div class="management-card" data-action="storage-management">
+            <div class="management-card-icon">💾</div>
+            <h3 class="management-card-title">Quản lý dữ liệu</h3>
           </div>
         </div>
       `;
@@ -41,6 +44,8 @@
             window.managementPage.openFileManagement();
           } else if (action === 'data-management') {
             window.managementPage.openDataManagement();
+          } else if (action === 'storage-management') {
+            window.managementPage.openStorageManagement();
           }
         });
       }
@@ -65,6 +70,13 @@
             }
           }
         });
+      }
+    }
+
+    async openStorageManagement() {
+      this.hide();
+      if (window.storageManagerUI) {
+        await window.storageManagerUI.show();
       }
     }
   }

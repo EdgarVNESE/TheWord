@@ -104,8 +104,10 @@ function deleteFolderRecursive(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
+let mainWindow = null;
+
 function createWindow() {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1000,
     height: 900,
     icon: path.join(__dirname, 'icon.ico'),
@@ -119,12 +121,16 @@ function createWindow() {
     },
   });
   
-  win.once('ready-to-show', () => {
-    win.show();
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
   });
   
-  win.loadFile("index.html");
-  win.webContents.session.webSecurity = false;
+  mainWindow.loadFile("index.html");
+  mainWindow.webContents.session.webSecurity = false;
+  
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
 }
 
 app.whenReady().then(() => {
@@ -132,6 +138,22 @@ app.whenReady().then(() => {
   ensureConfigDir();
   
   createWindow();
+});
+
+// Lưu storage trước khi quit
+app.on('before-quit', async (event) => {
+  console.log('[Main] Saving storage before quit...');
+  
+  // Gửi signal đến renderer để save
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('app-before-quit');
+    
+    // Đợi 500ms để renderer save xong
+    event.preventDefault();
+    setTimeout(() => {
+      app.exit(0);
+    }, 500);
+  }
 });
 
 ipcMain.handle("load-placeholders", async (event, fileNames) => {
@@ -699,5 +721,116 @@ ipcMain.handle("get-placeholders", async (event, filePath) => {
     return placeholders;
   } catch (err) {
     return [];
+  }
+});
+
+// File Storage handlers
+function getStorageFilePath(storageType) {
+  const userDataPath = app.getPath('userData');
+  const storageDir = path.join(userDataPath, 'storage');
+  
+  if (!fs.existsSync(storageDir)) {
+    fs.mkdirSync(storageDir, { recursive: true });
+  }
+  
+  const fileName = storageType === 'local' ? 'local_storage.json' : 'session_storage.json';
+  return path.join(storageDir, fileName);
+}
+
+ipcMain.handle("storage-read", async (event, storageType) => {
+  try {
+    const filePath = getStorageFilePath(storageType);
+    
+    if (!fs.existsSync(filePath)) {
+      return { success: true, data: {} };
+    }
+    
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(fileContent);
+    
+    return { success: true, data: data };
+  } catch (error) {
+    console.error(`[Storage Read] Error reading ${storageType}:`, error);
+    return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("storage-write", async (event, storageType, data) => {
+  try {
+    const filePath = getStorageFilePath(storageType);
+    const jsonString = JSON.stringify(data, null, 2);
+    
+    fs.writeFileSync(filePath, jsonString, 'utf8');
+    
+    return { success: true };
+  } catch (error) {
+    console.error(`[Storage Write] Error writing ${storageType}:`, error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("storage-export", async (event, storageType) => {
+  try {
+    const filePath = getStorageFilePath(storageType);
+    
+    if (!fs.existsSync(filePath)) {
+      return { success: false, error: 'File not found' };
+    }
+    
+    const { filePath: savePath } = await dialog.showSaveDialog({
+      title: `Export ${storageType} storage`,
+      defaultPath: `theword_${storageType}_${Date.now()}.json`,
+      filters: [{ name: 'JSON Files', extensions: ['json'] }]
+    });
+    
+    if (!savePath) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
+    fs.copyFileSync(filePath, savePath);
+    
+    return { success: true, exportPath: savePath };
+  } catch (error) {
+    console.error(`[Storage Export] Error:`, error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("storage-import", async (event, storageType) => {
+  try {
+    console.log(`[Storage Import] Starting import for ${storageType}...`);
+    
+    const { filePaths } = await dialog.showOpenDialog({
+      title: `Import ${storageType} storage`,
+      filters: [{ name: 'JSON Files', extensions: ['json'] }],
+      properties: ['openFile']
+    });
+    
+    console.log('[Storage Import] Selected files:', filePaths);
+    
+    if (!filePaths || filePaths.length === 0) {
+      console.log('[Storage Import] No file selected');
+      return { success: false, error: 'Cancelled' };
+    }
+    
+    const importPath = filePaths[0];
+    console.log('[Storage Import] Reading file:', importPath);
+    
+    const fileContent = fs.readFileSync(importPath, 'utf8');
+    console.log('[Storage Import] File size:', fileContent.length, 'bytes');
+    
+    const data = JSON.parse(fileContent);
+    console.log('[Storage Import] Parsed data keys:', Object.keys(data).length);
+    
+    const filePath = getStorageFilePath(storageType);
+    console.log('[Storage Import] Writing to:', filePath);
+    
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    console.log('[Storage Import] Write complete');
+    
+    return { success: true };
+  } catch (error) {
+    console.error(`[Storage Import] Error:`, error);
+    return { success: false, error: error.message };
   }
 });

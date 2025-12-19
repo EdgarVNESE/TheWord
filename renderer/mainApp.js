@@ -27,95 +27,7 @@ class MainApp {
   }
 
   async checkAndRestoreSession() {
-    if (!window.sessionStorageManager) return;
-
-    try {
-      const disableAutoRestore = localStorage.getItem('disable_auto_restore') === 'true';
-      if (disableAutoRestore) {
-        console.log('Auto-restore is disabled');
-        return;
-      }
-
-      const hasPersistedSession = window.sessionStorageManager.hasPersistedSession();
-      
-      if (hasPersistedSession) {
-        const shouldRestore = await this.showRestoreSessionModal();
-        
-        if (shouldRestore) {
-          window.sessionStorageManager.restoreSessionFromLocalStorage();
-          this.showNotification('Đã khôi phục dữ liệu trước đó', 'success');
-        } else {
-          window.sessionStorageManager.clearPersistedSession();
-          window.sessionStorageManager.clearAllSessionData();
-          this.showNotification('Đã bắt đầu session mới', 'info');
-        }
-      }
-    } catch (error) {
-      console.error('Error checking/restoring session:', error);
-    }
-  }
-
-  showRestoreSessionModal() {
-    return new Promise((resolve) => {
-      const modal = document.createElement('div');
-      modal.className = 'modal';
-      modal.style.display = 'flex';
-      modal.style.zIndex = '10001';
-      modal.innerHTML = `
-        <div class="modal-content">
-          <div class="modal-header">
-            <h3 class="modal-title">🔄 Khôi phục</h3>
-          </div>
-          <div class="modal-body">
-            <p>Có dữ liệu trong hệ thống. Bạn có muốn giữ lại không?</p>
-            <div class="modal-actions">
-              <button class="btn btn-primary" id="restoreSessionBtn">
-                Giữ lại
-              </button>
-              <button class="btn btn-secondary" id="newSessionBtn">
-                Làm mới
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-      
-      document.body.appendChild(modal);
-      
-      const restoreBtn = modal.querySelector('#restoreSessionBtn');
-      const newSessionBtn = modal.querySelector('#newSessionBtn');
-      
-      const cleanup = () => {
-        try {
-          if (modal && modal.parentNode) {
-            document.body.removeChild(modal);
-          }
-        } catch (e) {
-          console.error('Error removing modal:', e);
-        }
-      };
-      
-      const handleRestore = () => {
-        cleanup();
-        resolve(true);
-      };
-      
-      const handleNew = () => {
-        cleanup();
-        resolve(false);
-      };
-      
-      restoreBtn.addEventListener('click', handleRestore, { once: true });
-      newSessionBtn.addEventListener('click', handleNew, { once: true });
-      
-      const handleEsc = (e) => {
-        if (e.key === 'Escape') {
-          document.removeEventListener('keydown', handleEsc);
-          handleNew();
-        }
-      };
-      document.addEventListener('keydown', handleEsc);
-    });
+    // Session data tự động restore từ file storage, không cần làm gì
   }
 
   showNotification(message, type = 'info') {
@@ -507,6 +419,12 @@ if (window.sessionStorageManager && this.selectedFile) {
         
         if (result.success) {
           this.lastExportedPath = result.outputPath;
+          
+          // Lưu storage sau khi export thành công
+          if (window.saveStorage && typeof window.saveStorage === 'function') {
+            await window.saveStorage();
+          }
+          
           this.showSuccess('Văn bản đã được tạo thành công!');
         } else {
           throw new Error(result.error || 'Export failed');

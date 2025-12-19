@@ -190,50 +190,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     </div>
   `;
   area.insertAdjacentHTML('beforeend', taskbarHtml);
-  
   const footerActions = window.stateManager.querySelector('.footer-actions');
-  if (footerActions) {
-    const existingClearBtn = footerActions.querySelector('.clear-all-session-btn');
-    if (existingClearBtn) {
-      existingClearBtn.remove();
-    }
-    
-    const hasSessionData = window.sessionStorageManager ? 
-      (window.sessionStorageManager.getAvailableMenGroups() || []).length > 0 : false;
-    
-    if (hasSessionData) {
-      const clearBtn = document.createElement('button');
-      clearBtn.className = 'clear-all-session-btn';
-      clearBtn.innerHTML = '<span class="btn-icon">🗑️</span> Làm mới';
-      clearBtn.title = 'Xóa tất cả dữ liệu đã lưu';
-      footerActions.appendChild(clearBtn);
-      
-      clearBtn.addEventListener('click', async () => {
-        const confirmed = await new Promise((resolve) => {
-          showConfirm(
-            'Xóa tất cả dữ liệu đã lưu?',
-            () => resolve(true),
-            () => resolve(false)
-          );
-        });
-        
-        if (!confirmed) return;
-        
-        if (window.sessionStorageManager) {
-          window.sessionStorageManager.clearAllSessionData();
-          window.sessionStorageManager.clearPersistedSession();
-        } else {
-          showError('Không thể xóa dữ liệu');
-          return;
-        }
-        
-        clearBtn.remove();
-        await renderGenericForm(placeholders, config, folderPath);
-        showSuccess('Đã xóa tất cả dữ liệu');
-      });
-    }
-  }
-
   const groupSources = {};
   if (config.fieldMappings) {
     config.fieldMappings.forEach(mapping => {
@@ -842,8 +799,8 @@ function setupReuseDataListeners() {
           if (Object.keys(allData[fileName].dataGroups).length === 0) {
             delete allData[fileName];
           }
-          sessionStorage.setItem('theword_session_data', JSON.stringify(allData));
-          window.sessionStorageManager.persistSessionToLocalStorage();
+          window.fileStorage?.session?.setItemSync('theword_session_data', allData);
+          // Không cần persist vào local nữa, session đã tự động lưu file
         }
       }
       
