@@ -1,13 +1,13 @@
 (function() {
-  
   function findSimilarByName(searchName) {
     if (!searchName || searchName.trim().length < 2) return [];
-    
     const searchLower = searchName.toLowerCase().trim();
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
+    const currentProfileId = window.profileManager?.getSelectedProfileId();
     
     Object.keys(allProfiles).forEach(profileId => {
+      if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
       if (!profileData || typeof profileData !== 'object') return;
       
@@ -31,7 +31,6 @@
           const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
           similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
         }
-        
         if (similarity > 50) {
           results.push({
             profileId,
@@ -50,11 +49,13 @@
   
   function findSimilarByQSH(searchQSH) {
     if (!searchQSH || searchQSH.trim().length < 1) return [];
-    
     const searchTrim = searchQSH.trim();
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
+    const currentProfileId = window.profileManager?.getSelectedProfileId();
+    
     Object.keys(allProfiles).forEach(profileId => {
+      if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
       if (!profileData || typeof profileData !== 'object') return;
       Object.keys(profileData).forEach(groupKey => {
@@ -92,8 +93,15 @@
   
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
-    
     if (results.length === 0) return;
+    let wrapper = inputElement.parentElement;
+    if (!wrapper.classList.contains('input-with-icon')) {
+      wrapper = document.createElement('div');
+      wrapper.className = 'input-with-icon';
+      inputElement.parentNode.insertBefore(wrapper, inputElement);
+      wrapper.appendChild(inputElement);
+    }
+    
     const icon = document.createElement('span');
     icon.className = 'data-suggestion-icon';
     icon.innerHTML = '💡';
@@ -101,22 +109,17 @@
     icon.dataset.resultCount = results.length;
     icon._suggestionResults = results;
     icon._targetInput = inputElement;
-    
     icon.addEventListener('click', (e) => {
       e.stopPropagation();
       showSuggestionModal(inputElement, results);
     });
     
-    const wrapper = inputElement.closest('.field-wrapper') || inputElement.parentElement;
-    if (wrapper) {
-      wrapper.style.position = 'relative';
-      wrapper.appendChild(icon);
-    }
+    wrapper.appendChild(icon);
   }
   
   function removeSuggestionIcon(inputElement) {
-    const wrapper = inputElement.closest('.field-wrapper') || inputElement.parentElement;
-    if (wrapper) {
+    const wrapper = inputElement.parentElement;
+    if (wrapper && wrapper.classList.contains('input-with-icon')) {
       const existingIcon = wrapper.querySelector('.data-suggestion-icon');
       if (existingIcon) {
         existingIcon.remove();
@@ -127,7 +130,6 @@
   function showSuggestionModal(inputElement, results) {
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
-    
     const modalHTML = `
       <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
         <div class="data-suggestion-modal">
@@ -151,21 +153,17 @@
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
-    
     const overlay = document.getElementById('dataSuggestionModalOverlay');
     const closeBtn = document.getElementById('closeSuggestionModal');
     const cancelBtn = document.getElementById('cancelSuggestion');
-    
     const closeModal = () => {
       modalContainer.remove();
     };
-    
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) closeModal();
     });
-    
     const selectButtons = modalContainer.querySelectorAll('.suggestion-select-btn');
     selectButtons.forEach((btn, index) => {
       btn.addEventListener('click', () => {
@@ -180,7 +178,6 @@
     const displayFields = matchField === 'Name' 
       ? ['Name', 'Gender', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
       : ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD'];
-    
     const fieldsHTML = displayFields
       .filter(field => data[field])
       .map(field => {
@@ -195,7 +192,6 @@
         `;
       })
       .join('');
-    
     return `
       <div class="suggestion-item">
         <div class="suggestion-item-header">
@@ -216,7 +212,7 @@
       </div>
     `;
   }
-  
+
   function getFieldLabel(field) {
     const labels = {
       Name: 'Họ và tên',
@@ -239,10 +235,8 @@
   function selectSuggestion(inputElement, result) {
     const data = result.data;
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
-    
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
-    
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
@@ -262,13 +256,16 @@
   }
   
   function setupSuggestion(inputElement) {
-    const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
+    if (inputElement.dataset.suggestionSetup === 'true') {
+      return;
+    }
     
-    const isNameField = fieldName === 'Name' || fieldName.match(/^Name\d+$/);
-    const isQSHField = fieldName === 'QSH' || fieldName.match(/^QSH\d+$/);
+    const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
+    const isNameField = /^Name\d*$/.test(fieldName);
+    const isQSHField = /^QSH\d*$/.test(fieldName);
     
     if (!isNameField && !isQSHField) return;
-    
+    inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce((value) => {
       if (isNameField) {
         const results = findSimilarByName(value);
@@ -278,7 +275,6 @@
         showSuggestionIcon(inputElement, results);
       }
     }, 500);
-    
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;
       if (value.trim().length >= 2) {
@@ -290,23 +286,53 @@
   }
   
   function setupAllSuggestions() {
-    document.querySelectorAll('input[data-ph="Name"], input[data-ph^="Name"]').forEach(input => {
+    document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {
       setupSuggestion(input);
     });
-    
-    document.querySelectorAll('input[data-ph="QSH"], input[data-ph^="QSH"]').forEach(input => {
+    document.querySelectorAll('input[data-ph^="QSH"]').forEach(input => {
       setupSuggestion(input);
     });
   }
   
+  function startObservingDOM() {
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node.nodeType === 1) {
+            if (node.tagName === 'INPUT') {
+              const dataPh = node.getAttribute('data-ph');
+              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('QSH'))) {
+                setupSuggestion(node);
+              }
+            }
+            if (node.querySelectorAll) {
+              node.querySelectorAll('input[data-ph^="Name"], input[data-ph^="QSH"]').forEach(input => {
+                setupSuggestion(input);
+              });
+            }
+          }
+        });
+      });
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+    return observer;
+  }
   if (typeof window !== 'undefined') {
     window.dataSuggestion = {
       findSimilarByName,
       findSimilarByQSH,
       setupSuggestion,
       setupAllSuggestions,
+      startObservingDOM,
       showSuggestionModal
     };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startObservingDOM);
+    } else {
+      startObservingDOM();
+    }
   }
-  
 })();

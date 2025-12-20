@@ -1,29 +1,22 @@
 const fs = require('fs');
 const path = require('path');
-
-// Function to format config with compact objects
 function formatConfig(obj, indent = 0) {
   const spaces = '  '.repeat(indent);
   const nextSpaces = '  '.repeat(indent + 1);
   
   if (Array.isArray(obj)) {
     if (obj.length === 0) return '[]';
-    
-    // Check if array contains only primitives (strings, numbers, booleans)
     const isPrimitiveArray = obj.every(item => 
       typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null
     );
     
     if (isPrimitiveArray) {
-      // Format primitive array on one line
       return JSON.stringify(obj);
     }
-    
-    // Check if array contains simple objects (should be on one line)
+  
     const isCompactArray = obj.every(item => {
       if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
       
-      // Check if object has nested arrays or objects
       const values = Object.values(item);
       const hasNestedStructure = values.some(v => 
         (typeof v === 'object' && v !== null && !Array.isArray(v)) ||
@@ -34,13 +27,11 @@ function formatConfig(obj, indent = 0) {
     });
     
     if (isCompactArray) {
-      // Format each object on one line
       const items = obj.map(item => {
         return nextSpaces + JSON.stringify(item);
       }).join(',\n');
       return '[\n' + items + '\n' + spaces + ']';
     } else {
-      // Regular array formatting
       const items = obj.map(item => {
         return nextSpaces + formatConfig(item, indent + 1);
       }).join(',\n');
@@ -62,7 +53,6 @@ function formatConfig(obj, indent = 0) {
   }
 }
 
-// Find all config.json files in templates folder
 function findConfigFiles(dir) {
   const configFiles = [];
   
@@ -73,7 +63,6 @@ function findConfigFiles(dir) {
       const fullPath = path.join(dir, item.name);
       
       if (item.isDirectory()) {
-        // Check if this directory has config.json
         const configPath = path.join(fullPath, 'config.json');
         if (fs.existsSync(configPath)) {
           configFiles.push(configPath);
@@ -87,7 +76,6 @@ function findConfigFiles(dir) {
   return configFiles;
 }
 
-// Main execution
 const templatesDir = path.resolve('templates');
 
 if (!fs.existsSync(templatesDir)) {

@@ -3869,6 +3869,26 @@ input[id*="Name"] {
 }
 
 /* Data Suggestion System */
+.field-wrapper {
+  position: relative;
+}
+
+/* ========================================
+   Data Suggestion System
+   ======================================== */
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-with-icon input {
+  width: 100%;
+  padding-right: 40px !important;
+}
+
 .data-suggestion-icon {
   position: absolute;
   right: 10px;
@@ -3879,6 +3899,7 @@ input[id*="Name"] {
   z-index: 10;
   transition: all 0.2s;
   animation: pulse 2s infinite;
+  pointer-events: auto;
 }
 
 .data-suggestion-icon:hover {
