@@ -1,8 +1,3 @@
-/**
- * Script để generate dữ liệu test cho profile system
- * Tạo 100/500/1000 bộ hồ sơ với dữ liệu đầy đủ
- */
-
 const fs = require('fs');
 const path = require('path');
 

@@ -734,6 +734,30 @@ label.required::after {
   overflow: visible;
 }
 
+select[data-ph="Gender"],
+select[data-ph^="Gender"],
+select[id*="Gender"] {
+  max-width: 110px;
+}
+
+.form-cell:has(select[data-ph="Gender"]),
+.form-cell:has(select[data-ph^="Gender"]),
+.form-cell:has(select[id*="Gender"]) {
+  flex: 0 0 110px;
+}
+
+input[data-ph="Name"],
+input[data-ph^="Name"],
+input[id*="Name"] {
+  min-width: 200px;
+}
+
+.form-cell:has(input[data-ph="Name"]),
+.form-cell:has(input[data-ph^="Name"]),
+.form-cell:has(input[id*="Name"]) {
+  flex: 1.5;
+}
+
 .field-wrapper {
   width: 100%;
   min-width: 0;
