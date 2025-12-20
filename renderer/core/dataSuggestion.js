@@ -1,0 +1,311 @@
+(function() {
+  
+  function findSimilarByName(searchName) {
+    if (!searchName || searchName.trim().length < 2) return [];
+    
+    const searchLower = searchName.toLowerCase().trim();
+    const results = [];
+    const allProfiles = window.profileManager?.getAllProfiles() || {};
+    
+    Object.keys(allProfiles).forEach(profileId => {
+      const profileData = allProfiles[profileId];
+      if (!profileData || typeof profileData !== 'object') return;
+      
+      Object.keys(profileData).forEach(groupKey => {
+        const groupData = profileData[groupKey];
+        if (!groupData || typeof groupData !== 'object') return;
+        if (!groupKey.startsWith('MEN')) return;
+        const name = groupData.Name || '';
+        if (!name) return;
+        const nameLower = name.toLowerCase().trim();
+        let similarity = 0;
+        if (nameLower === searchLower) {
+          similarity = 100;
+        } else if (nameLower.includes(searchLower)) {
+          similarity = 80;
+        } else if (searchLower.includes(nameLower)) {
+          similarity = 70;
+        } else {
+          const searchWords = searchLower.split(/\s+/);
+          const nameWords = nameLower.split(/\s+/);
+          const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
+          similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
+        }
+        
+        if (similarity > 50) {
+          results.push({
+            profileId,
+            groupKey,
+            data: groupData,
+            similarity,
+            matchField: 'Name',
+            matchValue: name
+          });
+        }
+      });
+    });
+    results.sort((a, b) => b.similarity - a.similarity);
+    return results;
+  }
+  
+  function findSimilarByQSH(searchQSH) {
+    if (!searchQSH || searchQSH.trim().length < 1) return [];
+    
+    const searchTrim = searchQSH.trim();
+    const results = [];
+    const allProfiles = window.profileManager?.getAllProfiles() || {};
+    Object.keys(allProfiles).forEach(profileId => {
+      const profileData = allProfiles[profileId];
+      if (!profileData || typeof profileData !== 'object') return;
+      Object.keys(profileData).forEach(groupKey => {
+        const groupData = profileData[groupKey];
+        if (!groupData || typeof groupData !== 'object') return;
+        if (!groupKey.startsWith('INFO')) return;
+        const qsh = groupData.QSH || '';
+        if (!qsh) return;
+        const qshTrim = qsh.trim();
+        let similarity = 0;
+        if (qshTrim === searchTrim) {
+          similarity = 100;
+        } else if (qshTrim.includes(searchTrim)) {
+          similarity = 80;
+        } else if (searchTrim.includes(qshTrim)) {
+          similarity = 70;
+        }
+        
+        if (similarity > 50) {
+          results.push({
+            profileId,
+            groupKey,
+            data: groupData,
+            similarity,
+            matchField: 'QSH',
+            matchValue: qsh
+          });
+        }
+      });
+    });
+    results.sort((a, b) => b.similarity - a.similarity);
+    
+    return results;
+  }
+  
+  function showSuggestionIcon(inputElement, results) {
+    removeSuggestionIcon(inputElement);
+    
+    if (results.length === 0) return;
+    const icon = document.createElement('span');
+    icon.className = 'data-suggestion-icon';
+    icon.innerHTML = '💡';
+    icon.title = `Tìm thấy ${results.length} dữ liệu tương tự`;
+    icon.dataset.resultCount = results.length;
+    icon._suggestionResults = results;
+    icon._targetInput = inputElement;
+    
+    icon.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showSuggestionModal(inputElement, results);
+    });
+    
+    const wrapper = inputElement.closest('.field-wrapper') || inputElement.parentElement;
+    if (wrapper) {
+      wrapper.style.position = 'relative';
+      wrapper.appendChild(icon);
+    }
+  }
+  
+  function removeSuggestionIcon(inputElement) {
+    const wrapper = inputElement.closest('.field-wrapper') || inputElement.parentElement;
+    if (wrapper) {
+      const existingIcon = wrapper.querySelector('.data-suggestion-icon');
+      if (existingIcon) {
+        existingIcon.remove();
+      }
+    }
+  }
+  
+  function showSuggestionModal(inputElement, results) {
+    const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
+    const matchField = results[0]?.matchField || 'Name';
+    
+    const modalHTML = `
+      <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
+        <div class="data-suggestion-modal">
+          <div class="data-suggestion-modal-header">
+            <h3>💡 Dữ liệu tương tự</h3>
+            <button class="data-suggestion-modal-close" id="closeSuggestionModal">&times;</button>
+          </div>
+          <div class="data-suggestion-modal-body">
+            <p class="suggestion-hint">Tìm thấy ${results.length} dữ liệu tương tự. Chọn dữ liệu để điền vào form:</p>
+            <div class="suggestion-list">
+              ${results.map((result, index) => renderSuggestionItem(result, index, matchField)).join('')}
+            </div>
+          </div>
+          <div class="data-suggestion-modal-footer">
+            <button class="btn btn-secondary" id="cancelSuggestion">Đóng</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    const modalContainer = document.createElement('div');
+    modalContainer.innerHTML = modalHTML;
+    document.body.appendChild(modalContainer);
+    
+    const overlay = document.getElementById('dataSuggestionModalOverlay');
+    const closeBtn = document.getElementById('closeSuggestionModal');
+    const cancelBtn = document.getElementById('cancelSuggestion');
+    
+    const closeModal = () => {
+      modalContainer.remove();
+    };
+    
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal();
+    });
+    
+    const selectButtons = modalContainer.querySelectorAll('.suggestion-select-btn');
+    selectButtons.forEach((btn, index) => {
+      btn.addEventListener('click', () => {
+        selectSuggestion(inputElement, results[index]);
+        closeModal();
+      });
+    });
+  }
+  
+  function renderSuggestionItem(result, index, matchField) {
+    const data = result.data;
+    const displayFields = matchField === 'Name' 
+      ? ['Name', 'Gender', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
+      : ['QSH', 'Thua', 'To_Ban_Do', 'Dien_Tich', 'Loai_Dat'];
+    
+    const fieldsHTML = displayFields
+      .filter(field => data[field])
+      .map(field => {
+        const label = getFieldLabel(field);
+        const value = data[field];
+        const isMatch = field === matchField;
+        return `
+          <div class="suggestion-field ${isMatch ? 'match-field' : ''}">
+            <span class="suggestion-field-label">${label}:</span>
+            <span class="suggestion-field-value">${value}</span>
+          </div>
+        `;
+      })
+      .join('');
+    
+    return `
+      <div class="suggestion-item">
+        <div class="suggestion-item-header">
+          <span class="suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
+          <span class="suggestion-source">
+            <span class="suggestion-profile-badge">📁 Bộ ${result.profileId}</span>
+            <span class="suggestion-group-key">${result.groupKey}</span>
+          </span>
+        </div>
+        <div class="suggestion-item-fields">
+          ${fieldsHTML}
+        </div>
+        <div class="suggestion-item-actions">
+          <button class="btn btn-primary btn-sm suggestion-select-btn">
+            ✓ Chọn dữ liệu này
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  
+  function getFieldLabel(field) {
+    const labels = {
+      Name: 'Họ và tên',
+      Gender: 'Giới tính',
+      Date: 'Ngày sinh',
+      CCCD: 'Số CCCD',
+      Noi_Cap: 'Nơi cấp',
+      Ngay_Cap: 'Ngày cấp',
+      Address: 'Địa chỉ',
+      QSH: 'Quyền sử dụng',
+      Thua: 'Thửa số',
+      To_Ban_Do: 'Tờ bản đồ',
+      Dien_Tich: 'Diện tích',
+      Loai_Dat: 'Loại đất'
+    };
+    return labels[field] || field;
+  }
+  
+  function selectSuggestion(inputElement, result) {
+    const data = result.data;
+    const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
+    
+    const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
+    const suffix = match ? match[2] : '';
+    
+    if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
+      window.DataFiller.fillFormWithMenData(data, suffix);
+      showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
+    }
+  }
+  
+  function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+  
+  function setupSuggestion(inputElement) {
+    const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
+    
+    const isNameField = fieldName === 'Name' || fieldName.match(/^Name\d+$/);
+    const isQSHField = fieldName === 'QSH' || fieldName.match(/^QSH\d+$/);
+    
+    if (!isNameField && !isQSHField) return;
+    
+    const debouncedSearch = debounce((value) => {
+      if (isNameField) {
+        const results = findSimilarByName(value);
+        showSuggestionIcon(inputElement, results);
+      } else if (isQSHField) {
+        const results = findSimilarByQSH(value);
+        showSuggestionIcon(inputElement, results);
+      }
+    }, 500);
+    
+    inputElement.addEventListener('input', (e) => {
+      const value = e.target.value;
+      if (value.trim().length >= 2) {
+        debouncedSearch(value);
+      } else {
+        removeSuggestionIcon(inputElement);
+      }
+    });
+  }
+  
+  function setupAllSuggestions() {
+    document.querySelectorAll('input[data-ph="Name"], input[data-ph^="Name"]').forEach(input => {
+      setupSuggestion(input);
+    });
+    
+    document.querySelectorAll('input[data-ph="QSH"], input[data-ph^="QSH"]').forEach(input => {
+      setupSuggestion(input);
+    });
+  }
+  
+  if (typeof window !== 'undefined') {
+    window.dataSuggestion = {
+      findSimilarByName,
+      findSimilarByQSH,
+      setupSuggestion,
+      setupAllSuggestions,
+      showSuggestionModal
+    };
+  }
+  
+})();

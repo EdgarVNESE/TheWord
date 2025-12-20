@@ -549,6 +549,11 @@ async function renderGenericForm(placeholders, config, folderPath) {
       setupLandTypeSync();
       setupPersonSelectionListeners(groupSources, grouped);
       setupReuseDataListeners();
+      
+      // Setup data suggestions
+      if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {
+        window.dataSuggestion.setupAllSuggestions();
+      }
     }, 100); 
   });
 }
