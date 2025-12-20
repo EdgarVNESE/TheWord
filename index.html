@@ -173,11 +173,21 @@
             if (window.profileManager) {
                 const profiles = window.profileManager.getAllProfiles();
                 
-                // Chỉ tự động chọn profile đầu tiên nếu đã có profile
+                // Tự động chọn profile được sử dụng gần nhất
                 if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
-                    const firstProfileId = Object.keys(profiles).sort((a, b) => parseInt(a) - parseInt(b))[0];
-                    window.profileManager.selectProfile(firstProfileId);
-                    console.log('Auto-selected profile:', firstProfileId);
+                    const metadata = window.profileManager.getProfileMetadata();
+                    const profileIds = Object.keys(profiles);
+                    
+                    // Sắp xếp theo thời gian sử dụng gần nhất
+                    profileIds.sort((a, b) => {
+                        const timeA = metadata[a]?.lastUsed || 0;
+                        const timeB = metadata[b]?.lastUsed || 0;
+                        return timeB - timeA; // Mới nhất lên đầu
+                    });
+                    
+                    const mostRecentProfileId = profileIds[0];
+                    window.profileManager.selectProfile(mostRecentProfileId);
+                    console.log('Auto-selected most recent profile:', mostRecentProfileId);
                 }
             }
             
