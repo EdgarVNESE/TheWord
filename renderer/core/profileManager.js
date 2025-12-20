@@ -1,9 +1,7 @@
 (function () {
   const PROFILES_KEY = "theword_profiles";
-  const SELECTED_PROFILE_KEY = "theword_selected_profile"; // Lưu trong memory, không persist
-  const PROFILE_METADATA_KEY = "theword_profiles_metadata"; // Lưu metadata (lastUsed)
-
-  // Biến lưu profile đang được chọn (chỉ trong session hiện tại)
+  const SELECTED_PROFILE_KEY = "theword_selected_profile";
+  const PROFILE_METADATA_KEY = "theword_profiles_metadata"; 
   let currentSelectedProfile = null;
 
   function getNextProfileNumber() {
@@ -70,18 +68,13 @@
 
   function createProfile(customId = null) {
     const profileId = customId ? String(customId) : String(getNextProfileNumber());
-    
-    // Kiểm tra trùng
     if (profileExists(profileId)) {
       throw new Error(`Bộ hồ sơ số ${profileId} đã tồn tại`);
     }
     
     const profiles = getAllProfiles();
     profiles[profileId] = {};
-    
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    
-    // Tự động chọn profile mới tạo
     selectProfile(profileId);
     
     return profileId;
@@ -90,16 +83,11 @@
   function deleteProfile(profileId) {
     const profiles = getAllProfiles();
     if (!profiles[profileId]) return false;
-    
     delete profiles[profileId];
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    
-    // Xóa metadata
     const metadata = getProfileMetadata();
     delete metadata[profileId];
     window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-    
-    // Nếu đang xóa profile đang chọn, bỏ chọn
     if (currentSelectedProfile === profileId) {
       currentSelectedProfile = null;
     }

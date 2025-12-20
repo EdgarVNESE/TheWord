@@ -165,11 +165,8 @@ class MainApp {
 
   async selectFolder(folderName) {
     try {
-      // Kiểm tra xem đã chọn bộ hồ sơ chưa
       if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
-        
-        // Mở trang quản lý profile
         if (window.managementPage) {
           setTimeout(() => {
             window.managementPage.openProfileManagement();
@@ -214,11 +211,8 @@ class MainApp {
 
   async selectFile(fileName) {
     try {
-      // Kiểm tra xem đã chọn bộ hồ sơ chưa
       if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
-        
-        // Mở trang quản lý profile
         if (window.managementPage) {
           setTimeout(() => {
             window.managementPage.openProfileManagement();

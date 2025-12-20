@@ -794,11 +794,8 @@ function setupReuseDataListeners() {
       
       if (window.sessionStorageManager && window.profileManager) {
         const allData = window.sessionStorageManager.getAllSessionData();
-        // allData bây giờ chứa trực tiếp các groups
         if (allData && allData[groupKey]) {
           delete allData[groupKey];
-          
-          // Lưu lại vào profile đang chọn
           const selectedProfileId = window.profileManager.getSelectedProfileId();
           if (selectedProfileId) {
             window.profileManager.saveToProfile(selectedProfileId, allData);
@@ -953,11 +950,9 @@ function collectGenericFormData() {
     }
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
-      // Ưu tiên lấy từ hidden input value trước
       if (value && value.trim() !== '') {
         data[ph] = value;
       } else {
-        // Nếu hidden input rỗng, mới đọc từ DOM tags
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');

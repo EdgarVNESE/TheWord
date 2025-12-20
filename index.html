@@ -173,10 +173,8 @@
             if (window.profileManager) {
                 const profiles = window.profileManager.getAllProfiles();
                 
-                if (Object.keys(profiles).length === 0) {
-                    const defaultProfileId = window.profileManager.createProfile();
-                    console.log('Created default profile:', defaultProfileId);
-                } else if (!window.profileManager.getSelectedProfileId()) {
+                // Chỉ tự động chọn profile đầu tiên nếu đã có profile
+                if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
                     const firstProfileId = Object.keys(profiles).sort((a, b) => parseInt(a) - parseInt(b))[0];
                     window.profileManager.selectProfile(firstProfileId);
                     console.log('Auto-selected profile:', firstProfileId);

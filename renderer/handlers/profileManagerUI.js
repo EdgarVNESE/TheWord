@@ -123,7 +123,6 @@
         return;
       }
 
-      // Lọc theo tìm kiếm
       if (this.searchQuery) {
         profileIds = profileIds.filter(id => 
           id.includes(this.searchQuery) || 
@@ -131,14 +130,12 @@
         );
       }
 
-      // Sắp xếp theo thời gian sử dụng gần nhất
       profileIds.sort((a, b) => {
         const timeA = metadata[a]?.lastUsed || 0;
         const timeB = metadata[b]?.lastUsed || 0;
         return timeB - timeA;
       });
 
-      // Giới hạn 10 bộ gần nhất nếu không hiển thị tất cả
       const displayIds = this.showAll ? profileIds : profileIds.slice(0, 10);
       const hiddenCount = profileIds.length - displayIds.length;
 
@@ -193,10 +190,7 @@
           </div>
         `;
       }
-
       container.innerHTML = html + footerHtml;
-
-      // Cập nhật nút toggle
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
         if (this.showAll) {
@@ -239,8 +233,6 @@
 
     showCreateProfileModal() {
       const nextNumber = this.getNextProfileNumber();
-      
-      // Tạo modal HTML
       const modalHTML = `
         <div class="create-profile-modal-overlay" id="createProfileModalOverlay">
           <div class="create-profile-modal">
@@ -256,7 +248,7 @@
                 placeholder="Để trống để tự động tạo số ${nextNumber}"
                 value="${nextNumber}"
               />
-              <p class="create-profile-hint">💡 Bạn có thể nhập số tùy chỉnh (VD: 100, 2024) hoặc để trống để tự động tạo số ${nextNumber}</p>
+              <p class="create-profile-hint">💡Có thể nhập số tùy chỉnh hoặc để trống để tự động tạo số ${nextNumber}</p>
             </div>
             <div class="create-profile-modal-footer">
               <button class="btn btn-secondary" id="cancelCreateProfile">Hủy</button>
@@ -266,33 +258,23 @@
         </div>
       `;
 
-      // Thêm modal vào body
       const modalContainer = document.createElement('div');
       modalContainer.innerHTML = modalHTML;
       document.body.appendChild(modalContainer);
-
-      // Lấy các elements
       const overlay = document.getElementById('createProfileModalOverlay');
       const input = document.getElementById('profileNumberInput');
       const closeBtn = document.getElementById('closeCreateProfileModal');
       const cancelBtn = document.getElementById('cancelCreateProfile');
       const confirmBtn = document.getElementById('confirmCreateProfile');
-
-      // Focus vào input
       setTimeout(() => input.select(), 100);
-
-      // Hàm đóng modal
       const closeModal = () => {
         modalContainer.remove();
       };
 
-      // Hàm xử lý tạo profile
       const createProfile = () => {
         try {
           const inputValue = input.value.trim();
           const profileNumber = inputValue === '' ? null : inputValue;
-
-          // Kiểm tra số hợp lệ
           if (profileNumber && !/^\d+$/.test(profileNumber)) {
             showError('Số bộ hồ sơ phải là số nguyên dương');
             input.focus();
@@ -303,8 +285,6 @@
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
-
-          // Refresh hệ thống sau khi tạo profile mới
           this.refreshSystemAfterProfileChange();
 
           showSuccess(
@@ -321,20 +301,14 @@
           }
         }
       };
-
-      // Event listeners
       closeBtn.addEventListener('click', closeModal);
       cancelBtn.addEventListener('click', closeModal);
       confirmBtn.addEventListener('click', createProfile);
-      
-      // Enter để tạo
       input.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
           createProfile();
         }
       });
-
-      // Click overlay để đóng
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
           closeModal();
@@ -355,8 +329,6 @@
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
-
-          // Trigger refresh cho các component khác
           this.refreshSystemAfterProfileChange();
 
           showSuccess(`Đã chọn "Bộ hồ sơ ${profileId}"`);
@@ -370,22 +342,18 @@
 
     refreshSystemAfterProfileChange() {
       try {
-        // 1. Refresh person manager nếu đang mở
         if (window.personDataService && window.personDataService.loadPeople) {
           window.personDataService.loadPeople().then(() => {
-            // Nếu person manager modal đang mở, render lại
             if (window.personManager && window.personManager.isOpen) {
               window.personManager.renderPersonList();
             }
           });
         }
 
-        // 2. Refresh form hiện tại nếu có
         if (window.mainAppInstance && window.mainAppInstance.selectedFile) {
           const selectedFile = window.mainAppInstance.selectedFile;
           const selectedFolder = window.mainAppInstance.selectedFolder;
           
-          // Reload form để cập nhật dropdown tái sử dụng
           if (selectedFile && selectedFolder) {
             window.mainAppInstance.loadFormForFile(selectedFile).catch(err => {
               console.error('Error reloading form:', err);
@@ -393,7 +361,6 @@
           }
         }
 
-        // 3. Dispatch event để các component khác có thể lắng nghe
         window.dispatchEvent(new CustomEvent('profile-changed', {
           detail: { profileId: window.profileManager.getSelectedProfileId() }
         }));

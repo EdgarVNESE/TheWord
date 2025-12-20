@@ -144,9 +144,13 @@ class StorageManagerUI {
       await window.sessionFileStorage.clear();
 
       window.notificationManager.show(
-        'Đã xóa session storage',
+        'Đã xóa session storage. Đang reload hệ thống...',
         'success'
       );
+
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     } catch (error) {
       console.error('[StorageManager] Clear error:', error);
       window.notificationManager.show('Lỗi khi xóa', 'error');
