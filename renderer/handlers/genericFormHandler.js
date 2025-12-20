@@ -792,15 +792,17 @@ function setupReuseDataListeners() {
       const savedReusedGroups = new Set(window.stateManager.getReusedGroups());
       const savedReusedGroupSources = new Map(window.stateManager.getReusedGroupSources());
       
-      if (window.sessionStorageManager) {
+      if (window.sessionStorageManager && window.profileManager) {
         const allData = window.sessionStorageManager.getAllSessionData();
-        if (allData[fileName] && allData[fileName].dataGroups) {
-          delete allData[fileName].dataGroups[groupKey];
-          if (Object.keys(allData[fileName].dataGroups).length === 0) {
-            delete allData[fileName];
+        // allData bây giờ chứa trực tiếp các groups
+        if (allData && allData[groupKey]) {
+          delete allData[groupKey];
+          
+          // Lưu lại vào profile đang chọn
+          const selectedProfileId = window.profileManager.getSelectedProfileId();
+          if (selectedProfileId) {
+            window.profileManager.saveToProfile(selectedProfileId, allData);
           }
-          window.fileStorage?.session?.setItemSync('theword_session_data', allData);
-          // Không cần persist vào local nữa, session đã tự động lưu file
         }
       }
       
@@ -951,7 +953,11 @@ function collectGenericFormData() {
     }
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
-      if (!value || value.trim() === '') {
+      // Ưu tiên lấy từ hidden input value trước
+      if (value && value.trim() !== '') {
+        data[ph] = value;
+      } else {
+        // Nếu hidden input rỗng, mới đọc từ DOM tags
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');

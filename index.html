@@ -17,7 +17,7 @@
                             ⚙️ Quản lý
                         </button>
                     <div class="panel-status">
-                       
+                        <div id="activeProfileIndicator" class="profile-indicator" style="display: none;"></div>
                         <span class="status-indicator" id="formStatus">Chưa chọn file</span>
                     </div>
                 </div>
@@ -116,6 +116,7 @@
     <script src="renderer/config/configLoader.js"></script>
     <script src="renderer/core/fileStorage.js"></script>
     <script src="renderer/core/storageInit.js"></script>
+    <script src="renderer/core/profileManager.js"></script>
     <script src="renderer/core/stateManager.js"></script>
     <script src="renderer/core/notificationManager.js"></script>
     <script src="renderer/core/utils.js"></script>
@@ -129,6 +130,7 @@
     <script src="renderer/core/placeholderAnalyzer.js"></script>
     <script src="renderer/core/configGenerator.js"></script>
     
+    <script src="renderer/handlers/profileManagerUI.js"></script>
     <script src="renderer/handlers/configWizard.js"></script>
     <script src="renderer/handlers/personManager.js"></script>
     <script src="renderer/handlers/fileManager.js"></script>
@@ -163,7 +165,28 @@
             }
         }
         
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (window.fileStorage?.session) {
+                await window.fileStorage.session.init();
+            }
+            
+            if (window.profileManager) {
+                const profiles = window.profileManager.getAllProfiles();
+                
+                if (Object.keys(profiles).length === 0) {
+                    const defaultProfileId = window.profileManager.createProfile();
+                    console.log('Created default profile:', defaultProfileId);
+                } else if (!window.profileManager.getSelectedProfileId()) {
+                    const firstProfileId = Object.keys(profiles).sort((a, b) => parseInt(a) - parseInt(b))[0];
+                    window.profileManager.selectProfile(firstProfileId);
+                    console.log('Auto-selected profile:', firstProfileId);
+                }
+            }
+            
+            if (window.updateProfileIndicator) {
+                window.updateProfileIndicator();
+            }
+            
             if (window.MainApp) {
                 const app = new window.MainApp();
                 window.mainAppInstance = app; 

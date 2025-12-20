@@ -19,12 +19,17 @@
         <div class="management-cards">
           <div class="management-card" data-action="file-management">
             <div class="management-card-icon">📄</div>
-            <h3 class="management-card-title">Quản lý File Word</h3>
+            <h3 class="management-card-title">Quản lý file Word</h3>
+          </div>
+
+          <div class="management-card" data-action="profile-management">
+            <div class="management-card-icon">📁</div>
+            <h3 class="management-card-title">Quản lý hồ sơ</h3>
           </div>
           
           <div class="management-card" data-action="data-management">
             <div class="management-card-icon">👥</div>
-            <h3 class="management-card-title">Quản lý Người UQ</h3>
+            <h3 class="management-card-title">Quản lý người UQ</h3>
           </div>
 
           <div class="management-card" data-action="storage-management">
@@ -38,10 +43,12 @@
     setupCustomEventListeners() {
       const cardsContainer = this.querySelector('.management-cards');
       if (cardsContainer) {
-        this.addDelegatedListener(cardsContainer, '.management-card', 'click', function(e) {
+        this.addDelegatedListener(cardsContainer, '.management-card', 'click', function() {
           const action = this.getAttribute('data-action');
           if (action === 'file-management') {
             window.managementPage.openFileManagement();
+          } else if (action === 'profile-management') {
+            window.managementPage.openProfileManagement();
           } else if (action === 'data-management') {
             window.managementPage.openDataManagement();
           } else if (action === 'storage-management') {
@@ -55,6 +62,13 @@
       this.hide();
       if (window.fileManager) {
         await window.fileManager.init();
+      }
+    }
+
+    async openProfileManagement() {
+      this.hide();
+      if (window.profileManagerUI) {
+        await window.profileManagerUI.init();
       }
     }
 

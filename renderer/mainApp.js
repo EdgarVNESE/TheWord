@@ -27,7 +27,6 @@ class MainApp {
   }
 
   async checkAndRestoreSession() {
-    // Session data tự động restore từ file storage, không cần làm gì
   }
 
   showNotification(message, type = 'info') {
@@ -166,13 +165,23 @@ class MainApp {
 
   async selectFolder(folderName) {
     try {
+      // Kiểm tra xem đã chọn bộ hồ sơ chưa
+      if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
+        showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
+        
+        // Mở trang quản lý profile
+        if (window.managementPage) {
+          setTimeout(() => {
+            window.managementPage.openProfileManagement();
+          }, 500);
+        }
+        return;
+      }
+
       if (this.expandedFolder === folderName) {
-        // Nếu folder đã mở và đang có file được chọn, chỉ đóng folder mà không reset file
         if (this.selectedFile) {
           this.expandedFolder = null;
-          // Giữ nguyên selectedFolder và selectedFile
         } else {
-          // Nếu chưa có file được chọn, reset hoàn toàn
           this.expandedFolder = null;
           this.selectedFolder = null;
           this.selectedFile = null;
@@ -181,7 +190,6 @@ class MainApp {
       } else {
         this.expandedFolder = folderName;
         this.selectedFolder = folderName;
-        // Chỉ reset selectedFile nếu đang chuyển sang folder khác
         if (this.selectedFolder !== folderName) {
           this.selectedFile = null;
         }
@@ -206,6 +214,19 @@ class MainApp {
 
   async selectFile(fileName) {
     try {
+      // Kiểm tra xem đã chọn bộ hồ sơ chưa
+      if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
+        showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
+        
+        // Mở trang quản lý profile
+        if (window.managementPage) {
+          setTimeout(() => {
+            window.managementPage.openProfileManagement();
+          }, 500);
+        }
+        return;
+      }
+
       this.selectedFile = fileName;
       this.updateFileSelection();
       this.updateFormStatus();
@@ -419,8 +440,6 @@ if (window.sessionStorageManager && this.selectedFile) {
         
         if (result.success) {
           this.lastExportedPath = result.outputPath;
-          
-          // Lưu storage sau khi export thành công
           if (window.saveStorage && typeof window.saveStorage === 'function') {
             await window.saveStorage();
           }
@@ -480,6 +499,9 @@ if (window.sessionStorageManager && this.selectedFile) {
     this.updateTemplateCount();
     this.updateFormStatus();
     this.updateExportButton();
+    if (window.updateProfileIndicator) {
+      window.updateProfileIndicator();
+    }
   }
 
 
