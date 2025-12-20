@@ -123,6 +123,7 @@
         return;
       }
 
+      // Lọc theo tìm kiếm
       if (this.searchQuery) {
         profileIds = profileIds.filter(id => 
           id.includes(this.searchQuery) || 
@@ -130,12 +131,43 @@
         );
       }
 
-      profileIds.sort((a, b) => {
-        const timeA = metadata[a]?.lastUsed || 0;
-        const timeB = metadata[b]?.lastUsed || 0;
-        return timeB - timeA;
-      });
+      // Sắp xếp
+      if (this.searchQuery) {
+        // Khi search: sắp xếp theo độ khớp
+        profileIds.sort((a, b) => {
+          const queryLower = this.searchQuery.toLowerCase();
+          
+          // Khớp chính xác với số
+          const exactMatchA = a === this.searchQuery;
+          const exactMatchB = b === this.searchQuery;
+          if (exactMatchA && !exactMatchB) return -1;
+          if (!exactMatchA && exactMatchB) return 1;
+          
+          // Bắt đầu bằng query
+          const startsWithA = a.startsWith(this.searchQuery);
+          const startsWithB = b.startsWith(this.searchQuery);
+          if (startsWithA && !startsWithB) return -1;
+          if (!startsWithA && startsWithB) return 1;
+          
+          // Chứa query
+          const containsA = a.includes(this.searchQuery);
+          const containsB = b.includes(this.searchQuery);
+          if (containsA && !containsB) return -1;
+          if (!containsA && containsB) return 1;
+          
+          // Nếu độ khớp giống nhau, sắp xếp theo số
+          return parseInt(a) - parseInt(b);
+        });
+      } else {
+        // Không search: sắp xếp theo thời gian sử dụng gần nhất
+        profileIds.sort((a, b) => {
+          const timeA = metadata[a]?.lastUsed || 0;
+          const timeB = metadata[b]?.lastUsed || 0;
+          return timeB - timeA;
+        });
+      }
 
+      // Giới hạn hiển thị
       const displayIds = this.showAll ? profileIds : profileIds.slice(0, 10);
       const hiddenCount = profileIds.length - displayIds.length;
 

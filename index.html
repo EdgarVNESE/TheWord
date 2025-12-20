@@ -172,17 +172,13 @@
             
             if (window.profileManager) {
                 const profiles = window.profileManager.getAllProfiles();
-                
-                // Tự động chọn profile được sử dụng gần nhất
                 if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
                     const metadata = window.profileManager.getProfileMetadata();
                     const profileIds = Object.keys(profiles);
-                    
-                    // Sắp xếp theo thời gian sử dụng gần nhất
                     profileIds.sort((a, b) => {
                         const timeA = metadata[a]?.lastUsed || 0;
                         const timeB = metadata[b]?.lastUsed || 0;
-                        return timeB - timeA; // Mới nhất lên đầu
+                        return timeB - timeA;
                     });
                     
                     const mostRecentProfileId = profileIds[0];
