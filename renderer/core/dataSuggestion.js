@@ -179,7 +179,7 @@
     const data = result.data;
     const displayFields = matchField === 'Name' 
       ? ['Name', 'Gender', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
-      : ['QSH', 'Thua', 'To_Ban_Do', 'Dien_Tich', 'Loai_Dat'];
+      : ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD'];
     
     const fieldsHTML = displayFields
       .filter(field => data[field])
@@ -227,10 +227,11 @@
       Ngay_Cap: 'Ngày cấp',
       Address: 'Địa chỉ',
       QSH: 'Quyền sử dụng',
-      Thua: 'Thửa số',
-      To_Ban_Do: 'Tờ bản đồ',
-      Dien_Tich: 'Diện tích',
-      Loai_Dat: 'Loại đất'
+      TDS: 'Thửa số',
+      TBD: 'Tờ bản đồ',
+      S: 'Diện tích',
+      Loai_Dat: 'Loại đất',
+      AddressD: 'Địa chỉ thửa đất'
     };
     return labels[field] || field;
   }
