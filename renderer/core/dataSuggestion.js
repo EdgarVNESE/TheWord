@@ -198,7 +198,6 @@
           <span class="suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
           <span class="suggestion-source">
             <span class="suggestion-profile-badge">📁 Bộ ${result.profileId}</span>
-            <span class="suggestion-group-key">${result.groupKey}</span>
           </span>
         </div>
         <div class="suggestion-item-fields">
@@ -237,10 +236,29 @@
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
+    
+    const currentSubgroupId = getCurrentSubgroupId(inputElement);
+    if (currentSubgroupId && window.stateManager && result.profileId && result.groupKey) {
+      window.stateManager.addReusedGroup(currentSubgroupId);
+      window.stateManager.setReusedGroupSource(currentSubgroupId, {
+        sourceFileName: result.profileId,
+        sourceGroupKey: result.groupKey,
+        sourceData: data
+      });
+    }
+    
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
     }
+  }
+  
+  function getCurrentSubgroupId(inputElement) {
+    const subgroupDiv = inputElement.closest('.form-subgroup');
+    if (subgroupDiv) {
+      return subgroupDiv.getAttribute('data-subgroup-id');
+    }
+    return null;
   }
   
   function debounce(func, wait) {

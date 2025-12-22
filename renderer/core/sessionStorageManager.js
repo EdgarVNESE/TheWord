@@ -168,15 +168,22 @@
           }
         });
       }
-
       const groupsToRemove = [];
-      if (reusedGroups?.size > 0) {
+      const hasReusedGroups = reusedGroups && reusedGroups.size > 0;
+      if (hasReusedGroups) {
+        console.log('[SessionStorage] Processing reused groups:', Array.from(reusedGroups));
+      }
+      
+      if (hasReusedGroups) {
         reusedGroups.forEach((reusedKey) => {
           try {
             const isFromLocalStorage = reusedKey.startsWith("localStorage:");
             const groupKey = isFromLocalStorage
               ? reusedKey.replace("localStorage:", "")
               : reusedKey;
+
+            console.log(`[SessionStorage] Processing reused key: ${reusedKey}, groupKey: ${groupKey}`);
+            console.log(`[SessionStorage] dataGroups has ${groupKey}:`, !!dataGroups[groupKey]);
 
             if (!dataGroups[groupKey]) {
               const sourceInfo = reusedGroupSources?.get?.(reusedKey);
@@ -191,39 +198,149 @@
               groupsToRemove.push(groupKey);
               return;
             }
+            
             const sourceInfo = reusedGroupSources?.get?.(reusedKey);
             if (!sourceInfo || !sourceInfo.sourceData) return;
-            const sourceData = sourceInfo.sourceData;
-            const sourceGroupKey = sourceInfo.sourceGroupKey;
+            let sourceData = sourceInfo.sourceData;
+            let sourceGroupKey = sourceInfo.sourceGroupKey;
+            let sourceFileName = sourceInfo.sourceFileName;
+            
+            if (sourceData.fromProfile && sourceData.sourceGroup) {
+              console.log(`[SessionStorage] sourceData is a reference, resolving...`);
+              const refProfile = sourceData.fromProfile;
+              const refGroup = sourceData.sourceGroup;
+              if (refProfile === window.profileManager?.getSelectedProfileId?.()) {
+                sourceData = allDataGroups[refGroup];
+                console.log(`[SessionStorage] Getting from current profile, allDataGroups[${refGroup}]`);
+              } else {
+                const refProfileData = window.profileManager?.getProfileData?.(refProfile);
+                sourceData = refProfileData?.[refGroup];
+                console.log(`[SessionStorage] Getting from profile ${refProfile}, data found:`, !!sourceData);
+              }
+              sourceFileName = refProfile;
+              sourceGroupKey = refGroup;
+              
+              console.log(`[SessionStorage] Resolved to profile "${sourceFileName}", group "${sourceGroupKey}"`);
+              console.log(`[SessionStorage] Resolved sourceData keys:`, Object.keys(sourceData || {}));
+            }
+            
+            if (!sourceData) {
+              console.log(`[SessionStorage] Could not resolve sourceData`);
+              return;
+            }
+            
+            const currentProfileId = window.profileManager?.getSelectedProfileId?.();
+            const isSameProfile = !sourceFileName || sourceFileName === currentProfileId || sourceFileName === 'undefined' || sourceFileName === undefined;
+            
             updateHTSDFields(groupKey, sourceGroupKey, allDataGroups, dataGroups[groupKey]);
             const normalizedCurrent = normalizeDataForComparison(
               dataGroups[groupKey]
             );
             const normalizedSource = normalizeDataForComparison(sourceData);
+            
+            console.log(`[SessionStorage] Analyzing changes for ${groupKey}`);
+            console.log(`[SessionStorage] normalizedCurrent keys:`, Object.keys(normalizedCurrent));
+            console.log(`[SessionStorage] normalizedSource keys:`, Object.keys(normalizedSource));
+            
             const changeAnalysis = analyzeChanges(
               normalizedSource,
               normalizedCurrent
             );
+            
+            console.log(`[SessionStorage] changeAnalysis.type: ${changeAnalysis.type}`);
 
-            if (
-              changeAnalysis.type === "NO_CHANGE" ||
-              changeAnalysis.type === "ONLY_ADDITIONS"
-            ) {
-              const mergedData = { ...sourceData };
+            if (changeAnalysis.type === "NO_CHANGE") {
+              if (isSameProfile) {
+                console.log(`[SessionStorage] NO_CHANGE (same profile), deleting ${groupKey}`);
+                delete dataGroups[groupKey];
+              } else {
+                const reusedSession = allDataGroups[reusedKey.replace('localStorage:', '')];
+                const isReusingReference = reusedSession && reusedSession.fromProfile && reusedSession.sourceGroup;
+                
+                if (isReusingReference) {
+                  console.log(`[SessionStorage] NO_CHANGE, reusing existing reference ${reusedKey}, no action needed`);
+                  delete dataGroups[groupKey];
+                } else {
+                  const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+                    return data && 
+                           data.fromProfile === sourceFileName && 
+                           data.sourceGroup === sourceGroupKey;
+                  });
+                  
+                  if (existingReference) {
+                    console.log(`[SessionStorage] NO_CHANGE, reference to same source already exists: ${existingReference[0]}, no action needed`);
+                    delete dataGroups[groupKey];
+                  } else {
+                    const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+                    console.log(`[SessionStorage] NO_CHANGE (diff profile), creating reference ${newGroupKey}`);
+                    allDataGroups[newGroupKey] = {
+                      fromProfile: sourceFileName,
+                      sourceGroup: sourceGroupKey
+                    };
+                    delete dataGroups[groupKey];
+                  }
+                }
+              }
+            } else if (changeAnalysis.type === "ONLY_ADDITIONS") {
               Object.keys(dataGroups[groupKey]).forEach((key) => {
-                mergedData[key] = dataGroups[groupKey][key];
+                if (!sourceData[key] || sourceData[key] !== dataGroups[groupKey][key]) {
+                  if (isSameProfile) {
+                    allDataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
+                  } else {
+                    const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+                    if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                      targetProfileData[sourceGroupKey][key] = dataGroups[groupKey][key];
+                    }
+                  }
+                }
               });
-              dataGroups[groupKey] = mergedData;
+              
+              if (isSameProfile) {
+                delete dataGroups[groupKey];
+              } else {
+                const reusedSession = allDataGroups[reusedKey.replace('localStorage:', '')];
+                const isReusingReference = reusedSession && reusedSession.fromProfile && reusedSession.sourceGroup;
+                
+                if (isReusingReference) {
+                  console.log(`[SessionStorage] ONLY_ADDITIONS, reusing existing reference ${reusedKey}, no new reference needed`);
+                  delete dataGroups[groupKey];
+                } else {
+                  const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+                    return data && 
+                           data.fromProfile === sourceFileName && 
+                           data.sourceGroup === sourceGroupKey;
+                  });
+                  
+                  if (existingReference) {
+                    console.log(`[SessionStorage] ONLY_ADDITIONS, reference to same source already exists: ${existingReference[0]}, no action needed`);
+                    delete dataGroups[groupKey];
+                  } else {
+                    const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+                    if (targetProfileData) {
+                      window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                    }
+                    
+                    const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+                    allDataGroups[newGroupKey] = {
+                      fromProfile: sourceFileName,
+                      sourceGroup: sourceGroupKey
+                    };
+                    delete dataGroups[groupKey];
+                  }
+                }
+              }
             } else {
+              let comparisonData = sourceData;         
               const onlySpecialFieldsChanged = onlyLandTypesOrHTSDChanged(
                 dataGroups[groupKey],
-                allDataGroups[sourceGroupKey]
-              );
+                comparisonData
+              );  
               
               if (onlySpecialFieldsChanged) {
+                console.log(`[SessionStorage] Only land types/HTSD changed for ${groupKey}`);
                 const actualChangedFields = [];
                 Object.keys(dataGroups[groupKey]).forEach((key) => {
-                  const oldValue = allDataGroups[sourceGroupKey]?.[key];
+                  const oldValue = comparisonData?.[key];
                   const newValue = dataGroups[groupKey][key];
                   
                   const normalizeValue = (val) => {
@@ -237,11 +354,27 @@
                   }
                 });
                 
-                Object.keys(dataGroups[groupKey]).forEach((key) => {
-                  allDataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
-                });
-                syncLandTypes(allDataGroups[sourceGroupKey], actualChangedFields, sourceGroupKey);
+                const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+                if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                  Object.keys(dataGroups[groupKey]).forEach((key) => {
+                    targetProfileData[sourceGroupKey][key] = dataGroups[groupKey][key];
+                  });
+                  syncLandTypes(targetProfileData[sourceGroupKey], actualChangedFields, sourceGroupKey);
+                  
+                  console.log(`[SessionStorage] Saving profile ${sourceFileName}`);
+                  window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                  if (isSameProfile && allDataGroups[sourceGroupKey]) {
+                    Object.keys(dataGroups[groupKey]).forEach((key) => {
+                      allDataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
+                    });
+                    syncLandTypes(allDataGroups[sourceGroupKey], actualChangedFields, sourceGroupKey);
+                  }
+                } else {
+                  console.log(`[SessionStorage] ERROR: Could not find target profile data for profile ${sourceFileName}, group ${sourceGroupKey}`);
+                }
                 delete dataGroups[groupKey];
+              } else {
+                console.log(`[SessionStorage] Has other modifications besides land types/HTSD, will create new session`);
               }
             }
           } catch (err) {
@@ -252,6 +385,8 @@
 
       groupsToRemove.forEach((g) => delete dataGroups[g]);
 
+      console.log('[SessionStorage] After processing reused, remaining dataGroups:', Object.keys(dataGroups));
+
       const processedReusedKeys = new Set(
         Array.from(reusedGroups || []).map((k) =>
           k.startsWith("localStorage:") ? k.replace("localStorage:", "") : k
@@ -259,8 +394,12 @@
       );
 
       for (const groupKey of Object.keys(dataGroups)) {
-        if (processedReusedKeys.has(groupKey)) continue;
-        if (isSubgroupInConfig(groupKey, config)) continue;
+        console.log(`[SessionStorage] Comparing ${groupKey} with existing data`);
+        if (processedReusedKeys.has(groupKey)) {
+          console.log(`[SessionStorage] ${groupKey} is in processedReusedKeys, skipping`);
+          continue;
+        }
+        
         const normalizedCurrent = normalizeDataForComparison(
           dataGroups[groupKey]
         );
@@ -269,6 +408,10 @@
           allDataGroups
         )) {
           if (existingGroupKey === groupKey) continue;
+          if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {
+            console.log(`[SessionStorage] ${existingGroupKey} is a reference, skipping comparison`);
+            continue;
+          }
 
           const normalizedExisting =
             normalizeDataForComparison(existingGroupData);
@@ -278,9 +421,11 @@
           );
 
           if (changeAnalysis.type === "NO_CHANGE") {
+            console.log(`[SessionStorage] ${groupKey} matches ${existingGroupKey} (NO_CHANGE), deleting`);
             delete dataGroups[groupKey];
             break;
           } else if (changeAnalysis.type === "ONLY_ADDITIONS") {
+            console.log(`[SessionStorage] ${groupKey} matches ${existingGroupKey} (ONLY_ADDITIONS), merging`);
             allDataGroups[existingGroupKey] = {
               ...existingGroupData,
               ...dataGroups[groupKey],
@@ -292,6 +437,9 @@
       }
 
       const mergedDataGroups = { ...allDataGroups };
+
+      console.log('[SessionStorage] Before merge, mergedDataGroups keys:', Object.keys(mergedDataGroups));
+      console.log('[SessionStorage] dataGroups to process:', Object.keys(dataGroups));
 
       Object.keys(dataGroups).forEach((groupKey) => {
         const newData = dataGroups[groupKey];
@@ -307,6 +455,11 @@
         const currentType = getGroupType(currentBase);
         for (const oldKey of Object.keys(mergedDataGroups)) {
           if (oldKey === groupKey) continue;
+          const oldData = mergedDataGroups[oldKey];
+          if (oldData && oldData.fromProfile && oldData.sourceGroup) {
+            continue;
+          }
+          
           const oldBase = oldKey.replace(/_\d{8}_\d{6,9}$/, "");
           const oldType = getGroupType(oldBase);
           if (currentType === oldType) {
@@ -336,8 +489,10 @@
         }
 
         if (!matchedKey) {
+          console.log(`[SessionStorage] No match for ${groupKey}, creating new session`);
           mergedDataGroups[groupKey] = newData;
         } else {
+          console.log(`[SessionStorage] Found match for ${groupKey} -> ${matchedKey}, score: ${bestMatchScore}`);
           const oldData = mergedDataGroups[matchedKey];
           const normalizedOld = normalizeDataForComparison(oldData);
           const normalizedNew = normalizeDataForComparison(newData);
@@ -463,6 +618,7 @@
     const oldKeys = Object.keys(oldData || {});
     let hasNonLandTypeNonHtsdChanges = false;
     let hasChanges = false;
+    const changedFields = [];
 
     oldKeys.forEach((key) => {
       const oldValue = oldData[key];
@@ -484,9 +640,18 @@
       const isSV = key.match(/^SV\d*$/);
 
       if (!isLandType && !isHTSD && !isSV) {
+        console.log(`[onlyLandTypesOrHTSDChanged] Non-special field changed: ${key}`);
+        console.log(`  Old value:`, oldValue);
+        console.log(`  New value:`, newValue);
         hasNonLandTypeNonHtsdChanges = true;
+        changedFields.push(key);
       }
     });
+
+    console.log(`[onlyLandTypesOrHTSDChanged] hasChanges: ${hasChanges}, hasNonLandTypeNonHtsdChanges: ${hasNonLandTypeNonHtsdChanges}`);
+    if (changedFields.length > 0) {
+      console.log(`[onlyLandTypesOrHTSDChanged] Non-special fields that changed:`, changedFields);
+    }
 
     return hasChanges && !hasNonLandTypeNonHtsdChanges;
   }
@@ -575,6 +740,8 @@
     const suffixToGroupMap = {};
     const fieldToGroupMap = {};
     const schemaToSuffixMap = {};
+
+    console.log('[ParseFormData] Input formData keys:', Object.keys(formData));
 
     if (config?.fieldMappings) {
       config.fieldMappings.forEach((mapping) => {
@@ -692,16 +859,39 @@
       }
     });
 
+    console.log('[ParseFormData] Output groups:', Object.keys(groups), groups);
     return groups;
   }
 
   function getAvailableMenGroups() {
     const allData = getAllSessionData();
     const available = [];
+    const currentProfileId = window.profileManager?.getSelectedProfileId?.();
 
     Object.keys(allData).forEach((groupKey) => {
       const groupData = allData[groupKey];
       if (!groupData || typeof groupData !== "object") return;
+
+      let displayData = groupData;
+      let isReference = false;
+      
+      if (groupData.fromProfile && groupData.sourceGroup) {
+        isReference = true;
+        const sourceProfile = groupData.fromProfile;
+        const sourceGroup = groupData.sourceGroup;
+        
+        let sourceData = null;
+        if (sourceProfile === window.profileManager?.getSelectedProfileId?.()) {
+          sourceData = allData[sourceGroup];
+        } else {
+          const profileData = window.profileManager?.getProfileData?.(sourceProfile);
+          sourceData = profileData?.[sourceGroup];
+        }
+        
+        if (sourceData) {
+          displayData = sourceData;
+        }
+      }
 
       const timestampMatch = groupKey.match(/^(.+)_(\d{8}_\d{6,9})$/);
       let displayName;
@@ -713,10 +903,10 @@
 
         if (baseKey.startsWith("MEN")) {
           displayName = `${
-            groupData.Name || groupData.name || "Chưa có tên"
+            displayData.Name || displayData.name || "Chưa có tên"
           } (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
-          displayName = `${groupData.QSH || "TT thửa đất"} (${formattedTime})`;
+          displayName = `${displayData.QSH || "TT thửa đất"} (${formattedTime})`;
         } else if (baseKey.startsWith("HOME")) {
           displayName = `Thông tin khác (${formattedTime})`;
         } else {
@@ -724,22 +914,28 @@
         }
       } else {
         if (groupKey.startsWith("MEN")) {
-          displayName = `${groupData.Name || groupData.name || "Chưa có tên"}`;
+          displayName = `${displayData.Name || displayData.name || "Chưa có tên"}`;
         } else if (groupKey.startsWith("INFO")) {
-          displayName = `${groupData.QSH || "TT thửa đất"}`;
+          displayName = `${displayData.QSH || "TT thửa đất"}`;
         } else if (groupKey.startsWith("HOME")) {
           displayName = `Thông tin khác`;
         } else {
           displayName = groupKey;
         }
       }
+      
+      if (isReference) {
+        displayName += " 🔗";
+      }
 
       available.push({
         groupKey,
         menKey: groupKey,
-        data: groupData,
+        fileName: currentProfileId,
+        data: displayData,
         displayName,
         timestamp: timestampMatch ? timestampMatch[2] : null,
+        isReference: isReference
       });
     });
 
@@ -758,7 +954,25 @@
   function getMenGroupData(fileName, menKey) {
     const allData = getAllSessionData();
     if (allData && allData[menKey]) {
-      return allData[menKey];
+      const data = allData[menKey];
+      if (data.fromProfile && data.sourceGroup) {
+        const sourceProfile = data.fromProfile;
+        const sourceGroup = data.sourceGroup;
+        
+        let sourceData = null;
+        if (sourceProfile === window.profileManager?.getSelectedProfileId?.()) {
+          sourceData = allData[sourceGroup];
+        } else {
+          const profileData = window.profileManager?.getProfileData?.(sourceProfile);
+          sourceData = profileData?.[sourceGroup];
+        }
+        
+        if (sourceData) {
+          return sourceData;
+        }
+      }
+      
+      return data;
     }
     return null;
   }

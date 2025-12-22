@@ -549,8 +549,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       setupLandTypeSync();
       setupPersonSelectionListeners(groupSources, grouped);
       setupReuseDataListeners();
-      
-      // Setup data suggestions
       if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {
         window.dataSuggestion.setupAllSuggestions();
       }
@@ -757,14 +755,26 @@ function setupReuseDataListeners() {
       if (!fileName || !sourceGroupKey) {
         return;
       }
+      
+      const allData = window.sessionStorageManager.getAllSessionData();
+      const rawData = allData?.[sourceGroupKey];
+      let actualFileName = fileName;
+      let actualSourceGroupKey = sourceGroupKey;
+      
+      if (rawData && rawData.fromProfile && rawData.sourceGroup) {
+        actualFileName = rawData.fromProfile;
+        actualSourceGroupKey = rawData.sourceGroup;
+        console.log(`[Reuse] ${sourceGroupKey} is a reference to profile ${actualFileName}, group ${actualSourceGroupKey}`);
+      }
+      
       const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
       if (!sourceData) {
         return;
       }
       window.stateManager.addReusedGroup(targetSubgroup);
       window.stateManager.setReusedGroupSource(targetSubgroup, {
-        sourceFileName: fileName,
-        sourceGroupKey: sourceGroupKey,
+        sourceFileName: actualFileName,
+        sourceGroupKey: actualSourceGroupKey,
         sourceData: sourceData
       });
       
