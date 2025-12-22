@@ -6,6 +6,9 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     
+    // Map để group theo data gốc: key = "profileId|groupKey", value = array of profiles using it
+    const dataSourceMap = new Map();
+    
     Object.keys(allProfiles).forEach(profileId => {
       if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
@@ -15,7 +18,28 @@
         const groupData = profileData[groupKey];
         if (!groupData || typeof groupData !== 'object') return;
         if (!groupKey.startsWith('MEN')) return;
-        const name = groupData.Name || '';
+        
+        // Xác định data gốc
+        let actualData = groupData;
+        let sourceProfileId = profileId;
+        let sourceGroupKey = groupKey;
+        
+        if (groupData.fromProfile && groupData.sourceGroup) {
+          // Đây là reference
+          sourceProfileId = groupData.fromProfile;
+          sourceGroupKey = groupData.sourceGroup;
+          
+          if (sourceProfileId === currentProfileId) return;
+          
+          const refProfileData = allProfiles[sourceProfileId];
+          if (refProfileData && refProfileData[sourceGroupKey]) {
+            actualData = refProfileData[sourceGroupKey];
+          } else {
+            return;
+          }
+        }
+        
+        const name = actualData.Name || '';
         if (!name) return;
         const nameLower = name.toLowerCase().trim();
         let similarity = 0;
@@ -31,18 +55,28 @@
           const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
           similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
         }
+        
         if (similarity > 50) {
-          results.push({
-            profileId,
-            groupKey,
-            data: groupData,
-            similarity,
-            matchField: 'Name',
-            matchValue: name
-          });
+          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
+          if (!dataSourceMap.has(sourceKey)) {
+            dataSourceMap.set(sourceKey, {
+              profileId: sourceProfileId,
+              groupKey: sourceGroupKey,
+              data: actualData,
+              similarity,
+              matchField: 'Name',
+              matchValue: name,
+              usedInProfiles: []
+            });
+          }
+          // Thêm profile đang dùng data này
+          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
         }
       });
     });
+    
+    // Convert map to array
+    dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
   }
@@ -54,6 +88,9 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     
+    // Map để group theo data gốc
+    const dataSourceMap = new Map();
+    
     Object.keys(allProfiles).forEach(profileId => {
       if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
@@ -62,7 +99,27 @@
         const groupData = profileData[groupKey];
         if (!groupData || typeof groupData !== 'object') return;
         if (!groupKey.startsWith('INFO')) return;
-        const qsh = groupData.QSH || '';
+        
+        // Xác định data gốc
+        let actualData = groupData;
+        let sourceProfileId = profileId;
+        let sourceGroupKey = groupKey;
+        
+        if (groupData.fromProfile && groupData.sourceGroup) {
+          sourceProfileId = groupData.fromProfile;
+          sourceGroupKey = groupData.sourceGroup;
+          
+          if (sourceProfileId === currentProfileId) return;
+          
+          const refProfileData = allProfiles[sourceProfileId];
+          if (refProfileData && refProfileData[sourceGroupKey]) {
+            actualData = refProfileData[sourceGroupKey];
+          } else {
+            return;
+          }
+        }
+        
+        const qsh = actualData.QSH || '';
         if (!qsh) return;
         const qshTrim = qsh.trim();
         let similarity = 0;
@@ -75,17 +132,24 @@
         }
         
         if (similarity > 50) {
-          results.push({
-            profileId,
-            groupKey,
-            data: groupData,
-            similarity,
-            matchField: 'QSH',
-            matchValue: qsh
-          });
+          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
+          if (!dataSourceMap.has(sourceKey)) {
+            dataSourceMap.set(sourceKey, {
+              profileId: sourceProfileId,
+              groupKey: sourceGroupKey,
+              data: actualData,
+              similarity,
+              matchField: 'QSH',
+              matchValue: qsh,
+              usedInProfiles: []
+            });
+          }
+          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
         }
       });
     });
+    
+    dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     
     return results;
@@ -192,12 +256,15 @@
         `;
       })
       .join('');
+    // Tạo danh sách profiles sử dụng data này
+    const profileList = [...new Set(result.usedInProfiles)].sort((a, b) => a - b).join(', ');
+    
     return `
       <div class="suggestion-item">
         <div class="suggestion-item-header">
           <span class="suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
           <span class="suggestion-source">
-            <span class="suggestion-profile-badge">📁 Bộ ${result.profileId}</span>
+            <span class="suggestion-profile-badge">📁 Bộ ${profileList}</span>
           </span>
         </div>
         <div class="suggestion-item-fields">
@@ -237,9 +304,12 @@
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     
+    // Lưu thông tin nguồn gốc của dữ liệu suggestion
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
-    if (currentSubgroupId && window.stateManager && result.profileId && result.groupKey) {
+    if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
+      
+      // result.profileId và result.groupKey đã là thông tin gốc
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
         sourceFileName: result.profileId,
         sourceGroupKey: result.groupKey,
@@ -292,7 +362,7 @@
         const results = findSimilarByQSH(value);
         showSuggestionIcon(inputElement, results);
       }
-    }, 500);
+    }, 1000); // Tăng từ 500ms lên 1000ms để icon hiển thị lâu hơn
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;
       if (value.trim().length >= 2) {

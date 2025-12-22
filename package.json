@@ -47,7 +47,7 @@
       "!build-installer.js",
       "!.gitignore",
       "!PLACEHOLDER_GUIDE.txt",
-      "!generate-test-data.js",
+      "!generate-test-profiles.js",
       "!dist/**/*"
     ],
     "extraResources": [

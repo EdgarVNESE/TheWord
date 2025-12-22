@@ -155,6 +155,14 @@
     config
   ) {
     try {
+      console.log('[SaveFormData] Called with:', {
+        fileName,
+        formDataKeys: Object.keys(formData),
+        reusedGroups: Array.from(reusedGroups || []),
+        hasReusedGroupSources: !!(reusedGroupSources && reusedGroupSources.size > 0)
+      });
+      console.trace('[SaveFormData] Stack trace');
+      
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(formData, config);
       if (config?.fieldMappings) {
