@@ -29,7 +29,7 @@
           
           <div class="management-card" data-action="data-management">
             <div class="management-card-icon">👥</div>
-            <h3 class="management-card-title">Quản lý người UQ</h3>
+            <h3 class="management-card-title">USER UQ</h3>
           </div>
 
           <div class="management-card" data-action="storage-management">

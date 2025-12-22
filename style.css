@@ -410,8 +410,8 @@ body {
 .footer-actions {
   display: flex;
   padding: 1rem;
-  background: white;
-  border-top: 1px solid #e2e8f0;
+  background: #55df76;
+  border-top: 1px solid #D84315;
 }
 
 

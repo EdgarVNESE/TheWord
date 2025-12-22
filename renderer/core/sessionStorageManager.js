@@ -371,6 +371,7 @@
                   
                   console.log(`[SessionStorage] Saving profile ${sourceFileName}`);
                   window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                  
                   if (isSameProfile && allDataGroups[sourceGroupKey]) {
                     Object.keys(dataGroups[groupKey]).forEach((key) => {
                       allDataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
@@ -380,6 +381,26 @@
                 } else {
                   console.log(`[SessionStorage] ERROR: Could not find target profile data for profile ${sourceFileName}, group ${sourceGroupKey}`);
                 }
+                
+                if (!isSameProfile) {
+                  const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+                    return data && 
+                           data.fromProfile === sourceFileName && 
+                           data.sourceGroup === sourceGroupKey;
+                  });
+                  
+                  if (!existingReference) {
+                    const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+                    console.log(`[SessionStorage] Creating reference ${newGroupKey} to profile ${sourceFileName}, group ${sourceGroupKey}`);
+                    allDataGroups[newGroupKey] = {
+                      fromProfile: sourceFileName,
+                      sourceGroup: sourceGroupKey
+                    };
+                  } else {
+                    console.log(`[SessionStorage] Reference already exists: ${existingReference[0]}`);
+                  }
+                }
+                
                 delete dataGroups[groupKey];
               } else {
                 console.log(`[SessionStorage] Has other modifications besides land types/HTSD, will create new session`);
