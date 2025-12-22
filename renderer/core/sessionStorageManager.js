@@ -770,8 +770,6 @@
     const fieldToGroupMap = {};
     const schemaToSuffixMap = {};
 
-    console.log('[ParseFormData] Input formData keys:', Object.keys(formData));
-
     if (config?.fieldMappings) {
       config.fieldMappings.forEach((mapping) => {
         if (mapping.subgroups) {
@@ -887,8 +885,6 @@
         groups[groupKey][key] = formData[key];
       }
     });
-
-    console.log('[ParseFormData] Output groups:', Object.keys(groups), groups);
     return groups;
   }
 

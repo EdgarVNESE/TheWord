@@ -393,7 +393,6 @@ function setupHTSDInput(fieldWrapper, inputId) {
   const commonInput = fieldWrapper.querySelector('input[data-htsd-type="common"]');
   const privateInput = fieldWrapper.querySelector('input[data-htsd-type="private"]');
   if (!hiddenInput || !loai1Toggle || !loai2Toggle || !loai1Content || !loai2Content || !selectInput || !commonInput || !privateInput) {
-    console.error('[setupHTSDInput] Missing elements for', hiddenInput?.getAttribute('data-ph'));
     return;
   }
   const updateHiddenValue = () => {

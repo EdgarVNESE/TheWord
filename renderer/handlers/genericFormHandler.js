@@ -764,7 +764,6 @@ function setupReuseDataListeners() {
       if (rawData && rawData.fromProfile && rawData.sourceGroup) {
         actualFileName = rawData.fromProfile;
         actualSourceGroupKey = rawData.sourceGroup;
-        console.log(`[Reuse] ${sourceGroupKey} is a reference to profile ${actualFileName}, group ${actualSourceGroupKey}`);
       }
       
       const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);

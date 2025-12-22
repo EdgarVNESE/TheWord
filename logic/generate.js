@@ -98,6 +98,54 @@
     });
   }
 
+  function markTablesWithPlaceholders(xmlString, templatePhs, options) {
+    return xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
+      let cleanText = trContent.replace(/<[^>]*>/g, "");
+      const placeholdersInRow = templatePhs.filter(ph => {
+        const phPattern = ph.split('').join('\\s*');
+        const regex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
+        return regex.test(cleanText);
+      });
+      
+      if (placeholdersInRow.length === 0) {
+        return match;
+      }
+      
+      const subgroupsInRow = [];
+      if (options && options.phMapping) {
+        placeholdersInRow.forEach(ph => {
+          const phDef = options.phMapping[ph];
+          if (phDef && phDef.subgroup) {
+            subgroupsInRow.push(phDef.subgroup);
+          }
+        });
+      }
+      const marker = `<!--TNG_TR:${placeholdersInRow.join(',')}:${subgroupsInRow.join(',')}-->`;
+      return `<w:tr${trAttrs ? ' ' + trAttrs : ''}>${marker}${trContent}</w:tr>`;
+    });
+  }
+
+  function processXmlWithTableMarkers(xmlString, data, options) {
+    return xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
+      const markerMatch = trContent.match(/^<!--TNG_TR:([^:]*):([^:]*)-->/);
+      if (!markerMatch) {
+        return match;
+      }
+      
+      const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
+      const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
+      if (subgroups.length > 0) {
+        const subgroupsSet = new Set(subgroups);
+        const shouldRemove = checkRemovalPolicy(subgroupsSet, placeholders, options, data);
+        if (shouldRemove) {
+          return ''; 
+        }
+      }
+      const contentWithoutMarker = trContent.replace(/^<!--TNG_TR:[^>]*-->/, '');
+      return `<w:tr${trAttrs ? ' ' + trAttrs : ''}>${contentWithoutMarker}</w:tr>`;
+    });
+  }
+
   async function generateDocx(templatePath, data, outputPath, options = {}) {
     try {
       const stats = fs.statSync(templatePath);
@@ -107,7 +155,9 @@
       const zip = new PizZip(content);
       const templatePhs = getPlaceholders(templatePath);
       const docXml = zip.files["word/document.xml"].asText();
-      const markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
+      let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
+      markedXml = markTablesWithPlaceholders(markedXml, templatePhs, options);
+      
       zip.file("word/document.xml", markedXml);
 
       let doc;
@@ -475,6 +525,7 @@
             let xml = renderedZip.files[filename].asText();
             xml = replaceM2InXml(xml);
             if (filename === 'word/document.xml') {
+              xml = processXmlWithTableMarkers(xml, processedData, options);
               xml = processXmlWithMarkers(xml, processedData, options);
               renderedZip.file(filename, xml);
             } else {

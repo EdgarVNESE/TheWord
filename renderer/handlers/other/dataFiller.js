@@ -125,7 +125,6 @@ function fillAddressField(placeholder, addressString) {
     });
     
     if (!ward) {
-      console.warn('Ward not found:', wardName, 'in province:', province.name);
       return;
     }
     

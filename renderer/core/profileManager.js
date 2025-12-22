@@ -36,7 +36,6 @@
       };
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
-      console.error('Error updating profile metadata:', error);
     }
   }
 

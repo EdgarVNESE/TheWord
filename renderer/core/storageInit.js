@@ -1,7 +1,6 @@
 (async function initStorage() {
   try {
     if (!window.ipcRenderer) {
-      console.error('[Storage Init] ipcRenderer not available');
       return;
     }
     await window.sessionFileStorage.init();
@@ -22,7 +21,6 @@
       try {
         sessionStorage.clear();
       } catch (error) {
-        console.warn('[Storage Init] Could not clear browser storage:', error);
       }
     }
 
@@ -30,7 +28,6 @@
       try {
         await window.sessionFileStorage.save();
       } catch (error) {
-        console.error('[Storage Init] Save error:', error);
       }
     });
 
@@ -38,7 +35,6 @@
       try {
         await window.sessionFileStorage.save();
       } catch (error) {
-        console.error('[Storage Init] Manual save error:', error);
       }
     };
 
@@ -47,7 +43,6 @@
         try {
           await window.sessionFileStorage.save();
         } catch (error) {
-          console.error('[Storage Init] Final save error:', error);
         }
       });
     }
@@ -59,6 +54,5 @@
     window.dispatchEvent(new CustomEvent('storage-ready'));
 
   } catch (error) {
-    console.error('[Storage Init] Error:', error);
   }
 })();

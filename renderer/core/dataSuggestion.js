@@ -5,8 +5,6 @@
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
-    
-    // Map để group theo data gốc: key = "profileId|groupKey", value = array of profiles using it
     const dataSourceMap = new Map();
     
     Object.keys(allProfiles).forEach(profileId => {
@@ -18,14 +16,10 @@
         const groupData = profileData[groupKey];
         if (!groupData || typeof groupData !== 'object') return;
         if (!groupKey.startsWith('MEN')) return;
-        
-        // Xác định data gốc
         let actualData = groupData;
         let sourceProfileId = profileId;
         let sourceGroupKey = groupKey;
-        
         if (groupData.fromProfile && groupData.sourceGroup) {
-          // Đây là reference
           sourceProfileId = groupData.fromProfile;
           sourceGroupKey = groupData.sourceGroup;
           
@@ -69,13 +63,10 @@
               usedInProfiles: []
             });
           }
-          // Thêm profile đang dùng data này
           dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
         }
       });
     });
-    
-    // Convert map to array
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
@@ -87,8 +78,6 @@
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
-    
-    // Map để group theo data gốc
     const dataSourceMap = new Map();
     
     Object.keys(allProfiles).forEach(profileId => {
@@ -99,12 +88,9 @@
         const groupData = profileData[groupKey];
         if (!groupData || typeof groupData !== 'object') return;
         if (!groupKey.startsWith('INFO')) return;
-        
-        // Xác định data gốc
         let actualData = groupData;
         let sourceProfileId = profileId;
         let sourceGroupKey = groupKey;
-        
         if (groupData.fromProfile && groupData.sourceGroup) {
           sourceProfileId = groupData.fromProfile;
           sourceGroupKey = groupData.sourceGroup;
@@ -256,7 +242,6 @@
         `;
       })
       .join('');
-    // Tạo danh sách profiles sử dụng data này
     const profileList = [...new Set(result.usedInProfiles)].sort((a, b) => a - b).join(', ');
     
     return `
@@ -303,13 +288,9 @@
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
-    
-    // Lưu thông tin nguồn gốc của dữ liệu suggestion
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
-      
-      // result.profileId và result.groupKey đã là thông tin gốc
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
         sourceFileName: result.profileId,
         sourceGroupKey: result.groupKey,
@@ -362,7 +343,7 @@
         const results = findSimilarByQSH(value);
         showSuggestionIcon(inputElement, results);
       }
-    }, 1000); // Tăng từ 500ms lên 1000ms để icon hiển thị lâu hơn
+    }, 1000);
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;
       if (value.trim().length >= 2) {

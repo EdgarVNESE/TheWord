@@ -414,9 +414,6 @@ if (window.sessionStorageManager && this.selectedFile) {
         
         if (saved) {
         }
-
-        // Không reset reuse ở đây vì có thể export nhiều lần
-        // window.stateManager.resetReuse();
       }
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) {
