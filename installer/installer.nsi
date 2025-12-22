@@ -102,6 +102,8 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\${APP_NAME}"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
   
-  ; Remove license file (optional - comment out if you want to keep license)
-  ; Delete "$APPDATA\TheWord\license.key"
+  ; Remove application data (storage and license)
+  RMDir /r "$APPDATA\TheWord\storage"
+  Delete "$APPDATA\TheWord\license.key"
+  RMDir "$APPDATA\TheWord"
 SectionEnd

@@ -7,9 +7,12 @@
 Var Dialog
 Var Label
 Var LicenseKeyInput
+Var LicenseKeyInputPassword
+Var ShowKeyCheckbox
 Var ErrorLabel
 Var LicenseKey
 Var IsValidKey
+Var ShowKey
 
 ; Valid license keys (không có hạn sử dụng)
 ; Lưu ý: Keys phải viết HOA và thường để so sánh
@@ -49,9 +52,19 @@ Function LicenseKeyPage
   ${NSD_CreateLabel} 0 40u 100% 20u "Enter License Key to activate the software:"
   Pop $Label
   
-  ; License key input
-  ${NSD_CreateText} 0 65u 100% 14u ""
+  ; License key input (password - hidden by default)
+  ${NSD_CreatePassword} 0 65u 85% 14u ""
+  Pop $LicenseKeyInputPassword
+  
+  ; License key input (text - visible, hidden by default)
+  ${NSD_CreateText} 0 65u 85% 14u ""
   Pop $LicenseKeyInput
+  ShowWindow $LicenseKeyInput ${SW_HIDE}
+  
+  ; Show/Hide checkbox
+  ${NSD_CreateCheckbox} 87% 65u 13% 14u "👁 Show"
+  Pop $ShowKeyCheckbox
+  ${NSD_OnClick} $ShowKeyCheckbox OnShowKeyToggle
   
   ; Help text
   ${NSD_CreateLabel} 0 85u 100% 20u "Format: TW-XXXX-XXXX-XXXX-XXXXXX"
@@ -86,9 +99,41 @@ Function LicenseKeyPage
   nsDialogs::Show
 FunctionEnd
 
+; Toggle show/hide license key
+Function OnShowKeyToggle
+  Pop $0 ; Checkbox handle
+  
+  ${NSD_GetState} $ShowKeyCheckbox $ShowKey
+  
+  ${If} $ShowKey == ${BST_CHECKED}
+    ; Copy text from password to text field
+    ${NSD_GetText} $LicenseKeyInputPassword $LicenseKey
+    ${NSD_SetText} $LicenseKeyInput $LicenseKey
+    
+    ; Show text field, hide password field
+    ShowWindow $LicenseKeyInputPassword ${SW_HIDE}
+    ShowWindow $LicenseKeyInput ${SW_SHOW}
+    ${NSD_SetFocus} $LicenseKeyInput
+  ${Else}
+    ; Copy text from text to password field
+    ${NSD_GetText} $LicenseKeyInput $LicenseKey
+    ${NSD_SetText} $LicenseKeyInputPassword $LicenseKey
+    
+    ; Show password field, hide text field
+    ShowWindow $LicenseKeyInput ${SW_HIDE}
+    ShowWindow $LicenseKeyInputPassword ${SW_SHOW}
+    ${NSD_SetFocus} $LicenseKeyInputPassword
+  ${EndIf}
+FunctionEnd
+
 Function LicenseKeyPageLeave
-  ; Get the entered key
-  ${NSD_GetText} $LicenseKeyInput $LicenseKey
+  ; Get the entered key from visible field
+  ${NSD_GetState} $ShowKeyCheckbox $ShowKey
+  ${If} $ShowKey == ${BST_CHECKED}
+    ${NSD_GetText} $LicenseKeyInput $LicenseKey
+  ${Else}
+    ${NSD_GetText} $LicenseKeyInputPassword $LicenseKey
+  ${EndIf}
   
   ; Trim whitespace manually
   Push $LicenseKey
