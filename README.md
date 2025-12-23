@@ -54,11 +54,25 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Điều hướng bàn phím**: Hỗ trợ phím mũi tên, Enter, Tab
 - **Bảo toàn dữ liệu**: Lưu và khôi phục đúng cả nhập thủ công
 - **Hỗ trợ tái sử dụng**: Tất cả thành phần địa chỉ kể cả thôn/xóm thủ công
-### 👥 Quản Lý Dữ Liệu Người
+### 👥 Quản Lý Dữ Liệu Người (USER UQ)
 - **LocalStorage** cho người thường dùng (PERSON1, PERSON2, ...)
 - **CRUD đầy đủ** với validation
 - **Chọn nhanh** với preview trực quan
 - **Tự động tạo ID** và nhãn tiếng Việt
+- **Profile-specific**: Dữ liệu được lưu riêng cho từng profile
+
+### 📁 Hệ Thống Profile (Bộ Hồ Sơ)
+- **Multi-profile support**: Tạo và quản lý nhiều bộ hồ sơ độc lập
+- **Isolated storage**: Mỗi profile có session storage riêng
+- **Profile indicator**: Hiển thị profile đang active ở header
+- **Auto-select**: Tự động chọn profile gần nhất khi khởi động
+- **Easy switching**: Chuyển đổi profile dễ dàng qua Management Page
+
+### ⚙️ Management Page (Trang Quản Lý)
+- **Centralized hub**: Giao diện tập trung cho tất cả chức năng quản lý
+- **4 modules**: File Word, Profile, USER UQ, Storage Management
+- **Card-based UI**: Giao diện trực quan dễ sử dụng
+- **Quick access**: Truy cập nhanh từ header button
 ### 🔄 Tái Sử Dụng Dữ Liệu Thông Minh
 - **SessionStorage** cho dữ liệu tạm với logic merge thông minh
 - **Tự động khôi phục** - tự động lưu và khôi phục session khi khởi động lại
@@ -98,7 +112,81 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
-## 🆕 Tính Năng Mới (v6.2)
+## 🆕 Tính Năng Mới (v6.3)
+
+### 1. Hệ Thống Quản Lý Tập Trung
+**Vấn đề giải quyết:** Các chức năng quản lý rải rác, khó truy cập
+
+**Tính năng:**
+- **Management Page**: Giao diện tập trung cho tất cả chức năng quản lý
+- **4 module chính**:
+  - 📄 **Quản lý file Word**: Upload, xóa, xem template files
+  - 📁 **Quản lý hồ sơ**: Tạo, chọn, xóa các bộ hồ sơ (profiles)
+  - 👥 **USER UQ**: Quản lý dữ liệu người dùng ủy quyền
+  - 💾 **Quản lý dữ liệu**: Import/Export session storage
+
+**Cách sử dụng:**
+```
+1. Click nút "⚙️ Quản lý" ở header
+2. Chọn module cần sử dụng
+3. Thực hiện các thao tác quản lý
+4. Đóng modal để quay lại làm việc
+```
+
+**Lợi ích:**
+- Truy cập nhanh tất cả chức năng quản lý
+- Giao diện trực quan với card-based design
+- Tách biệt rõ ràng giữa làm việc và quản lý
+
+### 2. Hệ Thống Profile (Bộ Hồ Sơ)
+**Vấn đề giải quyết:** Cần làm việc với nhiều bộ dữ liệu khác nhau độc lập
+
+**Tính năng:**
+- **Multi-profile support**: Tạo và quản lý nhiều bộ hồ sơ
+- **Isolated storage**: Mỗi profile có session storage riêng
+- **Profile metadata**: Tracking lastUsed, createdAt
+- **Auto-select**: Tự động chọn profile gần nhất khi khởi động
+- **Profile indicator**: Hiển thị profile đang active ở header
+
+**Cách sử dụng:**
+```
+1. Mở "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
+2. Tạo profile mới với tên mô tả
+3. Chọn profile để làm việc
+4. Tất cả dữ liệu session được lưu riêng cho profile đó
+5. Chuyển profile bất cứ lúc nào
+```
+
+**Lợi ích:**
+- Làm việc với nhiều khách hàng/dự án độc lập
+- Không lo dữ liệu bị lẫn lộn
+- Dễ dàng chuyển đổi giữa các bộ hồ sơ
+
+### 3. File-based Storage System
+**Vấn đề giải quyết:** Browser storage có giới hạn và khó backup
+
+**Tính năng:**
+- **File storage**: Session data được lưu vào file thay vì browser storage
+- **Profile-specific**: Mỗi profile có file storage riêng
+- **Import/Export**: Dễ dàng backup và restore dữ liệu
+- **No size limit**: Không bị giới hạn như localStorage
+
+**Cách hoạt động:**
+```
+1. Mỗi profile có file: storage/profile_<id>_session.json
+2. Tự động lưu khi export văn bản
+3. Tự động load khi chọn profile
+4. Import/Export qua Management Page
+```
+
+**Lợi ích:**
+- Không giới hạn dung lượng
+- Dễ backup và chia sẻ
+- Tách biệt dữ liệu giữa profiles
+
+---
+## 🆕 Tính Năng v6.2
+
 ### 1. Xuất Dữ Liệu Vào Textbox
 **Vấn đề giải quyết:** Trước đây chỉ hỗ trợ xuất vào text runs, không hỗ trợ textbox trong Word
 **Tính năng:**
@@ -199,7 +287,8 @@ function processField(field, value, type) {
 - Performance tốt hơn
 - Dễ test
 ---
-## 🆕 Tính Năng Trước Đây (v6.0-6.1)
+## 🆕 Tính Năng v6.0-6.1
+
 ### 1. Hệ Thống HTSD (Hình Thức Sử Dụng Đất)
 **Vấn đề giải quyết:** Cần nhập hình thức sử dụng đất linh hoạt với 2 cách hiển thị khác nhau
 **Tính năng:**
@@ -388,7 +477,13 @@ npm run generate:keys
 1. Click folder để mở rộng và xem các file
 2. Click file để chọn
 3. Form tự động tạo từ placeholder trong file
-### 3. Điền Form
+### 3. Chọn/Tạo Bộ Hồ Sơ (Profile)
+1. Nếu chưa có profile, hệ thống sẽ yêu cầu tạo
+2. Click "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
+3. Tạo profile mới hoặc chọn profile có sẵn
+4. Profile đang active hiển thị ở header
+
+### 4. Điền Form
 1. Panel bên trái (màu xanh): Điền tất cả trường bắt buộc
 2. Sử dụng tính năng thông minh:
    - **Date Picker**: Click field để chọn ngày
@@ -399,7 +494,7 @@ npm run generate:keys
    - **HTSD**: Toggle Loại 1 (dropdown) hoặc Loại 2 (diện tích)
    - **CCCD**: Tự động format khi gõ
    - **Money**: Tự động format với dấu phẩy ngăn cách
-### 4. Sử Dụng HTSD (Hình Thức Sử Dụng Đất)
+### 5. Sử Dụng HTSD (Hình Thức Sử Dụng Đất)
 1. Tìm field "Hình thức sử dụng đất"
 2. **Loại 1** (Dropdown):
    - Click toggle "Loại 1"
@@ -409,18 +504,19 @@ npm run generate:keys
    - Nhập m² Chung và m² Riêng
 4. **Cả 2**: Bật cả 2 toggle để xuất cả 2 loại
 5. Khi tái sử dụng, HTSD tự động sync với session gốc
-### 5. Tái Sử Dụng Dữ Liệu (Optional)
+### 6. Tái Sử Dụng Dữ Liệu (Optional)
 1. Tìm dropdown "Tái Sử Dụng"
 2. Chọn từ dữ liệu trước hoặc người đã lưu
 3. Form tự động điền với dữ liệu đã chọn
 4. Chỉnh sửa nếu cần
 5. **HTSD tự động sync**: Thay đổi HTSD sẽ cập nhật vào session gốc
-### 6. Quản Lý Người (Optional)
-1. Click "⚙️ Quản Lý" ở header
-2. Chọn "👥 Quản Lý Dữ Liệu"
-3. Thêm/Sửa/Xóa người
+### 7. Quản Lý Người (Optional)
+1. Click "⚙️ Quản lý" ở header
+2. Chọn "👥 USER UQ"
+3. Thêm/Sửa/Xóa người dùng ủy quyền
 4. Họ xuất hiện để chọn nhanh trong form
-### 7. Xuất Văn Bản
+5. Dữ liệu được lưu riêng cho từng profile
+### 8. Xuất Văn Bản
 1. Kiểm tra tất cả trường bắt buộc đã điền
 2. Click "📤 XUẤT WORD"
 3. Chọn thư mục lưu
@@ -471,18 +567,30 @@ TheWord/
 │   │   ├── formValidator.js
 │   │   ├── notificationManager.js
 │   │   ├── personDataService.js
+│   │   ├── profileManager.js         ← Profile management
 │   │   ├── sessionStorageManager.js  ← Smart merge & HTSD sync
+│   │   ├── fileStorage.js            ← File-based storage
+│   │   ├── storageInit.js            ← Storage initialization
 │   │   └── ... (utilities khác)
 │   ├── handlers/            # UI handlers
 │   │   ├── genericFormHandler.js
 │   │   ├── exportHandler.js
 │   │   ├── fileManager.js
 │   │   ├── personManager.js
+│   │   ├── profileManagerUI.js       ← Profile UI
+│   │   ├── managementPage.js         ← Management hub
+│   │   ├── storageManager.js         ← Storage UI
+│   │   ├── other/
+│   │   │   ├── inputFields.js
+│   │   │   ├── landTypeHandlers.js
+│   │   │   ├── subgroupRenderer.js
+│   │   │   └── dataFiller.js
 │   │   └── ... (handlers khác)
 │   └── mainApp.js           # Main application
 ├── logic/
 │   ├── generate.js          # Word document generation
-│   └── placeholder.js       # Placeholder extraction
+│   ├── placeholder.js       # Placeholder extraction
+│   └── xmlUtils.js          # XML utilities
 ├── templates/               # Template folders với configs
 ├── index.html               # Main HTML
 ├── main.js                  # Electron main process
@@ -769,13 +877,24 @@ input.addEventListener('input', debounce(handleInput, 300));
 - Dùng SSD để I/O file nhanh hơn
 ---
 ## 📝 Lịch Sử Phiên Bản
-### v6.2 - Generate.js Enhancement & Dynamic Field Types (Current)
+
+### v6.3 - Management System & Profile Support (Current)
+- **Management Page**: Giao diện tập trung cho tất cả chức năng quản lý (File, Profile, User, Storage)
+- **Profile System**: Hỗ trợ nhiều bộ hồ sơ độc lập với storage riêng
+- **File-based Storage**: Session storage được lưu vào file thay vì browser storage
+- **Profile Indicator**: Hiển thị profile đang active ở header
+- **Auto Profile Selection**: Tự động chọn profile gần nhất khi khởi động
+- **Improved UX**: Tách biệt rõ ràng giữa làm việc và quản lý
+- **Storage Management**: Import/Export session data dễ dàng
+
+### v6.2 - Generate.js Enhancement & Dynamic Field Types
 - **Textbox output support**: Hệ thống có thể xuất dữ liệu vào ô textbox trong Word
 - **Dynamic field types**: Loại bỏ hardcode, field types được xác định động từ config
 - **Unified land type communication**: Logic giao tiếp giữa các loại đất (basic, F, D) thống nhất và rõ ràng hơn
 - **Improved generate.js**: Code generation logic được tối ưu và dễ maintain
 - **Better type handling**: Xử lý các loại field linh hoạt hơn, không phụ thuộc vào hardcode
 - **Enhanced data mapping**: Mapping giữa placeholder và data chính xác hơn
+
 ### v6.1 - Code Optimization & Session Logic Enhancement
 - **Major refactoring**: formHelpers.js giảm từ 1763 dòng xuống ~900 dòng (49%)
 - **Helper functions**: Tạo các helper chung để tái sử dụng code
