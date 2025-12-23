@@ -142,7 +142,7 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   
   return `
     <div class="reuse-data-section">
-      <label>🔄 Dữ liệu:</label>
+      <label>🔄Dữ liệu:</label>
       <div class="custom-reuse-dropdown">
         <div class="reuse-dropdown-trigger" data-dropdown-id="${dropdownId}">
           <span class="selected-text">-- Nhập mới --</span>
