@@ -80,9 +80,4 @@ try {
 }
 
 console.log('🎉 Hoàn thành! Installer đã sẵn sàng để phân phối.');
-console.log('\n📝 Các License Key hợp lệ:');
-console.log('   • TW-ABCD-1234-5678-MASTER');
-console.log('   • TW-DEMO-TEST-FULL-ACCESS');
-console.log('   • TW-2024-PERM-ANENT-LICENS');
-console.log('   • TW-FULL-VERS-ION-2024');
-console.log('   • TW-PREM-IUM-LICE-NSE2024');
+
