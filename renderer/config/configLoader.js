@@ -38,10 +38,6 @@ function clearConfigCache(folderPath = null) {
 }
 
 function validateDotPlaceholder(fieldDef, placeholder) {
-  if (fieldDef.type !== 'text-or-dots') {
-    return undefined;
-  }
-  
   if (!fieldDef.hasOwnProperty('dotPlaceholder')) {
     return undefined;
   }
@@ -49,7 +45,6 @@ function validateDotPlaceholder(fieldDef, placeholder) {
   if (typeof fieldDef.dotPlaceholder !== 'string') {
     return "...........";
   }
-  
   return fieldDef.dotPlaceholder;
 }
 
@@ -127,8 +122,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const validatedDotPlaceholder = validateDotPlaceholder(fieldDef, placeholder);
           if (validatedDotPlaceholder !== undefined) {
             fieldConfig.dotPlaceholder = validatedDotPlaceholder;
-          } else if (fieldConfig.type !== 'text-or-dots' && fieldConfig.dotPlaceholder) {
-            delete fieldConfig.dotPlaceholder;
           }
           mapping[placeholder] = fieldConfig;
         });
@@ -216,8 +209,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 const validatedDotPlaceholder = validateDotPlaceholder(fieldDef, placeholder);
                 if (validatedDotPlaceholder !== undefined) {
                   fieldConfig.dotPlaceholder = validatedDotPlaceholder;
-                } else if (fieldConfig.type !== 'text-or-dots' && fieldConfig.dotPlaceholder) {
-                  delete fieldConfig.dotPlaceholder;
                 }
                 
                 mapping[placeholder] = fieldConfig;
@@ -251,8 +242,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const validatedDotPlaceholder = validateDotPlaceholder(schemaField, placeholder);
           if (validatedDotPlaceholder !== undefined) {
             mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;
-          } else if (mapping[placeholder].type !== 'text-or-dots' && mapping[placeholder].dotPlaceholder) {
-            delete mapping[placeholder].dotPlaceholder;
           }
         } else {
                 const baseField = basePlaceholders[fieldName];
@@ -328,8 +317,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       const validatedDotPlaceholder = validateDotPlaceholder(mapping[placeholder], placeholder);
       if (validatedDotPlaceholder !== undefined) {
         mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;
-      } else if (mapping[placeholder].type !== 'text-or-dots' && mapping[placeholder].dotPlaceholder) {
-        delete mapping[placeholder].dotPlaceholder;
       }
     });
   }

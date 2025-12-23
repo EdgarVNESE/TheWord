@@ -34,9 +34,7 @@
       let finalContent = contentWithoutMarker;
       const hasDoubleComma = /,\s*,/.test(fullText);
       if (hasDoubleComma) {
-        const cleanedText = cleanCommaSegments(fullText);
-        
-
+        const cleanedText = cleanCommaSegments(fullText);   
         if (fullText !== cleanedText) {
           let isFirstTextNode = true;
           finalContent = contentWithoutMarker.replace(/<w:t([^>]*)>[^<]*<\/w:t>/g, (match, attrs) => {
@@ -57,14 +55,15 @@
     
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
-      if (fieldDef.type !== 'text-or-dots') {
+      if (!fieldDef.dotPlaceholder) {
         return;
       }
+      
       const value = processedData[ph];
       const isEmpty = !value || (typeof value === 'string' && value.trim() === '');
+      
       if (isEmpty) {
-        const dotPlaceholder = fieldDef.dotPlaceholder || "...........";
-        processedData[ph] = dotPlaceholder;
+        processedData[ph] = fieldDef.dotPlaceholder;
       }
     });
     
