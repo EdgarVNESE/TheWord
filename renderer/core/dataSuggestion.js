@@ -6,12 +6,10 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    
     Object.keys(allProfiles).forEach(profileId => {
       if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
       if (!profileData || typeof profileData !== 'object') return;
-      
       Object.keys(profileData).forEach(groupKey => {
         const groupData = profileData[groupKey];
         if (!groupData || typeof groupData !== 'object') return;
@@ -22,9 +20,7 @@
         if (groupData.fromProfile && groupData.sourceGroup) {
           sourceProfileId = groupData.fromProfile;
           sourceGroupKey = groupData.sourceGroup;
-          
           if (sourceProfileId === currentProfileId) return;
-          
           const refProfileData = allProfiles[sourceProfileId];
           if (refProfileData && refProfileData[sourceGroupKey]) {
             actualData = refProfileData[sourceGroupKey];
@@ -32,7 +28,6 @@
             return;
           }
         }
-        
         const name = actualData.Name || '';
         if (!name) return;
         const nameLower = name.toLowerCase().trim();
@@ -49,7 +44,6 @@
           const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
           similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
         }
-        
         if (similarity > 50) {
           const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
           if (!dataSourceMap.has(sourceKey)) {
@@ -71,7 +65,6 @@
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
   }
-  
   function findSimilarByQSH(searchQSH) {
     if (!searchQSH || searchQSH.trim().length < 1) return [];
     const searchTrim = searchQSH.trim();
@@ -79,7 +72,6 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    
     Object.keys(allProfiles).forEach(profileId => {
       if (profileId === currentProfileId) return;
       const profileData = allProfiles[profileId];
@@ -93,18 +85,15 @@
         let sourceGroupKey = groupKey;
         if (groupData.fromProfile && groupData.sourceGroup) {
           sourceProfileId = groupData.fromProfile;
-          sourceGroupKey = groupData.sourceGroup;
-          
+          sourceGroupKey = groupData.sourceGroup; 
           if (sourceProfileId === currentProfileId) return;
-          
           const refProfileData = allProfiles[sourceProfileId];
           if (refProfileData && refProfileData[sourceGroupKey]) {
             actualData = refProfileData[sourceGroupKey];
           } else {
             return;
           }
-        }
-        
+        }        
         const qsh = actualData.QSH || '';
         if (!qsh) return;
         const qshTrim = qsh.trim();
@@ -116,7 +105,6 @@
         } else if (searchTrim.includes(qshTrim)) {
           similarity = 70;
         }
-        
         if (similarity > 50) {
           const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
           if (!dataSourceMap.has(sourceKey)) {
@@ -133,14 +121,11 @@
           dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
         }
       });
-    });
-    
+    }); 
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
-    
     return results;
   }
-  
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -151,7 +136,6 @@
       inputElement.parentNode.insertBefore(wrapper, inputElement);
       wrapper.appendChild(inputElement);
     }
-    
     const icon = document.createElement('span');
     icon.className = 'data-suggestion-icon';
     icon.innerHTML = '💡';
@@ -162,11 +146,9 @@
     icon.addEventListener('click', (e) => {
       e.stopPropagation();
       showSuggestionModal(inputElement, results);
-    });
-    
+    }); 
     wrapper.appendChild(icon);
   }
-  
   function removeSuggestionIcon(inputElement) {
     const wrapper = inputElement.parentElement;
     if (wrapper && wrapper.classList.contains('input-with-icon')) {
@@ -176,7 +158,6 @@
       }
     }
   }
-  
   function showSuggestionModal(inputElement, results) {
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
@@ -199,7 +180,6 @@
         </div>
       </div>
     `;
-    
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
@@ -222,7 +202,6 @@
       });
     });
   }
-  
   function renderSuggestionItem(result, index, matchField) {
     const data = result.data;
     const displayFields = matchField === 'Name' 
@@ -243,7 +222,6 @@
       })
       .join('');
     const profileList = [...new Set(result.usedInProfiles)].sort((a, b) => a - b).join(', ');
-    
     return `
       <div class="suggestion-item">
         <div class="suggestion-item-header">
@@ -263,7 +241,6 @@
       </div>
     `;
   }
-
   function getFieldLabel(field) {
     const labels = {
       Name: 'Họ và tên',
@@ -282,7 +259,6 @@
     };
     return labels[field] || field;
   }
-  
   function selectSuggestion(inputElement, result) {
     const data = result.data;
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
@@ -297,13 +273,11 @@
         sourceData: data
       });
     }
-    
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
     }
   }
-  
   function getCurrentSubgroupId(inputElement) {
     const subgroupDiv = inputElement.closest('.form-subgroup');
     if (subgroupDiv) {
@@ -311,7 +285,6 @@
     }
     return null;
   }
-  
   function debounce(func, wait) {
     let timeout;
     return function executedFunction(...args) {
@@ -322,17 +295,14 @@
       clearTimeout(timeout);
       timeout = setTimeout(later, wait);
     };
-  }
-  
+  }  
   function setupSuggestion(inputElement) {
     if (inputElement.dataset.suggestionSetup === 'true') {
       return;
-    }
-    
+    }    
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const isNameField = /^Name\d*$/.test(fieldName);
     const isQSHField = /^QSH\d*$/.test(fieldName);
-    
     if (!isNameField && !isQSHField) return;
     inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce((value) => {
@@ -353,7 +323,6 @@
       }
     });
   }
-  
   function setupAllSuggestions() {
     document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {
       setupSuggestion(input);
@@ -362,7 +331,6 @@
       setupSuggestion(input);
     });
   }
-  
   function startObservingDOM() {
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {

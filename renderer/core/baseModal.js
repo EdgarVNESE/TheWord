@@ -1,6 +1,5 @@
 (function() {
   const logger = window.logger || console;
-
   class BaseModal {
     constructor(config = {}) {
       this.modalId = config.modalId || 'baseModal';
@@ -11,7 +10,6 @@
       this.onCloseCallback = null;
       this.eventListeners = [];
     }
-
     async init(onCloseCallback) {
       this.onCloseCallback = onCloseCallback;
       if (!this.isInitialized) {
@@ -26,7 +24,6 @@
     getModalBodyHTML() {
       return '<div>Override getModalBodyHTML() in subclass</div>';
     }
-
     createModal() {
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const modalHtml = `
@@ -43,11 +40,9 @@
           </div>
         </div>
       `;
-
       document.body.insertAdjacentHTML('beforeend', modalHtml);
       this.modal = document.getElementById(this.modalId);
     }
-
     setupEventListeners() {
       if (!this.modal) {
         return;
@@ -60,11 +55,9 @@
       }
       this.setupCustomEventListeners();
     }
-
     setupCustomEventListeners() {}
     addEventListener(element, event, handler, options) {
       if (!element) return;
-      
       element.addEventListener(event, handler, options);
       this.eventListeners.push({ element, event, handler, options });
     }
@@ -105,7 +98,6 @@
     }
     destroy() {
       this.cleanup();
-      
       if (this.modal && this.modal.parentNode) {
         this.modal.parentNode.removeChild(this.modal);
       }
@@ -114,7 +106,6 @@
     }
     onCleanup() {
     }
-
     updateBody(html) {
       if (!this.modal) return;
       const baseClass = this.modalClass.replace(/-modal$/, '');

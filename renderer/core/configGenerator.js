@@ -85,7 +85,6 @@
         unmatchedPlaceholders
       };
     }
-
     createDefaultConfig() {
       return {
         templates: [],

@@ -1,4 +1,4 @@
-; TheWord NSIS Installer Script with License Key Validation
+ ; TheWord NSIS Installer Script with License Key Validation
 ; Requires NSIS 3.x
 
 !include "MUI2.nsh"

@@ -4,14 +4,11 @@ function validateForm() {
   if (!currentTemplate || !currentTemplate.config) {
     return true; 
   }
-
   const config = currentTemplate.config;
   const { fieldMappings, fieldSchemas, groups } = config;
-  
   if (!fieldMappings || !fieldSchemas) {
     return true;
   }
-
   const selectedFile = window.currentTemplate.selectedFile;
   if (!selectedFile || !selectedFile.groups) {
     return true;
@@ -27,7 +24,6 @@ function validateForm() {
   }
   return true;
 }
-
 function validateHTSDFields(formData) {
   const errors = [];
   Object.keys(formData).forEach(key => {
@@ -53,26 +49,21 @@ function validateHTSDFields(formData) {
       }
     }
   });
-  
   return errors;
 }
-
 function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups) {
   const errors = [];
   const visibleSubgroups = window.visibleSubgroups || new Set();
   const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allPlaceholders = new Set(Object.keys(phMapping));
-
   for (const mapping of fieldMappings) {
     if (!templateGroups.includes(mapping.group)) {
       continue;
     }
-
     const schema = fieldSchemas[mapping.schema];
     if (!schema || !schema.fields) {
       continue;
     }
-
     for (let i = 0; i < mapping.subgroups.length; i++) {
       const subgroup = mapping.subgroups[i];
       const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
@@ -80,25 +71,17 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
       if (!visibleSubgroups.has(subgroupId)) {
         continue;
       }
-
       const suffix = mapping.suffixes ? mapping.suffixes[i] : '';
-
       for (const field of schema.fields) {
         if (field.hidden) continue;
-        
         if (!field.required) continue;
-
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
-        
         if (!allPlaceholders.has(fieldName)) {
           continue;
         }
-        
-        
         const fieldValue = formData[fieldName];
         const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || 
                        (Array.isArray(fieldValue) && fieldValue.length === 0);
-        
         if (isEmpty) {
           errors.push({
             subgroupLabel: subgroupLabel || subgroupId,
@@ -118,7 +101,6 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
       }
     }
   }
-
   return errors;
 }
 
@@ -146,9 +128,7 @@ function highlightErrorFields(errors) {
       }
       return;
     }
-    
     let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
-  
     if (!inputElement && fieldName.includes('Address')) {
       const allAddressGroups = document.querySelectorAll('.address-group');
       allAddressGroups.forEach(group => {
@@ -158,8 +138,7 @@ function highlightErrorFields(errors) {
         }
       });
       return;
-    }
-    
+    } 
     if (inputElement) {
       highlightElement(inputElement);
     }
@@ -172,7 +151,6 @@ function highlightElement(element) {
   element.style.backgroundColor = '#fff5f5';
   element.style.color = '#dc3545';
   element.classList.add('validation-error');
-  
   const removeErrorStyle = () => {
     element.style.borderColor = '';
     element.style.borderWidth = '';
@@ -190,7 +168,6 @@ function highlightElement(element) {
 
 function highlightHTSDField(htsdContainer) {
   const toggleButtons = htsdContainer.querySelectorAll('.htsd-toggle-btn');
-  
   const removeGroupErrorStyle = () => {
     toggleButtons.forEach(btn => {
       btn.style.borderColor = '';
@@ -204,7 +181,6 @@ function highlightHTSDField(htsdContainer) {
       btn.removeEventListener('click', removeGroupErrorStyle);
     });
   };
-
   toggleButtons.forEach(btn => {
     highlightElement(btn);
     btn.addEventListener('click', removeGroupErrorStyle);
@@ -213,7 +189,6 @@ function highlightHTSDField(htsdContainer) {
 
 function highlightAddressGroup(addressGroup) {
   const inputs = addressGroup.querySelectorAll('input.editable-select-input');
-  
   const removeGroupErrorStyle = () => {
     inputs.forEach(input => {
       input.style.borderColor = '';
@@ -221,14 +196,12 @@ function highlightAddressGroup(addressGroup) {
       input.style.backgroundColor = '';
       input.classList.remove('validation-error');
     });
-    
     inputs.forEach(input => {
       input.removeEventListener('input', removeGroupErrorStyle);
       input.removeEventListener('change', removeGroupErrorStyle);
       input.removeEventListener('click', removeGroupErrorStyle);
     });
   };
-
   inputs.forEach(input => {
     highlightElement(input);
     input.addEventListener('input', removeGroupErrorStyle);
@@ -242,7 +215,6 @@ function showValidationNotification(errors) {
     alert(`Vui lòng điền đầy đủ thông tin:\n\n${errors.map(e => `• ${e.message}`).join('\n')}`);
     return;
   }
-  
   const errorsBySubgroup = {};
   errors.forEach(error => {
     const key = error.subgroupLabel || error.subgroup;
@@ -251,9 +223,7 @@ function showValidationNotification(errors) {
     }
     errorsBySubgroup[key].push(error);
   });
-  
   let message = '';
-  
   Object.keys(errorsBySubgroup).forEach((subgroup, index) => {
     const subgroupErrors = errorsBySubgroup[subgroup];
     message += `${subgroup}:\n`;
@@ -268,14 +238,12 @@ function showValidationNotification(errors) {
       message += `\n`;
     }
   });
-  
   window.showError(message, 5000); 
 }
 function scrollToFirstError(errors) {
   if (errors.length === 0) return;
   const firstError = errors[0];
   const fieldName = firstError.field;
-  
   if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {
     const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
     if (htsdContainer) {
@@ -285,7 +253,6 @@ function scrollToFirstError(errors) {
         const groupKey = sectionId.replace('section-', '');
         switchToTab(groupKey);
       }
-      
       setTimeout(() => {
         htsdContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
         setTimeout(() => {
@@ -296,9 +263,7 @@ function scrollToFirstError(errors) {
     }
     return;
   }
-  
   let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
-  
   if (!inputElement && fieldName.includes('Address')) {
     const allAddressGroups = document.querySelectorAll('.address-group');
     for (const group of allAddressGroups) {
@@ -309,15 +274,13 @@ function scrollToFirstError(errors) {
       }
     }
   }
-  
   if (inputElement) {
     const section = inputElement.closest('.form-section');
     if (section) {
       const sectionId = section.id;
       const groupKey = sectionId.replace('section-', '');
       switchToTab(groupKey);
-    }
-    
+    }    
     setTimeout(() => {
       inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => {
@@ -326,42 +289,33 @@ function scrollToFirstError(errors) {
     }, 100);
   }
 }
-
 function switchToTab(groupKey) {
   document.querySelectorAll('.taskbar-btn').forEach(btn => {
     btn.classList.remove('active');
   });
-  
   const targetBtn = document.querySelector(`.taskbar-btn[data-section="${groupKey}"]`);
   if (targetBtn) {
     targetBtn.classList.add('active');
   }
-  
   document.querySelectorAll('.form-section').forEach(section => {
     section.classList.remove('active');
   });
-  
   const targetSection = document.getElementById(`section-${groupKey}`);
   if (targetSection) {
     targetSection.classList.add('active');
   }
 }
-
 function validateField(fieldName, value) {
   const currentTemplate = window.currentTemplate;
   if (!currentTemplate || !currentTemplate.config) return true;
-
   const { fieldMappings, fieldSchemas } = currentTemplate.config;
-  
   for (const mapping of fieldMappings) {
     const schema = fieldSchemas[mapping.schema];
     if (!schema) continue;
-
     for (const field of schema.fields) {
       const suffixes = mapping.suffixes || [''];
       for (const suffix of suffixes) {
-        const fullFieldName = suffix ? `${field.name}${suffix}` : field.name;
-        
+        const fullFieldName = suffix ? `${field.name}${suffix}` : field.name;        
         if (fullFieldName === fieldName) {
           if (field.required && (!value || value.toString().trim() === '')) {
             return false;
@@ -371,17 +325,13 @@ function validateField(fieldName, value) {
       }
     }
   }
-
   return true; 
 }
-
-
 if (typeof window !== 'undefined') {
   window.validateForm = validateForm;
   window.validateFormData = validateFormData;
   window.validateField = validateField;
 }
-
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     validateForm,

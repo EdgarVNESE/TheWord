@@ -55,7 +55,6 @@ const xmlUtils = {
          if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {
              return false;
          }
-         
          const shouldRemove = Array.from(subgroupsInParagraph).every(subgroupId => {
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
@@ -82,8 +81,7 @@ const xmlUtils = {
             .split(',')
             .map(p => p.trim())
             .filter(p => p.length > 0 && p !== '');
-        if (parts.length === 0) return '';
-        
+        if (parts.length === 0) return ''; 
         const result = [];
         for (let i = 0; i < parts.length; i++) {
             const part = parts[i];

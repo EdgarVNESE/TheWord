@@ -305,7 +305,6 @@ function createDropdownNavigator(dropdown, onSelect) {
   };
   return { handleKeydown, reset, hide, updateSelection };
 }
-
 function setupLandTypeInput(el, id) {
   if (el.dataset.landTypeSetup === 'true') return;
   const dropdown = document.getElementById(`${id}_dropdown`);
@@ -380,7 +379,6 @@ function setupLandTypeInput(el, id) {
   if (!el._cleanupFunctions) el._cleanupFunctions = [];
   el._cleanupFunctions.push(() => document.removeEventListener("click", handleClickOutside));
 }
-
 function setupHTSDInput(fieldWrapper, inputId) {
   if (fieldWrapper.dataset.htsdSetup === 'true') return;
   fieldWrapper.dataset.htsdSetup = 'true';
@@ -527,7 +525,6 @@ function setupDatePickers() {
       if (!isYearOnly) {
         createFlatpickr();
       }
-      
       input.addEventListener('input', function(e) {
         const val = e.target.value.trim();
         const isYearOnly = /^\d{4}$/.test(val);
@@ -585,7 +582,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const hideDropdown = (dropdown) => {
     dropdown.style.display = 'none';
   };
-  
   const createNavigationHandler = (dropdown, input, nextInput) => {
     let selectedIndex = -1;
     return (e) => {
@@ -635,7 +631,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       wardInput.focus();
     });
   };
-  
   provinceInput.addEventListener('input', (e) => {
     if (document.activeElement === e.target) provinceHandler();
   });
@@ -653,8 +648,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       hideDropdown(wardDropdown);
       villageInput.focus();
     });
-  };
-  
+  };  
   wardInput.addEventListener('input', (e) => {
     if (document.activeElement === e.target) wardHandler();
   });
@@ -688,7 +682,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     if (!villageInput.contains(e.target) && !villageDropdown.contains(e.target)) hideDropdown(villageDropdown);
   });
 }
-
 function setupTabNavigation() {
   document.querySelectorAll('.form-section').forEach(section => {
     const allInputs = Array.from(section.querySelectorAll('input:not([type="hidden"]), select, textarea'));
@@ -734,7 +727,6 @@ function setupTabNavigation() {
     });
   });
 }
-
 function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   let selectedIndex = -1;
   const getLandKeys = () => window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
@@ -753,7 +745,6 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
     dropdown.style.display = filtered.length ? "block" : "none";
     return filtered;
   }
-  
   function handleKeydown(e, nextFocusElement) {
     const items = dropdown.querySelectorAll('.suggestion-item');
     if (e.key === 'ArrowDown') {
@@ -791,7 +782,6 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   }
   return { updateDropdown, handleKeydown, getSelectedIndex: () => selectedIndex };
 }
-
 function setupLandTypeDetailInput(container, inputId) {
   const typeInput = document.getElementById(`${inputId}_type`);
   const locationInput = document.getElementById(`${inputId}_location`);

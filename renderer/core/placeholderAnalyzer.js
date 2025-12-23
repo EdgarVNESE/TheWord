@@ -3,7 +3,6 @@
     async analyzePlaceholders(filePath) {
     try {
       let placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
-      
       if (!placeholders || placeholders.length === 0) {
         return {
           placeholders: [],
@@ -27,7 +26,6 @@
 
       const patterns = this.identifyPatterns(expandedPlaceholders);
       const groups = this.groupPlaceholders(expandedPlaceholders);
-
       return {
         placeholders: expandedPlaceholders,
         patterns,
@@ -49,7 +47,6 @@
     const withSuffix = new Map();
     const withoutSuffix = [];
     const pattern = /^([A-Za-z_]+?)(\d+)?$/;
-
     for (const placeholder of placeholders) {
       const match = placeholder.match(pattern);
       if (!match) {
@@ -76,7 +73,6 @@
     groupPlaceholders(placeholders) {
     const grouped = {};
     const pattern = /^([A-Za-z_]+?)(\d+)?$/;
-
     for (const placeholder of placeholders) {
       const match = placeholder.match(pattern);
       if (!match) {
