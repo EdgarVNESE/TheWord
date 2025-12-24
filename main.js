@@ -722,8 +722,14 @@ function getStorageFilePath() {
   const userDataPath = app.getPath('userData');
   const storageDir = path.join(userDataPath, 'storage');
   
+  // Ensure directory exists with proper permissions
   if (!fs.existsSync(storageDir)) {
-    fs.mkdirSync(storageDir, { recursive: true });
+    try {
+      fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
+    } catch (error) {
+      console.error('[Storage] Failed to create storage directory:', error);
+      throw error;
+    }
   }
   
   return path.join(storageDir, 'session_storage.json');
@@ -742,6 +748,7 @@ ipcMain.handle("storage-read", async (event, storageType) => {
     
     return { success: true, data: data };
   } catch (error) {
+    console.error('[Storage] Read error:', error);
     return { success: false, error: error.message, data: {} };
   }
 });
@@ -751,10 +758,26 @@ ipcMain.handle("storage-write", async (event, storageType, data) => {
     const filePath = getStorageFilePath();
     const jsonString = JSON.stringify(data, null, 2);
     
-    fs.writeFileSync(filePath, jsonString, 'utf8');
+    // Write to temp file first, then rename (atomic operation)
+    const tempPath = filePath + '.tmp';
+    fs.writeFileSync(tempPath, jsonString, 'utf8');
+    
+    // Verify temp file was written
+    if (!fs.existsSync(tempPath)) {
+      throw new Error('Failed to write temp file');
+    }
+    
+    // Rename temp to actual file (atomic on most systems)
+    fs.renameSync(tempPath, filePath);
+    
+    // Verify final file exists
+    if (!fs.existsSync(filePath)) {
+      throw new Error('Failed to rename temp file to final file');
+    }
     
     return { success: true };
   } catch (error) {
+    console.error('[Storage] Write error:', error);
     return { success: false, error: error.message };
   }
 });
@@ -806,3 +829,4 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     return { success: false, error: error.message };
   }
 });
+

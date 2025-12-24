@@ -22,9 +22,14 @@ class FileStorage {
   }
   async save() {
     try {
-      await window.ipcRenderer.invoke('storage-write', this.storageType, this.cache);
+      const result = await window.ipcRenderer.invoke('storage-write', this.storageType, this.cache);
+      if (!result.success) {
+        console.error(`[FileStorage] Save failed:`, result.error);
+        throw new Error(result.error);
+      }
     } catch (error) {
       console.error(`[FileStorage] Save error:`, error);
+      throw error;
     }
   }
   async setItem(key, value) {
