@@ -28,8 +28,8 @@
           </div>
           
           <div class="management-card" data-action="data-management">
-            <div class="management-card-icon">👥</div>
-            <h3 class="management-card-title">USER UQ</h3>
+            <div class="management-card-icon">🪪</div>
+            <h3 class="management-card-title">Thông tin NV</h3>
           </div>
 
           <div class="management-card" data-action="storage-management">

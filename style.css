@@ -1470,54 +1470,74 @@ input[id*="Name"] {
 }
 
 .management-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 15px;
-  padding: 15px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 24px 20px;
   cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.4s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
   color: white;
   text-align: center;
+  background-size: 120% 120%;
+  isolation: isolate;
 }
 
-.management-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+.management-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,0.12), transparent 45%),
+    radial-gradient(circle at 75% 80%, rgba(255,255,255,0.08), transparent 50%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.management-card:hover .management-card-icon {
+  transform: translateY(-6px) scale(1.1) rotate(-3deg);
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,0.45));
+}
+
+.management-card:hover::before {
+  opacity: 0.9;
+  transform: scale(1.1);
+  transition: all 0.4s ease;
 }
 
 .management-card:nth-child(1) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #007bf5 0%, #0f3c68 100%);
 }
 
 .management-card:nth-child(2) {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #16a79b 0%, #02af45 100%);
 }
 
 .management-card:nth-child(3) {
-  background: linear-gradient(135deg, #f4c2f4 0%, #abff02 100%);
+  background: linear-gradient(135deg,  #81e6b7 0%, #407c5e 100%);
 }
 
 .management-card:nth-child(4) {
-  background: linear-gradient(135deg, #27087c 0%, #ec0524 100%);
+  background: linear-gradient(135deg, #f53e3e 0%, #b91c1c 100%);
 }
 
 .management-card-icon {
-  font-size: 40px;
-  margin-bottom: 15px;
+  font-size: 48px;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+  transition: 
+    transform 0.4s cubic-bezier(.4,0,.2,1),
+    filter 0.4s ease;
 }
 
 .management-card-title {
-  font-size: 15px;
-  font-weight: bold;
-  margin: 0 0 10px 0;
-  color: white;
-}
-
-.management-card-description {
-  font-size: 14px;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.5;
+ font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 8px 0;
+  position: relative;
+  z-index: 1;
+  letter-spacing: 0.5px;
 }
 
 /* ========================================
