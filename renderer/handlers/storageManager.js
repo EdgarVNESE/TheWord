@@ -104,24 +104,37 @@ class StorageManagerUI {
 
   async import(storageType) {
     const confirmed = await window.notificationManager.confirm(
-      'Import sẽ thay thế dữ liệu hiện tại.\n\nBạn có chắc chắn?'
+      'Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?'
     );
 
     if (!confirmed) {
       return;
     }
-
     try {
+      await window.sessionFileStorage.init();
+      const currentData = JSON.parse(JSON.stringify(window.sessionFileStorage.cache));
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
       
       if (result.success) {
         window.sessionFileStorage.cache = {};
         window.sessionFileStorage.initialized = false;
         await window.sessionFileStorage.init();
+        const importedData = window.sessionFileStorage.cache || {};
+        const mergedData = this.mergeStorageData(currentData, importedData);
+        window.sessionFileStorage.cache = mergedData;
+        await window.sessionFileStorage.save();
+        const currentProfiles = (currentData.theword_profiles) ? Object.keys(currentData.theword_profiles).length : 0;
+        const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
+        const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
+        
+        window.notificationManager.show(
+          `Import thành công!\n\nProfile hiện tại: ${currentProfiles}\nProfile import: ${importedProfiles}\nTổng sau merge: ${totalProfiles}`,
+          'success'
+        );
         
         setTimeout(() => {
           window.location.reload();
-        }, 500);
+        }, 1500);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(
           `Import thất bại: ${result.error}`,
@@ -129,8 +142,41 @@ class StorageManagerUI {
         );
       }
     } catch (error) {
+      console.error('[StorageManager] Import error:', error);
       window.notificationManager.show(`Lỗi khi import: ${error.message}`, 'error');
     }
+  }
+
+  mergeStorageData(currentData, importedData) {
+    const merged = { ...currentData };
+
+    if (importedData.theword_profiles) {
+      if (!merged.theword_profiles) {
+        merged.theword_profiles = {};
+      }
+      merged.theword_profiles = {
+        ...merged.theword_profiles,
+        ...importedData.theword_profiles
+      };
+    }
+
+    if (importedData.theword_profiles_metadata) {
+      if (!merged.theword_profiles_metadata) {
+        merged.theword_profiles_metadata = {};
+      }
+
+      merged.theword_profiles_metadata = {
+        ...merged.theword_profiles_metadata,
+        ...importedData.theword_profiles_metadata
+      };
+    }
+    for (const key in importedData) {
+      if (key !== 'theword_profiles' && key !== 'theword_profiles_metadata') {
+        merged[key] = importedData[key];
+      }
+    }
+
+    return merged;
   }
 
   async clear(storageType) {
