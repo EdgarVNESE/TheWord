@@ -155,14 +155,6 @@
     config
   ) {
     try {
-      console.log('[SaveFormData] Called with:', {
-        fileName,
-        formDataKeys: Object.keys(formData),
-        reusedGroups: Array.from(reusedGroups || []),
-        hasReusedGroupSources: !!(reusedGroupSources && reusedGroupSources.size > 0)
-      });
-      console.trace('[SaveFormData] Stack trace');
-      
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(formData, config);
       if (config?.fieldMappings) {
@@ -178,9 +170,6 @@
       }
       const groupsToRemove = [];
       const hasReusedGroups = reusedGroups && reusedGroups.size > 0;
-      if (hasReusedGroups) {
-        console.log('[SessionStorage] Processing reused groups:', Array.from(reusedGroups));
-      }
       
       if (hasReusedGroups) {
         reusedGroups.forEach((reusedKey) => {
@@ -189,9 +178,6 @@
             const groupKey = isFromLocalStorage
               ? reusedKey.replace("localStorage:", "")
               : reusedKey;
-
-            console.log(`[SessionStorage] Processing reused key: ${reusedKey}, groupKey: ${groupKey}`);
-            console.log(`[SessionStorage] dataGroups has ${groupKey}:`, !!dataGroups[groupKey]);
 
             if (!dataGroups[groupKey]) {
               const sourceInfo = reusedGroupSources?.get?.(reusedKey);
@@ -214,26 +200,19 @@
             let sourceFileName = sourceInfo.sourceFileName;
             
             if (sourceData.fromProfile && sourceData.sourceGroup) {
-              console.log(`[SessionStorage] sourceData is a reference, resolving...`);
               const refProfile = sourceData.fromProfile;
               const refGroup = sourceData.sourceGroup;
               if (refProfile === window.profileManager?.getSelectedProfileId?.()) {
                 sourceData = allDataGroups[refGroup];
-                console.log(`[SessionStorage] Getting from current profile, allDataGroups[${refGroup}]`);
               } else {
                 const refProfileData = window.profileManager?.getProfileData?.(refProfile);
                 sourceData = refProfileData?.[refGroup];
-                console.log(`[SessionStorage] Getting from profile ${refProfile}, data found:`, !!sourceData);
               }
               sourceFileName = refProfile;
               sourceGroupKey = refGroup;
-              
-              console.log(`[SessionStorage] Resolved to profile "${sourceFileName}", group "${sourceGroupKey}"`);
-              console.log(`[SessionStorage] Resolved sourceData keys:`, Object.keys(sourceData || {}));
             }
             
             if (!sourceData) {
-              console.log(`[SessionStorage] Could not resolve sourceData`);
               return;
             }
             
@@ -246,27 +225,19 @@
             );
             const normalizedSource = normalizeDataForComparison(sourceData);
             
-            console.log(`[SessionStorage] Analyzing changes for ${groupKey}`);
-            console.log(`[SessionStorage] normalizedCurrent keys:`, Object.keys(normalizedCurrent));
-            console.log(`[SessionStorage] normalizedSource keys:`, Object.keys(normalizedSource));
-            
             const changeAnalysis = analyzeChanges(
               normalizedSource,
               normalizedCurrent
             );
-            
-            console.log(`[SessionStorage] changeAnalysis.type: ${changeAnalysis.type}`);
 
             if (changeAnalysis.type === "NO_CHANGE") {
               if (isSameProfile) {
-                console.log(`[SessionStorage] NO_CHANGE (same profile), deleting ${groupKey}`);
                 delete dataGroups[groupKey];
               } else {
                 const reusedSession = allDataGroups[reusedKey.replace('localStorage:', '')];
                 const isReusingReference = reusedSession && reusedSession.fromProfile && reusedSession.sourceGroup;
                 
                 if (isReusingReference) {
-                  console.log(`[SessionStorage] NO_CHANGE, reusing existing reference ${reusedKey}, no action needed`);
                   delete dataGroups[groupKey];
                 } else {
                   const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
@@ -276,11 +247,9 @@
                   });
                   
                   if (existingReference) {
-                    console.log(`[SessionStorage] NO_CHANGE, reference to same source already exists: ${existingReference[0]}, no action needed`);
                     delete dataGroups[groupKey];
                   } else {
                     const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
-                    console.log(`[SessionStorage] NO_CHANGE (diff profile), creating reference ${newGroupKey}`);
                     allDataGroups[newGroupKey] = {
                       fromProfile: sourceFileName,
                       sourceGroup: sourceGroupKey
@@ -310,7 +279,6 @@
                 const isReusingReference = reusedSession && reusedSession.fromProfile && reusedSession.sourceGroup;
                 
                 if (isReusingReference) {
-                  console.log(`[SessionStorage] ONLY_ADDITIONS, reusing existing reference ${reusedKey}, no new reference needed`);
                   delete dataGroups[groupKey];
                 } else {
                   const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
@@ -320,7 +288,6 @@
                   });
                   
                   if (existingReference) {
-                    console.log(`[SessionStorage] ONLY_ADDITIONS, reference to same source already exists: ${existingReference[0]}, no action needed`);
                     delete dataGroups[groupKey];
                   } else {
                     const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
@@ -345,7 +312,6 @@
               );  
               
               if (onlySpecialFieldsChanged) {
-                console.log(`[SessionStorage] Only land types/HTSD changed for ${groupKey}`);
                 const actualChangedFields = [];
                 Object.keys(dataGroups[groupKey]).forEach((key) => {
                   const oldValue = comparisonData?.[key];
@@ -369,7 +335,6 @@
                   });
                   syncLandTypes(targetProfileData[sourceGroupKey], actualChangedFields, sourceGroupKey);
                   
-                  console.log(`[SessionStorage] Saving profile ${sourceFileName}`);
                   window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
                   
                   if (isSameProfile && allDataGroups[sourceGroupKey]) {
@@ -378,8 +343,6 @@
                     });
                     syncLandTypes(allDataGroups[sourceGroupKey], actualChangedFields, sourceGroupKey);
                   }
-                } else {
-                  console.log(`[SessionStorage] ERROR: Could not find target profile data for profile ${sourceFileName}, group ${sourceGroupKey}`);
                 }
                 
                 if (!isSameProfile) {
@@ -391,30 +354,22 @@
                   
                   if (!existingReference) {
                     const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
-                    console.log(`[SessionStorage] Creating reference ${newGroupKey} to profile ${sourceFileName}, group ${sourceGroupKey}`);
                     allDataGroups[newGroupKey] = {
                       fromProfile: sourceFileName,
                       sourceGroup: sourceGroupKey
                     };
-                  } else {
-                    console.log(`[SessionStorage] Reference already exists: ${existingReference[0]}`);
                   }
                 }
                 
                 delete dataGroups[groupKey];
-              } else {
-                console.log(`[SessionStorage] Has other modifications besides land types/HTSD, will create new session`);
               }
             }
           } catch (err) {
-            console.error(`Error processing reused group ${reusedKey}:`, err);
           }
         });
       }
 
       groupsToRemove.forEach((g) => delete dataGroups[g]);
-
-      console.log('[SessionStorage] After processing reused, remaining dataGroups:', Object.keys(dataGroups));
 
       const processedReusedKeys = new Set(
         Array.from(reusedGroups || []).map((k) =>
@@ -423,9 +378,7 @@
       );
 
       for (const groupKey of Object.keys(dataGroups)) {
-        console.log(`[SessionStorage] Comparing ${groupKey} with existing data`);
         if (processedReusedKeys.has(groupKey)) {
-          console.log(`[SessionStorage] ${groupKey} is in processedReusedKeys, skipping`);
           continue;
         }
         
@@ -438,7 +391,6 @@
         )) {
           if (existingGroupKey === groupKey) continue;
           if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {
-            console.log(`[SessionStorage] ${existingGroupKey} is a reference, skipping comparison`);
             continue;
           }
 
@@ -450,11 +402,9 @@
           );
 
           if (changeAnalysis.type === "NO_CHANGE") {
-            console.log(`[SessionStorage] ${groupKey} matches ${existingGroupKey} (NO_CHANGE), deleting`);
             delete dataGroups[groupKey];
             break;
           } else if (changeAnalysis.type === "ONLY_ADDITIONS") {
-            console.log(`[SessionStorage] ${groupKey} matches ${existingGroupKey} (ONLY_ADDITIONS), merging`);
             allDataGroups[existingGroupKey] = {
               ...existingGroupData,
               ...dataGroups[groupKey],
@@ -466,9 +416,6 @@
       }
 
       const mergedDataGroups = { ...allDataGroups };
-
-      console.log('[SessionStorage] Before merge, mergedDataGroups keys:', Object.keys(mergedDataGroups));
-      console.log('[SessionStorage] dataGroups to process:', Object.keys(dataGroups));
 
       Object.keys(dataGroups).forEach((groupKey) => {
         const newData = dataGroups[groupKey];
@@ -518,10 +465,8 @@
         }
 
         if (!matchedKey) {
-          console.log(`[SessionStorage] No match for ${groupKey}, creating new session`);
           mergedDataGroups[groupKey] = newData;
         } else {
-          console.log(`[SessionStorage] Found match for ${groupKey} -> ${matchedKey}, score: ${bestMatchScore}`);
           const oldData = mergedDataGroups[matchedKey];
           const normalizedOld = normalizeDataForComparison(oldData);
           const normalizedNew = normalizeDataForComparison(newData);
@@ -566,7 +511,6 @@
 
       return false;
     } catch (err) {
-      console.error("Error saving form data:", err);
       return false;
     }
   }
@@ -669,18 +613,10 @@
       const isSV = key.match(/^SV\d*$/);
 
       if (!isLandType && !isHTSD && !isSV) {
-        console.log(`[onlyLandTypesOrHTSDChanged] Non-special field changed: ${key}`);
-        console.log(`  Old value:`, oldValue);
-        console.log(`  New value:`, newValue);
         hasNonLandTypeNonHtsdChanges = true;
         changedFields.push(key);
       }
     });
-
-    console.log(`[onlyLandTypesOrHTSDChanged] hasChanges: ${hasChanges}, hasNonLandTypeNonHtsdChanges: ${hasNonLandTypeNonHtsdChanges}`);
-    if (changedFields.length > 0) {
-      console.log(`[onlyLandTypesOrHTSDChanged] Non-special fields that changed:`, changedFields);
-    }
 
     return hasChanges && !hasNonLandTypeNonHtsdChanges;
   }
