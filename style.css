@@ -1462,24 +1462,27 @@ input[id*="Name"] {
 
 .management-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  max-width: 1000px;              
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .management-card {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
-  padding: 30px;
+  border-radius: 15px;
+  padding: 15px;
   cursor: pointer;
   transition: all 0.3s;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   color: white;
   text-align: center;
 }
 
 .management-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
 .management-card:nth-child(1) {
@@ -1490,13 +1493,21 @@ input[id*="Name"] {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
 }
 
+.management-card:nth-child(3) {
+  background: linear-gradient(135deg, #f4c2f4 0%, #abff02 100%);
+}
+
+.management-card:nth-child(4) {
+  background: linear-gradient(135deg, #27087c 0%, #ec0524 100%);
+}
+
 .management-card-icon {
-  font-size: 48px;
+  font-size: 40px;
   margin-bottom: 15px;
 }
 
 .management-card-title {
-  font-size: 20px;
+  font-size: 15px;
   font-weight: bold;
   margin: 0 0 10px 0;
   color: white;
