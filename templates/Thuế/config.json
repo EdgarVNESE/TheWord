@@ -98,7 +98,7 @@
         {"name":"HTSD","label":"Hình thức sử dụng","type":"htsd_custom","required":true},
         {"name":"THSD","label":"Thời hạn sử dụng","type":"textarea","placeholder":"VD: 01/7/2064","required":true},
         {"name":"AddressD","label":"Địa chỉ thửa đất","type":"address-select","required":true},
-        {"name":"TTGLVD","label":"TT tài sản gắn liền","type":"textarea","placeholder":"Thông tin tài sản gắn liền"},
+        {"name":"TTGLVD","label":"Thông tin tài sản gắn liền","type":"textarea","placeholder":"Thông tin tài sản gắn liền"},
         {"name":"Money","label":"Giá chuyển nhượng","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
         {"name":"MoneyText","label":"Giá chuyển nhượng (chữ)","type":"text","hidden":true},
         {"name":"Gia1m","label":"Giá 1m² đất","type":"currency","required":true},
