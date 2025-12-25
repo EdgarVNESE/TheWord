@@ -1,6 +1,5 @@
 (function () {
   const PROFILES_KEY = "theword_profiles";
-  const SELECTED_PROFILE_KEY = "theword_selected_profile";
   const PROFILE_METADATA_KEY = "theword_profiles_metadata"; 
   let currentSelectedProfile = null;
 
