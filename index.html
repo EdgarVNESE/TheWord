@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TheWord - Tạo văn bản tự động</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="node_modules/flatpickr/dist/flatpickr.min.css">
-    
+    <link rel="stylesheet" href="node_modules/flatpickr/dist/flatpickr.min.css">  
 </head>
 <body>
     <div class="main-container">
@@ -21,7 +20,6 @@
                         <span class="status-indicator" id="formStatus">Chưa chọn file</span>
                     </div>
                 </div>
-                
                 <div class="panel-content">
                     <div class="form-container">
                         <div id="formArea" class="form-area">
@@ -34,7 +32,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="template-panel">
                 <div class="panel-header">
                     <h2 class="panel-title">
@@ -60,14 +57,12 @@
                 </div>
             </div>
         </main>
-
     <div id="loadingOverlay" class="loading-overlay" style="display: none;">
         <div class="loading-content">
             <div class="loading-spinner"></div>
             <p class="loading-text">Đang tạo văn bản...</p>
         </div>
     </div>
-
     <div id="successModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -83,7 +78,6 @@
             </div>
         </div>
     </div>
-
     <div id="errorModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -98,7 +92,6 @@
             </div>
         </div>
     </div>
-
     <script src="node_modules/flatpickr/dist/flatpickr.min.js"></script>
     <script src="node_modules/flatpickr/dist/l10n/vn.js"></script>
     <script>
@@ -109,7 +102,6 @@
             })
             .catch(error => {});
     </script>
-    
     <script src="renderer/core/electron-imports.js"></script>
     <script src="renderer/config/baseConstants.js"></script>
     <script src="renderer/config/regexConstants.js"></script>
@@ -130,34 +122,28 @@
     <script src="renderer/core/placeholderAnalyzer.js"></script>
     <script src="renderer/core/configGenerator.js"></script>
     <script src="renderer/core/dataSuggestion.js"></script>
-    
     <script src="renderer/handlers/profileManagerUI.js"></script>
     <script src="renderer/handlers/configWizard.js"></script>
     <script src="renderer/handlers/personManager.js"></script>
     <script src="renderer/handlers/fileManager.js"></script>
     <script src="renderer/handlers/storageManager.js"></script>
     <script src="renderer/handlers/managementPage.js"></script>
-
     <script src="renderer/handlers/other/inputFields.js"></script>
     <script src="renderer/handlers/other/subgroupRenderer.js"></script>
     <script src="renderer/handlers/other/landTypeHandlers.js"></script>
     <script src="renderer/handlers/other/dataFiller.js"></script>
-
     <script src="renderer/handlers/genericFormHandler.js"></script>
     <script src="renderer/handlers/templateManager.js"></script>
     <script src="renderer/handlers/exportHandler.js"></script>
     <script src="renderer/core/formHelpers.js"></script>
     <script src="renderer/mainApp.js"></script>
-
     <script>  
         function closeSuccessModal() {
             document.getElementById('successModal').style.display = 'none';
         }
-        
         function closeErrorModal() {
             document.getElementById('errorModal').style.display = 'none';
         }
-        
         function openOutputFolder() {
             if (window.ipcRenderer && window.mainAppInstance && window.mainAppInstance.lastExportedPath) {
                 window.ipcRenderer.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
@@ -165,12 +151,10 @@
                 window.ipcRenderer.invoke('open-output-folder');
             }
         }
-        
         document.addEventListener('DOMContentLoaded', async function() {
             if (window.fileStorage?.session) {
                 await window.fileStorage.session.init();
             }
-            
             if (window.profileManager) {
                 const profiles = window.profileManager.getAllProfiles();
                 if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
@@ -181,22 +165,18 @@
                         const timeB = metadata[b]?.lastUsed || 0;
                         return timeB - timeA;
                     });
-                    
                     const mostRecentProfileId = profileIds[0];
                     window.profileManager.selectProfile(mostRecentProfileId);
                 }
             }
-            
             if (window.updateProfileIndicator) {
                 window.updateProfileIndicator();
             }
-            
             if (window.MainApp) {
                 const app = new window.MainApp();
                 window.mainAppInstance = app; 
                 app.init();
             }
-            
             const managePeopleBtn = document.getElementById('managePeopleBtn');
             if (managePeopleBtn) {
                 managePeopleBtn.addEventListener('click', async () => {

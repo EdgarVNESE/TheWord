@@ -16,7 +16,6 @@ class MainApp {
       await this.loadTemplates();
       this.setupEventListeners();
       this.updateUI();
-    
       setTimeout(async () => {
         await this.checkAndRestoreSession();
         this.sessionRestoreChecked = true;
@@ -53,9 +52,7 @@ class MainApp {
             if (!folderExists) {
               return null;
             }
-            
             const files = await window.ipcRenderer.invoke("get-files-in-folder", folderPath);
-            
             return {
               name: folderConfig.name,
               displayName: folderConfig.name,
@@ -69,7 +66,6 @@ class MainApp {
             return null;
           }
         }));
-        
         this.templates = this.templates.filter(template => template !== null);
       } else {
         this.templates = [];
@@ -111,9 +107,7 @@ class MainApp {
     if (exportBtn) {
       exportBtn.addEventListener('click', () => this.handleExport());
     }
-
     this.setupTemplateListeners();
-    
     window.addEventListener('templates-updated', async (e) => {
       const folderName = e.detail?.folderName;
       try {
@@ -127,14 +121,12 @@ class MainApp {
         }
         await this.loadTemplates();
         this.renderTemplates();
-        
         if (folderName) {
           const folder = this.templates.find(t => t.name === folderName);
           if (folder) {
             this.expandedFolder = folderName;
             this.selectedFolder = folderName;
             await this.loadFilesInFolder(folderName);
-            
             this.renderTemplates();
             showSuccess(`Folder "${folderName}" đã được cập nhật. Click vào file để xem form.`);
           }
@@ -149,17 +141,13 @@ class MainApp {
   setupTemplateListeners() {
     const templateList = window.stateManager.getElement('templateList');
     if (!templateList) return;
-
     templateList.removeEventListener('click', this.handleTemplateClick);
-    
     this.handleTemplateClick = (event) => {
       const folderItem = event.target.closest('.folder-item');
       if (!folderItem) return;
-
       const templateName = folderItem.dataset.templateName;
       this.selectFolder(templateName);
     };
-
     templateList.addEventListener('click', this.handleTemplateClick);
   }
 
@@ -174,7 +162,6 @@ class MainApp {
         }
         return;
       }
-
       if (this.expandedFolder === folderName) {
         if (this.selectedFile) {
           this.expandedFolder = null;
@@ -190,20 +177,15 @@ class MainApp {
         if (this.selectedFolder !== folderName) {
           this.selectedFile = null;
         }
-        
         await this.loadFilesInFolder(folderName);
       }
-      
       this.updateFolderSelection();
       this.updateFormStatus();
       this.renderTemplates(); 
-      
       if (!this.expandedFolder && !this.selectedFile) {
         this.clearFormArea();
       }
-      
       this.updateExportButton();
-      
     } catch (error) {
       this.showError('Không thể tải files trong folder này');
     }
@@ -220,13 +202,11 @@ class MainApp {
         }
         return;
       }
-
       this.selectedFile = fileName;
       this.updateFileSelection();
       this.updateFormStatus();
       await this.loadFormForFile(fileName);
       this.updateExportButton();
-      
     } catch (error) {
       this.showError('Không thể tải form cho file này');
     }
@@ -238,7 +218,6 @@ class MainApp {
       if (template) {
         const folderPath = template.path;
         let config = null;
-        
         try {
           if (window.loadFolderConfig) {
             config = await window.loadFolderConfig(folderPath, true);
@@ -246,17 +225,14 @@ class MainApp {
         } catch (error) {
           console.error('Error loading config:', error);
         }
-        
         this.files = template.files.map(fileName => {
           let displayName = fileName.replace('.docx', '');
-          
           if (config && config.templates) {
             const templateConfig = config.templates.find(t => t.filename === fileName);
             if (templateConfig && templateConfig.name) {
               displayName = templateConfig.name;
             }
           }
-          
           return {
             name: fileName,
             displayName: displayName,
@@ -272,7 +248,6 @@ class MainApp {
     }
   }
 
-
   async loadFormForFile(fileName) {
     try {
       this.showFormLoading();
@@ -285,17 +260,13 @@ class MainApp {
       }
       const folderPath = `${templatesRoot}\\${selectedTemplate.path.replace(/\//g, '\\')}`;
       const placeholders = await this.loadPlaceholdersForFile(folderPath, fileName);
-      
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {
         window.clearConfigCache(folderPath);
       }
-      
       const folderConfig = await this.loadConfig(folderPath);
       this.currentConfig = folderConfig; 
-      
       if (folderConfig && folderConfig.templates) {
         const matchedTemplate = this.findMatchingTemplate(placeholders, folderConfig.templates, fileName);
-        
         if (matchedTemplate) {
           const filteredConfig = this.buildFilteredConfig(folderConfig, matchedTemplate);
           window.currentTemplate = {
@@ -331,7 +302,6 @@ class MainApp {
     return null;
   }
 
-
   buildFilteredConfig(folderConfig, matchedTemplate) {
     try {
       const allowedGroups = new Set(matchedTemplate.groups || []);
@@ -342,13 +312,11 @@ class MainApp {
       if (Array.isArray(filtered.fieldMappings)) {
         filtered.fieldMappings = filtered.fieldMappings.filter(m => allowedGroups.has(m.group));
       }
-
       return filtered;
     } catch (e) {
       return folderConfig;
     }
   }
-
 
   async loadPlaceholdersForFile(folderPath, fileName) {
     try {
@@ -362,7 +330,6 @@ class MainApp {
             placeholders.push('Ngay');
           }
         }
-        
         return placeholders;
       } else {
         return [];
@@ -371,7 +338,6 @@ class MainApp {
       return [];
     }
   }
-
 
   async loadConfig(folderPath) {
     try {
@@ -390,20 +356,16 @@ class MainApp {
       this.showError('Vui lòng chọn folder và file trước');
       return;
     }
-
     if (window.validateForm && typeof window.validateForm === 'function') {
       const isValid = window.validateForm();
       if (!isValid) {
         return; 
       }
     }
-
     try {
       this.showLoading();
       const formData = this.collectFormData();
-      
-if (window.sessionStorageManager && this.selectedFile) {
-        
+      if (window.sessionStorageManager && this.selectedFile) {
         const saved = window.sessionStorageManager.saveFormData(
           this.selectedFile, 
           formData, 
@@ -411,7 +373,6 @@ if (window.sessionStorageManager && this.selectedFile) {
           window.stateManager.getReusedGroupSources(),
           this.currentConfig 
         );
-        
         if (saved) {
         }
       }
@@ -419,7 +380,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       if (!selectedTemplate) {
         throw new Error(`Template not found: ${this.selectedFolder}`);
       }
-      
       if (window.ipcRenderer) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
@@ -429,13 +389,11 @@ if (window.sessionStorageManager && this.selectedFile) {
           formData: formData,
           options: { phMapping, visibleSubgroups }
         });
-        
         if (result.success) {
           this.lastExportedPath = result.outputPath;
           if (window.saveStorage && typeof window.saveStorage === 'function') {
             await window.saveStorage();
           }
-          
           this.showSuccess('Văn bản đã được tạo thành công!');
         } else {
           throw new Error(result.error || 'Export failed');
@@ -446,7 +404,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       }
     } catch (error) {
       let errorMessage = error.message;
-      
       if (errorMessage.includes('EBUSY') || errorMessage.includes('resource busy or locked')) {
         errorMessage = 'File đang được mở bởi chương trình khác. Vui lòng đóng file và thử lại.';
       } else if (errorMessage.includes('ENOENT')) {
@@ -456,13 +413,11 @@ if (window.sessionStorageManager && this.selectedFile) {
       } else if (errorMessage.includes('EPERM')) {
         errorMessage = 'Thao tác không được phép. Vui lòng chạy với quyền Administrator.';
       }
-      
       this.showError('Không thể tạo văn bản: ' + errorMessage);
     } finally {
       this.hideLoading();
     }
   }
-
 
   collectFormData() {
     try {
@@ -470,7 +425,6 @@ if (window.sessionStorageManager && this.selectedFile) {
         const data = window.collectGenericFormData();
         return data;
       }
-      
       const data = {};
       document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
         const ph = el.getAttribute('data-ph');
@@ -478,13 +432,11 @@ if (window.sessionStorageManager && this.selectedFile) {
           data[ph] = el.value.trim();
         }
       });
-      
       return data;
     } catch (error) {
       return {};
     }
   }
-
 
   updateUI() {
     this.renderTemplates();
@@ -495,7 +447,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       window.updateProfileIndicator();
     }
   }
-
 
   renderFiles() {
     const fileList = window.stateManager.getElement('fileList');
@@ -511,7 +462,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       if (fileCount) fileCount.textContent = '0';
       return;
     }
-
     fileList.innerHTML = this.files.map(file => `
       <div class="template-item ${this.selectedFile === file.name ? 'selected' : ''}" data-file-name="${file.name}">
         <div class="template-header">
@@ -552,7 +502,6 @@ if (window.sessionStorageManager && this.selectedFile) {
     templateList.innerHTML = this.templates.map(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
-      
       let filesHtml = '';
       if (isExpanded && this.files.length > 0) {
         filesHtml = `
@@ -566,7 +515,6 @@ if (window.sessionStorageManager && this.selectedFile) {
           </div>
         `;
       }
-      
       return `
         <div class="folder-item ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}" data-template-name="${template.name}">
           <div class="folder-header">
@@ -578,13 +526,9 @@ if (window.sessionStorageManager && this.selectedFile) {
         </div>
       `;
     }).join('');
-
-
     this.setupTemplateListeners();
     this.setupFileListeners();
   }
-
-
 
   updateTemplateSelection() {
     const templateItems = document.querySelectorAll('.template-item');
@@ -597,14 +541,12 @@ if (window.sessionStorageManager && this.selectedFile) {
     });
   }
 
-
   updateTemplateCount() {
     const templateCount = window.stateManager.getElement('templateCount');
     if (templateCount) {
       templateCount.textContent = this.templates.length;
     }
   }
-
 
   updateFolderSelection() {
     const folderItems = window.stateManager.querySelectorAll('.folder-item[data-template-name]');
@@ -618,7 +560,6 @@ if (window.sessionStorageManager && this.selectedFile) {
     });
   }
 
-
   updateFileSelection() {
     const fileItems = window.stateManager.querySelectorAll('.file-item[data-file-name]');
     fileItems.forEach(item => {
@@ -630,7 +571,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       }
     });
   }
-
 
   clearFormArea() {
     const formArea = window.stateManager.getElement('formArea');
@@ -644,7 +584,6 @@ if (window.sessionStorageManager && this.selectedFile) {
       `;
     }
   }
-
 
   updateFormStatus() {
     const formStatus = window.stateManager.getElement('formStatus');
@@ -662,14 +601,12 @@ if (window.sessionStorageManager && this.selectedFile) {
     }
   }
 
-
   updateExportButton() {
     const exportBtn = window.stateManager.getElement('exportBtn');
     if (exportBtn) {
       exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;
     }
   }
-
 
   showFormLoading() {
     const formArea = window.stateManager.getElement('formArea');
@@ -684,7 +621,6 @@ if (window.sessionStorageManager && this.selectedFile) {
     }
   }
 
-
   showFormError(message) {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
@@ -698,7 +634,6 @@ if (window.sessionStorageManager && this.selectedFile) {
     }
   }
 
-
   showLoading() {
     this.isLoading = true;
     const loadingOverlay = window.stateManager.getElement('loadingOverlay');
@@ -707,7 +642,6 @@ if (window.sessionStorageManager && this.selectedFile) {
     }
     this.updateExportButton();
   }
-
 
   hideLoading() {
     this.isLoading = false;
@@ -718,14 +652,12 @@ if (window.sessionStorageManager && this.selectedFile) {
     this.updateExportButton();
   }
 
-
   showSuccess(message) {
     const successModal = window.stateManager.getElement('successModal');
     if (successModal) {
       successModal.style.display = 'flex';
     }
   }
-
 
   showError(message) {
     const errorModal = window.stateManager.getElement('errorModal');

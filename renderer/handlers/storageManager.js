@@ -13,7 +13,6 @@ class StorageManagerUI {
       this.modal = document.getElementById('storageManagerModal');
       return;
     }
-
     const modalHTML = `
       <div id="storageManagerModal" class="modal" style="display: none;">
         <div class="modal-content storage-manager-modal">
@@ -33,7 +32,6 @@ class StorageManagerUI {
                   Xuất File
                 </button>
               </div>
-
               <div class="storage-action-card import-card">
                 <div class="action-icon">📥</div>
                 <div class="action-content">
@@ -44,7 +42,6 @@ class StorageManagerUI {
                   Nhập File
                 </button>
               </div>
-
               <div class="storage-action-card delete-card">
                 <div class="action-icon">🗑️</div>
                 <div class="action-content">
@@ -84,7 +81,6 @@ class StorageManagerUI {
   async export(storageType) {
     try {
       const result = await window.ipcRenderer.invoke('storage-export', storageType);
-      
       if (result.success) {
         window.notificationManager.show(
           `Export thành công!\nFile: ${result.exportPath}`,
@@ -106,7 +102,6 @@ class StorageManagerUI {
     const confirmed = await window.notificationManager.confirm(
       'Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?'
     );
-
     if (!confirmed) {
       return;
     }
@@ -114,7 +109,6 @@ class StorageManagerUI {
       await window.sessionFileStorage.init();
       const currentData = JSON.parse(JSON.stringify(window.sessionFileStorage.cache));
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
-      
       if (result.success) {
         window.sessionFileStorage.cache = {};
         window.sessionFileStorage.initialized = false;
@@ -126,12 +120,10 @@ class StorageManagerUI {
         const currentProfiles = (currentData.theword_profiles) ? Object.keys(currentData.theword_profiles).length : 0;
         const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
         const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
-        
         window.notificationManager.show(
           `Import thành công!\n\nProfile hiện tại: ${currentProfiles}\nProfile import: ${importedProfiles}\nTổng sau merge: ${totalProfiles}`,
           'success'
         );
-        
         setTimeout(() => {
           window.location.reload();
         }, 1500);
@@ -149,7 +141,6 @@ class StorageManagerUI {
 
   mergeStorageData(currentData, importedData) {
     const merged = { ...currentData };
-
     if (importedData.theword_profiles) {
       if (!merged.theword_profiles) {
         merged.theword_profiles = {};
@@ -159,12 +150,10 @@ class StorageManagerUI {
         ...importedData.theword_profiles
       };
     }
-
     if (importedData.theword_profiles_metadata) {
       if (!merged.theword_profiles_metadata) {
         merged.theword_profiles_metadata = {};
       }
-
       merged.theword_profiles_metadata = {
         ...merged.theword_profiles_metadata,
         ...importedData.theword_profiles_metadata
@@ -175,7 +164,6 @@ class StorageManagerUI {
         merged[key] = importedData[key];
       }
     }
-
     return merged;
   }
 
@@ -183,17 +171,13 @@ class StorageManagerUI {
     const confirmed = await window.notificationManager.confirm(
       `Xóa toàn bộ ${storageType} storage?\n\nHành động này KHÔNG THỂ hoàn tác!\n\n`
     );
-
     if (!confirmed) return;
-
     try {
       await window.sessionFileStorage.clear();
-
       window.notificationManager.show(
         'Đã xóa session storage. Đang reload hệ thống...',
         'success'
       );
-
       setTimeout(() => {
         window.location.reload();
       }, 1000);
