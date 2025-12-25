@@ -219,7 +219,6 @@
             const currentProfileId = window.profileManager?.getSelectedProfileId?.();
             const isSameProfile = !sourceFileName || sourceFileName === currentProfileId || sourceFileName === 'undefined' || sourceFileName === undefined;
             
-            updateHTSDFields(groupKey, sourceGroupKey, allDataGroups, dataGroups[groupKey]);
             const normalizedCurrent = normalizeDataForComparison(
               dataGroups[groupKey]
             );
@@ -231,6 +230,32 @@
             );
 
             if (changeAnalysis.type === "NO_CHANGE") {
+              updateHTSDFields(groupKey, sourceGroupKey, allDataGroups, dataGroups[groupKey]);
+              
+              const htsdChanged = Object.keys(dataGroups[groupKey]).some(key => {
+                if (!key.match(/^HTSD\d*$/)) return false;
+                const oldValue = sourceData?.[key];
+                const newValue = dataGroups[groupKey][key];
+                const normalizeValue = (val) => {
+                  if (val === undefined || val === null || val === "") return null;
+                  if (typeof val === "object") return JSON.stringify(val);
+                  return String(val);
+                };
+                return normalizeValue(oldValue) !== normalizeValue(newValue);
+              });
+              
+              if (htsdChanged && !isSameProfile) {
+                const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+                if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                  Object.keys(dataGroups[groupKey]).forEach((key) => {
+                    if (key.match(/^HTSD\d*$/)) {
+                      targetProfileData[sourceGroupKey][key] = dataGroups[groupKey][key];
+                    }
+                  });
+                  window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                }
+              }
+              
               if (isSameProfile) {
                 delete dataGroups[groupKey];
               } else {
@@ -273,6 +298,16 @@
               });
               
               if (isSameProfile) {
+                updateHTSDFields(groupKey, sourceGroupKey, allDataGroups, dataGroups[groupKey]);
+              } else {
+                const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+                if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                  updateHTSDFields(groupKey, sourceGroupKey, targetProfileData, dataGroups[groupKey]);
+                  window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                }
+              }
+              
+              if (isSameProfile) {
                 delete dataGroups[groupKey];
               } else {
                 const reusedSession = allDataGroups[reusedKey.replace('localStorage:', '')];
@@ -305,14 +340,42 @@
                 }
               }
             } else {
-              let comparisonData = sourceData;         
+              const originalSourceData = JSON.parse(JSON.stringify(sourceData));
+            
+              const htsdChanged = Object.keys(dataGroups[groupKey]).some(key => {
+                if (!key.match(/^HTSD\d*$/)) return false;
+                const oldValue = sourceData?.[key];
+                const newValue = dataGroups[groupKey][key];
+                const normalizeValue = (val) => {
+                  if (val === undefined || val === null || val === "") return null;
+                  if (typeof val === "object") return JSON.stringify(val);
+                  return String(val);
+                };
+                return normalizeValue(oldValue) !== normalizeValue(newValue);
+              });
+              
+              const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+              if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                Object.keys(dataGroups[groupKey]).forEach((key) => {
+                  targetProfileData[sourceGroupKey][key] = dataGroups[groupKey][key];
+                });
+                
+                if (htsdChanged) {
+                  updateHTSDFields(groupKey, sourceGroupKey, targetProfileData, dataGroups[groupKey]);
+                }
+                
+                window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+              }
+              
+              let comparisonData = originalSourceData;         
               const onlySpecialFieldsChanged = onlyLandTypesOrHTSDChanged(
                 dataGroups[groupKey],
                 comparisonData
-              );  
+              );
               
               if (onlySpecialFieldsChanged) {
                 const actualChangedFields = [];
+                const htsdChangedFields = [];
                 Object.keys(dataGroups[groupKey]).forEach((key) => {
                   const oldValue = comparisonData?.[key];
                   const newValue = dataGroups[groupKey][key];
@@ -325,16 +388,17 @@
                   
                   if (normalizeValue(oldValue) !== normalizeValue(newValue)) {
                     actualChangedFields.push(key);
+                    if (key.match(/^HTSD\d*$/)) {
+                      htsdChangedFields.push(key);
+                    }
                   }
                 });
                 
-                const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
                 if (targetProfileData && targetProfileData[sourceGroupKey]) {
-                  Object.keys(dataGroups[groupKey]).forEach((key) => {
-                    targetProfileData[sourceGroupKey][key] = dataGroups[groupKey][key];
-                  });
                   syncLandTypes(targetProfileData[sourceGroupKey], actualChangedFields, sourceGroupKey);
-                  
+                  if (htsdChangedFields.length > 0) {
+                    updateHTSDFields(groupKey, sourceGroupKey, targetProfileData, dataGroups[groupKey]);
+                  }
                   window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
                   
                   if (isSameProfile && allDataGroups[sourceGroupKey]) {
@@ -342,6 +406,9 @@
                       allDataGroups[sourceGroupKey][key] = dataGroups[groupKey][key];
                     });
                     syncLandTypes(allDataGroups[sourceGroupKey], actualChangedFields, sourceGroupKey);
+                    if (htsdChangedFields.length > 0) {
+                      updateHTSDFields(groupKey, sourceGroupKey, allDataGroups, dataGroups[groupKey]);
+                    }
                   }
                 }
                 
@@ -535,6 +602,7 @@
     if (relevantHTSDFields.size === 0) {
       return false;
     }
+    
     relevantHTSDFields.forEach((htsdFieldName) => {
       const inputFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
       
@@ -588,12 +656,32 @@
 
   function onlyLandTypesOrHTSDChanged(newData, oldData) {
     if (!oldData) return false;
-    const oldKeys = Object.keys(oldData || {});
+    const renderParams = window.stateManager?.getRenderParams?.();
+    const templatePlaceholders = renderParams?.placeholders || [];
+    const placeholderSet = new Set(templatePlaceholders);
+    const baseFieldNames = new Set();
+    templatePlaceholders.forEach(ph => {
+      const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+      if (match) {
+        baseFieldNames.add(match[1]);
+      }
+    });
+    
+    const newDataKeys = Object.keys(newData || {});
     let hasNonLandTypeNonHtsdChanges = false;
     let hasChanges = false;
     const changedFields = [];
+    const specialFields = [];
 
-    oldKeys.forEach((key) => {
+    newDataKeys.forEach((key) => {
+      const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
+      const baseFieldName = match ? match[1] : key;
+      
+
+      if (!placeholderSet.has(key) && !baseFieldNames.has(baseFieldName)) {
+        return;
+      }
+      
       const oldValue = oldData[key];
       const newValue = newData[key];
       const normalizeValue = (val) => {
@@ -604,10 +692,10 @@
       
       const normalizedOld = normalizeValue(oldValue);
       const normalizedNew = normalizeValue(newValue);
+      
       if (normalizedOld === normalizedNew) return;
-      if (normalizedOld === null && normalizedNew !== null) return;
-      if (normalizedOld !== null && normalizedNew === null) return;
       hasChanges = true;
+      
       const isLandType = key.match(/^(Loai_Dat)(_[FD])?(\d*)$/);
       const isHTSD = key.match(/^HTSD\d*$/);
       const isSV = key.match(/^SV\d*$/);
@@ -615,10 +703,14 @@
       if (!isLandType && !isHTSD && !isSV) {
         hasNonLandTypeNonHtsdChanges = true;
         changedFields.push(key);
+      } else {
+        specialFields.push(key);
       }
     });
 
-    return hasChanges && !hasNonLandTypeNonHtsdChanges;
+    const result = hasChanges && !hasNonLandTypeNonHtsdChanges;
+    
+    return result;
   }
 
   function syncLandTypes(targetGroup, changedFields = [], groupKey) {

@@ -1,0 +1,314 @@
+{
+  "theword_profiles": {
+    "11": {
+      "MEN1": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bùi Viết Chuẩn",
+        "Name": "BÙI VIẾT CHUẨN",
+        "Date": "27/07/1958",
+        "CCCD": "046.058.008.592",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "27/12/2021",
+        "Address": "TDP 3A, xã Ea Kar, tỉnh Đắk Lắk",
+        "MST": "6000432554"
+      },
+      "MEN2": {
+        "Sex": "Nữ",
+        "Gender": "Bà",
+        "NameT": "Nguyễn Thị Cầm",
+        "Name": "NGUYỄN THỊ CẦM",
+        "Date": "20/02/1962",
+        "CCCD": "240.596.549",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "05/04/2017"
+      },
+      "MEN3": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bùi Viết Sơn",
+        "Name": "BÙI VIẾT SƠN",
+        "Date": "04/08/1984",
+        "CCCD": "240.790.475",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "27/02/2020"
+      },
+      "MEN4": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bùi Viết Nghĩa",
+        "Name": "BÙI VIẾT NGHĨA",
+        "Date": "30/04/1989",
+        "CCCD": "241.033.696",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "04/12/2012"
+      },
+      "MEN5": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bùi Thị Linh Tâm",
+        "Name": "BÙI THỊ LINH TÂM",
+        "Date": "06/10/1990",
+        "CCCD": "241.275.539",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "19/09/2018"
+      },
+      "MEN6": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bùi Viét Tiến",
+        "Name": "BÙI VIÉT TIẾN",
+        "Date": "15/09/1993",
+        "CCCD": "066.093.023.599",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "12/01/2022"
+      },
+      "MEN11": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Hồ Sỹ Hiếu",
+        "Name": "HỒ SỸ HIẾU",
+        "Date": "17/08/1988",
+        "CCCD": "040.088.001.072",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "21/02/2021",
+        "Address": "thôn 7, xã Ea Kar, tỉnh Đắk Lắk",
+        "MST": "8340222702"
+      },
+      "MEN12": {
+        "Sex": "Nữ",
+        "Gender": "Bà",
+        "NameT": "Phương Thị Thu Hường",
+        "Name": "PHƯƠNG THỊ THU HƯỜNG",
+        "Date": "27/07/1991",
+        "CCCD": "030.191.013.854",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "27/12/2021"
+      },
+      "INFO": {
+        "QSH": "DN 501399",
+        "So_so": "CH 01178",
+        "Ngay_CapD": "31/12/2024",
+        "Noi_CapD": "UBND huyện Ea Kar",
+        "TDS": "145",
+        "TBD": "5",
+        "S": "23711.1",
+        "S_Text": "hai mươi ba nghìn bảy trăm mười một phẩy một mét vuông",
+        "Loai_Dat": "CLN+NTS",
+        "HTSD": {
+          "value": "Sử dụng riêng",
+          "printMode": "loai1"
+        },
+        "Resp": "B",
+        "MoneyText": "sáu trăm tám mươi triệu đồng chẵn",
+        "Money": "680,000,000",
+        "NG": "Công nhận QSDĐ như giao đất không thu tiền sử dụng đất",
+        "THSD": "01/7/2064",
+        "Note": "-/-",
+        "AddressD": "buôn Ea Puk, xã Ea Kar, tỉnh Đắk Lắk",
+        "Loai_Dat_F": "CLN|23280.0;NTS|431.1",
+        "Loai_Dat_D": "CLN|Vị trí 2|23280.0;NTS|Vị trí 1|431.1",
+        "VTTD": "Đất NN: Vị trí 2; NTS:Vị trí 1",
+        "TTGLVD": "Nhãn loại C: 500 cây, chăm sóc năm thứ 2",
+        "AddressQS": "TDP 3A, xã Ea Kar, tỉnh Đắk Lắk",
+        "Plant": "Nhãn",
+        "SV": "23280.0",
+        "Mat_do": "200",
+        "Sum_C": "465 cây",
+        "Exp": "chăm sóc năm thứ 2"
+      },
+      "HOME": {
+        "GenderPG": "ông",
+        "NamePG": "Nông Thanh Dũng",
+        "Noi_XN": "UBND xã Ea Knốp, tỉnh Đắk Lắk",
+        "Chuc_Vu": "Phó Chủ tịch UBND xã Ea Knốp, tỉnh Đắk Lắk"
+      },
+      "HOME_20251220_090121": {
+        "GenderPG": "ông",
+        "NamePG": "Lê Hoàng Minh",
+        "Noi_XN": "UBND xã Ea Sar, H. Ea Kar, T. Đắk Lắk",
+        "Chuc_Vu": "Chủ tịch UBND xã Ea Sar, H. Ea Kar, T. Đắk Lắk"
+      }
+    },
+    "18": {
+      "MEN1": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Nguyễn Văn Hôm",
+        "Name": "NGUYỄN VĂN HÔM",
+        "Date": "1973",
+        "CCCD": "091.073.017.197",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "10/05/2021",
+        "SDT": "098.393.5500",
+        "Address": "thôn 6B, xã Ea Ô, tỉnh Đắk Lắk"
+      },
+      "MEN2": {
+        "Sex": "Nữ",
+        "Gender": "Bà",
+        "NameT": "Huỳnh Thị Thuý",
+        "Name": "HUỲNH THỊ THUÝ",
+        "Date": "1971",
+        "CCCD": "091.171.009.580",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "12/01/2022"
+      },
+      "INFO": {
+        "QSH": "DN 519843",
+        "So_so": "CH 01105",
+        "Ngay_CapD": "22/04/2024",
+        "TDCSPL": "02/10/2025",
+        "HTSD": {
+          "value": "Sử dụng riêng|1200|300",
+          "printMode": "loai2"
+        },
+        "Noi_CapD": "UBND huyện Ea Kar",
+        "TDS": "45",
+        "TBD": "29",
+        "S": "4169.2",
+        "S_Text": "bốn nghìn một trăm sáu mươi chín phẩy hai mét vuông",
+        "Loai_Dat": "NHK",
+        "Resp": "B",
+        "MoneyText": "chín mươi triệu đồng chẵn",
+        "Money": "90,000,000",
+        "NG": "Công nhận QSDĐ như giao đất không thu tiền sử dụng đất",
+        "THSD": "01/7/2064",
+        "Note": "-/-",
+        "AddressD": "buôn Cư Ana Săn, xã Ea Knốp, tỉnh Đắk Lắk",
+        "Loai_Dat_F": "NHK|4169.2",
+        "Loai_Dat_D": "NHK|Vị trí 3|4169.2",
+        "VTTD": "Đất NN: Vị trí 3(Giá tiền: 20,400đ)",
+        "AddressQS": "thôn Đắk Na, xã Krông Nô, tỉnh Lâm Đồng",
+        "SV": "4169.2",
+        "TTGLVD": "Nhãn, chăm sóc năm thứ 2"
+      },
+      "HOME": {
+        "Kinh_Gui": "Văn phòng Đăng ký đất đai tỉnh Đắk Lắk - Chi nhánh khu vực Ea Kar",
+        "NDBD": "Nhận chuyển nhượng quyền sử dụng đất",
+        "HDBD": "Hợp đồng chuyển nhượng quyền sử dụng đất",
+        "GenderPG": "bà",
+        "NamePG": "Trần Thị Thu Tình",
+        "Noi_XN": "UBND xã Ea Knốp, tỉnh Đắk Låk",
+        "Chuc_Vu": "Phó Chủ tịch UBND xã Ea Knốp, tỉnh Đắk Lắk"
+      },
+      "MEN1_20251220_091040": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Bàn Văn Hồng",
+        "Name": "BÀN VĂN HỒNG",
+        "Date": "23/04/1977",
+        "CCCD": "004.077.003.675",
+        "Noi_Cap": "Công an T. Đắk Lắk",
+        "Ngay_Cap": "28/07/2024",
+        "Address": "thôn Đắk Na, xã Krông Nô, tỉnh Đắk Lắk",
+        "Folk": "Kinh"
+      },
+      "HOME_20251220_091334": {
+        "Kinh_Gui": "UBND xã Ea Knốp, tỉnh Đắk Lắk",
+        "GenderPG": "bà",
+        "NamePG": "Trần Thị Thu Tính",
+        "Noi_XN": "UBND xã Ea Knốp, tỉnh Đắk Lắk",
+        "Chuc_Vu": "Phó Chủ tịch UBND xã Ea Knốp, tỉnh Đấk Lắk."
+      },
+      "INFO_20251222_111743": {
+        "QSH": "DN 519",
+        "SV": "4169.2",
+        "S": "4169.2",
+        "S_Text": "bốn nghìn một trăm sáu mươi chín phẩy hai mét vuông",
+        "Loai_Dat_D": "CLN||",
+        "HTSD": {
+          "value": "Sử dụng chung|1200|300",
+          "printMode": "loai1"
+        },
+        "MoneyText": "chín mươi triệu đồng chẵn",
+        "Money": "90,000,000",
+        "Loai_Dat_F": "CLN",
+        "Loai_Dat": "CLN",
+        "AddressD": "buôn 23, xã Ea Knốp, tỉnh Đắk Lắk",
+        "So_so": "CH 1587",
+        "Ngay_CapD": "10/12/2025",
+        "Noi_CapD": "UBND xã Ea Kar",
+        "TDS": "189",
+        "TBD": "8",
+        "Resp": "B",
+        "THSD": "2069",
+        "VTTD": "Đất NN: Vị trí 2(Giá trị: 35,000đ)",
+        "AddressQS": "thôn 1, phường Bạc Liêu, tỉnh Cà Mau",
+        "NG": "Công nhận QSDĐ như giao đất không thu tiền sử dụng đất",
+        "TTGLVD": "Nhãn, chăm sóc năm thứ 2",
+        "Note": "-/-"
+      }
+    },
+    "19": {
+      "MEN11": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Lê Văn B",
+        "Name": "LÊ VĂN B",
+        "Date": "05/09/1972",
+        "CCCD": "067.745.654.561",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "13/06/2012",
+        "Address": "thôn 12, xã Ea Bung, tỉnh Đắk Lắk"
+      },
+      "INFO": {
+        "QSH": "AA 01658",
+        "So_so": "CH 0175",
+        "Ngay_CapD": "13/09/2015",
+        "Noi_CapD": "UBND xã EaKar",
+        "TDS": "145",
+        "TBD": "5",
+        "S": "1236.5",
+        "S_Text": "một nghìn hai trăm ba mươi sáu phẩy năm mét vuông",
+        "Loai_Dat": "CLN",
+        "HTSD": {
+          "value": "Sử dụng riêng|1000.5|236.0",
+          "printMode": "loai2"
+        },
+        "Resp": "B",
+        "MoneyText": "bốn mươi tám triệu đồng chẵn",
+        "Money": "48,000,000",
+        "NG": "Công nhận QSDĐ như giao đất không thu tiền sử dụng đất.",
+        "THSD": "2066",
+        "TTGLVD": "Nhãn loại C: 500 cây, chăm sóc năm thứ 2",
+        "Note": "-/-",
+        "AddressD": "thôn 2, xã Ea Knốp, tỉnh Đắk Lắk",
+        "Loai_Dat_F": "CLN",
+        "Loai_Dat_D": "CLN||",
+        "SV": "1236.5"
+      },
+      "HOME": {
+        "GenderPG": "bà",
+        "NamePG": "Trần Thị Tình",
+        "Noi_XN": "UBND xã Ea Kar, tỉnh Đắk Lắk",
+        "Chuc_Vu": "Chủ tịch xã Ea Kar, tỉnh Đắk Lắk"
+      },
+      "MEN1": {
+        "Sex": "Nam",
+        "Gender": "Ông",
+        "NameT": "Lê Văn A",
+        "Name": "LÊ VĂN A",
+        "Date": "05/09/1952",
+        "CCCD": "087.898.565.665",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "13/06/2012",
+        "Address": "thôn 9, xã Ea Bung, tỉnh Đắk Lắk"
+      },
+      "MEN1_20251222_091747": {
+        "fromProfile": "18",
+        "sourceGroup": "MEN1"
+      }
+    }
+  },
+  "theword_profiles_metadata": {
+    "11": {
+      "lastUsed": 1766197680332
+    },
+    "18": {
+      "lastUsed": 1766387205053
+    },
+    "19": {
+      "lastUsed": 1766369851552
+    }
+  }
+}
