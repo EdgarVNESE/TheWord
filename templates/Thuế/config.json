@@ -115,16 +115,16 @@
       "description": "Thông tin xác nhận",
       "applicableTo": ["PAGE"],
       "fields": [
-        {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"................................."},
+        {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},
         {"name":"GenderPG","label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":".........."},
-        {"name":"NamePG","label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":"........................"},
+        {"name":"NamePG","label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":".............................................."},
         {"name":"HN_SO","label":"Số","type":"text","dotPlaceholder":"...................."},
-        {"name":"Noi_XN","label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"..............."},
+        {"name":"Noi_XN","label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
         {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
         {"name":"Ngay","label":"Ngày tháng năm","type":"date"},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
         {"name":"AddressTBT","label":"Địa chỉ thông báo thuế","type":"address-select"},
-        {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","dotPlaceholder":"........................"}
+        {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."}
       ]
     }
   },
