@@ -74,17 +74,18 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Card-based UI**: Giao diện trực quan dễ sử dụng
 - **Quick access**: Truy cập nhanh từ header button
 ### 🔄 Tái Sử Dụng Dữ Liệu Thông Minh
-- **SessionStorage** cho dữ liệu tạm với logic merge thông minh
+- **Profile-based Storage** cho dữ liệu với logic merge thông minh
 - **Tự động khôi phục** - tự động lưu và khôi phục session khi khởi động lại
-- **Loại bỏ trùng lặp** giữa các file
+- **Cross-profile Reference** - có thể tái sử dụng dữ liệu từ profile khác
 - **3 chiến lược merge**: NO_CHANGE, ONLY_ADDITIONS, HAS_MODIFICATIONS
 - **Dropdown "Tái Sử Dụng"** với timestamp để theo dõi phiên bản dữ liệu
 - **Sync thông minh**: 
-  - HTSD tự động sync với session gốc khi cùng base type (INFO, INFO2, INFO3...)
-  - Loại đất tự động sync khi chỉ thay đổi một trong 3 format (basic/F/D)
-  - Sử dụng `data-synced-from` attribute để track field nào được user edit
-  - Chỉ field được user edit trực tiếp mới được coi là "source of truth"
-  - Field mới được thêm không coi là "modification" (không tạo session mới)
+  - **Chỉ thay đổi loại đất hoặc HTSD**: Merge trực tiếp vào profile gốc, không tạo session mới
+  - **Thay đổi field khác**: Tạo session mới với versioned key (timestamp)
+  - **Cùng profile hay khác profile**: Logic xử lý giống nhau - đều merge vào profile gốc
+  - **Template placeholders**: Chỉ so sánh các field có trong template hiện tại, bỏ qua field không có
+  - **Auto-sync land types**: Tự động đồng bộ giữa 3 format (basic/F/D) khi thay đổi
+  - **HTSD sync**: Tự động cập nhật HTSD vào profile gốc khi thay đổi
 ### 🗂️ Quản Lý Subgroup Động
 - **Thêm/Xóa** subgroup (người, phần) động
 - **Kiểm soát hiển thị** không mất dữ liệu
@@ -506,10 +507,12 @@ npm run generate:keys
 5. Khi tái sử dụng, HTSD tự động sync với session gốc
 ### 6. Tái Sử Dụng Dữ Liệu (Optional)
 1. Tìm dropdown "Tái Sử Dụng"
-2. Chọn từ dữ liệu trước hoặc người đã lưu
+2. Chọn từ dữ liệu đã lưu trong profile hiện tại hoặc profile khác
 3. Form tự động điền với dữ liệu đã chọn
-4. Chỉnh sửa nếu cần
-5. **HTSD tự động sync**: Thay đổi HTSD sẽ cập nhật vào session gốc
+4. Chỉnh sửa nếu cần:
+   - **Chỉ thay đổi loại đất hoặc HTSD**: Dữ liệu được merge trực tiếp vào profile gốc
+   - **Thay đổi field khác**: Tạo session mới với timestamp
+5. **Logic thống nhất**: Dù dùng dữ liệu từ profile hiện tại hay profile khác, cách xử lý đều giống nhau
 ### 7. Quản Lý Người (Optional)
 1. Click "⚙️ Quản lý" ở header
 2. Chọn "👥 USER UQ"
@@ -619,39 +622,54 @@ TheWord/
 4. Gọi `logic/generate.js` để tạo Word file
 5. Hiện success notification với tùy chọn mở folder
 **Data Reuse Flow:**
-1. Khi export, session storage lưu data với merge logic
-2. Form tiếp theo hiện dropdown "Tái Sử Dụng" với saved data
+1. Khi export, profile storage lưu data với merge logic
+2. Form tiếp theo hiện dropdown "Tái Sử Dụng" với saved data (cả profile hiện tại và profile khác)
 3. Chọn dropdown option để auto-fill form
 4. Auto-convert land types để match template format
-5. HTSD tự động sync với session gốc khi thay đổi
+5. **Chỉ thay đổi loại đất/HTSD**: Merge trực tiếp vào profile gốc, không tạo session mới
+6. **Thay đổi field khác**: Tạo session mới với versioned key (timestamp)
+7. **Logic thống nhất**: Cùng profile hay khác profile đều xử lý giống nhau
 ### Session Storage Manager - Chi Tiết
 **Smart Merge Logic:**
 ```javascript
 analyzeChanges(sourceData, currentData) {
-  // Bỏ qua HTSD và Loai_Dat_D (không ảnh hưởng merge)
-  // So sánh các field khác
+  // Chỉ so sánh các field có trong template hiện tại
+  // Bỏ qua field không có trong template (VTTD, AddressQS, TTGLVD...)
   // Return: NO_CHANGE | ONLY_ADDITIONS | HAS_MODIFICATIONS
 }
 ```
-**HTSD Sync Logic:**
+
+**Special Fields Handling:**
 ```javascript
-// Khi tái sử dụng và chỉnh sửa HTSD:
-1. Thu thập HTSD value và printMode từ DOM
-2. So sánh base type (INFO, INFO2 → cùng base "INFO")
-3. Nếu cùng base type → Sync với session gốc
-4. Nếu khác base type → Không sync
+onlyLandTypesOrHTSDChanged(newData, oldData) {
+  // Lọc chỉ các field có trong template hiện tại
+  // Kiểm tra xem chỉ có Loai_Dat*, HTSD*, SV* thay đổi không
+  // Nếu có field khác thay đổi → return false
+  // Nếu chỉ special fields → return true
+}
 ```
+
 **Merge Strategy:**
 ```
 NO_CHANGE:
+  → Kiểm tra HTSD có thay đổi không
+  → Nếu có: Cập nhật HTSD vào profile gốc
   → Không tạo session mới
-  → Reference đến data gốc
+
 ONLY_ADDITIONS:
-  → Merge vào session gốc
-  → Không tạo versioned key
+  → Merge field mới vào profile gốc
+  → Sync HTSD nếu có thay đổi
+  → Không tạo session mới
+
 HAS_MODIFICATIONS:
-  → Tạo versioned key mới (GROUP_timestamp)
-  → Giữ nguyên data gốc
+  → Kiểm tra onlyLandTypesOrHTSDChanged
+  → Nếu true: Merge vào profile gốc, không tạo session mới
+  → Nếu false: Tạo versioned key mới (GROUP_timestamp)
+  
+Cross-Profile vs Same-Profile:
+  → Logic xử lý giống nhau
+  → Đều cập nhật vào profile gốc
+  → Đều không tạo session mới khi chỉ thay đổi special fields
 ```
 ---
 ## 📁 Hỗ Trợ Định Dạng File
@@ -898,11 +916,11 @@ input.addEventListener('input', debounce(handleInput, 300));
 ### v6.1 - Code Optimization & Session Logic Enhancement
 - **Major refactoring**: formHelpers.js giảm từ 1763 dòng xuống ~900 dòng (49%)
 - **Helper functions**: Tạo các helper chung để tái sử dụng code
-- **Smart land type tracking**: Sử dụng `data-synced-from` để phân biệt field user edit vs auto-sync
-- **Improved session logic**: 
-  - Chỉ cập nhật session cũ khi thay đổi loại đất/HTSD/SV
-  - Bỏ qua field mới được thêm (không coi là "modification")
-  - Tạo session mới khi có thay đổi field khác
+- **Unified merge logic**: 
+  - Dùng dữ liệu từ profile hiện tại và profile khác được xử lý giống nhau
+  - Chỉ thay đổi loại đất/HTSD → Merge vào profile gốc, không tạo session mới
+  - Thay đổi field khác → Tạo session mới với versioned key
+  - Template-aware comparison: Chỉ so sánh field có trong template hiện tại
 - **Better code maintainability**: Code ngắn gọn, dễ đọc, dễ maintain
 - **Performance**: Giảm memory footprint và tăng tốc độ xử lý
 ### v6.0 - HTSD System & Smart Session Sync
