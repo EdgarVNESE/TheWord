@@ -52,16 +52,13 @@
 
   function applyDotPlaceholder(data, phMapping) {
     const processedData = { ...data };
-    
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
       if (!fieldDef.dotPlaceholder) {
         return;
       }
-      
       const value = processedData[ph];
       const isEmpty = !value || (typeof value === 'string' && value.trim() === '');
-      
       if (isEmpty) {
         processedData[ph] = fieldDef.dotPlaceholder;
       }
@@ -78,11 +75,9 @@
         const regex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
         return regex.test(cleanText);
       });
-      
       if (placeholdersInPara.length === 0) {
         return match;
       }
-      
       const subgroupsInPara = [];
       if (options && options.phMapping) {
         placeholdersInPara.forEach(ph => {
@@ -105,11 +100,9 @@
         const regex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
         return regex.test(cleanText);
       });
-      
       if (placeholdersInRow.length === 0) {
         return match;
       }
-      
       const subgroupsInRow = [];
       if (options && options.phMapping) {
         placeholdersInRow.forEach(ph => {
@@ -130,7 +123,6 @@
       if (!markerMatch) {
         return match;
       }
-      
       const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
       const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
       if (subgroups.length > 0) {
@@ -156,9 +148,7 @@
       const docXml = zip.files["word/document.xml"].asText();
       let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
       markedXml = markTablesWithPlaceholders(markedXml, templatePhs, options);
-      
       zip.file("word/document.xml", markedXml);
-
       let doc;
       try {
         doc = new Docxtemplater(zip, {
@@ -208,7 +198,6 @@
         if (data[k] === null || data[k] === undefined) data[k] = "";
         else if (typeof data[k] !== 'string') data[k] = String(data[k]);
       });
-
       const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
       let landTypeMap = null;
       try {
@@ -222,7 +211,6 @@
         const match = k.match(/^Loai_Dat(_[FD])?(\d+)$/);
         if (match && match[2]) suffixes.add(match[2]);
       });
-      
       suffixes.forEach(suffix => {
         const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
         const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';

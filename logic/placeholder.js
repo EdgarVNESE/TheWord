@@ -19,7 +19,6 @@ function getPlaceholders(filePath) {
         placeholders.push(ph);
       }
     }
-  
     return [...new Set(placeholders)];
   } catch (error) {
     return [];

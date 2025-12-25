@@ -89,7 +89,6 @@ const xmlUtils = {
             const nextStartsWithConnectingWord = nextPart && connectingWords.some(word => 
                 nextPart.toLowerCase().startsWith(word)
             );
-            
             if (nextStartsWithConnectingWord) {
                 result.push(part);
             } else if (i === parts.length - 1) {
