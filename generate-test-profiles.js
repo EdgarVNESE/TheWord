@@ -110,7 +110,7 @@ function generateInfoData() {
       value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
       printMode: randomItem(['loai1', 'loai2'])
     },
-    Resp: randomItem(['A', 'B', 'C']),
+    Resp: randomItem(['A', 'B']),
     Money: `${randomInt(10, 500)},000,000`,
     NG: 'Công nhận QSDĐ như giao đất không thu tiền sử dụng đất',
     THSD: `${randomInt(2040, 2070)}`,
