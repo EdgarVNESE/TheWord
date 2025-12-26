@@ -35,6 +35,21 @@ function setupExportButton() {
     
     const folderName = selectedTemplates[0];
     
+    // Lưu dữ liệu vào profile trước khi export
+    if (window.sessionStorageManager && window.sessionStorageManager.saveFormData) {
+      const renderParams = window.stateManager?.getRenderParams?.();
+      const config = renderParams?.config;
+      const reusedGroups = window.stateManager?.getReusedGroups?.();
+      const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
+      
+      window.sessionStorageManager.saveFormData(
+        folderName,
+        data,
+        reusedGroups,
+        reusedGroupSources,
+        config
+      );
+    }
 
     try {
       const result = await window.ipcRenderer.invoke("export-word", {

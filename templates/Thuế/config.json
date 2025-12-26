@@ -87,7 +87,7 @@
         {"name":"S_Text","label":"Diện tích (chữ)","type":"text","hidden":true,"required":false},
         {"name":"S_PNN","label":"Diện tích sử dụng","type":"compass","required":true},
         {"name":"Noi_CapD","label":"Nơi cấp","type":"textarea","required":true},
-        {"name":"SV","label":"Diện tích đất trồng","type":"editable-select","options":[],"required":true},
+        {"name":"SV","label":"Diện tích đất trồng","type":"compass","required":true},
         {"name":"NG","label":"Nguồn gốc","type":"textarea","placeholder":"VD: Công nhận QSDĐ như giao đất không thu tiền sử dụng đất"},
         {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"Loai_Dat_F","label":"Loại đất (có diện tích)","type":"land_type_size","required":true},
