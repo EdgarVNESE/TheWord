@@ -1,18 +1,104 @@
-function fillFormWithMenData(groupData, targetSuffix) {
-  setTimeout(() => {
-    if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
-      window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);
-    }
-    
-    if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {
-      window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);
-    }
-    
-    if (window.fillHTSDField) {
-      window.fillHTSDField(groupData, targetSuffix);
-    }
-  }, 50);
+function clearFormFieldsSilently(targetSuffix, groupData) {
+  const preservedState = {
+    reusedGroups: window.stateManager ? new Set(window.stateManager.getReusedGroups()) : new Set(),
+    reusedGroupSources: window.stateManager ? new Map(window.stateManager.getReusedGroupSources()) : new Map()
+  };
   
+  let groupType = null;
+  if (groupData) {
+    if (groupData.Name || groupData.CCCD || groupData.Gender) {
+      groupType = 'MEN';
+    } else if (groupData.QSH || groupData.TDS || groupData.TBD) {
+      groupType = 'INFO';
+    } else if (groupData.Kinh_Gui || groupData.NamePG || groupData.Chuc_Vu) {
+      groupType = 'HOME';
+    }
+  }
+  
+  let subgroupContainer = null;
+  const allSubgroups = document.querySelectorAll('.form-subgroup');
+  
+  for (const subgroup of allSubgroups) {
+    const subgroupId = subgroup.getAttribute('data-subgroup-id');
+    let isMatch = false;
+    
+    if (groupType) {
+      const expectedId = targetSuffix ? `${groupType}${targetSuffix}` : groupType;
+      isMatch = subgroupId === expectedId;
+    } else {
+      if (targetSuffix) {
+        isMatch = subgroupId === `MEN${targetSuffix}` || 
+                  subgroupId === `INFO${targetSuffix}` || 
+                  subgroupId === `HOME${targetSuffix}`;
+      } else {
+        isMatch = subgroupId === 'MEN' || 
+                  subgroupId === 'INFO' || 
+                  subgroupId === 'HOME';
+      }
+    }
+    
+    if (isMatch) {
+      subgroupContainer = subgroup;
+      break;
+    }
+  }
+  
+  if (!subgroupContainer) {
+    return;
+  }
+  
+  const fields = subgroupContainer.querySelectorAll('[data-ph]');
+  
+  fields.forEach(field => {
+    const fieldType = field.getAttribute('data-type');
+    const placeholder = field.getAttribute('data-ph');
+    
+    if (targetSuffix) {
+      if (!placeholder.endsWith(targetSuffix)) {
+        return;
+      }
+    } else {
+      if (/\d+$/.test(placeholder)) {
+        return;
+      }
+    }
+    
+    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
+        fieldType === 'land_type_size' || fieldType === 'land_type') {
+      return;
+    }
+  
+    if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
+      field.value = '';
+      if (field._flatpickr) {
+        field._flatpickr.clear();
+      }
+    } else if (field.tagName === 'SELECT') {
+      field.selectedIndex = 0;
+    }
+  });
+  
+  const addressGroups = subgroupContainer.querySelectorAll('.address-group');
+  addressGroups.forEach(group => {
+    const inputs = group.querySelectorAll('input');
+    inputs.forEach(input => {
+      input.value = '';
+      input.disabled = input.getAttribute('data-level') !== 'province';
+      if (input._addressSetup) {
+        input._addressSetup.selectedProvince = null;
+        input._addressSetup.selectedWard = null;
+      }
+    });
+  });
+  
+  if (window.stateManager) {
+    window.stateManager.state.reusedGroups = preservedState.reusedGroups;
+    window.stateManager.state.reusedGroupSources = preservedState.reusedGroupSources;
+  }
+}
+
+function fillFormWithMenData(groupData, targetSuffix) {
+  clearFormFieldsSilently(targetSuffix, groupData);
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
@@ -57,6 +143,20 @@ function fillFormWithMenData(groupData, targetSuffix) {
       element.dispatchEvent(new Event('blur', { bubbles: true }));
     }
   });
+  
+  setTimeout(() => {
+    if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
+      window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);
+    }
+    
+    if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {
+      window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);
+    }
+    
+    if (window.fillHTSDField) {
+      window.fillHTSDField(groupData, targetSuffix);
+    }
+  }, 50);
 }
 
 function fillAddressField(placeholder, addressString) {

@@ -1,11 +1,4 @@
 (function () {
-  // ============================================================================
-  // UTILITY FUNCTIONS
-  // ============================================================================
-  
-  /**
-   * Chuẩn hóa dữ liệu để so sánh (loại bỏ format, khoảng trắng)
-   */
   function normalizeDataForComparison(data) {
     const normalized = {};
     const isEmpty = (val) => {
@@ -17,8 +10,6 @@
     Object.keys(data).forEach((key) => {
       let value = data[key];
       if (isEmpty(value)) return;
-      
-      // Loại bỏ format để so sánh
       if (key.includes("CCCD") && typeof value === "string") {
         value = value.replace(/\./g, "");
       } else if (key.includes("Money") && typeof value === "string") {
@@ -35,9 +26,6 @@
     return normalized;
   }
 
-  /**
-   * Tạo timestamp cho versioned key
-   */
   function generateTimestamp(includeMilliseconds = false) {
     const now = new Date();
     const year = now.getFullYear();
@@ -54,9 +42,6 @@
     return `${year}${month}${day}_${hours}${minutes}${seconds}`;
   }
 
-  /**
-   * Tạo versioned key (thêm timestamp vào key)
-   */
   function generateVersionedKey(baseKey, existingGroups) {
     const MAX_KEY_LENGTH = 255;
     const TIMESTAMP_WITH_MS_LENGTH = 18;
@@ -78,9 +63,6 @@
     return versionedKey;
   }
 
-  /**
-   * Format timestamp để hiển thị
-   */
   function formatTimestampForDisplay(timestamp) {
     const year = timestamp.substring(0, 4);
     const month = timestamp.substring(4, 6);
@@ -96,25 +78,11 @@
     return `${day}/${month}/${year} ${hours}:${minutes}`;
   }
 
-  /**
-   * Lấy loại group (MEN, INFO, HOME...) từ key
-   */
   function getGroupType(groupKey) {
     const withoutTimestamp = groupKey.replace(/_\d{8}_\d{6,9}$/, "");
     return withoutTimestamp;
   }
 
-  // ============================================================================
-  // COMPARISON FUNCTIONS
-  // ============================================================================
-
-  /**
-   * So sánh 2 data objects, chỉ so sánh các field có trong newData
-   * Trả về: 
-   * - "IDENTICAL": Tất cả field giống nhau
-   * - "ONLY_ADDITIONS": Chỉ thêm field mới (field cũ không thay đổi)
-   * - "HAS_CHANGES": Có field cũ bị thay đổi
-   */
   function compareData(oldData, newData, excludeSpecialFields = false) {
     const normalizedOld = normalizeDataForComparison(oldData || {});
     const normalizedNew = normalizeDataForComparison(newData || {});
@@ -123,7 +91,6 @@
     let hasChanges = false;
     
     for (const key of Object.keys(normalizedNew)) {
-      // Bỏ qua HTSD, loại đất và SV nếu excludeSpecialFields = true
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD\d*$/);
         const isLandType = key.match(/^(Loai_Dat)(_[FD])?(\d*)$/);
@@ -135,10 +102,8 @@
       const newValue = normalizedNew[key];
       
       if (oldValue === undefined || oldValue === null || oldValue === '') {
-        // Field mới
         hasAdditions = true;
       } else if (oldValue !== newValue) {
-        // Field cũ bị thay đổi
         hasChanges = true;
       }
     }
@@ -148,9 +113,6 @@
     return "IDENTICAL";
   }
 
-  /**
-   * Kiểm tra xem chỉ có HTSD, loại đất và SV thay đổi hay không
-   */
   function onlySpecialFieldsChanged(oldData, newData) {
     const normalizedOld = normalizeDataForComparison(oldData || {});
     const normalizedNew = normalizeDataForComparison(newData || {});
@@ -175,20 +137,12 @@
     return hasSpecialFieldChange && !hasNormalFieldChange;
   }
 
-  // ============================================================================
-  // DATA PARSING
-  // ============================================================================
-
-  /**
-   * Parse form data thành các groups theo config
-   */
   function parseFormDataToGroups(formData, config) {
     const groups = {};
     const suffixToGroupMap = {};
     const fieldToGroupMap = {};
     const schemaToSuffixMap = {};
     
-    // Build mapping từ config
     if (config?.fieldMappings) {
       config.fieldMappings.forEach((mapping) => {
         if (mapping.subgroups) {
@@ -228,7 +182,6 @@
       });
     }
     
-    // Parse form data vào groups
     Object.keys(formData).forEach((key) => {
       const match = key.match(/^([A-Za-z_]+?)(\d+)$/);
       
@@ -286,13 +239,6 @@
     return groups;
   }
 
-  // ============================================================================
-  // SPECIAL FIELDS HANDLING (HTSD & LAND TYPES)
-  // ============================================================================
-
-  /**
-   * Cập nhật HTSD fields từ form vào session
-   */
   function updateHTSDFields(groupKey, targetData) {
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
@@ -328,10 +274,6 @@
     return true;
   }
 
-  /**
-   * Sync các loại đất (Loai_Dat, Loai_Dat_F, Loai_Dat_D)
-   * So sánh giá trị cũ và mới để xác định field nào thực sự thay đổi
-   */
   function syncLandTypes(targetGroup, changedFields = [], oldData = null) {
     if (!window.LandTypeHandlers || !targetGroup) return;
     
@@ -352,7 +294,6 @@
       const loaiDatF = targetGroup[loaiDatFKey];
       const loaiDatD = targetGroup[loaiDatDKey];
       
-      // So sánh với giá trị cũ để xác định field nào thực sự thay đổi
       let loaiDatChanged = false;
       let loaiDatFChanged = false;
       let loaiDatDChanged = false;
@@ -366,61 +307,34 @@
         loaiDatFChanged = normalizeValue(oldLoaiDatF) !== normalizeValue(loaiDatF);
         loaiDatDChanged = normalizeValue(oldLoaiDatD) !== normalizeValue(loaiDatD);
       } else {
-        // Fallback: dùng changedFields nếu không có oldData
         loaiDatChanged = changedFields.includes(loaiDatKey);
         loaiDatFChanged = changedFields.includes(loaiDatFKey);
         loaiDatDChanged = changedFields.includes(loaiDatDKey);
       }
       
-      console.log('[syncLandTypes] Debug:', {
-        suffix,
-        loaiDatKey,
-        loaiDatChanged,
-        loaiDatFChanged,
-        loaiDatDChanged,
-        loaiDat,
-        loaiDatF,
-        loaiDatD,
-        oldLoaiDat: oldData?.[loaiDatKey],
-        oldLoaiDatF: oldData?.[loaiDatFKey],
-        oldLoaiDatD: oldData?.[loaiDatDKey]
-      });
-      
-      // Nếu có nhiều field thay đổi, ưu tiên: D > F > Basic
       if (loaiDatDChanged && loaiDatD) {
-        console.log('[syncLandTypes] Converting from Loai_Dat_D');
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
         targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
       } else if (loaiDatFChanged && loaiDatF) {
-        console.log('[syncLandTypes] Converting from Loai_Dat_F');
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
         const oldD = loaiDatD;
         const newD = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatF);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);
       } else if (loaiDatChanged && loaiDat) {
-        console.log('[syncLandTypes] Converting from Loai_Dat');
         targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
         const oldD = loaiDatD;
         const newD = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);
-      } else {
-        console.log('[syncLandTypes] No conversion needed');
       }
     });
   }
   
-  /**
-   * Normalize value để so sánh
-   */
   function normalizeValue(val) {
     if (val === undefined || val === null || val === "") return null;
     if (typeof val === "object") return JSON.stringify(val);
     return String(val);
   }
 
-  /**
-   * Giữ lại location trong Loai_Dat_D khi convert
-   */
   function preserveLocationInD(oldD, newD) {
     if (!oldD || !newD) return newD;
     
@@ -457,24 +371,11 @@
     }
   }
 
-  // ============================================================================
-  // MAIN SAVE FUNCTION
-  // ============================================================================
-
-  /**
-   * Lưu form data vào session storage
-   * 
-   * Logic:
-   * 1. Nhập tay (không có key trong reusedGroups): Luôn so sánh và merge/tạo mới
-   * 2. Dùng tái data (có key từ profile hiện tại): So sánh và merge/tạo mới
-   * 3. Suggestion (có key từ profile khác): So sánh với gốc, nếu thay đổi lưu data thật, không thì map reference
-   */
   function saveFormData(fileName, formData, reusedGroups, reusedGroupSources, config) {
     try {
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(formData, config);
       
-      // Loại bỏ localStorage groups khỏi dataGroups
       if (config?.fieldMappings) {
         config.fieldMappings.forEach((mapping) => {
           if (mapping.source === "localStorage" && mapping.subgroups) {
@@ -487,12 +388,7 @@
       }
       
       const currentProfileId = window.profileManager?.getSelectedProfileId?.();
-      
-      // ========================================================================
-      // BƯỚC 1: Xử lý các reused groups (dùng tái data và suggestion)
-      // ========================================================================
-      
-      const processedGroups = new Set(); // Các group đã xử lý xong
+      const processedGroups = new Set(); 
       
       if (reusedGroups && reusedGroups.size > 0) {
         reusedGroups.forEach((reusedKey) => {
@@ -516,7 +412,6 @@
           let sourceGroupKey = sourceInfo.sourceGroupKey;
           let sourceFileName = sourceInfo.sourceFileName;
           
-          // Resolve reference nếu sourceData là reference
           if (sourceData.fromProfile && sourceData.sourceGroup) {
             const refProfile = sourceData.fromProfile;
             const refGroup = sourceData.sourceGroup;
@@ -541,32 +436,23 @@
           const newData = dataGroups[groupKey];
           
           if (!newData) {
-            // Không có data mới, chỉ update HTSD
             updateHTSDFields(groupKey, allDataGroups[sourceGroupKey] || {});
             processedGroups.add(groupKey);
             return;
           }
-          
-          // So sánh data mới với data gốc
-          // Với suggestion, bỏ qua special fields khi so sánh để xác định ONLY_ADDITIONS
+
           const comparisonResult = isSameProfile 
-            ? compareData(sourceData, newData, false)  // Same profile: so sánh tất cả
-            : compareData(sourceData, newData, true);  // Cross profile: bỏ qua special fields
+            ? compareData(sourceData, newData, false)  
+            : compareData(sourceData, newData, true);  
           
-          const onlySpecialChanged = comparisonResult !== "IDENTICAL" && onlySpecialFieldsChanged(sourceData, newData);
+          const onlySpecialChanged = onlySpecialFieldsChanged(sourceData, newData);
           
           if (isSameProfile) {
-            // ============================================================
-            // DÙNG TÁI DATA (cùng profile)
-            // ============================================================
-            
+
             if (comparisonResult === "IDENTICAL") {
-              // Không thay đổi gì, giữ nguyên
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "ONLY_ADDITIONS" || onlySpecialChanged) {
-              // Chỉ thêm field mới HOẶC chỉ thay đổi HTSD/loại đất
-              // → Merge vào session cũ
               const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[sourceGroupKey]));
               Object.keys(newData).forEach(key => {
                 allDataGroups[sourceGroupKey][key] = newData[key];
@@ -576,16 +462,23 @@
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else {
-              // Có thay đổi field thường (HAS_CHANGES), để logic merge ở bước 2 xử lý
-              // Không xóa khỏi dataGroups
+
             }
           } else {
-            // ============================================================
-            // SUGGESTION (khác profile)
-            // ============================================================
             
-            if (comparisonResult === "IDENTICAL") {
-              // Không thay đổi, tạo/giữ reference
+            if (onlySpecialChanged) {
+              const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+              if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
+                
+                Object.keys(newData).forEach(key => {
+                  targetProfileData[sourceGroupKey][key] = newData[key];
+                });
+                updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
+                syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
+                window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+              }
+              
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
                 return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
               });
@@ -600,24 +493,37 @@
               
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
-            } else if (comparisonResult === "ONLY_ADDITIONS" || onlySpecialChanged) {
-              // Chỉ thêm field mới HOẶC chỉ thay đổi HTSD/loại đất/SV
-              // → Update vào profile gốc
+            } else if (comparisonResult === "IDENTICAL") {
+              const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+                return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
+              });
+              
+              if (!existingReference) {
+                const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+                allDataGroups[newGroupKey] = {
+                  fromProfile: sourceFileName,
+                  sourceGroup: sourceGroupKey
+                };
+              }
+              
+              delete dataGroups[groupKey];
+              processedGroups.add(groupKey);
+            } else if (comparisonResult === "ONLY_ADDITIONS") {
               const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+              
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
-                // Backup old data trước khi update
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
                 
-                // Update tất cả fields từ newData
                 Object.keys(newData).forEach(key => {
                   targetProfileData[sourceGroupKey][key] = newData[key];
                 });
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                
+                const saveResult = window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+              } else {
               }
-              
-              // Tạo/giữ reference
+            
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
                 return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
               });
@@ -633,17 +539,11 @@
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else {
-              // Có thay đổi field thường (HAS_CHANGES), lưu data thật vào profile hiện tại
-              // Để logic merge ở bước 2 xử lý
-              // Không xóa khỏi dataGroups
+
             }
           }
         });
       }
-      
-      // ========================================================================
-      // BƯỚC 2: Xử lý data mới (nhập tay hoặc reused có thay đổi)
-      // ========================================================================
       
       for (const groupKey of Object.keys(dataGroups)) {
         if (processedGroups.has(groupKey)) continue;
@@ -653,23 +553,18 @@
         
         let foundMatch = false;
         
-        // Tìm session có tất cả field giống nhau (chỉ so sánh field có trong newData, trừ HTSD và loại đất)
         for (const [existingGroupKey, existingGroupData] of Object.entries(allDataGroups)) {
-          // Bỏ qua reference
           if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {
             continue;
           }
           
-          // Chỉ so sánh với group cùng loại
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
           
-          // So sánh (trừ HTSD và loại đất)
           const comparisonResult = compareData(existingGroupData, newData, true);
           
           if (comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS") {
-            // Tìm thấy session giống hoặc chỉ thêm field mới
-            // → Merge/update vào session đó
+
             const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
             Object.keys(newData).forEach(key => {
               existingGroupData[key] = newData[key];
@@ -683,7 +578,6 @@
           }
         }
         
-        // Không tìm thấy session giống, tạo mới
         if (!foundMatch) {
           const versionedKey = generateVersionedKey(groupKey, allDataGroups);
           allDataGroups[versionedKey] = newData;
@@ -693,10 +587,6 @@
         }
       }
       
-      // ========================================================================
-      // BƯỚC 3: Lưu vào profile
-      // ========================================================================
-      
       if (window.profileManager && currentProfileId) {
         window.profileManager.saveToProfile(currentProfileId, allDataGroups);
         return true;
@@ -704,18 +594,10 @@
       
       return false;
     } catch (err) {
-      console.error('[sessionStorageManager] Error saving form data:', err);
       return false;
     }
   }
 
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
-
-  /**
-   * Lấy tất cả session data từ profile hiện tại
-   */
   function getAllSessionData() {
     try {
       if (window.profileManager) {
@@ -730,9 +612,6 @@
     }
   }
 
-  /**
-   * Lấy danh sách các groups có sẵn để hiển thị
-   */
   function getAvailableMenGroups() {
     const allData = getAllSessionData();
     const available = [];
@@ -745,7 +624,6 @@
       let displayData = groupData;
       let isReference = false;
       
-      // Resolve reference
       if (groupData.fromProfile && groupData.sourceGroup) {
         isReference = true;
         const sourceProfile = groupData.fromProfile;
@@ -764,7 +642,6 @@
         }
       }
       
-      // Tạo display name
       const timestampMatch = groupKey.match(/^(.+)_(\d{8}_\d{6,9})$/);
       let displayName;
       
@@ -809,7 +686,6 @@
       });
     });
     
-    // Sort by timestamp
     available.sort((a, b) => {
       if (a.timestamp && b.timestamp) {
         return b.timestamp.localeCompare(a.timestamp);
@@ -822,16 +698,12 @@
     return available;
   }
 
-  /**
-   * Lấy data của một group cụ thể
-   */
   function getMenGroupData(fileName, menKey) {
     const allData = getAllSessionData();
     
     if (allData && allData[menKey]) {
       const data = allData[menKey];
       
-      // Resolve reference
       if (data.fromProfile && data.sourceGroup) {
         const sourceProfile = data.fromProfile;
         const sourceGroup = data.sourceGroup;
@@ -855,9 +727,6 @@
     return null;
   }
 
-  /**
-   * Xóa tất cả session data
-   */
   function clearAllSessionData() {
     if (window.profileManager) {
       const selectedProfileId = window.profileManager.getSelectedProfileId();
@@ -867,9 +736,6 @@
     }
   }
 
-  /**
-   * Kiểm tra có session data hay không
-   */
   function hasPersistedSession() {
     try {
       const sessionData = getAllSessionData();
@@ -878,10 +744,6 @@
       return false;
     }
   }
-
-  // ============================================================================
-  // EXPORT
-  // ============================================================================
 
   if (typeof window !== "undefined") {
     window.sessionStorageManager = {

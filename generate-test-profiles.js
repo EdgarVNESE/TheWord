@@ -1,17 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// Load address data
 const addressData = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 'config', 'address.json'), 'utf8'));
 
-// Name components
 const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương'];
 const middleNames = ['Văn', 'Thị', 'Hữu', 'Đức', 'Minh', 'Anh', 'Thanh', 'Quang', 'Hồng', 'Kim'];
-const lastNames = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'X', 'Y', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
-
-// ============================================================================
-// UTILITY FUNCTIONS
-// ============================================================================
+const lastNames = ['Nga', 'Hiền', 'Chung', 'Diệp', 'Giang', 'Hòa', 'Kiên', 'Liên', 'Phong', 'Quốc', 'Siêu', 'Tùng', 'Vũ', 'Yến', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -75,10 +69,6 @@ function generateTimestamp(baseTime, offsetMs = 0) {
   return `${year}${month}${day}_${hours}${minutes}${seconds}`;
 }
 
-// ============================================================================
-// DATA GENERATORS
-// ============================================================================
-
 function generateMenData() {
   const name = generateName();
   const gender = Math.random() > 0.5 ? 'Nam' : 'Nữ';
@@ -137,83 +127,69 @@ function generateHomeData() {
   };
 }
 
-// ============================================================================
-// PROFILE GENERATOR
-// ============================================================================
-
-/**
- * Tạo profile với các test cases:
- * 1. Sessions với versioned keys (MEN_timestamp, INFO_timestamp, HOME_timestamp)
- * 2. Multiple sessions cùng loại (luôn có ít nhất 4 MEN)
- * 3. References đến profile khác (fromProfile + sourceGroup)
- * 4. Variations với HTSD/loại đất khác nhau
- */
 function generateProfile(profileId, allProfiles) {
   const profile = {};
   const baseTime = Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000);
   
-  // ========================================================================
-  // 1. Base sessions với versioned keys
-  // ========================================================================
-  
-  // MEN sessions (luôn có ít nhất 4)
-  for (let i = 0; i < 4; i++) {
-    const menTimestamp = generateTimestamp(baseTime, -randomInt(i * 5000, (i + 1) * 5000));
-    profile[`MEN_${menTimestamp}`] = generateMenData();
+  let numMen;
+  const menRandom = Math.random();
+  if (menRandom < 0.95) {
+    numMen = 3; 
+  } else if (menRandom < 0.98) {
+    numMen = 4; 
+  } else {
+    numMen = 5; 
   }
   
-  // INFO session (luôn có ít nhất 1)
-  const infoTimestamp1 = generateTimestamp(baseTime, -randomInt(1000, 5000));
-  profile[`INFO_${infoTimestamp1}`] = generateInfoData();
+  const menSuffixes = [];
   
-  // HOME session (luôn có ít nhất 1)
-  const homeTimestamp1 = generateTimestamp(baseTime, -randomInt(1000, 5000));
-  profile[`HOME_${homeTimestamp1}`] = generateHomeData();
-  
-  // ========================================================================
-  // 2. Thêm sessions (optional)
-  // ========================================================================
-  
-  // Thêm MEN thứ 5 (50% chance)
-  if (Math.random() > 0.5) {
-    const menTimestamp = generateTimestamp(baseTime, -randomInt(20000, 25000));
-    profile[`MEN_${menTimestamp}`] = generateMenData();
+  while (menSuffixes.length < numMen) {
+    const suffix = randomInt(1, 20);
+    if (!menSuffixes.includes(suffix)) {
+      menSuffixes.push(suffix);
+    }
   }
   
-  // Thêm MEN thứ 6 (30% chance)
-  if (Math.random() > 0.7) {
-    const menTimestamp = generateTimestamp(baseTime, -randomInt(25000, 30000));
-    profile[`MEN_${menTimestamp}`] = generateMenData();
+  menSuffixes.sort((a, b) => a - b);
+  
+  menSuffixes.forEach((suffix, index) => {
+    const timestamp = generateTimestamp(baseTime, -randomInt(index * 5000, (index + 1) * 5000));
+    profile[`MEN${suffix}_${timestamp}`] = generateMenData();
+  });
+  
+  const numInfo = Math.random() < 0.90 ? 1 : 2; 
+  const infoSuffixes = ['', '2', '3', '4', '5'];
+  const selectedInfoSuffixes = [];
+  
+  selectedInfoSuffixes.push('');
+  
+  if (numInfo === 2) {
+    const suffix = infoSuffixes[randomInt(1, infoSuffixes.length - 1)];
+    selectedInfoSuffixes.push(suffix);
   }
   
-  // Thêm INFO thứ 2 (40% chance)
-  if (Math.random() > 0.6) {
-    const infoTimestamp2 = generateTimestamp(baseTime, -randomInt(5000, 10000));
-    profile[`INFO_${infoTimestamp2}`] = generateInfoData();
-  }
+  selectedInfoSuffixes.forEach((suffix, index) => {
+    const timestamp = generateTimestamp(baseTime, -randomInt(index * 5000, (index + 1) * 5000));
+    const key = suffix ? `INFO${suffix}_${timestamp}` : `INFO_${timestamp}`;
+    profile[key] = generateInfoData();
+  });
   
-  // Thêm INFO thứ 3 (20% chance)
-  if (Math.random() > 0.8) {
-    const infoTimestamp3 = generateTimestamp(baseTime, -randomInt(10000, 15000));
-    profile[`INFO_${infoTimestamp3}`] = generateInfoData();
-  }
+  const homeTimestamp = generateTimestamp(baseTime, -randomInt(1000, 5000));
+  profile[`HOME_${homeTimestamp}`] = generateHomeData();
   
-  // ========================================================================
-  // 3. References đến profile khác (chỉ từ profile 10 trở đi, 25% chance)
-  // ========================================================================
-  if (profileId >= 10 && Math.random() > 0.75) {
+  
+  if (profileId >= 10 && Math.random() > 0.8) {
     const refProfileId = String(randomInt(1, profileId - 1));
     const refProfile = allProfiles[refProfileId];
     
     if (refProfile) {
-      // Tìm MEN group đầu tiên trong profile được reference
       const menGroups = Object.keys(refProfile).filter(k => k.startsWith('MEN'));
       if (menGroups.length > 0) {
         const sourceGroup = menGroups[0];
         const timestamp = generateTimestamp(baseTime, -randomInt(30000, 35000));
         
-        // Tạo reference
-        profile[`MEN_${timestamp}`] = {
+        const refSuffix = randomInt(1, 20);
+        profile[`MEN${refSuffix}_${timestamp}`] = {
           fromProfile: refProfileId,
           sourceGroup: sourceGroup
         };
@@ -221,8 +197,7 @@ function generateProfile(profileId, allProfiles) {
     }
   }
   
-  // Thêm INFO reference (15% chance)
-  if (profileId >= 10 && Math.random() > 0.85) {
+  if (profileId >= 10 && Math.random() > 0.9) {
     const refProfileId = String(randomInt(1, profileId - 1));
     const refProfile = allProfiles[refProfileId];
     
@@ -232,7 +207,11 @@ function generateProfile(profileId, allProfiles) {
         const sourceGroup = infoGroups[0];
         const timestamp = generateTimestamp(baseTime, -randomInt(15000, 20000));
         
-        profile[`INFO_${timestamp}`] = {
+        const refSuffixes = ['', '2', '3', '4', '5'];
+        const refSuffix = randomItem(refSuffixes);
+        const key = refSuffix ? `INFO${refSuffix}_${timestamp}` : `INFO_${timestamp}`;
+        
+        profile[key] = {
           fromProfile: refProfileId,
           sourceGroup: sourceGroup
         };
@@ -240,36 +219,34 @@ function generateProfile(profileId, allProfiles) {
     }
   }
   
-  // ========================================================================
-  // 4. Variations với HTSD/loại đất khác nhau (20% chance)
-  // ========================================================================
-  if (Math.random() > 0.8) {
-    // Lấy INFO đầu tiên làm base
+  
+  if (Math.random() > 0.85) {
     const infoGroups = Object.keys(profile).filter(k => k.startsWith('INFO') && !profile[k].fromProfile);
     if (infoGroups.length > 0) {
       const baseInfo = profile[infoGroups[0]];
       const timestamp = generateTimestamp(baseTime, -randomInt(20000, 25000));
       
-      // Tạo variation với cùng thông tin nhưng HTSD/loại đất/SV khác
-      profile[`INFO_${timestamp}`] = {
+      const varSuffixes = ['2', '3', '4', '5'];
+      const varSuffix = randomItem(varSuffixes);
+      const landTypes = ['NHK', 'CLN', 'BHK', 'NTS', 'LUA', 'TSC', 'SKC', 'RPH'];
+      const variantLandType = randomItem(landTypes);
+      
+      profile[`INFO${varSuffix}_${timestamp}`] = {
         ...baseInfo,
         HTSD: {
-          value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
-          printMode: randomItem(['loai1', 'loai2'])
+          value: randomItem(['Sử dụng riêng', 'Sử dụng chung', 'Thuê']),
+          printMode: randomItem(['loai1', 'loai2', 'both'])
         },
-        Loai_Dat: randomItem(['NHK', 'CLN', 'ONT', 'NTS', 'LUA']),
-        Loai_Dat_F: `${randomItem(['NHK', 'CLN', 'ONT'])} (${randomInt(100, 1000)}m²)`,
-        Loai_Dat_D: `${randomItem(['NHK', 'CLN', 'ONT'])}|${generateAddress()}|${randomInt(100, 1000)}`,
+        Loai_Dat: variantLandType,
+        Loai_Dat_F: `${variantLandType} (${randomInt(100, 1000)}m²)`,
+        Loai_Dat_D: `${variantLandType}|${generateAddress()}|${randomInt(100, 1000)}`,
+        SV: randomItem(['Có', 'Không', ''])
       };
     }
   }
   
   return profile;
 }
-
-// ============================================================================
-// MAIN GENERATOR
-// ============================================================================
 
 function generateTestData(numProfiles) {
   console.log(`Generating ${numProfiles} test profiles...`);
@@ -284,7 +261,7 @@ function generateTestData(numProfiles) {
   for (let i = 1; i <= numProfiles; i++) {
     data.theword_profiles[String(i)] = generateProfile(i, data.theword_profiles);
     data.theword_profiles_metadata[String(i)] = {
-      lastUsed: Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000) // Random trong 30 ngày
+      lastUsed: Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000)
     };
     
     if (i % 1000 === 0) {
@@ -295,7 +272,6 @@ function generateTestData(numProfiles) {
   const endTime = Date.now();
   console.log(`\nGeneration completed in ${(endTime - startTime) / 1000}s`);
   
-  // Statistics
   let totalSessions = 0;
   let totalReferences = 0;
   let menSessions = 0;
@@ -309,12 +285,10 @@ function generateTestData(numProfiles) {
     sessions.forEach(key => {
       const session = profile[key];
       
-      // Count by type
       if (key.startsWith('MEN')) menSessions++;
       else if (key.startsWith('INFO')) infoSessions++;
       else if (key.startsWith('HOME')) homeSessions++;
       
-      // Count references
       if (session && session.fromProfile && session.sourceGroup) {
         totalReferences++;
       }
@@ -333,10 +307,6 @@ function generateTestData(numProfiles) {
   return data;
 }
 
-// ============================================================================
-// RUN
-// ============================================================================
-
 const NUM_PROFILES = process.argv[2] ? parseInt(process.argv[2]) : 10000;
 const OUTPUT_FILE = path.join(
   process.env.APPDATA || process.env.HOME, 
@@ -354,7 +324,6 @@ const testData = generateTestData(NUM_PROFILES);
 console.log('\nWriting to file...');
 const writeStartTime = Date.now();
 
-// Ensure directory exists
 const dir = path.dirname(OUTPUT_FILE);
 if (!fs.existsSync(dir)) {
   fs.mkdirSync(dir, { recursive: true });
