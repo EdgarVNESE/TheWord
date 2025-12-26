@@ -91,6 +91,10 @@ function generateInfoData() {
   const ward = randomItem(province.wards);
   const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC'];
   
+  // Tạo Loai_Dat_D với địa chỉ "Vị trí 1", "Vị trí 2", ... "Vị trí 7"
+  const viTriNumber = randomInt(1, 7);
+  const loaiDatType = randomItem(landTypes);
+  
   return {
     QSH: generateQSH(),
     So_so: `CH ${randomInt(10000, 99999)}`,
@@ -99,9 +103,9 @@ function generateInfoData() {
     TDS: String(randomInt(1, 500)),
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
-    Loai_Dat: randomItem(landTypes),
-    Loai_Dat_F: `${randomItem(landTypes)} (${randomInt(100, 1000)}m²)`,
-    Loai_Dat_D: `${randomItem(landTypes)}|${generateAddress()}|${randomInt(100, 1000)}`,
+    Loai_Dat: loaiDatType,
+    Loai_Dat_F: `${loaiDatType} (${randomInt(100, 1000)}m²)`,
+    Loai_Dat_D: `${loaiDatType}|Vị trí ${viTriNumber}|${randomInt(100, 1000)}`,
     HTSD: {
       value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
       printMode: randomItem(['loai1', 'loai2'])
@@ -234,12 +238,12 @@ function generateProfile(profileId, allProfiles) {
       profile[`INFO${varSuffix}_${timestamp}`] = {
         ...baseInfo,
         HTSD: {
-          value: randomItem(['Sử dụng riêng', 'Sử dụng chung', 'Thuê']),
-          printMode: randomItem(['loai1', 'loai2', 'both'])
+          value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
+          printMode: randomItem(['loai1', 'loai2'])
         },
         Loai_Dat: variantLandType,
         Loai_Dat_F: `${variantLandType} (${randomInt(100, 1000)}m²)`,
-        Loai_Dat_D: `${variantLandType}|${generateAddress()}|${randomInt(100, 1000)}`,
+        Loai_Dat_D: `${variantLandType}|Vị trí ${randomInt(1, 7)}|${randomInt(100, 1000)}`,
         SV: randomItem(['Có', 'Không', ''])
       };
     }
