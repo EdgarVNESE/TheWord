@@ -292,9 +292,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
               `).join('')}
             </div>
           </div>
-          <div id="preview-${groupKey}" style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 4px; display: none;">
-            <h5 style="margin-top: 0;">Thông tin đã chọn:</h5>
-            <div id="preview-content-${groupKey}"></div>
+          <div id="preview-${groupKey}" class="person-preview-box" style="display: none;">
+            <h5 class="person-preview-title">Thông tin đã chọn:</h5>
+            <div id="preview-content-${groupKey}" class="person-preview-content"></div>
           </div>
         </div>
       `;
@@ -622,7 +622,7 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
     const value = person.data[key];
     if (value) {
       const label = window.personDataService ? window.personDataService.getLabel(key) : key;
-      html += `<div style="padding: 8px; background: white; border-radius: 4px;"><strong>${label}:</strong> ${value}</div>`;
+      html += `<div class="person-data-field"><strong>${label}:</strong> ${value}</div>`;
     }
   });
   
