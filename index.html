@@ -135,6 +135,7 @@
     <script src="renderer/handlers/genericFormHandler.js"></script>
     <script src="renderer/handlers/templateManager.js"></script>
     <script src="renderer/handlers/exportHandler.js"></script>
+    <script src="renderer/handlers/keyboardShortcuts.js"></script>
     <script src="renderer/core/formHelpers.js"></script>
     <script src="renderer/mainApp.js"></script>
     <script>  
@@ -184,6 +185,10 @@
                         await window.managementPage.init();
                     }
                 });
+            }
+            // Initialize keyboard shortcuts
+            if (window.setupKeyboardShortcuts) {
+                window.setupKeyboardShortcuts();
             }
         });
     </script>
