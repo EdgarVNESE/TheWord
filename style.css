@@ -5105,6 +5105,77 @@ body.dark-mode .btn-danger:hover {
   background: #b91c1c;
 }
 
+/* Data Suggestion Modal Dark Mode */
+body.dark-mode .data-suggestion-modal {
+  background: #242938;
+}
+
+body.dark-mode .data-suggestion-modal-header {
+  border-bottom-color: #3d4458;
+}
+
+body.dark-mode .data-suggestion-modal-header h3 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .data-suggestion-modal-close {
+  color: #94a3b8;
+}
+
+body.dark-mode .data-suggestion-modal-close:hover {
+  background: #3d4458;
+  color: #e2e8f0;
+}
+
+body.dark-mode .data-suggestion-modal-body {
+  background: #242938;
+}
+
+body.dark-mode .suggestion-hint {
+  color: #94a3b8;
+}
+
+body.dark-mode .suggestion-item {
+  background: #2d3348;
+  border-color: #3d4458;
+}
+
+body.dark-mode .suggestion-item:hover {
+  border-color: #4a90e2;
+  box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
+}
+
+body.dark-mode .suggestion-match-badge {
+  background: #10b981;
+}
+
+body.dark-mode .suggestion-profile-badge {
+  background: #2d5a8a;
+  color: #93c5fd;
+}
+
+body.dark-mode .suggestion-group-key {
+  color: #94a3b8;
+}
+
+body.dark-mode .suggestion-field.match-field {
+  background: #422006;
+  color: #fbbf24;
+}
+
+body.dark-mode .suggestion-field-label {
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+body.dark-mode .suggestion-field-value {
+  color: #e2e8f0;
+}
+
+body.dark-mode .data-suggestion-modal-footer {
+  border-top-color: #3d4458;
+}
+
 body.dark-mode .subgroup-label-text {
   color: #cbd5e1;
   font-weight: 600;

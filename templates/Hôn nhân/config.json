@@ -38,7 +38,7 @@
         {"name":"Sex","label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
         {"name":"Folk","label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true},
-        {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Công an T. Đắk Lắk"],"required":true},
+        {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
         {"name":"Ngay_Cap","label":"Ngày cấp CCCD","type":"date","required":true},
         {"name":"Address","label":"Hộ khẩu thường trú","type":"address-select","required":true},
         {"name":"QDLHS","label":"Quyết định ly hôn số","placeholder":"  ","type":"text","required":true},

@@ -65,7 +65,7 @@
         {"name":"MST","label":"Mã số thuế","type":"number","required":false},
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
-        {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Công an T. Đắk Lắk"],"required":true},
+        {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
         {"name":"Ngay_Cap","label":"Ngày cấp CCCD","type":"date","required":true},
         {"name":"Address","label":"Hộ khẩu thường trú","type":"address-select","required":true},
         {"name":"SDT","label":"Số điện thoại","type":"text-or-dots","dotPlaceholder":"........................","required":false},
