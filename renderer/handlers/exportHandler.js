@@ -35,7 +35,6 @@ function setupExportButton() {
     
     const folderName = selectedTemplates[0];
     
-    // Lưu dữ liệu vào profile trước khi export
     if (window.sessionStorageManager && window.sessionStorageManager.saveFormData) {
       const renderParams = window.stateManager?.getRenderParams?.();
       const config = renderParams?.config;
