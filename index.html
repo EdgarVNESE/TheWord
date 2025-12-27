@@ -17,6 +17,9 @@
                         </button>
                     <div class="panel-status">
                         <div id="activeProfileIndicator" class="profile-indicator" style="display: none;"></div>
+                        <button id="darkModeToggle" class="dark-mode-toggle" title="Chuyển đổi chế độ sáng/tối">
+                            <span class="dark-mode-icon">🌙</span>
+                        </button>
                         <span class="status-indicator" id="formStatus">Chưa chọn file</span>
                     </div>
                 </div>
@@ -103,6 +106,7 @@
             .catch(error => {});
     </script>
     <script src="renderer/core/electron-imports.js"></script>
+    <script src="renderer/core/darkMode.js"></script>
     <script src="renderer/config/baseConstants.js"></script>
     <script src="renderer/config/regexConstants.js"></script>
     <script src="renderer/config/configLoader.js"></script>
