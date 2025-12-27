@@ -48,6 +48,7 @@
       "!.gitignore",
       "!PLACEHOLDER_GUIDE.txt",
       "!generate-test-profiles.js",
+      "!templates/**/*",
       "!dist/**/*"
     ],
     "extraResources": [

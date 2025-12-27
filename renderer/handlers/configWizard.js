@@ -46,6 +46,7 @@
     }
 
     getModalBodyHTML() {
+      const defaultName = this.fileName ? this.fileName.replace(/\.[^/.]+$/, '') : '';
       return `
         <div class="config-wizard-content">
           <div class="config-wizard-section">
@@ -53,7 +54,7 @@
             <div class="config-wizard-form">
               <div class="config-wizard-field">
                 <label for="templateName">Tên:</label>
-                <input type="text" id="templateName" class="config-wizard-input" placeholder="Nhập tên" value="${this.templateEntry?.name || ''}"/>
+                <input type="text" id="templateName" class="config-wizard-input" placeholder="Nhập tên" value="${defaultName}"/>
               </div>
             </div>
           </div>
@@ -80,6 +81,12 @@
     }
 
     async onInit() {
+      const templateNameInput = this.querySelector('#templateName');
+      if (templateNameInput && this.fileName) {
+        const defaultName = this.fileName.replace(/\.[^/.]+$/, '');
+        templateNameInput.value = defaultName;
+      }
+      
       this.renderForm();
     }
 
@@ -675,9 +682,7 @@
         if (!this.existingConfig || !this.existingConfig.fieldMappings) {
           return [];
         }
-
         const fieldMapping = this.existingConfig.fieldMappings.find(fm => fm.group === groupId);
-        
         if (!fieldMapping || !fieldMapping.subgroups) {
           return [];
         }

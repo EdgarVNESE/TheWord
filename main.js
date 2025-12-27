@@ -8,7 +8,9 @@ const { getPlaceholders } = require("./logic/placeholder");
 
 function getTemplatesDir() {
   if (app.isPackaged) {
-    return path.join(path.dirname(app.getPath('exe')), 'templates');
+    // Lưu trong AppData\Local\TheWord\ (cùng thư mục cài đặt)
+    const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+    return path.join(installDir, 'templates');
   } else {
     return path.join(__dirname, 'templates');
   }
@@ -16,7 +18,9 @@ function getTemplatesDir() {
 
 function getConfigDir() {
   if (app.isPackaged) {
-    return path.join(path.dirname(app.getPath('exe')), 'renderer', 'config');
+    // Lưu trong AppData\Local\TheWord\renderer\config (cùng thư mục cài đặt)
+    const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+    return path.join(installDir, 'renderer', 'config');
   } else {
     return path.join(__dirname, 'renderer', 'config');
   }
@@ -24,37 +28,57 @@ function getConfigDir() {
 
 function ensureTemplatesDir() {
   const templatesDir = getTemplatesDir();
+  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+  const resourceTemplatesDir = path.join(installDir, 'resources', 'templates');
+  
   if (!fs.existsSync(templatesDir)) {
     fs.mkdirSync(templatesDir, { recursive: true });
   }
-  if (app.isPackaged && fs.readdirSync(templatesDir).length === 0) {
-    const resourceTemplatesDir = path.join(process.resourcesPath, 'templates');
-    if (fs.existsSync(resourceTemplatesDir)) {
+  
+  if (app.isPackaged) {
+    // Nếu chưa có templates ở ngoài, copy từ resources
+    if (fs.readdirSync(templatesDir).length === 0 && fs.existsSync(resourceTemplatesDir)) {
       copyFolderRecursive(resourceTemplatesDir, templatesDir);
+    }
+    
+    // Luôn xóa templates trong resources (dù là lần đầu hay update)
+    if (fs.existsSync(resourceTemplatesDir)) {
       try {
         deleteFolderRecursive(resourceTemplatesDir);
       } catch (err) {
+        console.error('Không thể xóa templates trong resources:', err);
       }
     }
   }
+  
   return templatesDir;
 }
 
 function ensureConfigDir() {
   const configDir = getConfigDir();
+  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+  const resourceConfigDir = path.join(installDir, 'resources', 'renderer', 'config');
+  
   if (!fs.existsSync(configDir)) {
     fs.mkdirSync(configDir, { recursive: true });
   }
-  if (app.isPackaged && fs.readdirSync(configDir).length === 0) {
-    const resourceConfigDir = path.join(process.resourcesPath, 'renderer', 'config');
-    if (fs.existsSync(resourceConfigDir)) {
+  
+  if (app.isPackaged) {
+    // Nếu chưa có config ở ngoài, copy từ resources
+    if (fs.readdirSync(configDir).length === 0 && fs.existsSync(resourceConfigDir)) {
       copyFolderRecursive(resourceConfigDir, configDir);
+    }
+    
+    // Luôn xóa config trong resources (dù là lần đầu hay update)
+    if (fs.existsSync(resourceConfigDir)) {
       try {
         deleteFolderRecursive(resourceConfigDir);
       } catch (err) {
+        console.error('Không thể xóa config trong resources:', err);
       }
     }
   }
+  
   return configDir;
 }
 

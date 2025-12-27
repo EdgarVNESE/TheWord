@@ -91,8 +91,17 @@ FunctionEnd
 
 ; Uninstaller Section
 Section "Uninstall"
-  ; Remove files
-  RMDir /r "$INSTDIR"
+  ; Remove application files (exe và resources)
+  Delete "$INSTDIR\${APP_EXE}"
+  RMDir /r "$INSTDIR\resources"
+  Delete "$INSTDIR\Uninstall.exe"
+  
+  ; Remove user data (templates và config)
+  RMDir /r "$INSTDIR\templates"
+  RMDir /r "$INSTDIR\renderer"
+  
+  ; Remove install directory if empty
+  RMDir "$INSTDIR"
   
   ; Remove shortcuts
   Delete "$DESKTOP\${APP_NAME}.lnk"
@@ -102,7 +111,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\${APP_NAME}"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
   
-  ; Remove application data (storage and license)
+  ; Remove application data in Roaming (storage and license)
   RMDir /r "$APPDATA\TheWord\storage"
   Delete "$APPDATA\TheWord\license.key"
   RMDir "$APPDATA\TheWord"
