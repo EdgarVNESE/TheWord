@@ -93,7 +93,9 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Dọn dẹp event listener** đúng cách để tránh memory leak
 ### 📊 UI/UX Chuyên Nghiệp
 - **Layout 2 màu**: Panel xanh (nhập liệu) + Panel cam (chọn folder)
+- **Dark Mode**: Chế độ giao diện tối giảm mỏi mắt, tự động lưu preference
 - **Taskbar navigation** để chuyển section nhanh
+- **Keyboard shortcuts** cho các thao tác thường dùng
 - **Responsive design** cho mọi kích thước màn hình
 - **Toast notifications** thay thế alert/confirm cũ
 - **Loading overlay** khi xuất file
@@ -115,7 +117,55 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 ---
 ## 🆕 Tính Năng Mới (v6.3)
 
-### 1. Hệ Thống Quản Lý Tập Trung
+### 1. Dark Mode (Chế Độ Tối)
+**Vấn đề giải quyết:** Mỏi mắt khi làm việc lâu trong môi trường thiếu ánh sáng
+
+**Tính năng:**
+- **Toggle button**: Nút 🌙/☀️ để chuyển đổi nhanh
+- **Auto-save preference**: Lưu tự động vào localStorage
+- **Smooth transition**: Animation mượt mà khi chuyển theme
+- **Comprehensive support**: Tất cả component đều có dark mode
+- **Better contrast**: Text và input fields dễ đọc hơn
+- **Bolder fonts**: Chữ đậm hơn cho cả light và dark mode
+
+**Cách sử dụng:**
+```
+1. Click nút 🌙/☀️ ở header (bên cạnh "Bộ hồ sơ")
+2. Theme tự động chuyển đổi
+3. Preference được lưu và áp dụng lại khi mở app
+```
+
+**Lợi ích:**
+- Giảm mỏi mắt khi làm việc lâu
+- Phù hợp môi trường tối (ban đêm)
+- Tiết kiệm pin trên màn hình OLED
+- Giao diện hiện đại và chuyên nghiệp
+
+### 2. Keyboard Shortcuts (Phím Tắt)
+**Vấn đề giải quyết:** Cần thao tác nhanh mà không cần dùng chuột
+
+**Tính năng:**
+- **Ctrl + P**: Xuất Word nhanh
+- **Ctrl + S**: Lưu dữ liệu form
+- **Ctrl + R**: Reset form (có xác nhận)
+- **Ctrl + N**: Tạo profile mới
+- **Ctrl + F**: Chuyển profile
+
+**Cách hoạt động:**
+```
+1. Nhấn tổ hợp phím
+2. Hệ thống tự động kiểm tra điều kiện
+3. Thực hiện thao tác hoặc hiện thông báo lỗi
+4. Ctrl + P và Ctrl + S hoạt động ngay cả khi đang nhập liệu
+```
+
+**Lợi ích:**
+- Tăng tốc độ làm việc
+- Giảm thao tác chuột
+- Workflow mượt mà hơn
+- Phù hợp với power users
+
+### 3. Hệ Thống Quản Lý Tập Trung
 **Vấn đề giải quyết:** Các chức năng quản lý rải rác, khó truy cập
 
 **Tính năng:**
@@ -139,7 +189,7 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - Giao diện trực quan với card-based design
 - Tách biệt rõ ràng giữa làm việc và quản lý
 
-### 2. Hệ Thống Profile (Bộ Hồ Sơ)
+### 4. Hệ Thống Profile (Bộ Hồ Sơ)
 **Vấn đề giải quyết:** Cần làm việc với nhiều bộ dữ liệu khác nhau độc lập
 
 **Tính năng:**
@@ -163,7 +213,7 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - Không lo dữ liệu bị lẫn lộn
 - Dễ dàng chuyển đổi giữa các bộ hồ sơ
 
-### 3. File-based Storage System
+### 5. File-based Storage System
 **Vấn đề giải quyết:** Browser storage có giới hạn và khó backup
 
 **Tính năng:**
@@ -526,6 +576,105 @@ npm run generate:keys
 4. Đợi xử lý (< 5 giây)
 5. Dialog thành công với tùy chọn mở thư mục
 ---
+
+## ⌨️ Phím Tắt (Keyboard Shortcuts)
+
+TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
+
+### Phím Tắt Chính
+
+| Phím Tắt | Chức Năng | Mô Tả |
+|----------|-----------|-------|
+| `Ctrl + P` | Xuất Word | Xuất văn bản ra file Word (giống nút "XUẤT WORD") |
+| `Ctrl + S` | Lưu Dữ Liệu | Lưu dữ liệu form hiện tại vào session storage |
+| `Ctrl + R` | Reset Form | Xóa tất cả dữ liệu trong form (có xác nhận) |
+| `Ctrl + N` | Tạo Profile Mới | Mở quản lý profile và tạo profile mới |
+| `Ctrl + F` | Chuyển Profile | Mở quản lý profile để chuyển đổi |
+
+### Lưu Ý Quan Trọng
+
+- **Ctrl + P** và **Ctrl + S** hoạt động ngay cả khi đang focus vào input field
+- **Ctrl + R**, **Ctrl + N**, **Ctrl + F** chỉ hoạt động khi KHÔNG focus vào input field
+- Phím tắt tự động kiểm tra điều kiện (ví dụ: phải chọn file trước khi xuất)
+- Thông báo rõ ràng nếu không thể thực hiện thao tác
+
+### Ví Dụ Sử Dụng
+
+**Workflow nhanh:**
+```
+1. Chọn folder và file
+2. Điền form
+3. Ctrl + S → Lưu dữ liệu
+4. Ctrl + P → Xuất Word
+5. Ctrl + R → Reset form để làm văn bản mới
+```
+
+**Quản lý profile nhanh:**
+```
+1. Ctrl + N → Tạo profile mới cho khách hàng mới
+2. Ctrl + F → Chuyển giữa các profile
+```
+
+---
+
+## 🌙 Dark Mode (Chế Độ Tối)
+
+TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi làm việc lâu.
+
+### Cách Bật/Tắt Dark Mode
+
+1. Tìm nút 🌙/☀️ ở góc trên bên trái (bên cạnh "Bộ hồ sơ")
+2. Click để chuyển đổi giữa Light Mode và Dark Mode
+3. Preference được lưu tự động và áp dụng lại khi mở app
+
+### Tính Năng Dark Mode
+
+✅ **Tự động lưu**: Preference được lưu vào localStorage  
+✅ **Chuyển đổi mượt mà**: Animation transition khi chuyển theme  
+✅ **Icon động**: 🌙 (Light Mode) ↔ ☀️ (Dark Mode)  
+✅ **Toàn diện**: Tất cả component đều hỗ trợ dark mode  
+✅ **Contrast tốt**: Text dễ đọc, input fields rõ ràng  
+✅ **Font đậm hơn**: Chữ được tăng độ đậm cho dễ đọc hơn  
+
+### Màu Sắc Dark Mode
+
+**Nền:**
+- Nền chính: #1a1d29 (Xanh đen nhẹ)
+- Nền phụ: #242938 (Xám xanh)
+- Panel dữ liệu: #2a3f5f (Xanh đậm)
+- Panel template: #4a3520 (Nâu ấm)
+
+**Text:**
+- Text chính: #e2e8f0 (Trắng xám dễ đọc)
+- Text phụ: #cbd5e1 (Xám sáng)
+- Input fields: #1a1f2e (Tối hơn nền)
+
+**Accent:**
+- Accent blue: #4a90e2 (Xanh sáng)
+- Hover: #357abd (Xanh đậm)
+
+### Lợi Ích
+
+- 👁️ **Giảm mỏi mắt** khi làm việc lâu
+- 🌃 **Phù hợp môi trường tối** (ban đêm, phòng thiếu ánh sáng)
+- 💡 **Tiết kiệm pin** trên màn hình OLED
+- 🎨 **Giao diện hiện đại** và chuyên nghiệp
+
+### Các Component Được Hỗ Trợ
+
+✅ Main panels (data & template)  
+✅ Form inputs, selects, textareas  
+✅ Buttons và tabs  
+✅ Modals (person, config, file, management)  
+✅ Dropdowns & suggestions  
+✅ Notifications & alerts  
+✅ Land type tags  
+✅ Address selectors  
+✅ Validation errors  
+✅ Scrollbars  
+
+---
+
 ## 🗺️ Hướng Dẫn Nhập Địa Chỉ
 ### Cách Sử Dụng Trường Địa Chỉ
 **Chọn Tỉnh:**
@@ -896,7 +1045,10 @@ input.addEventListener('input', debounce(handleInput, 300));
 ---
 ## 📝 Lịch Sử Phiên Bản
 
-### v6.3 - Management System & Profile Support (Current)
+### v6.3 - Management System, Profile Support, Dark Mode & Keyboard Shortcuts (Current)
+- **Dark Mode**: Chế độ giao diện tối với auto-save preference và smooth transition
+- **Keyboard Shortcuts**: 5 phím tắt chính (Ctrl+P, Ctrl+S, Ctrl+R, Ctrl+N, Ctrl+F)
+- **Bolder Fonts**: Tăng độ đậm chữ cho cả light và dark mode để dễ đọc hơn
 - **Management Page**: Giao diện tập trung cho tất cả chức năng quản lý (File, Profile, User, Storage)
 - **Profile System**: Hỗ trợ nhiều bộ hồ sơ độc lập với storage riêng
 - **File-based Storage**: Session storage được lưu vào file thay vì browser storage
