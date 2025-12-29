@@ -72,18 +72,13 @@
       }
 
       const formData = window.mainAppInstance.collectFormData();
-
-      // Fields that might have default values
       const genderFields = ['Gender', 'GenderPG', 'Sex'];
-      
-      // Default values for gender fields
       const defaultValues = {
         'Gender': ['Ông', 'Bà'],
         'GenderPG': ['ông', 'bà'],
         'Sex': ['Nam', 'Nữ']
       };
 
-      // First pass: Filter out empty values
       const nonEmptyData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
