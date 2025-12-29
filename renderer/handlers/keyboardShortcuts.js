@@ -73,22 +73,42 @@
 
       const formData = window.mainAppInstance.collectFormData();
 
+      // Fields to ignore completely
       const ignoredFields = ['Gender', 'GenderPG', 'Sex'];
+      
+      // Default values to ignore
+      const defaultValues = {
+        'Gender': ['Ông', 'Bà'],
+        'GenderPG': ['ông', 'bà'],
+        'Sex': ['Nam', 'Nữ']
+      };
 
+      // Filter out empty and default values
       const filteredData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
-        if (value !== null && value !== undefined && value !== '') {
-          filteredData[key] = value;
-        }
-      });
-
-      const meaningfulFields = Object.keys(filteredData).filter(key => {
         const baseFieldName = key.replace(/\d+$/, '');
-        return !ignoredFields.includes(baseFieldName);
+        
+        // Skip if field is in ignored list
+        if (ignoredFields.includes(baseFieldName)) {
+          return;
+        }
+        
+        // Skip if value is empty
+        if (value === null || value === undefined || value === '') {
+          return;
+        }
+        
+        // Skip if value is a default value
+        if (defaultValues[baseFieldName] && defaultValues[baseFieldName].includes(value)) {
+          return;
+        }
+        
+        filteredData[key] = value;
       });
 
-      if (meaningfulFields.length === 0) {
+      // Check if there's any meaningful data
+      if (Object.keys(filteredData).length === 0) {
         showWarning('Không có dữ liệu để lưu');
         return;
       }
@@ -108,7 +128,7 @@
         );
 
         if (saved) {
-          showSuccess(`Đã lưu ${meaningfulFields.length} trường dữ liệu`);
+          showSuccess(`Đã lưu ${Object.keys(filteredData).length} trường dữ liệu`);
         } else {
           showError('Không thể lưu dữ liệu');
         }
