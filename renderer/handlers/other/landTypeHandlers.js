@@ -166,15 +166,6 @@ function populateDynamicOptions(groupData, targetSuffix) {
     });
     
   }
-  
-  if (svInput && svInput.classList.contains('editable-select-input')) {
-    svInput.setAttribute('data-options', JSON.stringify(areas));
-    
-    const dropdown = document.getElementById(`dropdown-${svInput.id}`);
-    if (dropdown && dropdown.style.display === 'block') {
-      renderDropdownOptions(dropdown, areas, svInput.value);
-    }
-  }
 }
 
 function fillLandTypeFields(groupData, targetSuffix) {

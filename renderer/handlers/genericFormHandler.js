@@ -27,10 +27,6 @@ function renderDropdownOptions(...args){
   return window.InputFields?.renderDropdownOptions?.(...args);
 }
 
-function setupEditableSelectInput(...args){
-  return window.InputFields?.setupEditableSelectInput?.(...args);
-}
-
 function fillFormWithMenData(...args){
   return window.DataFiller?.fillFormWithMenData?.(...args);
 }
@@ -473,9 +469,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
                 if (typeof window.reSetupAllInputs === 'function') {
                   window.reSetupAllInputs();
                 }
-                newSubgroupDiv.querySelectorAll('.editable-select-input').forEach(input => {
-                  setupEditableSelectInput(input);
-                });
               }, 50);
               setTimeout(() => {
                 newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -543,9 +536,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (typeof window.reSetupAllInputs === 'function') {
         window.reSetupAllInputs();
       }
-      document.querySelectorAll('.editable-select-input').forEach(input => {
-        setupEditableSelectInput(input);
-      });
       setupLandTypeSync();
       setupPersonSelectionListeners(groupSources, grouped);
       setupReuseDataListeners();
@@ -1172,7 +1162,6 @@ if (typeof window !== 'undefined') {
   window.renderGenericForm = renderGenericForm;
   window.collectGenericFormData = collectGenericFormData;
   window.idToPhGeneric = idToPhGeneric;
-  window.setupEditableSelectInput = setupEditableSelectInput;
   window.renderDropdownOptions = renderDropdownOptions;
 }
 if (typeof module !== 'undefined' && module.exports) {

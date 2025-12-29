@@ -225,7 +225,7 @@ function setupMoneyInput(el) {
 function setupCompassInput(el) {
   setupDecimalInputHandlers(el, null);
 }
-function setupAreaInput(el) {
+function setupSFieldInput(el) {
   const ph = el.getAttribute('data-ph');
   const match = ph?.match(/^S(\d*)$/);
   const suffix = match ? match[1] : '';
@@ -629,6 +629,10 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       villageInput.disabled = false;
       hideDropdown(provinceDropdown);
       wardInput.focus();
+      // Auto-open ward dropdown after selecting province
+      setTimeout(() => {
+        wardHandler();
+      }, 100);
     });
   };
   provinceInput.addEventListener('input', (e) => {
@@ -1126,11 +1130,6 @@ function reSetupAllInputs() {
   setupDatePickers();
   setupAddressSelects();
   setupTabNavigation();
-  if (typeof window.setupEditableSelectInput === 'function') {
-    document.querySelectorAll('.editable-select-input').forEach(input => {
-      window.setupEditableSelectInput(input);
-    });
-  }
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {
     input.removeAttribute('maxlength');
     setupCCCDInput(input);
@@ -1164,7 +1163,7 @@ function reSetupAllInputs() {
   
   document.querySelectorAll('input[data-ph^="S"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
-    if (ph?.match(/^S\d*$/)) setupAreaInput(input);
+    if (ph?.match(/^S\d*$/)) setupSFieldInput(input);
   });
   
   document.querySelectorAll('textarea[data-ph="Note"]').forEach(textarea => {
@@ -1267,7 +1266,7 @@ if (typeof window !== 'undefined') {
   window.setupCurrencyInput = setupCurrencyInput;
   window.setupMoneyInput = setupMoneyInput;
   window.setupCompassInput = setupCompassInput;
-  window.setupAreaInput = setupAreaInput;
+  window.setupSFieldInput = setupSFieldInput;
   window.setupNoteTextarea = setupNoteTextarea;
   window.setupDatePickers = setupDatePickers;
   window.setupAddressSelects = setupAddressSelects;

@@ -156,6 +156,8 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {
       window.fillHTSDField(groupData, targetSuffix);
     }
+    
+    window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }
 

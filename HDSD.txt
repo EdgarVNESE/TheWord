@@ -1,0 +1,109 @@
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+                    HƯỚNG DẪN SỬ DỤNG PLACEHOLDER - THEWORD
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+Nếu file word có đuôi là .doc thì phải chuyển sang .docx:
+1. Mở file .doc bằng Word
+2. Nhấn File
+3. Chọn Save As
+4. Ở mục Save as type, chọn Word Document (.docx)
+5. Nhấn Save
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+1. CẤU TRÚC CƠ BẢN 
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+Trong template Word, placeholder có dạng: {{TenTruong}}
+Ví dụ: {{Name}}, {{Name1}}, {{NameT1}}, {{Date}}, {{CCCD}} bắt buộc phải thuộc Times New Roman
+còn lại tùy, màu vàng, màu đỏ,in đậm, in hoa, .... đều được nghĩa là dấu {{}} cũng định dạng như
+vậy
+
+LƯU Ý: 
+- Placeholder trong Word PHẢI có dấu ngoặc kép: {{Name}} bắt buộc phải thuộc Times New Roman
+- Các tùy chọn chữ màu vàng, màu đỏ,in đậm, in hoa, .... đều được chỉ cần chọn hết {{planceholder}}
+- Hệ thống tự động xử lý và thêm suffix khi xuất file
+
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+2. CÁC TRƯỜNG DỮ LIỆU TRONG HỆ THỐNG
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+2.1. THÔNG TIN CÁ NHÂN (PersonalInfo Schema)
+
+Gender: + Giới tính (Ông/Bà :> chọn 1 trong 2)
+Name:  + Họ và tên (Viết in hoa tất cả)
+NameT: + Họ và tên (Viết hoa chứ cái đầu)
+Date1:  + Ngày sinh
+CCCD:  + CCCD (number)
+Relation: + Quan hệ (Con/Vợ/Chồng :> chọn 1 trong 3)
+Noi_Cap:  + Nơi cấp CCCD (chọn Cục Cảnh sát QLHC về TTXH hoặc Công an T. Đắk Lắk)
+Ngay_Cap:  + Ngày cấp CCCD
+Address:  + Hộ khẩu thường trú (address-select)
+MST:  + Mã số thuế (9 số hoặc 12 số)
+SDT:  + Số điện thoại (10 số)
+Email:  + Email
+Sex:  + Giới tính (Nam/Nữ)
+Folk:  + Dân tộc
+Noi_CapDie1:  + Nơi cấp giấy tử
+TLKT1:  + Trích lục khai tử
+Date_Die1:  + Ngày mất
+Ngay_CapDie1:  + Ngày cấp giấy tử
+QDLHS1:  + Quyết định ly hôn số
+Noi_CapHN1:  + Nơi cấp giấy HN
+Ngay_CapHN1:  + Ngày cấp giấy HN
+
+Tất cả các trường filed trên thuộc 1 supgroup là MEN:
+MEN chia ra 2 loại mặc định
+
+Bên A: MEN1 -> MEN10
+BÊN B: MEN11 -> MEN20
+
+2.2 THÔNG TIN THỬA ĐẤT (LandInfo Schema)
+
+QSH:  + Quyền sử dụng đất
+So_so:  + Số vào sổ
+Ngay_CapD:  + Ngày cấp sổ (date)
+Thua_dat_so:  + Thửa đất số
+Ban_do_so:  + Bản đồ số
+S:  + Diện tích m² (number)
+S_Text:  + Diện tích chữ (hidden, optional)
+Loai_Dat:  + Loại đất (ví dụ: XXX+XXX)
+Loai_Dat_F:  + Loại đất có diện tích (ví dụ: 1000.5m² ONT)
+Loai_Dat_D:  + Loại đất chi tiết (ví dụ: + Loại đất 1: ONT: Vị trí 2 Diện tích: 1000.5m².)
+NG:  + Nguồn gốc 
+HTSD_R:  + Sử dụng riêng m² (ví dụ:  1000.5m²)
+HTSD_C:  + Sử dụng chung m² (ví dụ: 0m²)
+THSD:  + Thời hạn sử dụng 
+AddressD:  + Địa chỉ thửa đất
+TTGLVD:  + TT tài sản gắn liền 
+Money:  + Giá chuyển nhượng
+MoneyText:  + Giá chữ (hidden)
+Responsibility:  + Bên chịu thuế (chọn A hoặc B)
+Note:  + Ghi chú (optional)
+Noi_CapD:  + Nơi cấp sổ (optional)
+TDCSPL:  + Thay đổi cơ sở pháp lý (time)
+HTSD:  + Hình thức sử dụng (chung/riêng) (ví dụ: sử dụng chung)
+AddressQS:  + Địa chỉ giao QSDĐ 
+Plant:  + Cây trồng (ví dụ: Nhãn)
+Mat_do:  + Mật độ cây
+SV:  + Diện tích đất trồng
+VTTD:  + Vị trí thửa đất
+Sum_A:  + Tổng cây A 
+Sum_B:  + Tổng cây B 
+Sum_C:  + Tổng cây C
+Exp:  + Năm chăm sóc/kinh doanh
+
+2.3 THÔNG TIN KHÁC (PageInfo Schema)
+Kinh_Gui: + Kính gửi: ......
+GenderPG: + Giới tính (ông/bà)
+NamePG: + Họ và tên người tiếp nhận hồ sơ
+HN_SO: + Số
+Noi_XN: + Nơi xác nhận
+Ngay_Full: + Địa chỉ và ngày (VD: xxxxxxx, ngày dd tháng mm năm yyyy)
+Chuc_Vu: + Chức vụ (VD: Chủ tịch UBND xã EaKar, tỉnh Đắk Lắk) 
+
+3. CÁC KEY BOADRD
+CTRL + S: Lưu dữ liệu không cần bấm nút Xuất.
+CTRL + N: Tạo Profile mới 
+CTRL + F: Chuyển sang Profile khác
+CTRL + R: Làm mới/Làm sạch form
+
+KEY: TW-ABCD-1234-5678-MASTER
+

@@ -215,7 +215,7 @@ const BASE_PLACEHOLDERS = {
   },
 
   SV: {
-    type: "editable-select",
+    type: "area-input",
     order: 8
   },
   

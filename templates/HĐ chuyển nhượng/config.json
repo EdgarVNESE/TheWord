@@ -38,6 +38,17 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "gender45",
+      "filename": "Gender45.docx",
+      "name": "Gender45",
+      "description": "",
+      "groups": ["BCN","LAND"],
+      "placeholders": {
+        "BCN": ["MEN1","MEN2"],
+        "LAND": ["INFO","INFO2"]
+      }
     }
   ],
   "groups": [
@@ -74,7 +85,7 @@
         {"name":"TBD","label":"Tờ bản đồ số","type":"text","required":true},
         {"name":"S","label":"Diện tích (m²)","type":"compass","required":true},
         {"name":"S_Text","label":"Diện tích (chữ)","type":"text","hidden":true},
-        {"name":"SV","label":"Diện tích đất trồng","type":"editable-select","options":[],"required":true},
+        {"name":"SV","label":"Diện tích đất trồng","type":"area-input","required":true},
         {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"Noi_CapD","label":"Nơi cấp","type":"textarea","required":true},
         {"name":"NG","label":"Nguồn gốc","type":"textarea","placeholder":"VD: Công nhận QSDĐ như giao đất không thu tiền sử dụng đất"},

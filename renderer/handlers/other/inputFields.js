@@ -35,7 +35,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="date-picker input-field" placeholder="dd/mm/yyyy" />
+      <input type="text" id="${safeId}" data-ph="${ph}" class="date-picker input-field" placeholder="dd/mm/yyyy" spellcheck="false" />
       ${wrapperEnd}
     `;
   } else if (type === "address-select") {
@@ -45,21 +45,21 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <div class="address-group" id="${safeId}_address_group">
         <div class="address-field-wrapper">
           <div class="editable-select-wrapper">
-            <input type="text" id="${safeId}_province" data-main="${safeId}" data-level="province" class="editable-select-input input-field" placeholder="Chọn tỉnh/thành..." autocomplete="off"/>
+            <input type="text" id="${safeId}_province" data-main="${safeId}" data-level="province" class="editable-select-input input-field" placeholder="Chọn tỉnh/thành..." autocomplete="off" spellcheck="false"/>
             <span class="editable-select-arrow">▼</span>
           </div>
           <div id="${safeId}_province_dropdown" class="address-dropdown"></div>
         </div>
         <div class="address-field-wrapper">
           <div class="editable-select-wrapper">
-            <input type="text" id="${safeId}_ward" data-main="${safeId}" data-level="ward" class="editable-select-input input-field" placeholder="Chọn xã/phường..." autocomplete="off" disabled/>
+            <input type="text" id="${safeId}_ward" data-main="${safeId}" data-level="ward" class="editable-select-input input-field" placeholder="Chọn xã/phường..." autocomplete="off" disabled spellcheck="false"/>
             <span class="editable-select-arrow">▼</span>
           </div>
           <div id="${safeId}_ward_dropdown" class="address-dropdown"></div>
         </div>
         <div class="address-field-wrapper">
           <div class="editable-select-wrapper">
-            <input type="text" id="${safeId}_village" data-main="${safeId}" data-level="village" class="editable-select-input input-field" placeholder="Chọn hoặc nhập thôn/xóm..." autocomplete="off" disabled/>
+            <input type="text" id="${safeId}_village" data-main="${safeId}" data-level="village" class="editable-select-input input-field" placeholder="Chọn hoặc nhập thôn/xóm..." autocomplete="off" disabled spellcheck="false"/>
             <span class="editable-select-arrow">▼</span>
           </div>
           <div id="${safeId}_village_dropdown" class="address-dropdown"></div>
@@ -75,21 +75,21 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} />
+      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} spellcheck="false" />
       ${wrapperEnd}
     `;
   } else if (type === "compass") {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" data-type="compass" class="input-field compass-input" placeholder="${placeholder}" />
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="compass" class="input-field compass-input" placeholder="${placeholder}" spellcheck="false" />
       ${wrapperEnd}
     `;
   } else if (type === "currency") {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" data-type="currency" class="input-field currency-input" placeholder="${placeholder}" />
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="currency" class="input-field currency-input" placeholder="${placeholder}" spellcheck="false" />
       ${wrapperEnd}
     `;
   } else if (type === "land_type") {
@@ -97,7 +97,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div style="position: relative;">
-        <input type="text" id="${safeId}" data-ph="${ph}" data-type="land_type" class="input-field land-type-input" placeholder="${placeholder}">
+        <input type="text" id="${safeId}" data-ph="${ph}" data-type="land_type" class="input-field land-type-input" placeholder="${placeholder}" spellcheck="false">
         <div id="${safeId}_dropdown" class="land-type-dropdown"></div>
       </div>
       ${wrapperEnd}
@@ -133,23 +133,22 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       </select>
       ${wrapperEnd}
     `;
-  } else if (type === "editable-select") {
-    const options = fieldDef.options || [];
+  } else if (type === "area-input") {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <div class="editable-select-container">
+      <div class="area-input-container" id="${safeId}_container">
         <input 
           type="text" 
           id="${safeId}" 
           data-ph="${ph}" 
-          data-type="editable-select"
-          class="input-field editable-select-input dynamic-options-field" 
-          placeholder="${placeholder}"
+          data-type="area-input"
+          class="input-field area-input-field" 
+          placeholder="${placeholder || 'Nhập hoặc chọn diện tích (m²)...'}"
           autocomplete="off"
-          data-options='${JSON.stringify(options)}'
+          spellcheck="false"
         />
-        <div class="editable-select-dropdown" id="dropdown-${safeId}"></div>
+        <div class="area-suggestions-dropdown" id="${safeId}_suggestions" style="display: none;"></div>
       </div>
       ${wrapperEnd}
     `;
@@ -181,7 +180,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <textarea id="${safeId}" data-ph="${ph}" rows="${rows}" class="input-field" placeholder="${placeholder}"></textarea>
+      <textarea id="${safeId}" data-ph="${ph}" rows="${rows}" class="input-field" placeholder="${placeholder}" spellcheck="false"></textarea>
       ${wrapperEnd}
     `;
   } else if (type === "tel") {
@@ -203,7 +202,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" data-dot-placeholder="${dotPlaceholder}" class="input-field text-or-dots-input" placeholder="${placeholder}" />
+      <input type="text" id="${safeId}" data-ph="${ph}" data-dot-placeholder="${dotPlaceholder}" class="input-field text-or-dots-input" placeholder="${placeholder}" spellcheck="false" />
       ${wrapperEnd}
     `;
   } else if (type === "htsd_custom") {
@@ -232,7 +231,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="input-field" placeholder="${placeholder}" />
+      <input type="text" id="${safeId}" data-ph="${ph}" class="input-field" placeholder="${placeholder}" spellcheck="false" />
       ${wrapperEnd}
     `;
   }
@@ -266,72 +265,8 @@ function renderDropdownOptions(dropdown, options, filterText) {
   });
 }
 
-function setupEditableSelectInput(input) {
-  const dropdown = window.stateManager.getElement(`dropdown-${input.id}`);
-  
-  if (!dropdown) {
-    return;
-  }
-  
-  const getCurrentOptions = () => {
-    try {
-      return JSON.parse(input.getAttribute('data-options') || '[]');
-    } catch (e) {
-      return [];
-    }
-  };
-  
-  function cleanValue(value) {
-    if (!value || value === '') return '';
-    let cleaned = value.replace(/[^\d.,]/g, '');
-    cleaned = cleaned.replace(/,/g, '.');
-    const parts = cleaned.split('.');
-    if (parts.length > 2) {
-      cleaned = parts[0] + '.' + parts.slice(1).join('');
-    }
-    return cleaned;
-  }
-  
-  input.addEventListener('focus', () => {
-    const options = getCurrentOptions();
-    if (options.length > 0) {
-      renderDropdownOptions(dropdown, options, '');
-      dropdown.style.display = 'block';
-    }
-  });
-  
-  input.addEventListener('input', (e) => {
-    const cleaned = cleanValue(e.target.value);
-    if (e.target.value !== cleaned) {
-      const cursorPos = e.target.selectionStart;
-      e.target.value = cleaned;
-      e.target.setSelectionRange(cursorPos, cursorPos);
-    }
-    
-    const options = getCurrentOptions();
-    if (options.length > 0) {
-      const filterText = cleaned.toLowerCase();
-      renderDropdownOptions(dropdown, options, filterText);
-      dropdown.style.display = 'block';
-    }
-  });
-  
-  input.addEventListener('blur', (e) => {
-    let rawValue = cleanValue(e.target.value);
-    if (rawValue.endsWith('.')) {
-      rawValue = rawValue.slice(0, -1);
-    }
-    e.target.value = rawValue;
-    
-    setTimeout(() => {
-      dropdown.style.display = 'none';
-    }, 200);
-  });
-}
-
 window.InputFields = {
     renderGenericInputField,
-    renderDropdownOptions,
-    setupEditableSelectInput
+    renderDropdownOptions
 };
 

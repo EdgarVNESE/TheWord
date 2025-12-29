@@ -52,7 +52,7 @@
         {"name":"TDS","label":"Thửa đất số","type":"text","required":true},
         {"name":"TBD","label":"Tờ bản đồ số","type":"text","required":true},
         {"name":"S","label":"Diện tích (m²)","type":"number","required":true},
-        {"name":"SV","label":"Diện tích đất trồng","type":"editable-select","options":[],"required":true},
+        {"name":"SV","label":"Diện tích đất trồng","type":"area-input","required":true},
         {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"Loai_Dat_F","label":"Loại đất (có diện tích)","type":"land_type_size","required":true},
         {"name":"Loai_Dat_D","label":"Loại đất chi tiết","type":"land_type_detail","required":true},
