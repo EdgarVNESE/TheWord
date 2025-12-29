@@ -73,35 +73,46 @@
 
       const formData = window.mainAppInstance.collectFormData();
 
-      // Fields to ignore completely
-      const ignoredFields = ['Gender', 'GenderPG', 'Sex'];
+      // Fields that might have default values
+      const genderFields = ['Gender', 'GenderPG', 'Sex'];
       
-      // Default values to ignore
+      // Default values for gender fields
       const defaultValues = {
         'Gender': ['Ông', 'Bà'],
         'GenderPG': ['ông', 'bà'],
         'Sex': ['Nam', 'Nữ']
       };
 
-      // Filter out empty and default values
-      const filteredData = {};
+      // First pass: Filter out empty values
+      const nonEmptyData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
+        if (value !== null && value !== undefined && value !== '') {
+          nonEmptyData[key] = value;
+        }
+      });
+
+      // Check if there are any non-gender fields
+      const hasNonGenderFields = Object.keys(nonEmptyData).some(key => {
+        const baseFieldName = key.replace(/\d+$/, '');
+        return !genderFields.includes(baseFieldName);
+      });
+
+      // Second pass: Filter based on whether we have non-gender fields
+      const filteredData = {};
+      Object.keys(nonEmptyData).forEach(key => {
+        const value = nonEmptyData[key];
         const baseFieldName = key.replace(/\d+$/, '');
         
-        // Skip if field is in ignored list
-        if (ignoredFields.includes(baseFieldName)) {
-          return;
-        }
-        
-        // Skip if value is empty
-        if (value === null || value === undefined || value === '') {
-          return;
-        }
-        
-        // Skip if value is a default value
-        if (defaultValues[baseFieldName] && defaultValues[baseFieldName].includes(value)) {
-          return;
+        // If this is a gender field with default value
+        if (genderFields.includes(baseFieldName) && 
+            defaultValues[baseFieldName] && 
+            defaultValues[baseFieldName].includes(value)) {
+          
+          // Only skip if there are NO other fields
+          if (!hasNonGenderFields) {
+            return; // Skip this field
+          }
         }
         
         filteredData[key] = value;

@@ -213,7 +213,7 @@
       } else {
         let groupKey = null;
         const fieldSchemas = fieldToGroupMap[key];
-        
+      
         if (fieldSchemas && fieldSchemas.length > 0) {
           for (const fieldSchema of fieldSchemas) {
             if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][""]) {
@@ -223,8 +223,10 @@
           }
         }
         
-        if (!groupKey && suffixToGroupMap[""] && suffixToGroupMap[""].length > 0) {
-          groupKey = suffixToGroupMap[""][0].groupId;
+        if (!groupKey && (!fieldSchemas || fieldSchemas.length === 0)) {
+          if (suffixToGroupMap[""] && suffixToGroupMap[""].length > 0) {
+            groupKey = suffixToGroupMap[""][0].groupId;
+          }
         }
         
         if (!groupKey) {
@@ -240,6 +242,11 @@
   }
 
   function updateHTSDFields(groupKey, targetData) {
+    const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
+    if (!baseGroupType.startsWith('INFO')) {
+      return false;
+    }
+    
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
     
