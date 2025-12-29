@@ -8,7 +8,6 @@ const { getPlaceholders } = require("./logic/placeholder");
 
 function getTemplatesDir() {
   if (app.isPackaged) {
-    // Lưu trong AppData\Local\TheWord\ (cùng thư mục cài đặt)
     const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
     return path.join(installDir, 'templates');
   } else {
@@ -18,7 +17,6 @@ function getTemplatesDir() {
 
 function getConfigDir() {
   if (app.isPackaged) {
-    // Lưu trong AppData\Local\TheWord\renderer\config (cùng thư mục cài đặt)
     const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
     return path.join(installDir, 'renderer', 'config');
   } else {
@@ -36,12 +34,10 @@ function ensureTemplatesDir() {
   }
   
   if (app.isPackaged) {
-    // Nếu chưa có templates ở ngoài, copy từ resources
     if (fs.readdirSync(templatesDir).length === 0 && fs.existsSync(resourceTemplatesDir)) {
       copyFolderRecursive(resourceTemplatesDir, templatesDir);
     }
     
-    // Luôn xóa templates trong resources (dù là lần đầu hay update)
     if (fs.existsSync(resourceTemplatesDir)) {
       try {
         deleteFolderRecursive(resourceTemplatesDir);
@@ -64,12 +60,10 @@ function ensureConfigDir() {
   }
   
   if (app.isPackaged) {
-    // Nếu chưa có config ở ngoài, copy từ resources
     if (fs.readdirSync(configDir).length === 0 && fs.existsSync(resourceConfigDir)) {
       copyFolderRecursive(resourceConfigDir, configDir);
     }
     
-    // Luôn xóa config trong resources (dù là lần đầu hay update)
     if (fs.existsSync(resourceConfigDir)) {
       try {
         deleteFolderRecursive(resourceConfigDir);

@@ -87,33 +87,27 @@
         }
       });
 
-      // Check if there are any non-gender fields
       const hasNonGenderFields = Object.keys(nonEmptyData).some(key => {
         const baseFieldName = key.replace(/\d+$/, '');
         return !genderFields.includes(baseFieldName);
       });
 
-      // Second pass: Filter based on whether we have non-gender fields
       const filteredData = {};
       Object.keys(nonEmptyData).forEach(key => {
         const value = nonEmptyData[key];
         const baseFieldName = key.replace(/\d+$/, '');
         
-        // If this is a gender field with default value
         if (genderFields.includes(baseFieldName) && 
             defaultValues[baseFieldName] && 
-            defaultValues[baseFieldName].includes(value)) {
-          
-          // Only skip if there are NO other fields
+            defaultValues[baseFieldName].includes(value)) {    
           if (!hasNonGenderFields) {
-            return; // Skip this field
+            return; 
           }
         }
         
         filteredData[key] = value;
       });
 
-      // Check if there's any meaningful data
       if (Object.keys(filteredData).length === 0) {
         showWarning('Không có dữ liệu để lưu');
         return;

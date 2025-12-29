@@ -629,7 +629,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       villageInput.disabled = false;
       hideDropdown(provinceDropdown);
       wardInput.focus();
-      // Auto-open ward dropdown after selecting province
       setTimeout(() => {
         wardHandler();
       }, 100);
