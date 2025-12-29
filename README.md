@@ -26,10 +26,11 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 ## ✨ Tính Năng Chính
 ### 📝 Tạo Form Thông Minh
 - **Tự động tạo form** từ placeholder trong template
-- **15+ loại trường**: text, number, date, select, address, money, land-type, HTSD, và nhiều hơn
+- **16+ loại trường**: text, number, date, select, address, money, land-type, HTSD, area-input, và nhiều hơn
 - **Validation thông minh** với phản hồi trực quan và tự động chuyển tab
 - **Tự động format**: CCCD (9/12 số), Tiền (1,000,000), Ngày tháng, Số điện thoại
 - **Nhập địa chỉ linh hoạt**: Tự động gợi ý từ database HOẶC nhập thủ công cho thôn/xóm
+- **Area input**: Gợi ý diện tích từ loại đất với keyboard navigation
 ### 🏷️ Hệ Thống Loại Đất Nâng Cao
 - **3 định dạng thông minh**:
   - `Loai_Dat`: Mã cơ bản (CLN+NST)
@@ -115,7 +116,92 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
-## 🆕 Tính Năng Mới (v6.3)
+## 🆕 Tính Năng Mới (v6.4)
+
+### 1. Area Input System (Trường Diện Tích Đất Trồng)
+**Vấn đề giải quyết:** Cần nhập diện tích đất trồng với gợi ý từ dữ liệu loại đất
+
+**Tính năng:**
+- **Smart suggestions**: Tự động lấy diện tích từ Loai_Dat_F/D fields
+- **Dropdown gợi ý**: Hiển thị danh sách diện tích có sẵn
+- **Keyboard navigation**: Hỗ trợ phím mũi tên, Enter, Escape
+- **Hover effects**: Giao diện trực quan với selected state
+- **Multi-field support**: SV, SV2, SV3... mỗi field có gợi ý riêng
+- **Template-aware**: Hoạt động cả khi template không có Loai_Dat_F/D fields
+- **Session fallback**: Lấy từ session storage khi template thiếu fields
+
+**Cách sử dụng:**
+```
+1. Thêm placeholder {{SV}} vào template Word
+2. Form tự động tạo area-input field
+3. Click vào field để xem dropdown gợi ý
+4. Chọn từ dropdown hoặc nhập thủ công
+5. Khi "Tái data", dropdown không tự động hiện (chỉ khi click)
+```
+
+**Logic hoạt động:**
+- **Có Loai_Dat_F/D trong template**: Lấy trực tiếp từ input fields
+- **Không có trong template**: Tìm trong session storage dựa trên QSH, TDS, TBD
+- **Tự động sort**: Diện tích được sắp xếp từ nhỏ đến lớn
+- **No auto-fill**: Field trống khi init, chỉ fill khi user action
+
+**Lợi ích:**
+- Giảm lỗi nhập liệu
+- Tăng tốc độ làm việc
+- Nhất quán với dữ liệu loại đất
+- UX tốt với keyboard support
+
+### 2. Enhanced UI/UX Improvements
+**Vấn đề giải quyết:** Giao diện cần cải thiện về độ rõ ràng và dễ đọc
+
+**Tính năng:**
+- **Bolder borders**: Viền input fields dày hơn (1.5px) và đậm hơn
+  - Light mode: #64748b (xám xanh đậm)
+  - Dark mode: #94a3b8 (xám xanh sáng)
+- **Bolder titles**: Font-weight 700 cho tiêu đề form groups
+- **Better contrast**: Text và borders dễ nhìn hơn
+- **Removed underlines**: Xóa gạch ngang dưới tiêu đề form groups
+- **Smaller dropdown text**: Font-size 13px cho area suggestions
+- **Spellcheck disabled**: Tắt gạch đỏ spell checker cho tất cả inputs
+
+**Cải thiện:**
+```
+Trước: Viền 1px, màu nhạt, khó nhìn
+Sau:  Viền 1.5px, màu đậm, rõ ràng
+
+Trước: Font-weight 600, gạch ngang dưới tiêu đề
+Sau:  Font-weight 700, không gạch ngang
+
+Trước: Spell checker gạch đỏ "xã", "Ea"
+Sau:  Không có gạch đỏ (spellcheck="false")
+```
+
+**Lợi ích:**
+- Dễ phân biệt các fields
+- Giảm mỏi mắt khi làm việc lâu
+- Giao diện chuyên nghiệp hơn
+- Không bị phân tâm bởi spell checker
+
+### 3. Comprehensive Dark Mode Support
+**Vấn đề giải quyết:** Dark mode chưa đầy đủ cho tất cả components
+
+**Tính năng mới:**
+- **Date picker dark mode**: Flatpickr calendar với theme tối
+  - Background tối, text sáng
+  - Hover effects phù hợp
+  - Selected date với màu xanh đậm
+  - Today indicator rõ ràng
+- **Area input dark mode**: Dropdown suggestions với theme tối
+- **Better borders**: Viền rõ ràng hơn trong dark mode
+
+**Lợi ích:**
+- Dark mode hoàn chỉnh cho tất cả UI
+- Nhất quán về màu sắc và contrast
+- Trải nghiệm tốt hơn khi làm việc ban đêm
+
+---
+
+## 🆕 Tính Năng v6.3
 
 ### 1. Dark Mode (Chế Độ Tối)
 **Vấn đề giải quyết:** Mỏi mắt khi làm việc lâu trong môi trường thiếu ánh sáng
@@ -1045,7 +1131,25 @@ input.addEventListener('input', debounce(handleInput, 300));
 ---
 ## 📝 Lịch Sử Phiên Bản
 
-### v6.3 - Management System, Profile Support, Dark Mode & Keyboard Shortcuts (Current)
+### v6.4 - Area Input System & UI/UX Enhancements (Current)
+- **Area Input System**: Trường diện tích đất trồng (SV) với smart suggestions
+  - Tự động lấy diện tích từ Loai_Dat_F/D fields
+  - Dropdown gợi ý với keyboard navigation
+  - Hỗ trợ multi-field (SV, SV2, SV3...)
+  - Template-aware với session fallback
+  - No auto-fill on init
+- **Enhanced UI/UX**:
+  - Viền input fields dày hơn (1.5px) và đậm hơn
+  - Tiêu đề form groups đậm hơn (font-weight 700)
+  - Xóa gạch ngang dưới tiêu đề
+  - Tắt spell checker (không gạch đỏ)
+  - Dropdown text nhỏ gọn hơn (13px)
+- **Comprehensive Dark Mode**:
+  - Date picker (Flatpickr) dark mode
+  - Area input dropdown dark mode
+  - Better contrast và borders
+
+### v6.3 - Management System, Profile Support, Dark Mode & Keyboard Shortcuts
 - **Dark Mode**: Chế độ giao diện tối với auto-save preference và smooth transition
 - **Keyboard Shortcuts**: 5 phím tắt chính (Ctrl+P, Ctrl+S, Ctrl+R, Ctrl+N, Ctrl+F)
 - **Bolder Fonts**: Tăng độ đậm chữ cho cả light và dark mode để dễ đọc hơn
