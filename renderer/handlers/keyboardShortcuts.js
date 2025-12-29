@@ -80,15 +80,13 @@
         'Sex': ['Nam', 'Nữ']
       };
 
-      // Group fields by suffix to check each group independently
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
         if (value === null || value === undefined || value === '') {
-          return; // Skip empty
+          return; 
         }
         
-        // Extract suffix (e.g., "Gender1" -> "1", "QSH" -> "")
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
         const fieldName = match ? match[1] : key;
         const suffix = match ? match[2] : '';
@@ -99,28 +97,23 @@
         groupedData[suffix][key] = { value, fieldName };
       });
 
-      // Filter each group independently
       const filteredData = {};
       Object.keys(groupedData).forEach(suffix => {
         const groupFields = groupedData[suffix];
         
-        // Check if this group has any non-gender fields
         const hasNonGenderInGroup = Object.values(groupFields).some(field => {
           return !genderFields.includes(field.fieldName);
         });
         
-        // Add fields from this group
         Object.keys(groupFields).forEach(key => {
           const { value, fieldName } = groupFields[key];
           
-          // If this is a gender field with default value
           if (genderFields.includes(fieldName) && 
               defaultValues[fieldName] && 
               defaultValues[fieldName].includes(value)) {
             
-            // Only skip if this GROUP has no other fields
             if (!hasNonGenderInGroup) {
-              return; // Skip this field
+              return; 
             }
           }
           
