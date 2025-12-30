@@ -49,8 +49,6 @@ function validateDotPlaceholder(fieldDef, placeholder) {
 }
 
 function buildPlaceholderMapping(config, actualPlaceholders = null) {
-  console.log('[Placeholder Mapping] Actual placeholders:', actualPlaceholders);
-  
   if (!config) return {};
   const mapping = {};
   const basePlaceholders = window.BASE_PLACEHOLDERS || {};

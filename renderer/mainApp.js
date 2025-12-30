@@ -306,10 +306,6 @@ class MainApp {
             throw new Error('renderGenericForm not available');
           }
           
-          // Form loaded successfully
-          console.log('[Main] Form rendered successfully');
-          
-          // Thêm nút Quét CCCD vào tất cả form PersonalInfo
           setTimeout(() => {
             this.injectOCRButtonToFirstForm();
           }, 100);
@@ -659,9 +655,6 @@ class MainApp {
         </div>
       `;
     }
-    
-    // Form cleared
-    console.log('[Main] Form cleared');
   }
 
   updateFormStatus() {
