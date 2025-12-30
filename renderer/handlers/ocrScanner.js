@@ -24,8 +24,6 @@
     }
   }
 
-  // parseCCCDText is now in ocrParser.js
-  // Using window.parseCCCDText from ocrParser.js
 
   async function scanImage(imageFile) {
     try {

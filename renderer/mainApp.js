@@ -16,6 +16,17 @@ class MainApp {
       await this.loadTemplates();
       this.setupEventListeners();
       this.updateUI();
+      
+      // Auto-select profile gần đây nhất sau khi UI đã sẵn sàng
+      setTimeout(() => {
+        if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
+          const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
+          if (autoSelectedId && window.updateProfileIndicator) {
+            window.updateProfileIndicator();
+          }
+        }
+      }, 100);
+      
       setTimeout(async () => {
         await this.checkAndRestoreSession();
         this.sessionRestoreChecked = true;
