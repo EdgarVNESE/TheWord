@@ -50,7 +50,9 @@
       "!PLACEHOLDER_GUIDE.txt",
       "!generate-test-profiles.js",
       "!templates/**/*",
-      "!dist/**/*"
+      "!dist/**/*",
+      "node_modules/tesseract.js/**/*",
+      "node_modules/tesseract.js-core/**/*"
     ],
     "extraResources": [
       {

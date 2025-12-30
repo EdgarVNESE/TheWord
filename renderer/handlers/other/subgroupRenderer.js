@@ -20,8 +20,11 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     </button>
   ` : '';
   
-  // Thêm nút Quét CCCD cho subgroup MEN (PersonalInfo)
-  const isPersonalInfoSubgroup = subKey.startsWith('MEN');
+  // Thêm nút Quét CCCD cho subgroup PersonalInfo (MEN, NT, CG...)
+  // Kiểm tra xem subgroup có thuộc PersonalInfo schema không
+  const schema = groupMapping ? groupMapping.schema : null;
+  const isPersonalInfoSubgroup = schema === 'PersonalInfo' || subKey.startsWith('MEN');
+  
   const ocrButtonHtml = isPersonalInfoSubgroup ? `
     <button class="scan-cccd-subgroup-btn" 
       data-group="${groupKey}" 

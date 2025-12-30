@@ -35,7 +35,6 @@ function fillFormWithMenData(...args){
 let idToPhGeneric = {};
 
 async function renderGenericForm(placeholders, config, folderPath) {
-  
   if (window.personDataService && !window.personDataService.labelsLoaded) {
     await window.personDataService.loadPeople();
   }
@@ -301,72 +300,17 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
-        const subgroupDiv = document.createElement("div");
-        subgroupDiv.className = "form-subgroup";
-        subgroupDiv.setAttribute('data-subgroup-id', subKey);
-    
-        const isDefaultVisible = window.defaultVisibleSubgroups && window.defaultVisibleSubgroups.has(subKey);
-        const visibleSubgroupsInGroup = subgroupKeys.filter(sk => window.visibleSubgroups.has(sk));
-        const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
         
-        const deleteButtonHtml = canDelete ? `
-          <button class="remove-subgroup-btn" 
-            data-group="${groupKey}" 
-            data-subgroup="${subKey}"
-            title="Xóa ${subgroupLabels[subKey] || subKey}">
-            ❌ Xóa
-          </button>
-        ` : '';
-        
-        subgroupDiv.innerHTML = `
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
-            ${deleteButtonHtml}
-          </div>
-        `;
-        
-        const reuseDropdownHtml = renderReuseDataDropdown(groupKey, subKey, config);
-        if (reuseDropdownHtml) {
-          subgroupDiv.innerHTML += reuseDropdownHtml;
-        }
-
-        const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
-        const sortedItems = sortGenericFields(items);
-        
-        const filteredItems = sortedItems.filter(({ ph }) => !skipLandFields.has(ph));
-        
-        let i = 0;
-        while (i < filteredItems.length) {
-          const rowDiv = document.createElement("div");
-          rowDiv.className = "form-row";
-          
-          const { ph, def } = filteredItems[i];
-          const isFullWidth = def.type === 'land_type_detail' || def.type === 'textarea';
-          
-          if (isFullWidth) {
-            const { inputHtml } = renderGenericInputField(ph, def, groupKey, subKey);
-            const cellDiv = document.createElement("div");
-            cellDiv.className = "form-cell form-field";
-            cellDiv.innerHTML = inputHtml;
-            rowDiv.appendChild(cellDiv);
-            i++;
-          } else {
-            for (let j = 0; j < 3 && i < filteredItems.length; j++) {
-              const { ph: currentPh, def: currentDef } = filteredItems[i];
-              if (currentDef.type === 'land_type_detail' || currentDef.type === 'textarea') {
-                break;
-              }
-              const { inputHtml } = renderGenericInputField(currentPh, currentDef, groupKey, subKey);
-              const cellDiv = document.createElement("div");
-              cellDiv.className = "form-cell form-field";
-              cellDiv.innerHTML = inputHtml;
-              rowDiv.appendChild(cellDiv);
-              i++;
-            }
-          }
-          
-          subgroupDiv.appendChild(rowDiv);
-        }
+        // Use SubgroupRenderer to render subgroup with OCR button
+        const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(
+          groupKey, 
+          subKey, 
+          config, 
+          phMapping, 
+          grouped, 
+          groupLabels, 
+          subgroupLabels
+        );
 
         groupDiv.appendChild(subgroupDiv);
       });

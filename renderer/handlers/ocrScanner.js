@@ -6,8 +6,16 @@
     if (isInitialized && worker) return worker;
     
     try {
+      // Sử dụng Tesseract.js đã bundle trong node_modules (OFFLINE)
       const { createWorker } = window.Tesseract;
-      worker = await createWorker('vie');
+      
+      // Khởi tạo worker với language data local
+      worker = await createWorker('vie', 1, {
+        workerPath: 'node_modules/tesseract.js/dist/worker.min.js',
+        langPath: 'node_modules/tesseract.js-core/lang-data',
+        corePath: 'node_modules/tesseract.js-core'
+      });
+      
       isInitialized = true;
       return worker;
     } catch (error) {
@@ -61,7 +69,7 @@
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         
-        // Tăng kích thước để OCR tốt hơn (scale 3x thay vì 2x)
+        // Tăng kích thước để OCR tốt hơn (scale 3x như code gốc)
         const scale = 3;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
@@ -82,7 +90,7 @@
           
           // Adaptive threshold (tốt hơn fixed threshold)
           // Tăng độ tương phản nhẹ nhàng hơn
-          const threshold = 140; // Tăng từ 128 lên 140
+          const threshold = 140; // Giữ nguyên như code gốc
           const value = gray > threshold ? 255 : 0;
           
           data[i] = value;     // R
@@ -432,30 +440,29 @@
                     ward = 'xã ' + ward;
                   }
                   
-                  const village = parts.slice(0, parts.length - 2).join(',');
+                  const village = parts.slice(0, parts.length - 2).join(', ');
                   
                   if (provinceInput) {
                     provinceInput.value = province;
                     provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
                     provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    provinceInput.dispatchEvent(new Event('blur', { bubbles: true }));
                     filledCount++;
                   }
                   
                   setTimeout(() => {
                     if (wardInput) {
+                      wardInput.disabled = false; // Enable trước khi fill
                       wardInput.value = ward;
                       wardInput.dispatchEvent(new Event('input', { bubbles: true }));
                       wardInput.dispatchEvent(new Event('change', { bubbles: true }));
-                      wardInput.dispatchEvent(new Event('blur', { bubbles: true }));
                     }
                     
                     setTimeout(() => {
                       if (villageInput) {
+                        villageInput.disabled = false; // Enable trước khi fill
                         villageInput.value = village;
                         villageInput.dispatchEvent(new Event('input', { bubbles: true }));
                         villageInput.dispatchEvent(new Event('change', { bubbles: true }));
-                        villageInput.dispatchEvent(new Event('blur', { bubbles: true }));
                       }
                     }, 300);
                   }, 300);
