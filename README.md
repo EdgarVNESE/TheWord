@@ -116,7 +116,106 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
-## 🆕 Tính Năng Mới (v6.4)
+## 🆕 Tính Năng Mới (v6.5)
+
+### 1. OCR Scanner - Quét CCCD Tự Động ⭐
+**Vấn đề giải quyết:** Nhập thông tin từ CCCD thủ công mất thời gian và dễ sai
+
+**Tính năng:**
+- **100% Offline**: Sử dụng Tesseract.js từ local node_modules, không cần internet
+- **Lazy loading**: Chỉ load OCR engine khi cần, tiết kiệm tài nguyên
+- **Dual-side scanning**: 
+  - **Mặt trước**: Họ tên, Ngày sinh, Giới tính, Quê quán, Nơi thường trú
+  - **Mặt sau**: Số CCCD, Ngày cấp, Nơi cấp (MRZ parsing)
+- **Smart parsing**: 
+  - Tự động phân tích MRZ (Machine Readable Zone) cho CCCD mặt sau
+  - Phân biệt "Quê quán" vs "Nơi thường trú"
+  - Format ngày tháng tự động (DD/MM/YYYY)
+- **Auto-fill form**: Tự động điền vào các trường tương ứng
+- **Image preprocessing**: Scale 3x + threshold 140 cho độ chính xác cao
+- **Universal support**: Nút quét xuất hiện cho tất cả PersonalInfo subgroups
+
+**Cách sử dụng:**
+```
+1. Click nút "📷 Quét CCCD" bên cạnh subgroup (MEN1, MEN2, WOMAN...)
+2. Chọn ảnh CCCD (mặt trước hoặc mặt sau)
+3. Đợi xử lý OCR (3-5 giây)
+4. Form tự động điền thông tin
+5. Kiểm tra và chỉnh sửa nếu cần
+```
+
+**Lợi ích:**
+- Tiết kiệm 80% thời gian nhập liệu
+- Giảm lỗi đánh máy
+- Hoạt động hoàn toàn offline
+- Hỗ trợ cả CCCD 9 số và 12 số
+
+### 2. Upgraded UI Components 🎨
+**Vấn đề giải quyết:** Giao diện các nút và dropdown cần hiện đại hơn
+
+**OCR Scan Button:**
+- SVG camera icon thay vì emoji 📷
+- Text "Quét CCCD" rõ ràng
+- Gradient background: `#8b5cf6 → #7c3aed` (tím)
+- Shimmer effect khi hover
+- Icon bounce animation
+- Dark mode support
+- Padding: 8px 14px, border-radius: 8px
+
+**Export Word Button:**
+- SVG document icon thay vì emoji 📤
+- Gradient green: `#10b981 → #059669`
+- Shimmer effect khi hover
+- Disabled state: Gray gradient với opacity 0.6
+- Dark mode với màu phù hợp
+- Icon bounce animation
+- Padding: 1rem 2rem, border-radius: 12px
+
+**Dropdown Enhancements:**
+- **Land Type Dropdown**: 
+  - Giảm kích thước 20% (padding 9px 12px, font 0.8125rem)
+  - Custom scrollbar (width 6px, gradient thumb)
+  - Max-height: 240px
+  - Không có emoji icons
+- **Address Dropdown**: 
+  - Class riêng `.address-dropdown`
+  - SlideUp animation
+  - Padding 9px 12px
+  - Dark mode support
+- **Reuse Dropdown**: 
+  - Giữ design đơn giản (không gradient)
+  - Chỉ giữ emoji ✨ cho "Nhập mới"
+  - Padding 8px 12px
+
+**Data Suggestion Modal:**
+- **Fixed layout**: Badges ở 2 góc đối diện
+  - Top left: "80% khớp" (green badge)
+  - Top right: "📁 Bộ 1" (blue badge)
+  - Center: Data fields
+  - Bottom right: "✓ Chọn dữ liệu này" button
+- **Unique CSS classes**: `.data-suggestion-item` tách biệt khỏi dropdown styles
+- **No CSS conflicts**: Mỗi component có class riêng
+
+### 3. User Experience Improvements 🚀
+**Vấn đề giải quyết:** Một số chi tiết UX cần cải thiện
+
+**Tính năng:**
+- **Prevent text selection**: Không thể tô đen labels, buttons, badges, headers
+  - `user-select: none` cho tất cả UI elements
+  - Vẫn cho phép select text trong input/textarea
+- **Consistent styling**: Tất cả buttons và dropdowns có style thống nhất
+- **Better visual hierarchy**: Dễ phân biệt các thành phần UI
+- **Smooth animations**: Transitions mượt mà cho tất cả interactions
+
+**Lợi ích:**
+- Giao diện chuyên nghiệp hơn
+- Không bị select nhầm text khi click
+- Trải nghiệm người dùng mượt mà
+- Dark mode hoàn chỉnh cho tất cả components
+
+---
+
+## 🆕 Tính Năng v6.4
 
 ### 1. Area Input System (Trường Diện Tích Đất Trồng)
 **Vấn đề giải quyết:** Cần nhập diện tích đất trồng với gợi ý từ dữ liệu loại đất
@@ -942,14 +1041,22 @@ Cross-Profile vs Same-Profile:
 - **Electron** 38.2.2 - Desktop application framework
 - **Node.js** - Runtime environment
 - **Vanilla JavaScript** - Không dependencies framework
+
 ### Document Processing
 - **Docxtemplater** 3.66.7 - Word template engine (**.docx only**)
 - **PizZip** 3.2.0 - ZIP file handling cho .docx archives
 - **SAX** 1.4.3 - XML streaming parser
 - **xmldom** 0.6.0 - XML DOM parser
+
+### OCR & Image Processing
+- **Tesseract.js** 5.1.1 - OCR engine (100% offline)
+- **Canvas API** - Image preprocessing (scale, threshold)
+
 ### UI Components
 - **Flatpickr** 4.6.13 - Date picker với Vietnamese locale
-- **Custom CSS** - Responsive design system
+- **Custom CSS** - Responsive design system với gradient effects
+- **SVG Icons** - Modern icon system
+
 ### Utilities
 - **adm-zip** 0.5.16 - ZIP archive creation
 - **angular-expressions** 1.5.1 - Expression parser
@@ -1131,7 +1238,32 @@ input.addEventListener('input', debounce(handleInput, 300));
 ---
 ## 📝 Lịch Sử Phiên Bản
 
-### v6.4 - Area Input System & UI/UX Enhancements (Current)
+### v6.5 - OCR Scanner & UI Upgrades (Current)
+- **OCR Scanner System**: Quét CCCD tự động với Tesseract.js
+  - 100% offline với lazy loading
+  - Dual-side scanning (mặt trước + mặt sau)
+  - MRZ parsing cho CCCD mặt sau
+  - Smart address parsing (Quê quán vs Nơi thường trú)
+  - Auto-fill form fields
+  - Universal support cho tất cả PersonalInfo subgroups
+- **Upgraded UI Components**:
+  - OCR Scan Button: SVG icon, gradient tím, shimmer effect
+  - Export Word Button: SVG icon, gradient xanh, disabled state
+  - Land Type Dropdown: Giảm 20% kích thước, custom scrollbar
+  - Address Dropdown: Class riêng, slideUp animation
+  - Reuse Dropdown: Design đơn giản, chỉ giữ emoji ✨
+  - Data Suggestion Modal: Fixed layout với badges ở 2 góc đối diện
+- **UX Improvements**:
+  - Prevent text selection cho UI elements (user-select: none)
+  - Consistent styling cho tất cả buttons và dropdowns
+  - Better visual hierarchy
+  - Smooth animations
+- **Bug Fixes**:
+  - Fixed CSS conflicts giữa modal và dropdown suggestions
+  - Fixed OCR icon không hiện ở một số templates
+  - Fixed address fields bị disabled sau OCR fill
+
+### v6.4 - Area Input System & UI/UX Enhancements
 - **Area Input System**: Trường diện tích đất trồng (SV) với smart suggestions
   - Tự động lấy diện tích từ Loai_Dat_F/D fields
   - Dropdown gợi ý với keyboard navigation
