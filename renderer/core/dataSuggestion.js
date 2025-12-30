@@ -194,7 +194,7 @@
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) closeModal();
     });
-    const selectButtons = modalContainer.querySelectorAll('.suggestion-select-btn');
+    const selectButtons = modalContainer.querySelectorAll('.data-suggestion-select-btn');
     selectButtons.forEach((btn, index) => {
       btn.addEventListener('click', () => {
         selectSuggestion(inputElement, results[index]);
@@ -223,18 +223,18 @@
       .join('');
     const profileList = [...new Set(result.usedInProfiles)].sort((a, b) => a - b).join(', ');
     return `
-      <div class="suggestion-item">
-        <div class="suggestion-item-header">
-          <span class="suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
-          <span class="suggestion-source">
-            <span class="suggestion-profile-badge">📁 Bộ ${profileList}</span>
+      <div class="data-suggestion-item">
+        <div class="data-suggestion-item-header">
+          <span class="data-suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
+          <span class="data-suggestion-source">
+            <span class="data-suggestion-profile-badge">📁 Bộ ${profileList}</span>
           </span>
         </div>
-        <div class="suggestion-item-fields">
+        <div class="data-suggestion-item-fields">
           ${fieldsHTML}
         </div>
-        <div class="suggestion-item-actions">
-          <button class="btn btn-primary btn-sm suggestion-select-btn">
+        <div class="data-suggestion-item-actions">
+          <button class="btn btn-primary btn-sm data-suggestion-select-btn">
             ✓ Chọn dữ liệu này
           </button>
         </div>
