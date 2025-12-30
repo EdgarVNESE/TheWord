@@ -203,7 +203,6 @@
     }
   }
 
-
   function handleCreateProfile() {
     try {
 
@@ -224,7 +223,6 @@
       showError('Lỗi khi tạo profile mới');
     }
   }
-
 
   function handleSwitchProfile() {
     try {

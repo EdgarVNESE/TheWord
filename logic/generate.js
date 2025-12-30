@@ -12,7 +12,7 @@
       const markerMatch = paraContent.match(/^<!--TNG_PH:([^:]*):([^:]*)-->/);
       if (!markerMatch) {
         return match;
-      }
+      } 
       
       const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
       const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];

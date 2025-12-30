@@ -1,0 +1,694 @@
+(function() {
+  let worker = null;
+  let isInitialized = false;
+
+  async function initTesseract() {
+    if (isInitialized && worker) return worker;
+    
+    try {
+      const { createWorker } = window.Tesseract;
+      worker = await createWorker('vie');
+      isInitialized = true;
+      return worker;
+    } catch (error) {
+      console.error('[OCR] Failed to initialize Tesseract:', error);
+      throw new Error('Không thể khởi tạo OCR engine');
+    }
+  }
+
+  async function terminateWorker() {
+    if (worker) {
+      await worker.terminate();
+      worker = null;
+      isInitialized = false;
+    }
+  }
+
+  function parseCCCDText(text) {
+    console.log('[OCR] Parsing text:', text);
+    
+    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    const fullText = text.replace(/\n/g, ' ').replace(/\s+/g, ' ');
+    
+    const result = {
+      cccd: '',
+      name: '',
+      dob: '',
+      gender: '',
+      nationality: '',
+      hometown: '',
+      address: '',
+      issueDate: '',
+      issuePlace: '',
+      expiry: ''
+    };
+
+    // === SỐ CCCD ===
+    // Pattern 1: Tìm 12 số liên tiếp
+    let cccdMatch = fullText.match(/\b(\d{12})\b/);
+    if (cccdMatch) {
+      result.cccd = cccdMatch[1];
+      console.log('[OCR] Found CCCD (12 digits):', result.cccd);
+    }
+    // Pattern 2: Tìm 9 số (CCCD cũ)
+    if (!result.cccd) {
+      cccdMatch = fullText.match(/\b(\d{9})\b/);
+      if (cccdMatch) {
+        result.cccd = cccdMatch[1];
+        console.log('[OCR] Found CCCD (9 digits):', result.cccd);
+      }
+    }
+    // Pattern 3: Sau "No:" hoặc "số/"
+    if (!result.cccd) {
+      const noMatch = fullText.match(/(?:No:|số\/|sá\/)\s*(\d{9,12})/i);
+      if (noMatch) {
+        result.cccd = noMatch[1];
+        console.log('[OCR] Found CCCD (after No:):', result.cccd);
+      }
+    }
+
+    // === TÌM TẤT CẢ NGÀY THÁNG ===
+    const allDates = [];
+    const datePatterns = [
+      /(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/g,  // DD/MM/YYYY
+      /(\d{2})\s+(\d{2})\s+(\d{4})/g,            // DD MM YYYY
+    ];
+    
+    datePatterns.forEach(pattern => {
+      let match;
+      const textCopy = fullText;
+      while ((match = pattern.exec(textCopy)) !== null) {
+        const date = `${match[1]}/${match[2]}/${match[3]}`;
+        if (!allDates.includes(date)) {
+          allDates.push(date);
+        }
+      }
+    });
+    
+    console.log('[OCR] Found dates:', allDates);
+
+    // === HỌ TÊN ===
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const lineLower = line.toLowerCase().replace(/\s+/g, '');
+      const nextLine = i + 1 < lines.length ? lines[i + 1] : '';
+      const prevLine = i > 0 ? lines[i - 1] : '';
+      
+      if (!result.name) {
+        // Pattern 1: Sau label "Họ và tên" / "Full name"
+        if (lineLower.includes('hovaten') || lineLower.includes('họvàtên') || 
+            lineLower.includes('fullname') || lineLower.includes('hoten')) {
+          if (nextLine && !nextLine.match(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{4}/)) {
+            const cleanName = nextLine.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim().toUpperCase();
+            if (cleanName.length >= 5) {
+              result.name = cleanName;
+              console.log('[OCR] Found name (after label):', result.name);
+            }
+          }
+        }
+        // Pattern 2: Dòng toàn chữ IN HOA, dài >= 8 ký tự
+        else if (line.match(/^[A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ\s]{8,}$/)) {
+          if (!prevLine.match(/\d{12}/) && !line.match(/\d/) && 
+              !line.includes('SOCIALIST') && !line.includes('REPUBLIC') && 
+              !line.includes('CONG HOA') && !line.includes('VIET NAM')) {
+            result.name = line.trim();
+            console.log('[OCR] Found name (uppercase line):', result.name);
+          }
+        }
+        // Pattern 3: Sau số CCCD thường là tên
+        else if (prevLine.match(/\d{12}/) && line.match(/^[A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ\s]{8,}$/)) {
+          result.name = line.trim();
+          console.log('[OCR] Found name (after CCCD):', result.name);
+        }
+      }
+
+      // === NGÀY SINH ===
+      if (!result.dob) {
+        if (lineLower.includes('ngaysinh') || lineLower.includes('ngàysinh') || 
+            lineLower.includes('dateofbirth') || lineLower.includes('sinh')) {
+          const dobMatch = (line + ' ' + nextLine).match(/(\d{2})[\/\-\.\s](\d{2})[\/\-\.\s](\d{4})/);
+          if (dobMatch) {
+            result.dob = `${dobMatch[1]}/${dobMatch[2]}/${dobMatch[3]}`;
+            console.log('[OCR] Found DOB (after label):', result.dob);
+          }
+        }
+      }
+
+      // === GIỚI TÍNH ===
+      if (!result.gender) {
+        if (lineLower.includes('gioitinh') || lineLower.includes('giớitính') || 
+            lineLower.includes('sex') || lineLower.includes('gioi')) {
+          const genderLine = (nextLine || line).toLowerCase();
+          if (genderLine.includes('nam') || genderLine.includes('male') || genderLine === 'm') {
+            result.gender = 'Nam';
+            console.log('[OCR] Found gender: Nam');
+          } else if (genderLine.includes('nữ') || genderLine.includes('nu') || 
+                     genderLine.includes('female') || genderLine === 'f') {
+            result.gender = 'Nữ';
+            console.log('[OCR] Found gender: Nữ');
+          }
+        }
+        // Standalone gender
+        else if ((line === 'Nam' || line === 'Male' || line === 'M') && 
+                 prevLine && prevLine.toLowerCase().includes('gioi')) {
+          result.gender = 'Nam';
+          console.log('[OCR] Found standalone gender: Nam');
+        } else if ((line === 'Nữ' || line === 'Nu' || line === 'Female' || line === 'F') && 
+                   prevLine && prevLine.toLowerCase().includes('gioi')) {
+          result.gender = 'Nữ';
+          console.log('[OCR] Found standalone gender: Nữ');
+        }
+      }
+
+      // === QUỐC TỊCH ===
+      if (!result.nationality) {
+        if (lineLower.includes('quoctich') || lineLower.includes('quốctịch') || 
+            lineLower.includes('nationality')) {
+          if (nextLine && !nextLine.match(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{4}/)) {
+            result.nationality = nextLine.trim();
+            console.log('[OCR] Found nationality:', result.nationality);
+          }
+        } else if ((line.includes('Việt Nam') || line.includes('Viet Nam') || line.includes('Vietnam')) && 
+                   prevLine && prevLine.toLowerCase().includes('quoc')) {
+          result.nationality = 'Việt Nam';
+          console.log('[OCR] Found nationality: Việt Nam');
+        }
+      }
+
+      // === QUÊ QUÁN ===
+      if (!result.hometown) {
+        if (lineLower.includes('quequan') || lineLower.includes('quêquán') || 
+            lineLower.includes('placeoforigin') || lineLower.includes('nguyenquan')) {
+          let hometownLines = [];
+          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+            const nextL = lines[j];
+            if (nextL && !nextL.match(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{4}/) && 
+                !nextL.toLowerCase().includes('nơi') && 
+                !nextL.toLowerCase().includes('ngày') &&
+                !nextL.toLowerCase().includes('date')) {
+              hometownLines.push(nextL);
+            } else {
+              break;
+            }
+          }
+          if (hometownLines.length > 0) {
+            result.hometown = hometownLines.join(', ');
+            console.log('[OCR] Found hometown:', result.hometown);
+          }
+        }
+      }
+
+      // === ĐỊA CHỈ THƯỜNG TRÚ ===
+      if (!result.address) {
+        if (lineLower.includes('noithuongtru') || lineLower.includes('nơithườngtrú') || 
+            lineLower.includes('placeofresidence') || lineLower.includes('diachi') ||
+            lineLower.includes('địachỉ')) {
+          let addressLines = [];
+          for (let j = i + 1; j < Math.min(i + 6, lines.length); j++) {
+            const nextL = lines[j];
+            if (nextL && !nextL.match(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{4}/) && 
+                !nextL.toLowerCase().includes('ngày') &&
+                !nextL.toLowerCase().includes('date') &&
+                !nextL.toLowerCase().includes('cục') &&
+                !nextL.toLowerCase().includes('công an')) {
+              addressLines.push(nextL);
+            } else {
+              break;
+            }
+          }
+          if (addressLines.length > 0) {
+            result.address = addressLines.join(', ');
+            console.log('[OCR] Found address:', result.address);
+          }
+        }
+      }
+
+      // === NGÀY CẤP ===
+      if (!result.issueDate) {
+        if (lineLower.includes('ngaycap') || lineLower.includes('ngàycấp') || 
+            lineLower.includes('dateofissue')) {
+          const issueDateMatch = (line + ' ' + nextLine).match(/(\d{2})[\/\-\.\s](\d{2})[\/\-\.\s](\d{4})/);
+          if (issueDateMatch) {
+            result.issueDate = `${issueDateMatch[1]}/${issueDateMatch[2]}/${issueDateMatch[3]}`;
+            console.log('[OCR] Found issue date:', result.issueDate);
+          }
+        }
+      }
+
+      // === NƠI CẤP ===
+      if (!result.issuePlace) {
+        if (lineLower.includes('noicap') || lineLower.includes('nơicấp') || 
+            lineLower.includes('placeofissue')) {
+          if (nextLine && !nextLine.match(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{4}/)) {
+            result.issuePlace = nextLine.trim();
+            console.log('[OCR] Found issue place (after label):', result.issuePlace);
+          }
+        } else if (line.includes('Cục Cảnh sát') || line.includes('Cuc Canh sat') || 
+                   line.includes('Công an') || line.includes('Cong an') ||
+                   line.includes('Police')) {
+          result.issuePlace = line.trim();
+          console.log('[OCR] Found issue place (direct):', result.issuePlace);
+        }
+      }
+
+      // === CÓ GIÁ TRỊ ĐẾN ===
+      if (!result.expiry) {
+        if (lineLower.includes('cogiatri') || lineLower.includes('cógiátrị') || 
+            lineLower.includes('dateofexpiry') || lineLower.includes('expiry')) {
+          const expiryMatch = (line + ' ' + nextLine).match(/(\d{2})[\/\-\.\s](\d{2})[\/\-\.\s](\d{4})/);
+          if (expiryMatch) {
+            result.expiry = `${expiryMatch[1]}/${expiryMatch[2]}/${expiryMatch[3]}`;
+            console.log('[OCR] Found expiry:', result.expiry);
+          } else if (nextLine.toLowerCase().includes('không') || nextLine.toLowerCase().includes('khong') || 
+                     nextLine.toLowerCase().includes('nolimit')) {
+            result.expiry = 'Không thời hạn';
+            console.log('[OCR] Found expiry: Không thời hạn');
+          }
+        }
+      }
+    }
+
+    // === PHÂN TÍCH THÔNG MINH TỪ NGÀY THÁNG ===
+    if (allDates.length > 0) {
+      // Ngày sinh: năm < 2010
+      if (!result.dob) {
+        const oldDates = allDates.filter(d => {
+          const year = parseInt(d.split('/')[2]);
+          return year >= 1940 && year < 2010;
+        });
+        if (oldDates.length > 0) {
+          result.dob = oldDates[0];
+          console.log('[OCR] Inferred DOB from dates:', result.dob);
+        }
+      }
+      
+      // Ngày cấp: năm >= 2015
+      if (!result.issueDate) {
+        const recentDates = allDates.filter(d => {
+          const year = parseInt(d.split('/')[2]);
+          return year >= 2015 && year <= new Date().getFullYear();
+        });
+        if (recentDates.length > 0) {
+          result.issueDate = recentDates[0];
+          console.log('[OCR] Inferred issue date from dates:', result.issueDate);
+        }
+      }
+
+      // Có giá trị đến: năm > năm hiện tại
+      if (!result.expiry) {
+        const futureDates = allDates.filter(d => {
+          const year = parseInt(d.split('/')[2]);
+          return year > new Date().getFullYear();
+        });
+        if (futureDates.length > 0) {
+          result.expiry = futureDates[0];
+          console.log('[OCR] Inferred expiry from dates:', result.expiry);
+        }
+      }
+    }
+
+    // === CLEAN UP ===
+    Object.keys(result).forEach(key => {
+      if (result[key] && typeof result[key] === 'string') {
+        result[key] = result[key].replace(/\s+/g, ' ').trim();
+      }
+    });
+
+    console.log('[OCR] Final parsed result:', result);
+    return result;
+  }
+
+  async function scanImage(imageFile) {
+    try {
+      showInfo('Đang khởi tạo OCR engine...');
+      
+      const worker = await initTesseract();
+      
+      showInfo('Đang quét ảnh CCCD...');
+      
+      const { data: { text } } = await worker.recognize(imageFile);
+      
+      console.log('[OCR] Raw text:', text);
+      
+      const parsedData = parseCCCDText(text);
+      
+      console.log('[OCR] Parsed data:', parsedData);
+      
+      return parsedData;
+    } catch (error) {
+      console.error('[OCR] Scan error:', error);
+      throw error;
+    }
+  }
+
+  function openScanModal() {
+    const existingModal = document.getElementById('ocrScanModal');
+    if (existingModal) {
+      existingModal.remove();
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'ocrScanModal';
+    modal.className = 'modal';
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+      <div class="modal-content ocr-modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title">📷 Quét CCCD</h3>
+          <button class="modal-close" onclick="window.closeOCRModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="ocr-upload-area" id="ocrUploadArea">
+            <div class="ocr-upload-icon">📸</div>
+            <h4>Chọn ảnh CCCD (cả 2 mặt)</h4>
+            <p>Kéo thả 2 ảnh vào đây hoặc click để chọn</p>
+            <p class="ocr-hint">Hỗ trợ: JPG, PNG (tối đa 10MB/ảnh) - Chọn cả mặt trước và mặt sau</p>
+            <input type="file" id="ocrFileInput" accept="image/*" multiple style="display: none;">
+            <button class="btn btn-primary" onclick="document.getElementById('ocrFileInput').click()">
+              Chọn 2 ảnh CCCD
+            </button>
+          </div>
+          <div class="ocr-preview-area" id="ocrPreviewArea" style="display: none;">
+            <div class="ocr-preview-images">
+              <div class="ocr-preview-item">
+                <label>Ảnh 1:</label>
+                <img id="ocrPreviewImg1" src="" alt="Preview 1">
+              </div>
+              <div class="ocr-preview-item" id="ocrPreviewItem2" style="display: none;">
+                <label>Ảnh 2:</label>
+                <img id="ocrPreviewImg2" src="" alt="Preview 2">
+              </div>
+            </div>
+            <div class="ocr-preview-actions">
+              <button class="btn btn-secondary" onclick="window.resetOCRUpload()">
+                Chọn ảnh khác
+              </button>
+              <button class="btn btn-primary" onclick="window.startOCRScan()">
+                Bắt đầu quét
+              </button>
+            </div>
+          </div>
+          <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
+            <h4>Kết quả quét:</h4>
+            <div class="ocr-result-fields" id="ocrResultFields"></div>
+            <div class="ocr-result-actions">
+              <button class="btn btn-secondary" onclick="window.closeOCRModal()">
+                Hủy
+              </button>
+              <button class="btn btn-primary" onclick="window.applyOCRData()">
+                Áp dụng vào form
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    setupOCRModalListeners();
+  }
+
+  function setupOCRModalListeners() {
+    const fileInput = document.getElementById('ocrFileInput');
+    const uploadArea = document.getElementById('ocrUploadArea');
+
+    if (fileInput) {
+      fileInput.addEventListener('change', handleFileSelect);
+    }
+
+    if (uploadArea) {
+      uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+      });
+
+      uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('drag-over');
+      });
+
+      uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        
+        const files = Array.from(e.dataTransfer.files);
+        if (files.length > 0) {
+          handleFiles(files);
+        }
+      });
+    }
+  }
+
+  function handleFileSelect(event) {
+    const files = Array.from(event.target.files);
+    if (files.length > 0) {
+      handleFiles(files);
+    }
+  }
+
+  function handleFile(file) {
+    handleFiles([file]);
+  }
+
+  function handleFiles(files) {
+    if (files.length === 0) return;
+    
+    // Validate files
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        showError('Vui lòng chỉ chọn file ảnh');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showError('File ảnh quá lớn (tối đa 10MB)');
+        return;
+      }
+    }
+
+    window.currentOCRImages = [];
+    let loadedCount = 0;
+
+    files.forEach((file, index) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        window.currentOCRImages.push(e.target.result);
+        loadedCount++;
+
+        if (loadedCount === files.length) {
+          displayPreviews();
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function displayPreviews() {
+    const uploadArea = document.getElementById('ocrUploadArea');
+    const previewArea = document.getElementById('ocrPreviewArea');
+    const previewImg1 = document.getElementById('ocrPreviewImg1');
+    const previewImg2 = document.getElementById('ocrPreviewImg2');
+    const previewItem2 = document.getElementById('ocrPreviewItem2');
+
+    if (window.currentOCRImages.length > 0) {
+      previewImg1.src = window.currentOCRImages[0];
+    }
+
+    if (window.currentOCRImages.length > 1) {
+      previewImg2.src = window.currentOCRImages[1];
+      previewItem2.style.display = 'block';
+    } else {
+      previewItem2.style.display = 'none';
+    }
+
+    if (uploadArea) uploadArea.style.display = 'none';
+    if (previewArea) previewArea.style.display = 'block';
+  }
+
+  window.resetOCRUpload = function() {
+    const uploadArea = document.getElementById('ocrUploadArea');
+    const previewArea = document.getElementById('ocrPreviewArea');
+    const resultArea = document.getElementById('ocrResultArea');
+    const fileInput = document.getElementById('ocrFileInput');
+
+    if (uploadArea) uploadArea.style.display = 'block';
+    if (previewArea) previewArea.style.display = 'none';
+    if (resultArea) resultArea.style.display = 'none';
+    if (fileInput) fileInput.value = '';
+
+    window.currentOCRImages = [];
+    window.currentOCRData = null;
+  };
+
+  window.startOCRScan = async function() {
+    if (!window.currentOCRImages || window.currentOCRImages.length === 0) {
+      showError('Vui lòng chọn ảnh trước');
+      return;
+    }
+
+    try {
+      const previewArea = document.getElementById('ocrPreviewArea');
+      if (previewArea) previewArea.style.display = 'none';
+
+      showInfo(`Đang quét ${window.currentOCRImages.length} ảnh CCCD...`);
+
+      // Quét tất cả ảnh song song
+      const scanPromises = window.currentOCRImages.map(img => scanImage(img));
+      const results = await Promise.all(scanPromises);
+      
+      console.log('[OCR] All scan results:', results);
+      
+      // Merge tất cả kết quả
+      const mergedData = {
+        cccd: '',
+        name: '',
+        dob: '',
+        gender: '',
+        nationality: '',
+        hometown: '',
+        address: '',
+        issueDate: '',
+        issuePlace: '',
+        expiry: ''
+      };
+
+      // Merge dữ liệu từ tất cả ảnh (ưu tiên dữ liệu không rỗng)
+      results.forEach(result => {
+        Object.keys(mergedData).forEach(key => {
+          if (!mergedData[key] && result[key]) {
+            mergedData[key] = result[key];
+          }
+        });
+      });
+      
+      console.log('[OCR] Merged data:', mergedData);
+      
+      window.currentOCRData = mergedData;
+      
+      displayOCRResults(mergedData);
+      
+      showSuccess(`Đã quét ${window.currentOCRImages.length} ảnh thành công!`);
+    } catch (error) {
+      console.error('[OCR] Error:', error);
+      showError('Không thể quét ảnh: ' + error.message);
+      window.resetOCRUpload();
+    }
+  };
+
+  function displayOCRResults(data) {
+    const resultArea = document.getElementById('ocrResultArea');
+    const resultFields = document.getElementById('ocrResultFields');
+
+    if (!resultArea || !resultFields) return;
+
+    const fields = [
+      { label: 'Số CCCD', value: data.cccd, key: 'cccd' },
+      { label: 'Họ tên', value: data.name, key: 'name' },
+      { label: 'Ngày sinh', value: data.dob, key: 'dob' },
+      { label: 'Giới tính', value: data.gender, key: 'gender' },
+      { label: 'Quốc tịch', value: data.nationality, key: 'nationality' },
+      { label: 'Quê quán', value: data.hometown, key: 'hometown' },
+      { label: 'Địa chỉ', value: data.address, key: 'address' },
+      { label: 'Ngày cấp', value: data.issueDate, key: 'issueDate' },
+      { label: 'Nơi cấp', value: data.issuePlace, key: 'issuePlace' },
+      { label: 'Có giá trị đến', value: data.expiry, key: 'expiry' }
+    ];
+
+    resultFields.innerHTML = fields.map(field => `
+      <div class="ocr-result-field">
+        <label>${field.label}:</label>
+        <input type="text" 
+               id="ocr_${field.key}" 
+               value="${field.value || ''}" 
+               placeholder="Không nhận diện được">
+      </div>
+    `).join('');
+
+    resultArea.style.display = 'block';
+  }
+
+  window.applyOCRData = function() {
+    if (!window.currentOCRData) {
+      showError('Không có dữ liệu để áp dụng');
+      return;
+    }
+
+    const ocrData = {};
+    ['cccd', 'name', 'dob', 'gender', 'nationality', 'hometown', 'address', 'issueDate', 'issuePlace', 'expiry'].forEach(key => {
+      const input = document.getElementById(`ocr_${key}`);
+      if (input && input.value.trim()) {
+        ocrData[key] = input.value.trim();
+      }
+    });
+
+    fillFormWithOCRData(ocrData);
+    
+    window.closeOCRModal();
+    
+    showSuccess('Đã điền dữ liệu vào form');
+  };
+
+  function fillFormWithOCRData(ocrData) {
+    const mapping = {
+      'cccd': ['CCCD', 'So_CCCD'],
+      'name': ['Name', 'Ten', 'Ho_Ten'],
+      'dob': ['Ngay_Sinh', 'DOB'],
+      'gender': ['Gender', 'Gioi_Tinh'],
+      'nationality': ['Quoc_Tich', 'Nationality'],
+      'hometown': ['Que_Quan', 'Hometown'],
+      'address': ['Address', 'Dia_Chi', 'Noi_Thuong_Tru'],
+      'issueDate': ['Ngay_Cap', 'Ngay_Cap_CCCD'],
+      'issuePlace': ['Noi_Cap', 'Noi_Cap_CCCD'],
+      'expiry': ['Ngay_Het_Han', 'Expiry']
+    };
+
+    Object.keys(ocrData).forEach(key => {
+      const value = ocrData[key];
+      const possibleFields = mapping[key] || [];
+
+      possibleFields.forEach(fieldName => {
+        const input = document.querySelector(`[data-ph="${fieldName}"]`);
+        if (input && !input.value) {
+          input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+
+    if (ocrData.gender) {
+      const genderInput = document.querySelector('[data-ph="Gender"]');
+      if (genderInput && !genderInput.value) {
+        genderInput.value = ocrData.gender === 'Nam' ? 'Ông' : 'Bà';
+        genderInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      const sexInput = document.querySelector('[data-ph="Sex"]');
+      if (sexInput && !sexInput.value) {
+        sexInput.value = ocrData.gender;
+        sexInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }
+
+  window.closeOCRModal = function() {
+    const modal = document.getElementById('ocrScanModal');
+    if (modal) {
+      modal.remove();
+    }
+    window.currentOCRImages = [];
+    window.currentOCRData = null;
+  };
+
+  window.openOCRScanner = openScanModal;
+
+  if (typeof window !== 'undefined') {
+    window.ocrScanner = {
+      openScanModal,
+      scanImage,
+      terminateWorker
+    };
+  }
+
+  window.addEventListener('beforeunload', () => {
+    terminateWorker();
+  });
+})();

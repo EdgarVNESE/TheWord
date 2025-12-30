@@ -20,10 +20,24 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     </button>
   ` : '';
   
+  // Thêm nút Quét CCCD cho subgroup MEN (PersonalInfo)
+  const isPersonalInfoSubgroup = subKey.startsWith('MEN');
+  const ocrButtonHtml = isPersonalInfoSubgroup ? `
+    <button class="scan-cccd-subgroup-btn" 
+      data-group="${groupKey}" 
+      data-subgroup="${subKey}"
+      title="Quét CCCD để tự động điền thông tin">
+      📷
+    </button>
+  ` : '';
+  
   subgroupDiv.innerHTML = `
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
       <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
-      ${deleteButtonHtml}
+      <div style="display: flex; gap: 8px;">
+        ${ocrButtonHtml}
+        ${deleteButtonHtml}
+      </div>
     </div>
   `;
   

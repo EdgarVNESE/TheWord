@@ -107,6 +107,18 @@ class MainApp {
     if (exportBtn) {
       exportBtn.addEventListener('click', () => this.handleExport());
     }
+    
+    // Event delegation cho nút Quét CCCD trong subgroup
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.scan-cccd-subgroup-btn')) {
+        const btn = e.target.closest('.scan-cccd-subgroup-btn');
+        const subgroupId = btn.getAttribute('data-subgroup');
+        if (window.openOCRScanner) {
+          window.openOCRScanner(subgroupId);
+        }
+      }
+    });
+    
     this.setupTemplateListeners();
     window.addEventListener('templates-updated', async (e) => {
       const folderName = e.detail?.folderName;
@@ -282,6 +294,14 @@ class MainApp {
           } else {
             throw new Error('renderGenericForm not available');
           }
+          
+          // Form loaded successfully
+          console.log('[Main] Form rendered successfully');
+          
+          // Thêm nút Quét CCCD vào tất cả form PersonalInfo
+          setTimeout(() => {
+            this.injectOCRButtonToFirstForm();
+          }, 100);
         } else {
           throw new Error(`No template matches found for file: ${fileName}`);
         }
@@ -300,6 +320,51 @@ class MainApp {
       }
     }
     return null;
+  }
+
+  
+  injectOCRButtonToFirstForm() {
+    // Tìm tất cả subgroup có fields PersonalInfo (Gender, Name, CCCD)
+    const allSubgroups = document.querySelectorAll('.form-subgroup');
+    
+    allSubgroups.forEach(subgroupDiv => {
+      const subgroupId = subgroupDiv.getAttribute('data-subgroup-id');
+      
+      // Check xem subgroup này có fields PersonalInfo không
+      const hasGender = subgroupDiv.querySelector('[data-ph^="Gender"]');
+      const hasName = subgroupDiv.querySelector('[data-ph^="Name"]');
+      const hasCCCD = subgroupDiv.querySelector('[data-ph^="CCCD"]');
+      
+      if (hasGender && hasName && hasCCCD) {
+        // Check xem đã có nút OCR chưa
+        const existingBtn = subgroupDiv.querySelector('.scan-cccd-subgroup-btn');
+        
+        if (!existingBtn) {
+          // Tìm header của subgroup
+          const header = subgroupDiv.querySelector('h4')?.parentElement;
+          
+          if (header) {
+            // Tìm hoặc tạo div chứa buttons
+            let btnContainer = header.querySelector('div:last-child');
+            if (!btnContainer) {
+              btnContainer = document.createElement('div');
+              btnContainer.style.display = 'flex';
+              btnContainer.style.gap = '8px';
+              header.appendChild(btnContainer);
+            }
+            
+            // Thêm nút OCR vào đầu container
+            const ocrBtn = document.createElement('button');
+            ocrBtn.className = 'scan-cccd-subgroup-btn';
+            ocrBtn.setAttribute('data-subgroup', subgroupId);
+            ocrBtn.title = 'Quét CCCD để tự động điền thông tin';
+            ocrBtn.innerHTML = '📷';
+            
+            btnContainer.insertBefore(ocrBtn, btnContainer.firstChild);
+          }
+        }
+      }
+    });
   }
 
   buildFilteredConfig(folderConfig, matchedTemplate) {
@@ -583,6 +648,9 @@ class MainApp {
         </div>
       `;
     }
+    
+    // Form cleared
+    console.log('[Main] Form cleared');
   }
 
   updateFormStatus() {

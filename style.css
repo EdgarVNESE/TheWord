@@ -5802,3 +5802,259 @@ body.dark-mode .flatpickr-time .flatpickr-am-pm {
   color: #94a3b8;
 }
 
+
+/* OCR Scanner Styles */
+.ocr-modal-content {
+  max-width: 800px;
+  width: 90%;
+}
+
+.ocr-upload-area {
+  text-align: center;
+  padding: 40px 20px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  transition: all 0.3s ease;
+}
+
+.ocr-upload-area.drag-over {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.ocr-upload-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.ocr-upload-area h4 {
+  margin: 0 0 8px 0;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.ocr-upload-area p {
+  margin: 4px 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.ocr-hint {
+  font-size: 12px !important;
+  color: #94a3b8 !important;
+  margin-top: 12px !important;
+}
+
+.ocr-upload-area .btn {
+  margin-top: 20px;
+}
+
+.ocr-preview-area {
+  text-align: center;
+}
+
+.ocr-preview-images {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.ocr-preview-item {
+  flex: 1;
+  min-width: 250px;
+  max-width: 45%;
+}
+
+.ocr-preview-item label {
+  display: block;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.ocr-preview-image {
+  margin-bottom: 20px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.ocr-preview-item img,
+.ocr-preview-image img {
+  max-width: 100%;
+  max-height: 300px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.ocr-preview-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.ocr-result-area h4 {
+  margin: 0 0 16px 0;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ocr-result-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.ocr-result-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ocr-result-field label {
+  min-width: 140px;
+  font-weight: 500;
+  color: #475569;
+  font-size: 14px;
+  text-align: right;
+}
+
+.ocr-result-field input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1.5px solid #64748b;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.ocr-result-field input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.ocr-result-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.scan-cccd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-right: 12px;
+}
+
+.scan-cccd-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.scan-cccd-btn:active {
+  transform: translateY(0);
+}
+
+/* Nút Quét CCCD trong subgroup */
+.scan-cccd-subgroup-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scan-cccd-subgroup-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.scan-cccd-subgroup-btn:active {
+  transform: translateY(0);
+}
+
+.panel-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Dark mode OCR styles */
+body.dark-mode .ocr-upload-area {
+  background: #1a1f2e;
+  border-color: #3d4458;
+}
+
+body.dark-mode .ocr-upload-area.drag-over {
+  border-color: #4a90e2;
+  background: #242938;
+}
+
+body.dark-mode .ocr-upload-area h4 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .ocr-upload-area p {
+  color: #94a3b8;
+}
+
+body.dark-mode .ocr-preview-item label {
+  color: #cbd5e1;
+}
+
+body.dark-mode .ocr-preview-image {
+  border-color: #3d4458;
+}
+
+body.dark-mode .ocr-result-area h4 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .ocr-result-field label {
+  color: #cbd5e1;
+}
+
+body.dark-mode .ocr-result-field input {
+  background: #1a1f2e;
+  border-color: #94a3b8;
+  color: #e2e8f0;
+}
+
+body.dark-mode .ocr-result-field input:focus {
+  background: #242938;
+  border-color: #4a90e2;
+}
+
+body.dark-mode .ocr-result-actions {
+  border-top-color: #3d4458;
+}
