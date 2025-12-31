@@ -123,32 +123,53 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 
 **Tính năng:**
 - **100% Offline**: Sử dụng Tesseract.js từ local node_modules, không cần internet
-- **Lazy loading**: Chỉ load OCR engine khi cần, tiết kiệm tài nguyên
-- **Dual-side scanning**: 
-  - **Mặt trước**: Họ tên, Ngày sinh, Giới tính, Quê quán, Nơi thường trú
-  - **Mặt sau**: Số CCCD, Ngày cấp, Nơi cấp (MRZ parsing)
+- **Dual-side scanning**: Quét cả 2 mặt CCCD cùng lúc
+  - **Mặt trước**: Số CCCD, Họ tên, Ngày sinh, Giới tính, Địa chỉ
+  - **Mặt sau**: Ngày cấp, Nơi cấp
 - **Smart parsing**: 
-  - Tự động phân tích MRZ (Machine Readable Zone) cho CCCD mặt sau
-  - Phân biệt "Quê quán" vs "Nơi thường trú"
+  - Tự động nhận diện các trường thông tin từ text thường
+  - Không dùng MRZ để tránh lỗi OCR
   - Format ngày tháng tự động (DD/MM/YYYY)
+  - Tự động thêm "Thôn" nếu địa chỉ bắt đầu bằng số
 - **Auto-fill form**: Tự động điền vào các trường tương ứng
-- **Image preprocessing**: Scale 3x + threshold 140 cho độ chính xác cao
+- **Image preprocessing**: 
+  - Scale 2.5x cho độ phân giải vừa phải
+  - Tăng contrast nhẹ (1.3x)
+  - Threshold đơn giản để tăng tốc độ
 - **Universal support**: Nút quét xuất hiện cho tất cả PersonalInfo subgroups
+- **Editable results**: Cho phép kiểm tra và chỉnh sửa trước khi áp dụng
 
 **Cách sử dụng:**
 ```
 1. Click nút "📷 Quét CCCD" bên cạnh subgroup (MEN1, MEN2, WOMAN...)
-2. Chọn ảnh CCCD (mặt trước hoặc mặt sau)
-3. Đợi xử lý OCR (3-5 giây)
-4. Form tự động điền thông tin
-5. Kiểm tra và chỉnh sửa nếu cần
+2. Chọn 2 ảnh CCCD (mặt trước và mặt sau)
+3. Đợi xử lý OCR (5-10 giây cho 2 ảnh)
+4. Kiểm tra kết quả trong modal
+5. Chỉnh sửa nếu cần
+6. Click "Áp dụng vào form"
 ```
 
+**Kết quả nhận diện:**
+- ✅ Số CCCD (12 số hoặc 9 số)
+- ✅ Họ tên (từ text thường, không dùng MRZ)
+- ✅ Ngày sinh (DD/MM/YYYY)
+- ✅ Giới tính (Nam/Nữ)
+- ✅ Địa chỉ (tự động format với "Thôn")
+- ✅ Ngày cấp (DD/MM/YYYY)
+- ✅ Nơi cấp (Cục Cảnh sát QLHC về TTXH / Bộ công an)
+
 **Lợi ích:**
-- Tiết kiệm 80% thời gian nhập liệu
+- Tiết kiệm 70-80% thời gian nhập liệu
 - Giảm lỗi đánh máy
 - Hoạt động hoàn toàn offline
+- Không lag hệ thống (preprocessing đơn giản)
 - Hỗ trợ cả CCCD 9 số và 12 số
+
+**Lưu ý:**
+- Chất lượng ảnh ảnh hưởng đến độ chính xác
+- Nên chụp ảnh rõ nét, ánh sáng đều, không bị nghiêng
+- Luôn kiểm tra và chỉnh sửa kết quả trước khi áp dụng
+- OCR không 100% chính xác, đặc biệt với ảnh chất lượng thấp
 
 ### 2. Upgraded UI Components 🎨
 **Vấn đề giải quyết:** Giao diện các nút và dropdown cần hiện đại hơn
