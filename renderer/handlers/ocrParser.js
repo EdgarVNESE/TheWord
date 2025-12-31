@@ -37,14 +37,6 @@
     }
     
     if (!result.cccd) {
-      // Tìm từ MRZ: 1DVNM + nhiều số, lấy 12 số cuối trước <<
-      const mrzCCCDMatch = cleanText.match(/(?:1D|ID)VNM\d*?(\d{12})(?:<|$)/i);
-      if (mrzCCCDMatch) {
-        result.cccd = mrzCCCDMatch[1];
-      }
-    }
-    
-    if (!result.cccd) {
       // Tìm số 9 chữ số (CMND cũ)
       const cccd9 = fullText.match(/(?<!\d)(\d{9})(?!\d)/);
       if (cccd9) {

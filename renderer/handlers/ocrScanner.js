@@ -320,12 +320,8 @@
       
       results.forEach(result => {
         Object.keys(mergedData).forEach(key => {
-          if (key === 'cccd') {
-            if (!mergedData.cccd && frontSide && result === frontSide && result.cccd) {
-              mergedData.cccd = result.cccd;
-            }
-          }
-          else if (!mergedData[key] && result[key]) {
+          // Lấy dữ liệu từ bất kỳ mặt nào có (không ưu tiên mặt trước)
+          if (!mergedData[key] && result[key]) {
             mergedData[key] = result[key];
           }
         });
