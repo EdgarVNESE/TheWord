@@ -38,14 +38,21 @@
       showInfo('Đang quét ảnh CCCD...');
       
       await worker.setParameters({
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơưĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂƯăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ0123456789 .,/-:',
-        tessedit_pageseg_mode: '6',
+        tessedit_pageseg_mode: '3',
         preserve_interword_spaces: '1'
       });
       
       const { data: { text } } = await worker.recognize(processedImage);
       
+      console.log('=== OCR RAW TEXT ===');
+      console.log(text);
+      console.log('===================');
+
       const parsedData = window.parseCCCDText(text);
+
+      console.log('=== PARSED DATA ===');
+      console.log(parsedData);
+      console.log('===================');
       
       return parsedData;
     } catch (error) {
@@ -54,7 +61,7 @@
     }
   }
 
-  // GIỮ NGUYÊN preprocessing gốc (đã hoạt động tốt)
+  // Preprocessing đơn giản và nhanh
   async function preprocessImage(imageDataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -62,7 +69,8 @@
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         
-        const scale = 3;
+        // Scale vừa phải - 2.5x
+        const scale = 2.5;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         
@@ -73,10 +81,16 @@
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
         
+        // Chỉ làm grayscale + threshold đơn giản
         for (let i = 0; i < data.length; i += 4) {
           const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
-          const threshold = 140;
-          const value = gray > threshold ? 255 : 0;
+          
+          // Tăng contrast nhẹ trước khi threshold
+          const contrast = 1.3;
+          const adjusted = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
+          
+          // Threshold
+          const value = adjusted > 130 ? 255 : 0;
           
           data[i] = value;
           data[i + 1] = value;

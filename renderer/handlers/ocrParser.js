@@ -15,83 +15,40 @@
       issuePlace: ''
     };
 
-    // === PARSE MRZ (Machine Readable Zone) ===
+    // Không dùng MRZ nữa - chỉ parse từ text thường
     const cleanText = fullText.replace(/\s+/g, '');
-    const mrzPattern = /(?:ID|1D)VNM(\d{9})(\d)(\d{6})(\d)([MF<])(\d{6})(\d)/i;
-    const mrzMatch = cleanText.match(mrzPattern);
-    
-    if (mrzMatch) {
-      const mrzCCCD = mrzMatch[1];
-      const mrzDOB = mrzMatch[3];
-      const mrzGenderCode = mrzMatch[5];
-      const mrzExpiry = mrzMatch[6];
-      
-      if (!result.cccd && mrzCCCD) {
-        result.cccd = mrzCCCD;
-      }
-      
-      if (!result.dob && mrzDOB && mrzDOB.length === 6) {
-        const yy = parseInt(mrzDOB.substring(0, 2));
-        const mm = parseInt(mrzDOB.substring(2, 4));
-        const dd = parseInt(mrzDOB.substring(4, 6));
-        const yyyy = yy > 30 ? 1900 + yy : 2000 + yy;
-        
-        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-          result.dob = `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yyyy}`;
-        }
-      }
-      
-      if (!result.gender && mrzGenderCode && mrzGenderCode !== '<') {
-        result.gender = mrzGenderCode.toUpperCase() === 'M' ? 'Nam' : 'Nữ';
-      }
-      
-      if (mrzExpiry && mrzExpiry.length === 6) {
-        const yy = parseInt(mrzExpiry.substring(0, 2));
-        const mm = parseInt(mrzExpiry.substring(2, 4));
-        const dd = parseInt(mrzExpiry.substring(4, 6));
-        const yyyy = yy > 30 ? 1900 + yy : 2000 + yy;
-        
-        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-          result.expiry = `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yyyy}`;
-        }
-      }
-    }
-    
-    const mrzNamePattern = /VNM[A-Z0-9]{20,}([A-Z]{2,}<<[A-Z<]+)/i;
-    const mrzNameMatch = cleanText.match(mrzNamePattern);
-    if (mrzNameMatch && !result.name) {
-      const namePart = mrzNameMatch[1].replace(/</g, ' ').trim();
-      if (namePart.length >= 5) {
-        result.name = namePart;
-      }
-    }
 
     // === Số CCCD ===
     if (!result.cccd) {
-      const noMatch = fullText.match(/(?:No:|số\/|số:)\s*(\d{12})/i);
+      // Ưu tiên: Tìm "No:" + 12 số
+      const noMatch = fullText.match(/(?:No:|số\/|số:|No\s*:)\s*(\d{12})/i);
       if (noMatch) {
         result.cccd = noMatch[1];
       }
     }
     
     if (!result.cccd) {
-      const mrzMatch12 = fullText.match(/VNM(\d{12})</i);
-      if (mrzMatch12) {
-        result.cccd = mrzMatch12[1];
+      // Tìm số 12 chữ số bắt đầu bằng 0, KHÔNG nằm sau số khác
+      const matches = fullText.match(/(?<!\d)(0\d{11})(?!\d)/g);
+      if (matches && matches.length > 0) {
+        // Nếu có nhiều match, lấy cái đầu tiên
+        result.cccd = matches[0];
       }
     }
     
     if (!result.cccd) {
-      const cccd12 = fullText.match(/\b0\d{11}\b/);
-      if (cccd12) {
-        result.cccd = cccd12[0];
+      // Tìm từ MRZ: 1DVNM + nhiều số, lấy 12 số cuối trước <<
+      const mrzCCCDMatch = cleanText.match(/(?:1D|ID)VNM\d*?(\d{12})(?:<|$)/i);
+      if (mrzCCCDMatch) {
+        result.cccd = mrzCCCDMatch[1];
       }
     }
     
     if (!result.cccd) {
-      const cccd9 = fullText.match(/\b\d{9}\b/);
+      // Tìm số 9 chữ số (CMND cũ)
+      const cccd9 = fullText.match(/(?<!\d)(\d{9})(?!\d)/);
       if (cccd9) {
-        result.cccd = cccd9[0];
+        result.cccd = cccd9[1];
       }
     }
 
@@ -120,7 +77,7 @@
 
       // === HỌ TÊN ===
       if (!result.name) {
-        if (lineLower.includes('hovaten') || lineLower.includes('fullname')) {
+        if (lineLower.includes('hovaten') || lineLower.includes('fullname') || lineLower.includes('họvàtên')) {
           const cleanName = nextLine.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim().toUpperCase();
           if (cleanName.length >= 5 && cleanName.split(' ').length >= 2) {
             result.name = cleanName;
@@ -131,17 +88,9 @@
           if (words.length >= 2 && words.length <= 6 && !line.match(/\d/) &&
               !line.includes('SOCIALIST') && !line.includes('REPUBLIC') && 
               !line.includes('IDENTITY') && !line.includes('CARD') &&
-              !line.includes('CONG HOA') && !line.includes('VIET NAM')) {
+              !line.includes('CONG HOA') && !line.includes('VIET NAM') &&
+              !line.includes('CĂN CƯỚC') && !line.includes('CÔNG DÂN')) {
             result.name = line.trim();
-          }
-        }
-        else if (line.includes('<<') && line.match(/[A-Z]{3,}/)) {
-          const mrzParts = line.split('<<');
-          if (mrzParts.length >= 2) {
-            const namePart = mrzParts[mrzParts.length - 1].replace(/</g, ' ').trim();
-            if (namePart.length >= 5) {
-              result.name = namePart;
-            }
           }
         }
       }
@@ -161,12 +110,13 @@
 
       // === GIỚI TÍNH ===
       if (!result.gender) {
-        const inlineGenderMatch = line.match(/(?:Sox|Sex|Giới\s*tính)[:\s]+(Nam|Nữ|Nu|Male|Female)/i);
+        // Tìm inline: "Sex: Nam" hoặc "Giới tính: Nam"
+        const inlineGenderMatch = line.match(/(?:Sox|Sex|Seox|Giới\s*tính)[:\s]+(Nam|Nữ|Nu|Male|Female)/i);
         if (inlineGenderMatch) {
           const genderValue = inlineGenderMatch[1].toLowerCase();
           result.gender = (genderValue === 'nam' || genderValue === 'male') ? 'Nam' : 'Nữ';
         }
-        else if (lineLower.includes('gioitinh') || lineLower.includes('sex') || lineLower.includes('sox')) {
+        else if (lineLower.includes('gioitinh') || lineLower.includes('sex') || lineLower.includes('sox') || lineLower.includes('seox')) {
           const genderText = (line + ' ' + nextLine).toLowerCase();
           if (genderText.includes('nam') || genderText.includes('male')) {
             result.gender = 'Nam';
@@ -174,10 +124,10 @@
             result.gender = 'Nữ';
           }
         }
-        else if (prevLine && (prevLine.toLowerCase().includes('gioi') || prevLine.toLowerCase().includes('sex') || prevLine.toLowerCase().includes('sox'))) {
+        else if (prevLine && (prevLine.toLowerCase().includes('gioi') || prevLine.toLowerCase().includes('sex') || prevLine.toLowerCase().includes('sox') || prevLine.toLowerCase().includes('seox'))) {
           if (line.toLowerCase().includes('nam') || line.toLowerCase().includes('male')) {
             result.gender = 'Nam';
-          } else if (line.toLowerCase().includes('nữ') || line.toLowerCase().includes('nu')) {
+          } else if (line.toLowerCase().includes('nữ') || line.toLowerCase().includes('nu') || line.toLowerCase().includes('female')) {
             result.gender = 'Nữ';
           }
         }
@@ -225,9 +175,10 @@
       // === NƠI CẤP ===
       if (!result.issuePlace) {
         const issuePatterns = [
-          /Cục.*(?:Cảnh|CẢNH).*SÁT/i,
+          /Cục.*(?:Cảnh|CẢNH|CANH).*(?:SÁT|SAT)/i,
           /(?:QUẢN|QUAN).*LÝ.*HÀNH.*CHÍNH/i,
-          /Cục.*TRƯỞNG/i
+          /Cục.*TRƯỞNG/i,
+          /CỤC.*(?:TRƯỜNG|TRUONG)/i
         ];
         
         let foundPattern = false;
@@ -301,9 +252,9 @@
     
     // Method 1: Tìm trực tiếp "Thôn X, Y, Z, Đắk Lắk"
     if (!result.address) {
-      const addressMatch = fullText.match(/Thôn\s+\d+,\s*Ea\s+[^,]+,\s*Ea\s+[^,]+,\s*Đắk\s+Lắk/i);
+      const addressMatch = fullText.match(/Thôn\s+\d+[.,]\s*Ea\s+[^,]+,\s*Ea\s+[^,]+,\s*Đắk\s+Lắk/i);
       if (addressMatch) {
-        result.address = addressMatch[0].replace(/\s+/g, ' ').replace(/,\s*/g, ', ').trim();
+        result.address = addressMatch[0].replace(/\s+/g, ' ').replace(/,\s*/g, ', ').replace(/\.\s*/g, ', ').trim();
       }
     }
     
@@ -328,12 +279,22 @@
           addressParts.push(lines[i].trim());
           
           if (addressParts.length > 0) {
-            result.address = addressParts.join(' ')
+            let addr = addressParts.join(' ')
               .replace(/\s+/g, ' ')
               .replace(/,\s*/g, ', ')
+              .replace(/\.\s+/g, ', ')
               // Loại bỏ "Do ga VI đê G1 số"
               .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
+              // Loại bỏ "Nơi thường trú / Place of residence'"
+              .replace(/.*(?:Nơi thường trú|Place of residence)[^\d,]*/i, '')
               .trim();
+            
+            // Nếu bắt đầu bằng số, thêm "Thôn" vào đầu
+            if (addr.match(/^\d+[.,\s]/)) {
+              addr = 'Thôn ' + addr;
+            }
+            
+            result.address = addr;
             break;
           }
         }
@@ -347,13 +308,20 @@
         let addr = addressMatch[0]
           .replace(/\s+/g, ' ')
           .replace(/,\s*/g, ', ')
+          .replace(/\.\s+/g, ', ')
           .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
+          .replace(/.*(?:Nơi thường trú|Place of residence)[^\d,]*/i, '')
           .trim();
         
-        // Tìm vị trí bắt đầu hợp lệ (chữ cái hoặc "Thôn")
-        const startMatch = addr.match(/(Thôn|[A-ZÀ-Ỹ][a-zà-ỹ]+)/);
+        // Tìm vị trí bắt đầu hợp lệ (chữ cái hoặc "Thôn" hoặc số)
+        const startMatch = addr.match(/(Thôn|\d+[.,\s]|[A-ZÀ-Ỹ][a-zà-ỹ]+)/);
         if (startMatch) {
           addr = addr.substring(addr.indexOf(startMatch[0]));
+          
+          // Nếu bắt đầu bằng số, thêm "Thôn" vào đầu
+          if (addr.match(/^\d+[.,\s]/)) {
+            addr = 'Thôn ' + addr;
+          }
         }
         
         result.address = addr;
