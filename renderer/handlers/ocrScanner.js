@@ -1,15 +1,14 @@
 (function() {
   let worker = null;
   let isInitialized = false;
+  const ocrCache = new Map(); // Cache để tránh scan lại
 
   async function initTesseract() {
     if (isInitialized && worker) return worker;
     
     try {
-      // Sử dụng Tesseract.js đã bundle trong node_modules (OFFLINE)
       const { createWorker } = window.Tesseract;
       
-      // Khởi tạo worker với language data local
       worker = await createWorker('vie', 1, {
         workerPath: 'node_modules/tesseract.js/dist/worker.min.js',
         langPath: 'node_modules/tesseract.js-core/lang-data',
@@ -32,28 +31,52 @@
     }
   }
 
+  // THÊM: Cache đơn giản cho tốc độ
+  async function hashImage(imageDataUrl) {
+    const sampleSize = Math.min(500, imageDataUrl.length);
+    const sample = imageDataUrl.substring(0, sampleSize);
+    return btoa(sample).substring(0, 24);
+  }
 
   async function scanImage(imageFile) {
     try {
+      // Kiểm tra cache
+      const hash = await hashImage(imageFile);
+      if (ocrCache.has(hash)) {
+        showInfo('✓ Sử dụng kết quả đã lưu');
+        return ocrCache.get(hash);
+      }
+
       showInfo('Đang khởi tạo OCR engine...');
-      
       const worker = await initTesseract();
       
       showInfo('Đang tiền xử lý ảnh...');
-      
       const processedImage = await preprocessImage(imageFile);
       
       showInfo('Đang quét ảnh CCCD...');
       
       await worker.setParameters({
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ0123456789 .,/-:',
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơưĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂƯăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ0123456789 .,/-:',
         tessedit_pageseg_mode: '6',
         preserve_interword_spaces: '1'
       });
       
       const { data: { text } } = await worker.recognize(processedImage);
       
+      // DEBUG: Log raw OCR text
+      console.log('=== OCR RAW TEXT ===');
+      console.log(text);
+      console.log('===================');
+      
       const parsedData = window.parseCCCDText(text);
+      
+      // DEBUG: Log parsed result
+      console.log('=== PARSED DATA ===');
+      console.log(parsedData);
+      console.log('===================');
+      
+      // Lưu cache
+      ocrCache.set(hash, parsedData);
       
       return parsedData;
     } catch (error) {
@@ -62,6 +85,7 @@
     }
   }
 
+  // GIỮ NGUYÊN preprocessing gốc (đã hoạt động tốt)
   async function preprocessImage(imageDataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -69,38 +93,28 @@
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         
-        // Tăng kích thước để OCR tốt hơn (scale 3x như code gốc)
         const scale = 3;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         
-        // Vẽ ảnh với scale và smooth
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         
-        // Lấy image data
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
         
-        // Chuyển sang grayscale và adaptive threshold
         for (let i = 0; i < data.length; i += 4) {
-          // Grayscale
           const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
-          
-          // Adaptive threshold (tốt hơn fixed threshold)
-          // Tăng độ tương phản nhẹ nhàng hơn
-          const threshold = 140; // Giữ nguyên như code gốc
+          const threshold = 140;
           const value = gray > threshold ? 255 : 0;
           
-          data[i] = value;     // R
-          data[i + 1] = value; // G
-          data[i + 2] = value; // B
+          data[i] = value;
+          data[i + 1] = value;
+          data[i + 2] = value;
         }
         
         ctx.putImageData(imageData, 0, 0);
-        
-        // Convert về data URL
         resolve(canvas.toDataURL('image/png'));
       };
       img.onerror = reject;
@@ -109,7 +123,6 @@
   }
 
   function openScanModal(targetSubgroup = null) {
-    // Lưu thông tin subgroup để điền dữ liệu sau
     window.currentOCRTargetSubgroup = targetSubgroup;
     
     const existingModal = document.getElementById('ocrScanModal');
@@ -159,6 +172,7 @@
             </div>
           </div>
           <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
+            <div class="ocr-stats" id="ocrStats"></div>
             <h4>Kết quả quét:</h4>
             <div class="ocr-result-fields" id="ocrResultFields"></div>
             <div class="ocr-result-actions">
@@ -222,7 +236,6 @@
   function handleFiles(files) {
     if (files.length === 0) return;
     
-    // Validate files
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
         showError('Vui lòng chỉ chọn file ảnh');
@@ -288,6 +301,7 @@
     window.currentOCRData = null;
   };
 
+  // NÂNG CẤP: Scan song song để tăng tốc (GIỮ NGUYÊN LOGIC)
   window.startOCRScan = async function() {
     if (!window.currentOCRImages || window.currentOCRImages.length === 0) {
       showError('Vui lòng chọn ảnh trước');
@@ -300,9 +314,16 @@
 
       showInfo(`Đang quét ${window.currentOCRImages.length} ảnh CCCD...`);
 
+      const startTime = performance.now();
+      
+      // SONG SONG: Scan tất cả ảnh cùng lúc (tăng tốc)
       const scanPromises = window.currentOCRImages.map(img => scanImage(img));
       const results = await Promise.all(scanPromises);
       
+      const endTime = performance.now();
+      const duration = ((endTime - startTime) / 1000).toFixed(1);
+      
+      // GIỮ NGUYÊN LOGIC MERGE GỐC
       const mergedData = {
         cccd: '',
         name: '',
@@ -333,9 +354,9 @@
       
       window.currentOCRData = mergedData;
       
-      displayOCRResults(mergedData);
+      displayOCRResults(mergedData, duration);
       
-      showSuccess(`Đã quét ${window.currentOCRImages.length} ảnh thành công!`);
+      showSuccess(`Đã quét ${window.currentOCRImages.length} ảnh thành công! (${duration}s)`);
     } catch (error) {
       console.error('[OCR] Error:', error);
       showError('Không thể quét ảnh: ' + error.message);
@@ -343,11 +364,30 @@
     }
   };
 
-  function displayOCRResults(data) {
+  // THÊM: Hiển thị thống kê
+  function displayOCRResults(data, duration = 0) {
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
+    const statsDiv = document.getElementById('ocrStats');
 
     if (!resultArea || !resultFields) return;
+
+    // Tính số trường đã điền
+    const requiredFields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
+    const filledCount = requiredFields.filter(f => data[f] && data[f].length > 0).length;
+    const totalFields = requiredFields.length;
+
+    // Hiển thị stats
+    if (statsDiv && duration > 0) {
+      statsDiv.innerHTML = `
+        <div class="ocr-stats-box">
+          <div class="stat-item">
+            <span class="stat-label">Trường đã điền:</span>
+            <span class="stat-value">${filledCount}/${totalFields}</span>
+          </div>
+        </div>
+      `;
+    }
 
     const fields = [
       { label: 'Số CCCD', value: data.cccd, key: 'cccd' },
@@ -360,7 +400,7 @@
     ];
 
     resultFields.innerHTML = fields.map(field => `
-      <div class="ocr-result-field">
+      <div class="ocr-result-field ${field.value ? 'filled' : 'empty'}">
         <label>${field.label}:</label>
         <input type="text" 
                id="ocr_${field.key}" 
@@ -451,7 +491,7 @@
                   
                   setTimeout(() => {
                     if (wardInput) {
-                      wardInput.disabled = false; // Enable trước khi fill
+                      wardInput.disabled = false;
                       wardInput.value = ward;
                       wardInput.dispatchEvent(new Event('input', { bubbles: true }));
                       wardInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -459,7 +499,7 @@
                     
                     setTimeout(() => {
                       if (villageInput) {
-                        villageInput.disabled = false; // Enable trước khi fill
+                        villageInput.disabled = false;
                         villageInput.value = village;
                         villageInput.dispatchEvent(new Event('input', { bubbles: true }));
                         villageInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -509,7 +549,6 @@
       }
     }
     
-    // Fallback: điền vào form chung (logic cũ)
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD', 'CCCD1', 'CCCD2'],
       'name': ['Name', 'Ten', 'Ho_Ten', 'Name1', 'Name2'],

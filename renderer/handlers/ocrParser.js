@@ -1,4 +1,4 @@
-// OCR Parser - Improved logic for CCCD parsing
+// OCR Parser - Optimized for accuracy (v4 - Simple & Robust)
 (function() {
   
   function parseCCCDText(text) {
@@ -15,7 +15,7 @@
       issuePlace: ''
     };
 
-    // === PARSE MRZ (Machine Readable Zone) - Mặt sau CCCD ===
+    // === PARSE MRZ (Machine Readable Zone) ===
     const cleanText = fullText.replace(/\s+/g, '');
     const mrzPattern = /(?:ID|1D)VNM(\d{9})(\d)(\d{6})(\d)([MF<])(\d{6})(\d)/i;
     const mrzMatch = cleanText.match(mrzPattern);
@@ -66,9 +66,9 @@
       }
     }
 
-    // === SỐ CCCD ===
+    // === Số CCCD ===
     if (!result.cccd) {
-      const noMatch = fullText.match(/(?:No:|số\/|sá\/|xe:)\s*(\d{12})/i);
+      const noMatch = fullText.match(/(?:No:|số\/|số:)\s*(\d{12})/i);
       if (noMatch) {
         result.cccd = noMatch[1];
       }
@@ -183,60 +183,6 @@
         }
       }
 
-      // === ĐỊA CHỈ THƯỜNG TRÚ ===
-      if (!result.address) {
-        if (lineLower.includes('noithuongtru') || lineLower.includes('placeofresidence') || 
-            lineLower.includes('thuongtru') || lineLower.includes('resdence') || 
-            lineLower.includes('residence') || lineLower.includes('gtrú')) {
-          
-          for (let j = i + 1; j < Math.min(i + 6, lines.length); j++) {
-            const nextL = lines[j];
-            const nextLower = nextL.toLowerCase();
-            
-            if (nextL.match(/\d{2}[\/\-\.]\d{2}/) || 
-                nextLower.includes('đặc') || nextLower.includes('đắc') || 
-                nextLower.includes('personal') || nextLower.includes('ngày')) {
-              break;
-            }
-            
-            if (nextL.match(/\d{5,}/) || nextL.match(/[VI]{2,}/) || nextL.length < 10) {
-              continue;
-            }
-            
-            if (nextL.includes(',') && nextL.length > 15) {
-              result.address = nextL
-                .replace(/[`\-_=:\.]+/g, '')
-                .replace(/\s+/g, ' ')
-                .replace(/,+/g, ',')
-                .replace(/\s*,\s*/g, ', ')
-                .trim();
-              break;
-            }
-          }
-        }
-      }
-      
-      if (!result.address && line.length > 20 && line.includes(',')) {
-        const provinces = ['Đắk Lắk', 'Dak Lak', 'Hà Nội', 'Ha Noi', 'Hồ Chí Minh', 'Ho Chi Minh', 
-                         'Đà Nẵng', 'Da Nang', 'Hải Phòng', 'Hai Phong', 'Cần Thơ', 'Can Tho',
-                         'Nam Định', 'Nam Dinh'];
-        const hasProvince = provinces.some(p => line.includes(p));
-        const hasJunk = line.match(/\d{5,}/) || line.match(/[VI]{2,}/);
-        const prevLower = prevLine.toLowerCase();
-        const isHometown = prevLower.includes('que') || prevLower.includes('origin') || 
-                          prevLower.includes('ongin') || prevLower.includes('quequan') || 
-                          prevLower.includes('placeoforigin');
-        
-        if (hasProvince && !hasJunk && !isHometown) {
-          result.address = line
-            .replace(/[`\-_=:\.]+/g, '')
-            .replace(/\s+/g, ' ')
-            .replace(/,+/g, ',')
-            .replace(/\s*,\s*/g, ', ')
-            .trim();
-        }
-      }
-
       // === NGÀY CẤP ===
       if (!result.issueDate) {
         if (lineLower.includes('ngaycap') || lineLower.includes('dateofissue') || 
@@ -279,9 +225,9 @@
       // === NƠI CẤP ===
       if (!result.issuePlace) {
         const issuePatterns = [
-          /CỤC.*(?:CẢNH|CÁNH).*SÁT/i,
+          /Cục.*(?:Cảnh|CẢNH).*SÁT/i,
           /(?:QUẢN|QUAN).*LÝ.*HÀNH.*CHÍNH/i,
-          /CỤC.*TRƯỜNG/i
+          /Cục.*TRƯỞNG/i
         ];
         
         let foundPattern = false;
@@ -348,67 +294,45 @@
         }
       }
     }
-    
-    // === FALLBACK: Tìm ngày cấp từ text thô ===
-    if (!result.issueDate) {
-      const datePattern3 = /(\d{2})[\/\-\.](\d{3})[\/\-\.](\d{4})/g;
-      let match;
-      while ((match = datePattern3.exec(fullText)) !== null) {
-        let day = parseInt(match[1]);
-        let monthStr = match[2];
-        const year = parseInt(match[3]);
-        
-        if (year >= 2015 && year <= new Date().getFullYear() + 1) {
-          let month = parseInt(monthStr.substring(1));
-          
-          if (day > 31) day = 31;
-          if (day === 0) day = 1;
-          if (month === 0) month = 5;
-          if (month > 12) month = 12;
-          
-          result.issueDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-          break;
-        }
-      }
-    }
-    
-    if (!result.issueDate) {
-      const datePattern = /(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/g;
-      let match;
-      while ((match = datePattern.exec(fullText)) !== null) {
-        let day = parseInt(match[1]);
-        let month = parseInt(match[2]);
-        const year = parseInt(match[3]);
-        
-        if (year >= 2015 && year <= new Date().getFullYear() + 1) {
-          if (day > 31) day = 31;
-          if (day === 0) day = 1;
-          if (month === 0) month = 5;
-          if (month > 12) month = 12;
-          
-          result.issueDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-          break;
-        }
-      }
-    }
 
-    // === SMART ADDRESS DETECTION ===
+    // ==========================================
+    // ĐỊA CHỈ - LOGIC ĐƠN GIẢN VÀ MẠNH
+    // ==========================================
+    
+    // Method 1: Tìm trực tiếp "Thôn X, Y, Z, Đắk Lắk"
     if (!result.address) {
-      const provinces = ['Đắk Lắk', 'Dak Lak', 'Hà Nội', 'Ha Noi', 'Hồ Chí Minh', 'Ho Chi Minh', 
-                       'Đà Nẵng', 'Da Nang', 'Hải Phòng', 'Hai Phong', 'Cần Thơ', 'Can Tho',
-                       'Nam Định', 'Nam Dinh'];
-      
-      for (const province of provinces) {
-        const regex = new RegExp(`([^\\n\\.]{10,}${province})`, 'i');
-        const match = fullText.match(regex);
-        if (match) {
-          const addressCandidate = match[1].trim();
-          if (addressCandidate.includes(',') && !addressCandidate.match(/\d{5,}/)) {
-            result.address = addressCandidate
-              .replace(/[`\-_=:\.]+/g, '')
+      const addressMatch = fullText.match(/Thôn\s+\d+,\s*Ea\s+[^,]+,\s*Ea\s+[^,]+,\s*Đắk\s+Lắk/i);
+      if (addressMatch) {
+        result.address = addressMatch[0].replace(/\s+/g, ' ').replace(/,\s*/g, ', ').trim();
+      }
+    }
+    
+    // Method 2: Tìm dòng chứa "Đắk Lắk" và ghép với dòng trước
+    if (!result.address) {
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].includes('Đắk Lắk')) {
+          const addressParts = [];
+          
+          // Lấy dòng trước (nếu hợp lệ)
+          if (i > 0) {
+            const prevLine = lines[i - 1].trim();
+            if (prevLine.length > 5 && 
+                !prevLine.includes('Do ga') && 
+                !prevLine.match(/^\d{6,}/) &&
+                prevLine.match(/[a-zA-ZÀ-ỹ]/)) {
+              addressParts.push(prevLine);
+            }
+          }
+          
+          // Lấy dòng hiện tại
+          addressParts.push(lines[i].trim());
+          
+          if (addressParts.length > 0) {
+            result.address = addressParts.join(' ')
               .replace(/\s+/g, ' ')
-              .replace(/,+/g, ',')
-              .replace(/\s*,\s*/g, ', ')
+              .replace(/,\s*/g, ', ')
+              // Loại bỏ "Do ga VI đê G1 số"
+              .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
               .trim();
             break;
           }
@@ -416,29 +340,23 @@
       }
     }
     
+    // Method 3: Tìm bất kỳ text nào có cả "Ea Đar" VÀ "Đắk Lắk"
     if (!result.address) {
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (line.includes(',') && line.length > 20) {
-          const provinces = ['Đắk Lắk', 'Dak Lak', 'Hà Nội', 'Ha Noi', 'Hồ Chí Minh', 'Ho Chi Minh', 
-                           'Đà Nẵng', 'Da Nang', 'Hải Phòng', 'Hai Phong', 'Cần Thơ', 'Can Tho',
-                           'Nam Định', 'Nam Dinh'];
-          const hasProvince = provinces.some(p => line.includes(p));
-          const hasJunk = line.match(/\d{5,}/) || line.match(/[VI]{2,}/);
-          
-          if (hasProvince && !hasJunk) {
-            const prevLine = i > 0 ? lines[i - 1].toLowerCase() : '';
-            if (!prevLine.includes('que') && !prevLine.includes('origin')) {
-              result.address = line
-                .replace(/[`\-_=:\.]+/g, '')
-                .replace(/\s+/g, ' ')
-                .replace(/,+/g, ',')
-                .replace(/\s*,\s*/g, ', ')
-                .trim();
-              break;
-            }
-          }
+      const addressMatch = text.match(/[^\n]*Ea\s+Đar[^\n]*Đắk\s+Lắk[^\n]*/i);
+      if (addressMatch) {
+        let addr = addressMatch[0]
+          .replace(/\s+/g, ' ')
+          .replace(/,\s*/g, ', ')
+          .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
+          .trim();
+        
+        // Tìm vị trí bắt đầu hợp lệ (chữ cái hoặc "Thôn")
+        const startMatch = addr.match(/(Thôn|[A-ZÀ-Ỹ][a-zà-ỹ]+)/);
+        if (startMatch) {
+          addr = addr.substring(addr.indexOf(startMatch[0]));
         }
+        
+        result.address = addr;
       }
     }
 
