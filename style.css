@@ -6087,6 +6087,69 @@ body.dark-mode .area-suggestion-value {
   color: #e2e8f0;
 }
 
+/* Giảm kích thước Flatpickr calendar */
+.flatpickr-calendar {
+  font-size: 12px !important;
+  width: 315px !important;
+}
+
+.flatpickr-months {
+  height: 28px;
+}
+
+.flatpickr-current-month {
+  font-size: 105%;
+  padding: 3px 0;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+  font-size: 12px;
+  padding: 1px;
+}
+
+.flatpickr-current-month input.cur-year {
+  font-size: 12px;
+  padding: 1px;
+}
+
+.flatpickr-weekdays {
+  height: 22px;
+}
+
+.flatpickr-weekday {
+  font-size: 11px;
+  line-height: 22px;
+}
+
+.flatpickr-days {
+  width: 315px !important;
+}
+
+.flatpickr-day {
+  height: 28px;
+  line-height: 28px;
+  max-width: 40px;
+  flex-basis: 14.2857%;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* Ẩn hàng thứ 7 (hàng thừa) */
+.flatpickr-day:nth-child(n+36) {
+  display: none;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+  padding: 5px 8px;
+}
+
+.flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-months .flatpickr-next-month svg {
+  width: 10px;
+  height: 10px;
+}
+
 /* Flatpickr Dark Mode */
 body.dark-mode .flatpickr-calendar {
   background: #242938;
