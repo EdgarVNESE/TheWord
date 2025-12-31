@@ -8,11 +8,8 @@
     try {
       const { createWorker } = window.Tesseract;
       
-      worker = await createWorker('vie', 1, {
-        workerPath: 'node_modules/tesseract.js/dist/worker.min.js',
-        langPath: 'node_modules/tesseract.js-core/lang-data',
-        corePath: 'node_modules/tesseract.js-core'
-      });
+      // Để Tesseract tự động tìm đường dẫn
+      worker = await createWorker('vie');
       
       isInitialized = true;
       return worker;
@@ -48,17 +45,7 @@
       
       const { data: { text } } = await worker.recognize(processedImage);
       
-      // DEBUG: Log raw OCR text
-      console.log('=== OCR RAW TEXT ===');
-      console.log(text);
-      console.log('===================');
-      
       const parsedData = window.parseCCCDText(text);
-      
-      // DEBUG: Log parsed result
-      console.log('=== PARSED DATA ===');
-      console.log(parsedData);
-      console.log('===================');
       
       return parsedData;
     } catch (error) {
