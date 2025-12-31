@@ -10,7 +10,7 @@
       super({
         modalId: 'personManagerModal',
         modalClass: 'person-manager-modal',
-        title: '⚙️ Quản lý dữ liệu PERSON'
+        title: '⚙️ Quản lý dữ liệu NV'
       });
       this.currentEditId = null;
     }
@@ -19,7 +19,7 @@
       return `
         <div class="person-manager-actions">
           <button class="person-add-btn">
-            ➕ Thêm PERSON mới
+            ➕ Thêm NV mới
           </button>
         </div>
         <div id="personListContainer" class="person-list-container">
@@ -83,8 +83,8 @@
         container.innerHTML = `
           <div class="person-empty-state">
             <div class="person-empty-state-icon">👤</div>
-            <h3>Chưa có PERSON nào</h3>
-            <p>Nhấn "Thêm PERSON mới" để bắt đầu</p>
+            <h3>Chưa có NV nào</h3>
+            <p>Nhấn "Thêm NV mới" để bắt đầu</p>
           </div>
         `;
         return;
@@ -127,7 +127,7 @@
     handleEditPerson(id) {
       const person = window.personDataService.getPerson(id);
       if (!person) {
-        showError('Không tìm thấy PERSON này');
+        showError('Không tìm thấy NV này');
         return;
       }
 
@@ -175,7 +175,7 @@
     async handleDeletePerson(id) {
       const person = window.personDataService.getPerson(id);
       if (!person) {
-        showError('Không tìm thấy PERSON này');
+        showError('Không tìm thấy NV này');
         return;
       }
       
