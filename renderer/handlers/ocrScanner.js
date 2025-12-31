@@ -303,15 +303,26 @@
         expiry: ''
       };
 
-      const frontSide = results.find(r => r.name && r.name.length > 0);
+      const frontSide = results.find(r => r.name && r.name.length > 5 && !r.name.includes('CỤC') && !r.name.includes('CANH'));
+      const backSide = results.find(r => r !== frontSide);
       
-      results.forEach(result => {
+      // Ưu tiên lấy từ mặt trước
+      if (frontSide) {
         Object.keys(mergedData).forEach(key => {
-          if (!mergedData[key] && result[key]) {
-            mergedData[key] = result[key];
+          if (frontSide[key]) {
+            mergedData[key] = frontSide[key];
           }
         });
-      });
+      }
+      
+      // Bổ sung từ mặt sau (chỉ những field chưa có)
+      if (backSide) {
+        Object.keys(mergedData).forEach(key => {
+          if (!mergedData[key] && backSide[key]) {
+            mergedData[key] = backSide[key];
+          }
+        });
+      }
       
       window.currentOCRData = mergedData;
       
