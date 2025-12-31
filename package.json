@@ -9,8 +9,7 @@
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
-    "build:installer": "node build-installer.js",
-    "generate:keys": "node generate-keys.js"
+    "build:installer": "node build-installer.js"
   },
   "keywords": [
     "word",

@@ -1,7 +1,6 @@
 (function() {
   let worker = null;
   let isInitialized = false;
-  const ocrCache = new Map(); // Cache để tránh scan lại
 
   async function initTesseract() {
     if (isInitialized && worker) return worker;
@@ -31,22 +30,8 @@
     }
   }
 
-  // THÊM: Cache đơn giản cho tốc độ
-  async function hashImage(imageDataUrl) {
-    const sampleSize = Math.min(500, imageDataUrl.length);
-    const sample = imageDataUrl.substring(0, sampleSize);
-    return btoa(sample).substring(0, 24);
-  }
-
   async function scanImage(imageFile) {
     try {
-      // Kiểm tra cache
-      const hash = await hashImage(imageFile);
-      if (ocrCache.has(hash)) {
-        showInfo('✓ Sử dụng kết quả đã lưu');
-        return ocrCache.get(hash);
-      }
-
       showInfo('Đang khởi tạo OCR engine...');
       const worker = await initTesseract();
       
@@ -74,9 +59,6 @@
       console.log('=== PARSED DATA ===');
       console.log(parsedData);
       console.log('===================');
-      
-      // Lưu cache
-      ocrCache.set(hash, parsedData);
       
       return parsedData;
     } catch (error) {
@@ -229,10 +211,6 @@
     }
   }
 
-  function handleFile(file) {
-    handleFiles([file]);
-  }
-
   function handleFiles(files) {
     if (files.length === 0) return;
     
@@ -250,7 +228,7 @@
     window.currentOCRImages = [];
     let loadedCount = 0;
 
-    files.forEach((file, index) => {
+    files.forEach((file) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         window.currentOCRImages.push(e.target.result);
