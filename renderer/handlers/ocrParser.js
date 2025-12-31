@@ -1,4 +1,3 @@
-// OCR Parser - Optimized for accuracy (v4 - Simple & Robust)
 (function() {
   
   function parseCCCDText(text) {
@@ -15,12 +14,8 @@
       issuePlace: ''
     };
 
-    // Không dùng MRZ nữa - chỉ parse từ text thường
     const cleanText = fullText.replace(/\s+/g, '');
-
-    // === Số CCCD ===
     if (!result.cccd) {
-      // Ưu tiên: Tìm "No:" + 12 số
       const noMatch = fullText.match(/(?:No:|số\/|số:|No\s*:)\s*(\d{12})/i);
       if (noMatch) {
         result.cccd = noMatch[1];
@@ -28,23 +23,19 @@
     }
     
     if (!result.cccd) {
-      // Tìm số 12 chữ số bắt đầu bằng 0, KHÔNG nằm sau số khác
       const matches = fullText.match(/(?<!\d)(0\d{11})(?!\d)/g);
       if (matches && matches.length > 0) {
-        // Nếu có nhiều match, lấy cái đầu tiên
         result.cccd = matches[0];
       }
     }
     
     if (!result.cccd) {
-      // Tìm số 9 chữ số (CMND cũ)
       const cccd9 = fullText.match(/(?<!\d)(\d{9})(?!\d)/);
       if (cccd9) {
         result.cccd = cccd9[1];
       }
     }
 
-    // === NGÀY THÁNG ===
     const allDates = [];
     const dateRegex = /(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/g;
     let match;
@@ -60,14 +51,12 @@
       }
     }
 
-    // === PARSE LINES ===
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const lineLower = line.toLowerCase().replace(/\s+/g, '');
       const nextLine = i + 1 < lines.length ? lines[i + 1] : '';
       const prevLine = i > 0 ? lines[i - 1] : '';
 
-      // === HỌ TÊN ===
       if (!result.name) {
         if (lineLower.includes('hovaten') || lineLower.includes('fullname') || lineLower.includes('họvàtên')) {
           const cleanName = nextLine.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim().toUpperCase();
@@ -87,7 +76,6 @@
         }
       }
 
-      // === NGÀY SINH ===
       if (!result.dob && (lineLower.includes('ngaysinh') || lineLower.includes('dateofbirth'))) {
         const combinedText = line + ' ' + nextLine;
         const fixedText = combinedText.replace(/O/g, '0').replace(/[lI]/g, '1');
@@ -100,9 +88,7 @@
         }
       }
 
-      // === GIỚI TÍNH ===
       if (!result.gender) {
-        // Tìm inline: "Sex: Nam" hoặc "Giới tính: Nam"
         const inlineGenderMatch = line.match(/(?:Sox|Sex|Seox|Giới\s*tính)[:\s]+(Nam|Nữ|Nu|Male|Female)/i);
         if (inlineGenderMatch) {
           const genderValue = inlineGenderMatch[1].toLowerCase();
@@ -125,7 +111,6 @@
         }
       }
 
-      // === NGÀY CẤP ===
       if (!result.issueDate) {
         if (lineLower.includes('ngaycap') || lineLower.includes('dateofissue') || 
             lineLower.includes('date,month,year') || lineLower.includes('oate,month,year') ||
@@ -164,7 +149,6 @@
         }
       }
 
-      // === NƠI CẤP ===
       if (!result.issuePlace) {
         const issuePatterns = [
           /Cục.*(?:Cảnh|CẢNH|CANH).*(?:SÁT|SAT)/i,
@@ -205,7 +189,6 @@
       }
     }
 
-    // === SMART DATE INFERENCE ===
     if (allDates.length > 0) {
       if (!result.dob) {
         const birthDates = allDates.filter(d => {
@@ -238,11 +221,6 @@
       }
     }
 
-    // ==========================================
-    // ĐỊA CHỈ - LOGIC ĐƠN GIẢN VÀ MẠNH
-    // ==========================================
-    
-    // Method 1: Tìm trực tiếp "Thôn X, Y, Z, Đắk Lắk"
     if (!result.address) {
       const addressMatch = fullText.match(/Thôn\s+\d+[.,]\s*Ea\s+[^,]+,\s*Ea\s+[^,]+,\s*Đắk\s+Lắk/i);
       if (addressMatch) {
@@ -250,13 +228,11 @@
       }
     }
     
-    // Method 2: Tìm dòng chứa "Đắk Lắk" và ghép với dòng trước
     if (!result.address) {
       for (let i = 0; i < lines.length; i++) {
         if (lines[i].includes('Đắk Lắk')) {
           const addressParts = [];
           
-          // Lấy dòng trước (nếu hợp lệ)
           if (i > 0) {
             const prevLine = lines[i - 1].trim();
             if (prevLine.length > 5 && 
@@ -267,7 +243,6 @@
             }
           }
           
-          // Lấy dòng hiện tại
           addressParts.push(lines[i].trim());
           
           if (addressParts.length > 0) {
@@ -275,13 +250,10 @@
               .replace(/\s+/g, ' ')
               .replace(/,\s*/g, ', ')
               .replace(/\.\s+/g, ', ')
-              // Loại bỏ "Do ga VI đê G1 số"
               .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
-              // Loại bỏ "Nơi thường trú / Place of residence'"
               .replace(/.*(?:Nơi thường trú|Place of residence)[^\d,]*/i, '')
               .trim();
             
-            // Nếu bắt đầu bằng số, thêm "Thôn" vào đầu
             if (addr.match(/^\d+[.,\s]/)) {
               addr = 'Thôn ' + addr;
             }
@@ -293,7 +265,6 @@
       }
     }
     
-    // Method 3: Tìm bất kỳ text nào có cả "Ea Đar" VÀ "Đắk Lắk"
     if (!result.address) {
       const addressMatch = text.match(/[^\n]*Ea\s+Đar[^\n]*Đắk\s+Lắk[^\n]*/i);
       if (addressMatch) {
@@ -305,12 +276,9 @@
           .replace(/.*(?:Nơi thường trú|Place of residence)[^\d,]*/i, '')
           .trim();
         
-        // Tìm vị trí bắt đầu hợp lệ (chữ cái hoặc "Thôn" hoặc số)
         const startMatch = addr.match(/(Thôn|\d+[.,\s]|[A-ZÀ-Ỹ][a-zà-ỹ]+)/);
         if (startMatch) {
           addr = addr.substring(addr.indexOf(startMatch[0]));
-          
-          // Nếu bắt đầu bằng số, thêm "Thôn" vào đầu
           if (addr.match(/^\d+[.,\s]/)) {
             addr = 'Thôn ' + addr;
           }
@@ -320,7 +288,6 @@
       }
     }
 
-    // === CLEAN UP ===
     Object.keys(result).forEach(key => {
       if (result[key] && typeof result[key] === 'string') {
         result[key] = result[key].replace(/\s+/g, ' ').replace(/[\.]{2,}/g, '').trim();

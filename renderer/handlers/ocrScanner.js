@@ -7,8 +7,6 @@
     
     try {
       const { createWorker } = window.Tesseract;
-      
-      // Để Tesseract tự động tìm đường dẫn
       worker = await createWorker('vie');
       
       isInitialized = true;
@@ -61,15 +59,12 @@
     }
   }
 
-  // Preprocessing đơn giản và nhanh
   async function preprocessImage(imageDataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        
-        // Scale vừa phải - 2.5x
         const scale = 2.5;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
@@ -80,16 +75,12 @@
         
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
-        
-        // Chỉ làm grayscale + threshold đơn giản
+
         for (let i = 0; i < data.length; i += 4) {
           const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
           
-          // Tăng contrast nhẹ trước khi threshold
           const contrast = 1.3;
           const adjusted = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
-          
-          // Threshold
           const value = adjusted > 130 ? 255 : 0;
           
           data[i] = value;
@@ -280,7 +271,6 @@
     window.currentOCRData = null;
   };
 
-  // NÂNG CẤP: Scan song song để tăng tốc (GIỮ NGUYÊN LOGIC)
   window.startOCRScan = async function() {
     if (!window.currentOCRImages || window.currentOCRImages.length === 0) {
       showError('Vui lòng chọn ảnh trước');
@@ -294,15 +284,12 @@
       showInfo(`Đang quét ${window.currentOCRImages.length} ảnh CCCD...`);
 
       const startTime = performance.now();
-      
-      // SONG SONG: Scan tất cả ảnh cùng lúc (tăng tốc)
       const scanPromises = window.currentOCRImages.map(img => scanImage(img));
       const results = await Promise.all(scanPromises);
       
       const endTime = performance.now();
       const duration = ((endTime - startTime) / 1000).toFixed(1);
-      
-      // GIỮ NGUYÊN LOGIC MERGE GỐC
+
       const mergedData = {
         cccd: '',
         name: '',
@@ -320,7 +307,6 @@
       
       results.forEach(result => {
         Object.keys(mergedData).forEach(key => {
-          // Lấy dữ liệu từ bất kỳ mặt nào có (không ưu tiên mặt trước)
           if (!mergedData[key] && result[key]) {
             mergedData[key] = result[key];
           }
@@ -339,7 +325,6 @@
     }
   };
 
-  // THÊM: Hiển thị thống kê
   function displayOCRResults(data, duration = 0) {
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
@@ -347,12 +332,10 @@
 
     if (!resultArea || !resultFields) return;
 
-    // Tính số trường đã điền
     const requiredFields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
     const filledCount = requiredFields.filter(f => data[f] && data[f].length > 0).length;
     const totalFields = requiredFields.length;
 
-    // Hiển thị stats
     if (statsDiv && duration > 0) {
       statsDiv.innerHTML = `
         <div class="ocr-stats-box">
