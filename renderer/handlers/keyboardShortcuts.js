@@ -205,7 +205,6 @@
 
   function handleCreateProfile() {
     try {
-
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
         
@@ -226,7 +225,6 @@
 
   function handleSwitchProfile() {
     try {
- 
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
       } else {

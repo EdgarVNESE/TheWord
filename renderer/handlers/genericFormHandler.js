@@ -516,7 +516,6 @@ function getLandFieldsToSkip(allPlaceholders) {
   return skipFields;
 }
 
-
 function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   const personId = clickedButton.getAttribute('data-person-id');
   const previewDiv = document.getElementById(`preview-${groupKey}`);
@@ -1102,6 +1101,7 @@ if (typeof window !== 'undefined') {
   window.idToPhGeneric = idToPhGeneric;
   window.renderDropdownOptions = renderDropdownOptions;
 }
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     renderGenericForm,

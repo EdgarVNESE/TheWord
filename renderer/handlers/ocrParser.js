@@ -211,7 +211,6 @@
           let day = parseInt(parts[0]);
           let month = parseInt(parts[1]);
           const year = parseInt(parts[2]);
-          
           if (day > 31) day = 31;
           if (month > 12) month = 12;
           if (month === 0) month = 5;
@@ -253,11 +252,9 @@
               .replace(/Do\s+ga\s+VI\s+đê\s+G1\s+\d+\s*/i, '')
               .replace(/.*(?:Nơi thường trú|Place of residence)[^\d,]*/i, '')
               .trim();
-            
             if (addr.match(/^\d+[.,\s]/)) {
               addr = 'Thôn ' + addr;
             }
-            
             result.address = addr;
             break;
           }
@@ -283,7 +280,6 @@
             addr = 'Thôn ' + addr;
           }
         }
-        
         result.address = addr;
       }
     }
@@ -293,7 +289,6 @@
         result[key] = result[key].replace(/\s+/g, ' ').replace(/[\.]{2,}/g, '').trim();
       }
     });
-
     return result;
   }
 

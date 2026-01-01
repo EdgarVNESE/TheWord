@@ -321,7 +321,6 @@ class MainApp {
     return null;
   }
 
-  
   injectOCRButtonToFirstForm() {
     const allSubgroups = document.querySelectorAll('.form-subgroup');
     allSubgroups.forEach(subgroupDiv => {
@@ -401,7 +400,6 @@ class MainApp {
       return null;
     }
   }
-
 
   async handleExport() {
     if (!this.selectedFolder || !this.selectedFile) {
@@ -525,6 +523,7 @@ class MainApp {
     if (fileCount) fileCount.textContent = this.files.length;
     this.setupFileListeners();
   }
+  
   setupFileListeners() {
     const fileItems = document.querySelectorAll('.file-item[data-file-name]');
     fileItems.forEach(item => {
