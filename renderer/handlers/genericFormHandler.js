@@ -2,7 +2,6 @@ function setupLandTypeSync() {
   return window.LandTypeHandlers?.setupLandTypeSync?.();
 }
 
-
 function generateAllLandTypeFormats(...args) {
   return window.LandTypeHandlers?.generateAllLandTypeFormats?.(...args);
 }
@@ -30,7 +29,6 @@ function renderDropdownOptions(...args){
 function fillFormWithMenData(...args){
   return window.DataFiller?.fillFormWithMenData?.(...args);
 }
-
 
 let idToPhGeneric = {};
 
@@ -612,7 +610,6 @@ if (typeof window !== 'undefined') {
   window.refreshPersonButtons = refreshPersonButtons;
 }
 
-
 function setupReuseDataListeners() {
   if (window._reuseDataClickHandler) {
     document.removeEventListener('click', window._reuseDataClickHandler);
@@ -823,7 +820,6 @@ function setupReuseDataListeners() {
     btn.addEventListener('click', handler);
   });
 }
-
 
 function collectGenericFormData() {
   const data = {};
