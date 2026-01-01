@@ -37,19 +37,14 @@
       }
       
       const metadata = getProfileMetadata();
-      
-      // Sắp xếp profiles theo lastUsed timestamp (mới nhất trước)
       const sortedIds = profileIds.sort((a, b) => {
         const timeA = metadata[a]?.lastUsed || 0;
         const timeB = metadata[b]?.lastUsed || 0;
         return timeB - timeA;
       });
       
-      // Chọn profile gần đây nhất
       const lastUsedId = sortedIds[0];
       currentSelectedProfile = lastUsedId;
-      
-      // Update metadata để đánh dấu đã sử dụng
       updateProfileMetadata(lastUsedId);
       
       return lastUsedId;

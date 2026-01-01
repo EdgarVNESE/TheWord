@@ -17,7 +17,6 @@ class MainApp {
       this.setupEventListeners();
       this.updateUI();
       
-      // Auto-select profile gần đây nhất sau khi UI đã sẵn sàng
       setTimeout(() => {
         if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
           const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
@@ -119,7 +118,6 @@ class MainApp {
       exportBtn.addEventListener('click', () => this.handleExport());
     }
     
-    // Event delegation cho nút Quét CCCD trong subgroup
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
@@ -331,27 +329,21 @@ class MainApp {
 
   
   injectOCRButtonToFirstForm() {
-    // Tìm tất cả subgroup có fields PersonalInfo (Gender, Name, CCCD)
     const allSubgroups = document.querySelectorAll('.form-subgroup');
     
     allSubgroups.forEach(subgroupDiv => {
       const subgroupId = subgroupDiv.getAttribute('data-subgroup-id');
-      
-      // Check xem subgroup này có fields PersonalInfo không
       const hasGender = subgroupDiv.querySelector('[data-ph^="Gender"]');
       const hasName = subgroupDiv.querySelector('[data-ph^="Name"]');
       const hasCCCD = subgroupDiv.querySelector('[data-ph^="CCCD"]');
       
       if (hasGender && hasName && hasCCCD) {
-        // Check xem đã có nút OCR chưa
         const existingBtn = subgroupDiv.querySelector('.scan-cccd-subgroup-btn');
         
         if (!existingBtn) {
-          // Tìm header của subgroup
           const header = subgroupDiv.querySelector('h4')?.parentElement;
           
           if (header) {
-            // Tìm hoặc tạo div chứa buttons
             let btnContainer = header.querySelector('div:last-child');
             if (!btnContainer) {
               btnContainer = document.createElement('div');
@@ -360,7 +352,6 @@ class MainApp {
               header.appendChild(btnContainer);
             }
             
-            // Thêm nút OCR vào đầu container
             const ocrBtn = document.createElement('button');
             ocrBtn.className = 'scan-cccd-subgroup-btn';
             ocrBtn.setAttribute('data-subgroup', subgroupId);

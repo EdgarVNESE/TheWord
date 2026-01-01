@@ -306,7 +306,6 @@
       const frontSide = results.find(r => r.name && r.name.length > 5 && !r.name.includes('CỤC') && !r.name.includes('CANH'));
       const backSide = results.find(r => r !== frontSide);
       
-      // Ưu tiên lấy từ mặt trước
       if (frontSide) {
         Object.keys(mergedData).forEach(key => {
           if (frontSide[key]) {
@@ -315,7 +314,6 @@
         });
       }
       
-      // Bổ sung từ mặt sau (chỉ những field chưa có)
       if (backSide) {
         Object.keys(mergedData).forEach(key => {
           if (!mergedData[key] && backSide[key]) {

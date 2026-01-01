@@ -300,8 +300,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
-        
-        // Use SubgroupRenderer to render subgroup with OCR button
         const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(
           groupKey, 
           subKey, 
