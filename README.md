@@ -61,14 +61,12 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Chọn nhanh** với preview trực quan
 - **Tự động tạo ID** và nhãn tiếng Việt
 - **Profile-specific**: Dữ liệu được lưu riêng cho từng profile
-
 ### 📁 Hệ Thống Profile (Bộ Hồ Sơ)
 - **Multi-profile support**: Tạo và quản lý nhiều bộ hồ sơ độc lập
 - **Isolated storage**: Mỗi profile có session storage riêng
 - **Profile indicator**: Hiển thị profile đang active ở header
 - **Auto-select**: Tự động chọn profile gần nhất khi khởi động
 - **Easy switching**: Chuyển đổi profile dễ dàng qua Management Page
-
 ### ⚙️ Management Page (Trang Quản Lý)
 - **Centralized hub**: Giao diện tập trung cho tất cả chức năng quản lý
 - **4 modules**: File Word, Profile, USER UQ, Storage Management
@@ -117,10 +115,8 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
 ## 🆕 Tính Năng Mới (v6.5)
-
 ### 1. OCR Scanner - Quét CCCD Tự Động ⭐
 **Vấn đề giải quyết:** Nhập thông tin từ CCCD thủ công mất thời gian và dễ sai
-
 **Tính năng:**
 - **100% Offline**: Sử dụng Tesseract.js từ local node_modules, không cần internet
 - **Dual-side scanning**: Quét cả 2 mặt CCCD cùng lúc
@@ -138,7 +134,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
   - Threshold đơn giản để tăng tốc độ
 - **Universal support**: Nút quét xuất hiện cho tất cả PersonalInfo subgroups
 - **Editable results**: Cho phép kiểm tra và chỉnh sửa trước khi áp dụng
-
 **Cách sử dụng:**
 ```
 1. Click nút "📷 Quét CCCD" bên cạnh subgroup (MEN1, MEN2, WOMAN...)
@@ -148,7 +143,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 5. Chỉnh sửa nếu cần
 6. Click "Áp dụng vào form"
 ```
-
 **Kết quả nhận diện:**
 - ✅ Số CCCD (12 số hoặc 9 số)
 - ✅ Họ tên (từ text thường, không dùng MRZ)
@@ -157,23 +151,19 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - ✅ Địa chỉ (tự động format với "Thôn")
 - ✅ Ngày cấp (DD/MM/YYYY)
 - ✅ Nơi cấp (Cục Cảnh sát QLHC về TTXH / Bộ công an)
-
 **Lợi ích:**
 - Tiết kiệm 70-80% thời gian nhập liệu
 - Giảm lỗi đánh máy
 - Hoạt động hoàn toàn offline
 - Không lag hệ thống (preprocessing đơn giản)
 - Hỗ trợ cả CCCD 9 số và 12 số
-
 **Lưu ý:**
 - Chất lượng ảnh ảnh hưởng đến độ chính xác
 - Nên chụp ảnh rõ nét, ánh sáng đều, không bị nghiêng
 - Luôn kiểm tra và chỉnh sửa kết quả trước khi áp dụng
 - OCR không 100% chính xác, đặc biệt với ảnh chất lượng thấp
-
 ### 2. Upgraded UI Components 🎨
 **Vấn đề giải quyết:** Giao diện các nút và dropdown cần hiện đại hơn
-
 **OCR Scan Button:**
 - SVG camera icon thay vì emoji 📷
 - Text "Quét CCCD" rõ ràng
@@ -182,7 +172,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - Icon bounce animation
 - Dark mode support
 - Padding: 8px 14px, border-radius: 8px
-
 **Export Word Button:**
 - SVG document icon thay vì emoji 📤
 - Gradient green: `#10b981 → #059669`
@@ -191,7 +180,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - Dark mode với màu phù hợp
 - Icon bounce animation
 - Padding: 1rem 2rem, border-radius: 12px
-
 **Dropdown Enhancements:**
 - **Land Type Dropdown**: 
   - Giảm kích thước 20% (padding 9px 12px, font 0.8125rem)
@@ -207,7 +195,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
   - Giữ design đơn giản (không gradient)
   - Chỉ giữ emoji ✨ cho "Nhập mới"
   - Padding 8px 12px
-
 **Data Suggestion Modal:**
 - **Fixed layout**: Badges ở 2 góc đối diện
   - Top left: "80% khớp" (green badge)
@@ -216,10 +203,8 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
   - Bottom right: "✓ Chọn dữ liệu này" button
 - **Unique CSS classes**: `.data-suggestion-item` tách biệt khỏi dropdown styles
 - **No CSS conflicts**: Mỗi component có class riêng
-
 ### 3. User Experience Improvements 🚀
 **Vấn đề giải quyết:** Một số chi tiết UX cần cải thiện
-
 **Tính năng:**
 - **Prevent text selection**: Không thể tô đen labels, buttons, badges, headers
   - `user-select: none` cho tất cả UI elements
@@ -227,20 +212,15 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Consistent styling**: Tất cả buttons và dropdowns có style thống nhất
 - **Better visual hierarchy**: Dễ phân biệt các thành phần UI
 - **Smooth animations**: Transitions mượt mà cho tất cả interactions
-
 **Lợi ích:**
 - Giao diện chuyên nghiệp hơn
 - Không bị select nhầm text khi click
 - Trải nghiệm người dùng mượt mà
 - Dark mode hoàn chỉnh cho tất cả components
-
 ---
-
 ## 🆕 Tính Năng v6.4
-
 ### 1. Area Input System (Trường Diện Tích Đất Trồng)
 **Vấn đề giải quyết:** Cần nhập diện tích đất trồng với gợi ý từ dữ liệu loại đất
-
 **Tính năng:**
 - **Smart suggestions**: Tự động lấy diện tích từ Loai_Dat_F/D fields
 - **Dropdown gợi ý**: Hiển thị danh sách diện tích có sẵn
@@ -249,7 +229,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Multi-field support**: SV, SV2, SV3... mỗi field có gợi ý riêng
 - **Template-aware**: Hoạt động cả khi template không có Loai_Dat_F/D fields
 - **Session fallback**: Lấy từ session storage khi template thiếu fields
-
 **Cách sử dụng:**
 ```
 1. Thêm placeholder {{SV}} vào template Word
@@ -258,22 +237,18 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 4. Chọn từ dropdown hoặc nhập thủ công
 5. Khi "Tái data", dropdown không tự động hiện (chỉ khi click)
 ```
-
 **Logic hoạt động:**
 - **Có Loai_Dat_F/D trong template**: Lấy trực tiếp từ input fields
 - **Không có trong template**: Tìm trong session storage dựa trên QSH, TDS, TBD
 - **Tự động sort**: Diện tích được sắp xếp từ nhỏ đến lớn
 - **No auto-fill**: Field trống khi init, chỉ fill khi user action
-
 **Lợi ích:**
 - Giảm lỗi nhập liệu
 - Tăng tốc độ làm việc
 - Nhất quán với dữ liệu loại đất
 - UX tốt với keyboard support
-
 ### 2. Enhanced UI/UX Improvements
 **Vấn đề giải quyết:** Giao diện cần cải thiện về độ rõ ràng và dễ đọc
-
 **Tính năng:**
 - **Bolder borders**: Viền input fields dày hơn (1.5px) và đậm hơn
   - Light mode: #64748b (xám xanh đậm)
@@ -283,28 +258,22 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Removed underlines**: Xóa gạch ngang dưới tiêu đề form groups
 - **Smaller dropdown text**: Font-size 13px cho area suggestions
 - **Spellcheck disabled**: Tắt gạch đỏ spell checker cho tất cả inputs
-
 **Cải thiện:**
 ```
 Trước: Viền 1px, màu nhạt, khó nhìn
 Sau:  Viền 1.5px, màu đậm, rõ ràng
-
 Trước: Font-weight 600, gạch ngang dưới tiêu đề
 Sau:  Font-weight 700, không gạch ngang
-
 Trước: Spell checker gạch đỏ "xã", "Ea"
 Sau:  Không có gạch đỏ (spellcheck="false")
 ```
-
 **Lợi ích:**
 - Dễ phân biệt các fields
 - Giảm mỏi mắt khi làm việc lâu
 - Giao diện chuyên nghiệp hơn
 - Không bị phân tâm bởi spell checker
-
 ### 3. Comprehensive Dark Mode Support
 **Vấn đề giải quyết:** Dark mode chưa đầy đủ cho tất cả components
-
 **Tính năng mới:**
 - **Date picker dark mode**: Flatpickr calendar với theme tối
   - Background tối, text sáng
@@ -313,19 +282,14 @@ Sau:  Không có gạch đỏ (spellcheck="false")
   - Today indicator rõ ràng
 - **Area input dark mode**: Dropdown suggestions với theme tối
 - **Better borders**: Viền rõ ràng hơn trong dark mode
-
 **Lợi ích:**
 - Dark mode hoàn chỉnh cho tất cả UI
 - Nhất quán về màu sắc và contrast
 - Trải nghiệm tốt hơn khi làm việc ban đêm
-
 ---
-
 ## 🆕 Tính Năng v6.3
-
 ### 1. Dark Mode (Chế Độ Tối)
 **Vấn đề giải quyết:** Mỏi mắt khi làm việc lâu trong môi trường thiếu ánh sáng
-
 **Tính năng:**
 - **Toggle button**: Nút 🌙/☀️ để chuyển đổi nhanh
 - **Auto-save preference**: Lưu tự động vào localStorage
@@ -333,30 +297,25 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Comprehensive support**: Tất cả component đều có dark mode
 - **Better contrast**: Text và input fields dễ đọc hơn
 - **Bolder fonts**: Chữ đậm hơn cho cả light và dark mode
-
 **Cách sử dụng:**
 ```
 1. Click nút 🌙/☀️ ở header (bên cạnh "Bộ hồ sơ")
 2. Theme tự động chuyển đổi
 3. Preference được lưu và áp dụng lại khi mở app
 ```
-
 **Lợi ích:**
 - Giảm mỏi mắt khi làm việc lâu
 - Phù hợp môi trường tối (ban đêm)
 - Tiết kiệm pin trên màn hình OLED
 - Giao diện hiện đại và chuyên nghiệp
-
 ### 2. Keyboard Shortcuts (Phím Tắt)
 **Vấn đề giải quyết:** Cần thao tác nhanh mà không cần dùng chuột
-
 **Tính năng:**
 - **Ctrl + P**: Xuất Word nhanh
 - **Ctrl + S**: Lưu dữ liệu form
 - **Ctrl + R**: Reset form (có xác nhận)
 - **Ctrl + N**: Tạo profile mới
 - **Ctrl + F**: Chuyển profile
-
 **Cách hoạt động:**
 ```
 1. Nhấn tổ hợp phím
@@ -364,16 +323,13 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 3. Thực hiện thao tác hoặc hiện thông báo lỗi
 4. Ctrl + P và Ctrl + S hoạt động ngay cả khi đang nhập liệu
 ```
-
 **Lợi ích:**
 - Tăng tốc độ làm việc
 - Giảm thao tác chuột
 - Workflow mượt mà hơn
 - Phù hợp với power users
-
 ### 3. Hệ Thống Quản Lý Tập Trung
 **Vấn đề giải quyết:** Các chức năng quản lý rải rác, khó truy cập
-
 **Tính năng:**
 - **Management Page**: Giao diện tập trung cho tất cả chức năng quản lý
 - **4 module chính**:
@@ -381,7 +337,6 @@ Sau:  Không có gạch đỏ (spellcheck="false")
   - 📁 **Quản lý hồ sơ**: Tạo, chọn, xóa các bộ hồ sơ (profiles)
   - 👥 **USER UQ**: Quản lý dữ liệu người dùng ủy quyền
   - 💾 **Quản lý dữ liệu**: Import/Export session storage
-
 **Cách sử dụng:**
 ```
 1. Click nút "⚙️ Quản lý" ở header
@@ -389,22 +344,18 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 3. Thực hiện các thao tác quản lý
 4. Đóng modal để quay lại làm việc
 ```
-
 **Lợi ích:**
 - Truy cập nhanh tất cả chức năng quản lý
 - Giao diện trực quan với card-based design
 - Tách biệt rõ ràng giữa làm việc và quản lý
-
 ### 4. Hệ Thống Profile (Bộ Hồ Sơ)
 **Vấn đề giải quyết:** Cần làm việc với nhiều bộ dữ liệu khác nhau độc lập
-
 **Tính năng:**
 - **Multi-profile support**: Tạo và quản lý nhiều bộ hồ sơ
 - **Isolated storage**: Mỗi profile có session storage riêng
 - **Profile metadata**: Tracking lastUsed, createdAt
 - **Auto-select**: Tự động chọn profile gần nhất khi khởi động
 - **Profile indicator**: Hiển thị profile đang active ở header
-
 **Cách sử dụng:**
 ```
 1. Mở "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
@@ -413,21 +364,17 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 4. Tất cả dữ liệu session được lưu riêng cho profile đó
 5. Chuyển profile bất cứ lúc nào
 ```
-
 **Lợi ích:**
 - Làm việc với nhiều khách hàng/dự án độc lập
 - Không lo dữ liệu bị lẫn lộn
 - Dễ dàng chuyển đổi giữa các bộ hồ sơ
-
 ### 5. File-based Storage System
 **Vấn đề giải quyết:** Browser storage có giới hạn và khó backup
-
 **Tính năng:**
 - **File storage**: Session data được lưu vào file thay vì browser storage
 - **Profile-specific**: Mỗi profile có file storage riêng
 - **Import/Export**: Dễ dàng backup và restore dữ liệu
 - **No size limit**: Không bị giới hạn như localStorage
-
 **Cách hoạt động:**
 ```
 1. Mỗi profile có file: storage/profile_<id>_session.json
@@ -435,15 +382,12 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 3. Tự động load khi chọn profile
 4. Import/Export qua Management Page
 ```
-
 **Lợi ích:**
 - Không giới hạn dung lượng
 - Dễ backup và chia sẻ
 - Tách biệt dữ liệu giữa profiles
-
 ---
 ## 🆕 Tính Năng v6.2
-
 ### 1. Xuất Dữ Liệu Vào Textbox
 **Vấn đề giải quyết:** Trước đây chỉ hỗ trợ xuất vào text runs, không hỗ trợ textbox trong Word
 **Tính năng:**
@@ -545,7 +489,6 @@ function processField(field, value, type) {
 - Dễ test
 ---
 ## 🆕 Tính Năng v6.0-6.1
-
 ### 1. Hệ Thống HTSD (Hình Thức Sử Dụng Đất)
 **Vấn đề giải quyết:** Cần nhập hình thức sử dụng đất linh hoạt với 2 cách hiển thị khác nhau
 **Tính năng:**
@@ -656,7 +599,6 @@ File B: Tái sử dụng INFO2 cho form INFO
 - 500MB dung lượng trống
 - **Template Word phải định dạng .docx** (không phải .doc)
 - **NSIS 3.x** (chỉ cần khi build installer)
-
 ### Cài Đặt Nhanh
 ```bash
 # Clone repository
@@ -667,9 +609,7 @@ npm install
 # Chạy ứng dụng
 npm start
 ```
-
 ### Build Production
-
 #### Build Electron App
 ```bash
 # Windows
@@ -679,47 +619,31 @@ npm run build:mac
 # Linux
 npm run build:linux
 ```
-
 #### Build Installer với License Key (Windows)
-
 **Yêu cầu:**
 - NSIS 3.x: https://nsis.sourceforge.io/Download
-
 **Build installer:**
 ```bash
 # Build tự động (Electron + NSIS)
 npm run build:installer
-
 # Hoặc chỉ NSIS (nếu đã có Electron build)
 cd installer
 makensis installer.nsi
 ```
-
 **Output:**
 - File: `dist/TheWord-Setup.exe` (~120-150 MB)
 - Yêu cầu license key khi cài đặt
-
-**License Keys mặc định (vĩnh viễn):**
 ```
-TW-ABCD-1234-5678-MASTER
-TW-DEMO-TEST-FULL-ACCESS
-TW-2024-PERM-ANENT-LICENS
-TW-FULL-VERS-ION-2024
-TW-PREM-IUM-LICE-NSE2024
-```
-
 **Tạo keys mới:**
 ```bash
 npm run generate:keys
 ```
-
 **Tính năng installer:**
 - ✅ Xác thực license key trước khi cài đặt
 - ✅ Keys không có thời hạn
 - ✅ Tùy chọn Desktop shortcut
 - ✅ Start Menu shortcuts
 - ✅ Uninstaller đầy đủ
-
 **Xem thêm:**
 - [INSTALLER_GUIDE.md](INSTALLER_GUIDE.md) - Hướng dẫn chi tiết
 - [QUICK_BUILD.md](QUICK_BUILD.md) - Hướng dẫn nhanh
@@ -739,7 +663,6 @@ npm run generate:keys
 2. Click "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
 3. Tạo profile mới hoặc chọn profile có sẵn
 4. Profile đang active hiển thị ở header
-
 ### 4. Điền Form
 1. Panel bên trái (màu xanh): Điền tất cả trường bắt buộc
 2. Sử dụng tính năng thông minh:
@@ -782,13 +705,9 @@ npm run generate:keys
 4. Đợi xử lý (< 5 giây)
 5. Dialog thành công với tùy chọn mở thư mục
 ---
-
 ## ⌨️ Phím Tắt (Keyboard Shortcuts)
-
 TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
-
 ### Phím Tắt Chính
-
 | Phím Tắt | Chức Năng | Mô Tả |
 |----------|-----------|-------|
 | `Ctrl + P` | Xuất Word | Xuất văn bản ra file Word (giống nút "XUẤT WORD") |
@@ -796,16 +715,12 @@ TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
 | `Ctrl + R` | Reset Form | Xóa tất cả dữ liệu trong form (có xác nhận) |
 | `Ctrl + N` | Tạo Profile Mới | Mở quản lý profile và tạo profile mới |
 | `Ctrl + F` | Chuyển Profile | Mở quản lý profile để chuyển đổi |
-
 ### Lưu Ý Quan Trọng
-
 - **Ctrl + P** và **Ctrl + S** hoạt động ngay cả khi đang focus vào input field
 - **Ctrl + R**, **Ctrl + N**, **Ctrl + F** chỉ hoạt động khi KHÔNG focus vào input field
 - Phím tắt tự động kiểm tra điều kiện (ví dụ: phải chọn file trước khi xuất)
 - Thông báo rõ ràng nếu không thể thực hiện thao tác
-
 ### Ví Dụ Sử Dụng
-
 **Workflow nhanh:**
 ```
 1. Chọn folder và file
@@ -814,60 +729,44 @@ TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
 4. Ctrl + P → Xuất Word
 5. Ctrl + R → Reset form để làm văn bản mới
 ```
-
 **Quản lý profile nhanh:**
 ```
 1. Ctrl + N → Tạo profile mới cho khách hàng mới
 2. Ctrl + F → Chuyển giữa các profile
 ```
-
 ---
-
 ## 🌙 Dark Mode (Chế Độ Tối)
-
 TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi làm việc lâu.
-
 ### Cách Bật/Tắt Dark Mode
-
 1. Tìm nút 🌙/☀️ ở góc trên bên trái (bên cạnh "Bộ hồ sơ")
 2. Click để chuyển đổi giữa Light Mode và Dark Mode
 3. Preference được lưu tự động và áp dụng lại khi mở app
-
 ### Tính Năng Dark Mode
-
 ✅ **Tự động lưu**: Preference được lưu vào localStorage  
 ✅ **Chuyển đổi mượt mà**: Animation transition khi chuyển theme  
 ✅ **Icon động**: 🌙 (Light Mode) ↔ ☀️ (Dark Mode)  
 ✅ **Toàn diện**: Tất cả component đều hỗ trợ dark mode  
 ✅ **Contrast tốt**: Text dễ đọc, input fields rõ ràng  
 ✅ **Font đậm hơn**: Chữ được tăng độ đậm cho dễ đọc hơn  
-
 ### Màu Sắc Dark Mode
-
 **Nền:**
 - Nền chính: #1a1d29 (Xanh đen nhẹ)
 - Nền phụ: #242938 (Xám xanh)
 - Panel dữ liệu: #2a3f5f (Xanh đậm)
 - Panel template: #4a3520 (Nâu ấm)
-
 **Text:**
 - Text chính: #e2e8f0 (Trắng xám dễ đọc)
 - Text phụ: #cbd5e1 (Xám sáng)
 - Input fields: #1a1f2e (Tối hơn nền)
-
 **Accent:**
 - Accent blue: #4a90e2 (Xanh sáng)
 - Hover: #357abd (Xanh đậm)
-
 ### Lợi Ích
-
 - 👁️ **Giảm mỏi mắt** khi làm việc lâu
 - 🌃 **Phù hợp môi trường tối** (ban đêm, phòng thiếu ánh sáng)
 - 💡 **Tiết kiệm pin** trên màn hình OLED
 - 🎨 **Giao diện hiện đại** và chuyên nghiệp
-
 ### Các Component Được Hỗ Trợ
-
 ✅ Main panels (data & template)  
 ✅ Form inputs, selects, textareas  
 ✅ Buttons và tabs  
@@ -878,9 +777,7 @@ TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi l�
 ✅ Address selectors  
 ✅ Validation errors  
 ✅ Scrollbars  
-
 ---
-
 ## 🗺️ Hướng Dẫn Nhập Địa Chỉ
 ### Cách Sử Dụng Trường Địa Chỉ
 **Chọn Tỉnh:**
@@ -993,7 +890,6 @@ analyzeChanges(sourceData, currentData) {
   // Return: NO_CHANGE | ONLY_ADDITIONS | HAS_MODIFICATIONS
 }
 ```
-
 **Special Fields Handling:**
 ```javascript
 onlyLandTypesOrHTSDChanged(newData, oldData) {
@@ -1003,24 +899,20 @@ onlyLandTypesOrHTSDChanged(newData, oldData) {
   // Nếu chỉ special fields → return true
 }
 ```
-
 **Merge Strategy:**
 ```
 NO_CHANGE:
   → Kiểm tra HTSD có thay đổi không
   → Nếu có: Cập nhật HTSD vào profile gốc
   → Không tạo session mới
-
 ONLY_ADDITIONS:
   → Merge field mới vào profile gốc
   → Sync HTSD nếu có thay đổi
   → Không tạo session mới
-
 HAS_MODIFICATIONS:
   → Kiểm tra onlyLandTypesOrHTSDChanged
   → Nếu true: Merge vào profile gốc, không tạo session mới
   → Nếu false: Tạo versioned key mới (GROUP_timestamp)
-  
 Cross-Profile vs Same-Profile:
   → Logic xử lý giống nhau
   → Đều cập nhật vào profile gốc
@@ -1062,22 +954,18 @@ Cross-Profile vs Same-Profile:
 - **Electron** 38.2.2 - Desktop application framework
 - **Node.js** - Runtime environment
 - **Vanilla JavaScript** - Không dependencies framework
-
 ### Document Processing
 - **Docxtemplater** 3.66.7 - Word template engine (**.docx only**)
 - **PizZip** 3.2.0 - ZIP file handling cho .docx archives
 - **SAX** 1.4.3 - XML streaming parser
 - **xmldom** 0.6.0 - XML DOM parser
-
 ### OCR & Image Processing
 - **Tesseract.js** 5.1.1 - OCR engine (100% offline)
 - **Canvas API** - Image preprocessing (scale, threshold)
-
 ### UI Components
 - **Flatpickr** 4.6.13 - Date picker với Vietnamese locale
 - **Custom CSS** - Responsive design system với gradient effects
 - **SVG Icons** - Modern icon system
-
 ### Utilities
 - **adm-zip** 0.5.16 - ZIP archive creation
 - **angular-expressions** 1.5.1 - Expression parser
@@ -1258,7 +1146,6 @@ input.addEventListener('input', debounce(handleInput, 300));
 - Dùng SSD để I/O file nhanh hơn
 ---
 ## 📝 Lịch Sử Phiên Bản
-
 ### v6.5 - OCR Scanner & UI Upgrades (Current)
 - **OCR Scanner System**: Quét CCCD tự động với Tesseract.js
   - 100% offline với lazy loading
@@ -1283,7 +1170,6 @@ input.addEventListener('input', debounce(handleInput, 300));
   - Fixed CSS conflicts giữa modal và dropdown suggestions
   - Fixed OCR icon không hiện ở một số templates
   - Fixed address fields bị disabled sau OCR fill
-
 ### v6.4 - Area Input System & UI/UX Enhancements
 - **Area Input System**: Trường diện tích đất trồng (SV) với smart suggestions
   - Tự động lấy diện tích từ Loai_Dat_F/D fields
@@ -1301,7 +1187,6 @@ input.addEventListener('input', debounce(handleInput, 300));
   - Date picker (Flatpickr) dark mode
   - Area input dropdown dark mode
   - Better contrast và borders
-
 ### v6.3 - Management System, Profile Support, Dark Mode & Keyboard Shortcuts
 - **Dark Mode**: Chế độ giao diện tối với auto-save preference và smooth transition
 - **Keyboard Shortcuts**: 5 phím tắt chính (Ctrl+P, Ctrl+S, Ctrl+R, Ctrl+N, Ctrl+F)
@@ -1313,7 +1198,6 @@ input.addEventListener('input', debounce(handleInput, 300));
 - **Auto Profile Selection**: Tự động chọn profile gần nhất khi khởi động
 - **Improved UX**: Tách biệt rõ ràng giữa làm việc và quản lý
 - **Storage Management**: Import/Export session data dễ dàng
-
 ### v6.2 - Generate.js Enhancement & Dynamic Field Types
 - **Textbox output support**: Hệ thống có thể xuất dữ liệu vào ô textbox trong Word
 - **Dynamic field types**: Loại bỏ hardcode, field types được xác định động từ config
@@ -1321,7 +1205,6 @@ input.addEventListener('input', debounce(handleInput, 300));
 - **Improved generate.js**: Code generation logic được tối ưu và dễ maintain
 - **Better type handling**: Xử lý các loại field linh hoạt hơn, không phụ thuộc vào hardcode
 - **Enhanced data mapping**: Mapping giữa placeholder và data chính xác hơn
-
 ### v6.1 - Code Optimization & Session Logic Enhancement
 - **Major refactoring**: formHelpers.js giảm từ 1763 dòng xuống ~900 dòng (49%)
 - **Helper functions**: Tạo các helper chung để tái sử dụng code
@@ -1396,5 +1279,4 @@ ISC License - Xem file LICENSE để biết chi tiết
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
 ---
-
 **Made with ❤️ by LuuTung0102**
