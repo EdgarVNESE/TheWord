@@ -7,7 +7,7 @@
     
     try {
       const { createWorker } = window.Tesseract;
-      worker = await createWorker('vie');
+      worker = await createWorker('vie', 1);
       
       isInitialized = true;
       return worker;
@@ -36,21 +36,14 @@
       showInfo('Đang quét ảnh CCCD...');
       
       await worker.setParameters({
-        tessedit_pageseg_mode: '3',
+        tessedit_pageseg_mode: '1',
         preserve_interword_spaces: '1'
       });
       
-      const { data: { text } } = await worker.recognize(processedImage);
-      
-      console.log('=== OCR RAW TEXT ===');
-      console.log(text);
-      console.log('===================');
+      const { data: { text, confidence } } = await worker.recognize(processedImage);
 
       const parsedData = window.parseCCCDText(text);
-
-      console.log('=== PARSED DATA ===');
-      console.log(parsedData);
-      console.log('===================');
+      parsedData._confidence = confidence;
       
       return parsedData;
     } catch (error) {
@@ -65,7 +58,8 @@
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const scale = 2.5;
+        
+        const scale = 2;
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         
@@ -77,15 +71,24 @@
         const data = imageData.data;
 
         for (let i = 0; i < data.length; i += 4) {
-          const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+          let r = data[i];
+          let g = data[i + 1];
+          let b = data[i + 2];
           
-          const contrast = 1.3;
-          const adjusted = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
-          const value = adjusted > 130 ? 255 : 0;
+          const brightness = 1.1;
+          r = Math.min(255, r * brightness);
+          g = Math.min(255, g * brightness);
+          b = Math.min(255, b * brightness);
           
-          data[i] = value;
-          data[i + 1] = value;
-          data[i + 2] = value;
+          const gray = r * 0.299 + g * 0.587 + b * 0.114;
+          
+          const contrast = 1.2;
+          let adjusted = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
+          adjusted = Math.max(0, Math.min(255, adjusted));
+          
+          data[i] = adjusted;
+          data[i + 1] = adjusted;
+          data[i + 2] = adjusted;
         }
         
         ctx.putImageData(imageData, 0, 0);
@@ -124,6 +127,15 @@
             <button class="btn btn-primary" onclick="document.getElementById('ocrFileInput').click()">
               Chọn 2 ảnh CCCD
             </button>
+            <div class="ocr-tips">
+              <h5>💡 Mẹo để quét chính xác hơn:</h5>
+              <ul>
+                <li>Chụp ảnh trong điều kiện ánh sáng tốt</li>
+                <li>Đảm bảo CCCD nằm phẳng, không bị cong vênh</li>
+                <li>Tránh phản quang, bóng mờ trên ảnh</li>
+                <li>Ảnh rõ nét, không bị mờ hoặc nhòe</li>
+              </ul>
+            </div>
           </div>
           <div class="ocr-preview-area" id="ocrPreviewArea" style="display: none;">
             <div class="ocr-preview-images">
@@ -303,12 +315,18 @@
         expiry: ''
       };
 
-      const frontSide = results.find(r => r.name && r.name.length > 5 && !r.name.includes('CỤC') && !r.name.includes('CANH'));
+      const frontSide = results.find(r => {
+        const hasName = r.name && r.name.length > 5;
+        const notAgency = !r.name?.includes('CỤC') && !r.name?.includes('CANH') && 
+                         !r.name?.includes('CÁNH') && !r.name?.includes('CĂN CƯỚC') &&
+                         !r.name?.includes('QUẢN LÝ');
+        return hasName && notAgency;
+      });
       const backSide = results.find(r => r !== frontSide);
       
       if (frontSide) {
         Object.keys(mergedData).forEach(key => {
-          if (frontSide[key]) {
+          if (frontSide[key] && frontSide[key].length > 0) {
             mergedData[key] = frontSide[key];
           }
         });
@@ -316,11 +334,14 @@
       
       if (backSide) {
         Object.keys(mergedData).forEach(key => {
-          if (!mergedData[key] && backSide[key]) {
+          if (!mergedData[key] && backSide[key] && backSide[key].length > 0) {
             mergedData[key] = backSide[key];
           }
         });
       }
+      
+      const avgConfidence = results.reduce((sum, r) => sum + (r._confidence || 0), 0) / results.length;
+      mergedData._confidence = avgConfidence;
       
       window.currentOCRData = mergedData;
       
@@ -344,6 +365,7 @@
     const requiredFields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
     const filledCount = requiredFields.filter(f => data[f] && data[f].length > 0).length;
     const totalFields = requiredFields.length;
+    const confidence = data._confidence || 0;
 
     if (statsDiv && duration > 0) {
       statsDiv.innerHTML = `
@@ -351,6 +373,10 @@
           <div class="stat-item">
             <span class="stat-label">Trường đã điền:</span>
             <span class="stat-value">${filledCount}/${totalFields}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Độ tin cậy:</span>
+            <span class="stat-value ${confidence > 70 ? 'good' : confidence > 50 ? 'medium' : 'poor'}">${confidence.toFixed(1)}%</span>
           </div>
         </div>
       `;

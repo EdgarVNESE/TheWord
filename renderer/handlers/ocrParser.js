@@ -1,6 +1,37 @@
 (function() {
   
+  function cleanOCRText(text) {
+    return text
+      .replace(/[|]/g, 'I')
+      .replace(/[ÖöQq]/g, (m, offset, str) => {
+        if (offset > 0 && offset < str.length - 1) {
+          const after = str.substring(offset + 1, offset + 3);
+          if (/\d/.test(after)) return '0';
+        }
+        return m;
+      })
+      .replace(/[òóỏõọôồốổỗộơờớởỡợ]/gi, (m) => {
+        const lower = m.toLowerCase();
+        if ('òóỏõọôồốổỗộơờớởỡợ'.includes(lower)) return m.toUpperCase() === m ? 'O' : 'o';
+        return m;
+      })
+      .replace(/[l1]/g, (m, offset, str) => {
+        if (offset > 0 && offset < str.length - 1) {
+          const before = str[offset - 1];
+          const after = str[offset + 1];
+          if (/\d/.test(before) || /\d/.test(after)) return '1';
+        }
+        return m;
+      })
+      .replace(/[Ss]ố/gi, 'Số')
+      .replace(/[Nn]gày/gi, 'Ngày')
+      .replace(/[Hh]ọ/gi, 'Họ')
+      .replace(/[Tt]ên/gi, 'tên');
+  }
+  
   function parseCCCDText(text) {
+    text = cleanOCRText(text);
+    
     const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     const fullText = text.replace(/\n/g, ' ').replace(/\s+/g, ' ');
     
@@ -15,17 +46,18 @@
     };
 
     const cleanText = fullText.replace(/\s+/g, '');
+    
     if (!result.cccd) {
-      const noMatch = fullText.match(/(?:No:|số\/|số:|No\s*:)\s*(\d{12})/i);
+      const noMatch = fullText.match(/(?:No:|Số\/|Số:|No\s*:|N[o0]\s*:)\s*([0OÖQq]\d[\d\s]{9,11})/i);
       if (noMatch) {
-        result.cccd = noMatch[1];
+        result.cccd = noMatch[1].replace(/[OÖQq\s]/g, (m) => m === ' ' ? '' : '0').substring(0, 12);
       }
     }
     
     if (!result.cccd) {
-      const matches = fullText.match(/(?<!\d)(0\d{11})(?!\d)/g);
+      const matches = fullText.match(/(?<!\d)([0OÖQq]\d[\d\s]{9,11})(?!\d)/g);
       if (matches && matches.length > 0) {
-        result.cccd = matches[0];
+        result.cccd = matches[0].replace(/[OÖQq\s]/g, (m) => m === ' ' ? '' : '0').substring(0, 12);
       }
     }
     
@@ -33,6 +65,20 @@
       const cccd9 = fullText.match(/(?<!\d)(\d{9})(?!\d)/);
       if (cccd9) {
         result.cccd = cccd9[1];
+      }
+    }
+    
+    if (!result.cccd) {
+      const mrzMatch = text.match(/[0OÖQq]\d{11}<</);
+      if (mrzMatch) {
+        result.cccd = mrzMatch[0].substring(0, 12).replace(/[OÖQq]/g, '0');
+      }
+    }
+    
+    if (!result.cccd) {
+      const mrzFullMatch = text.match(/1DVNM2D(\d{9})(\d{3})/);
+      if (mrzFullMatch) {
+        result.cccd = '0' + mrzFullMatch[1];
       }
     }
 
@@ -58,7 +104,7 @@
       const prevLine = i > 0 ? lines[i - 1] : '';
 
       if (!result.name) {
-        if (lineLower.includes('hovaten') || lineLower.includes('fullname') || lineLower.includes('họvàtên')) {
+        if (lineLower.includes('hovaten') || lineLower.includes('fullname') || lineLower.includes('họvàtên') || lineLower.includes('họtên')) {
           const cleanName = nextLine.replace(/[^a-zA-ZÀ-ỹ\s]/g, '').trim().toUpperCase();
           if (cleanName.length >= 5 && cleanName.split(' ').length >= 2) {
             result.name = cleanName;
@@ -70,16 +116,22 @@
               !line.includes('SOCIALIST') && !line.includes('REPUBLIC') && 
               !line.includes('IDENTITY') && !line.includes('CARD') &&
               !line.includes('CONG HOA') && !line.includes('VIET NAM') &&
-              !line.includes('CĂN CƯỚC') && !line.includes('CÔNG DÂN')) {
+              !line.includes('CĂN CƯỚC') && !line.includes('CÔNG DÂN') &&
+              !line.includes('CĂN CƯOC') && !line.includes('CONG DÂN') &&
+              !line.includes('INDEPENDENCE') && !line.includes('FREEDOM') &&
+              !line.includes('HAPPINESS') && !line.includes('CITIZEN') &&
+              !line.includes('CỤC TRƯỞNG') && !line.includes('CỤC TRƯỜNG') &&
+              !line.includes('CỤC CÁNH') && !line.includes('CÁNH SÁT') &&
+              !line.includes('QUẢN LÝ') && !line.includes('HÀNH CHÍNH')) {
             result.name = line.trim();
           }
         }
       }
 
-      if (!result.dob && (lineLower.includes('ngaysinh') || lineLower.includes('dateofbirth'))) {
+      if (!result.dob && (lineLower.includes('ngaysinh') || lineLower.includes('dateofbirth') || lineLower.includes('ngàysinh'))) {
         const combinedText = line + ' ' + nextLine;
-        const fixedText = combinedText.replace(/O/g, '0').replace(/[lI]/g, '1');
-        const dobMatch = fixedText.match(/(\d{2})[\/\s]+(\d{2})[\/\s]+(\d{4})/);
+        const fixedText = combinedText.replace(/[O]/g, '0').replace(/[lI|]/g, '1').replace(/[Ss]/g, '5');
+        const dobMatch = fixedText.match(/(\d{2})[\/\s\-\.]+(\d{2})[\/\s\-\.]+(\d{4})/);
         if (dobMatch) {
           const year = parseInt(dobMatch[3]);
           if (year >= 1940 && year < 2010) {
@@ -138,8 +190,17 @@
                 
                 if (day > 31) day = 31;
                 if (day === 0) day = 1;
-                if (month === 0) month = 5;
+                if (month === 0) month = 1;
                 if (month > 12) month = 12;
+                
+                const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+                if (day > daysInMonth[month - 1]) {
+                  if (month === 6 && day === 31) {
+                    month = 5;
+                  } else {
+                    day = daysInMonth[month - 1];
+                  }
+                }
                 
                 result.issueDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
                 foundDate = true;
@@ -151,10 +212,13 @@
 
       if (!result.issuePlace) {
         const issuePatterns = [
-          /Cục.*(?:Cảnh|CẢNH|CANH).*(?:SÁT|SAT)/i,
+          /Cục.*(?:Cảnh|CẢNH|CANH|CÁNH).*(?:SÁT|SAT)/i,
           /(?:QUẢN|QUAN).*LÝ.*HÀNH.*CHÍNH/i,
           /Cục.*TRƯỞNG/i,
-          /CỤC.*(?:TRƯỜNG|TRUONG)/i
+          /CỤC.*(?:TRƯỜNG|TRUONG|TRƯỞNG)/i,
+          /QLHC.*TTXH/i,
+          /QUẢN.*LÝ.*HÀNH/i,
+          /TRẬT.*TỰ.*XÃ.*HỘI/i
         ];
         
         let foundPattern = false;
@@ -211,9 +275,19 @@
           let day = parseInt(parts[0]);
           let month = parseInt(parts[1]);
           const year = parseInt(parts[2]);
+          
           if (day > 31) day = 31;
           if (month > 12) month = 12;
-          if (month === 0) month = 5;
+          if (month === 0) month = 1;
+          
+          const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+          if (day > daysInMonth[month - 1]) {
+            if (month === 6 && day === 31) {
+              month = 5;
+            } else {
+              day = daysInMonth[month - 1];
+            }
+          }
           
           result.issueDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
         }

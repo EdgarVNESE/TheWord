@@ -87,7 +87,7 @@ function generateMenData() {
 function generateInfoData() {
   const province = randomItem(addressData);
   const ward = randomItem(province.wards);
-  const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC'];
+  const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC', 'LUK', 'SKN', 'BCS'];
   const viTriNumber = randomInt(1, 7);
   const loaiDatType = randomItem(landTypes);
   
