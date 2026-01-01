@@ -244,14 +244,7 @@ function setupSFieldInput(el) {
     }
   });
 }
-function setupNoteTextarea(el) {
-  const resizeTextarea = (ta) => {
-    ta.style.height = "auto";
-    ta.style.height = Math.min(Math.max(ta.scrollHeight, 80), 600) + "px";
-  };
-  el.addEventListener("input", (e) => resizeTextarea(e.target));
-  resizeTextarea(el);
-}
+
 function createDropdownNavigator(dropdown, onSelect) {
   let selectedIndex = -1;
   const updateSelection = (items, index) => {
@@ -1165,9 +1158,6 @@ function reSetupAllInputs() {
     if (ph?.match(/^S\d*$/)) setupSFieldInput(input);
   });
   
-  document.querySelectorAll('textarea[data-ph="Note"]').forEach(textarea => {
-    setupNoteTextarea(textarea);
-  });
   
   document.querySelectorAll('input[data-type="land_type"]').forEach(input => {
     delete input.dataset.landTypeSetup;
@@ -1266,7 +1256,6 @@ if (typeof window !== 'undefined') {
   window.setupMoneyInput = setupMoneyInput;
   window.setupCompassInput = setupCompassInput;
   window.setupSFieldInput = setupSFieldInput;
-  window.setupNoteTextarea = setupNoteTextarea;
   window.setupDatePickers = setupDatePickers;
   window.setupAddressSelects = setupAddressSelects;
   window.setupLandTypeDetailInput = setupLandTypeDetailInput;

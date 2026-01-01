@@ -176,7 +176,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   } else if (type === "textarea") {
-    const rows = fieldDef.rows || 3;
+    const rows = fieldDef.rows || 2;
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
