@@ -38,6 +38,17 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "gender45",
+      "filename": "Gender45.docx",
+      "name": "Gender45",
+      "description": "",
+      "groups": ["BCN","LAND"],
+      "placeholders": {
+        "BCN": ["MEN1","MEN2"],
+        "LAND": ["INFO","INFO2"]
+      }
     }
   ],
   "groups": [
@@ -56,6 +67,8 @@
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
         {"name":"MST","label":"Mã số thuế","type":"number"},
+        {"name":"Relation","label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
+        {"name":"Folk","label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true},
         {"name":"SDT","label":"Số điện thoại","type":"text-or-dots","dotPlaceholder":"........................","required":false},
         {"name":"Email","label":"Địa chỉ email","type":"text-or-dots","dotPlaceholder":"........................","required":false},
         {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
