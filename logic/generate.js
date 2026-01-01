@@ -58,7 +58,6 @@
         return;
       }
       
-      // Nếu placeholder thuộc subgroup không visible, không áp dụng dotPlaceholder
       if (fieldDef.subgroup && visibleSubgroups && !visibleSubgroups.has(fieldDef.subgroup)) {
         return;
       }
