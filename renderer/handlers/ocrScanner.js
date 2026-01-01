@@ -41,7 +41,6 @@
       });
       
       const { data: { text, confidence } } = await worker.recognize(processedImage);
-
       const parsedData = window.parseCCCDText(text);
       parsedData._confidence = confidence;
       
