@@ -50,13 +50,19 @@
     });
   }
 
-  function applyDotPlaceholder(data, phMapping) {
+  function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
     const processedData = { ...data };
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
       if (!fieldDef.dotPlaceholder) {
         return;
       }
+      
+      // Nếu placeholder thuộc subgroup không visible, không áp dụng dotPlaceholder
+      if (fieldDef.subgroup && visibleSubgroups && !visibleSubgroups.has(fieldDef.subgroup)) {
+        return;
+      }
+      
       const value = processedData[ph];
       const isEmpty = !value || (typeof value === 'string' && value.trim() === '');
       if (isEmpty) {
@@ -471,7 +477,7 @@
           }
         }
       });
-      const processedData = applyDotPlaceholder(fullData, options.phMapping || {});
+      const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
       try {
         doc.render(processedData);
       } catch (error) {

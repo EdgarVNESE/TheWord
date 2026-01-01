@@ -69,8 +69,8 @@
         {"name":"MST","label":"Mã số thuế","type":"number"},
         {"name":"Relation","label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
         {"name":"Folk","label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true},
-        {"name":"SDT","label":"Số điện thoại","type":"text-or-dots","dotPlaceholder":"........................","required":false},
-        {"name":"Email","label":"Địa chỉ email","type":"text-or-dots","dotPlaceholder":"........................","required":false},
+        {"name":"SDT","label":"Số điện thoại","type":"number","dotPlaceholder":"........................","required":false},
+        {"name":"Email","label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false},
         {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
         {"name":"Ngay_Cap","label":"Ngày cấp CCCD","type":"date","required":true},
         {"name":"Address","label":"Hộ khẩu thường trú","type":"address-select","required":true}
