@@ -15,8 +15,7 @@ class MainApp {
     try {
       await this.loadTemplates();
       this.setupEventListeners();
-      this.updateUI();
-      
+      this.updateUI(); 
       setTimeout(() => {
         if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
           const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
@@ -25,7 +24,6 @@ class MainApp {
           }
         }
       }, 100);
-      
       setTimeout(async () => {
         await this.checkAndRestoreSession();
         this.sessionRestoreChecked = true;
@@ -37,7 +35,6 @@ class MainApp {
 
   async checkAndRestoreSession() {
   }
-
   showNotification(message, type = 'info') {
     if (type === 'success' && window.showSuccess) {
       window.showSuccess(message);
@@ -117,7 +114,6 @@ class MainApp {
     if (exportBtn) {
       exportBtn.addEventListener('click', () => this.handleExport());
     }
-    
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
@@ -127,7 +123,6 @@ class MainApp {
         }
       }
     });
-    
     this.setupTemplateListeners();
     window.addEventListener('templates-updated', async (e) => {
       const folderName = e.detail?.folderName;
@@ -302,8 +297,7 @@ class MainApp {
             await window.renderGenericForm(placeholders, filteredConfig, folderPath);
           } else {
             throw new Error('renderGenericForm not available');
-          }
-          
+          } 
           setTimeout(() => {
             this.injectOCRButtonToFirstForm();
           }, 100);
@@ -330,19 +324,15 @@ class MainApp {
   
   injectOCRButtonToFirstForm() {
     const allSubgroups = document.querySelectorAll('.form-subgroup');
-    
     allSubgroups.forEach(subgroupDiv => {
       const subgroupId = subgroupDiv.getAttribute('data-subgroup-id');
       const hasGender = subgroupDiv.querySelector('[data-ph^="Gender"]');
       const hasName = subgroupDiv.querySelector('[data-ph^="Name"]');
       const hasCCCD = subgroupDiv.querySelector('[data-ph^="CCCD"]');
-      
       if (hasGender && hasName && hasCCCD) {
         const existingBtn = subgroupDiv.querySelector('.scan-cccd-subgroup-btn');
-        
         if (!existingBtn) {
           const header = subgroupDiv.querySelector('h4')?.parentElement;
-          
           if (header) {
             let btnContainer = header.querySelector('div:last-child');
             if (!btnContainer) {
@@ -357,7 +347,6 @@ class MainApp {
             ocrBtn.setAttribute('data-subgroup', subgroupId);
             ocrBtn.title = 'Quét CCCD để tự động điền thông tin';
             ocrBtn.innerHTML = '📷';
-            
             btnContainer.insertBefore(ocrBtn, btnContainer.firstChild);
           }
         }
@@ -536,7 +525,6 @@ class MainApp {
     if (fileCount) fileCount.textContent = this.files.length;
     this.setupFileListeners();
   }
-
   setupFileListeners() {
     const fileItems = document.querySelectorAll('.file-item[data-file-name]');
     fileItems.forEach(item => {

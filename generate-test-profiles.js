@@ -1,8 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-
 const addressData = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 'config', 'address.json'), 'utf8'));
-
 const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương'];
 const middleNames = ['Văn', 'Thị', 'Hữu', 'Đức', 'Minh', 'Anh', 'Thanh', 'Quang', 'Hồng', 'Kim'];
 const lastNames = ['Nga', 'Hiền', 'Chung', 'Diệp', 'Giang', 'Hòa', 'Kiên', 'Liên', 'Phong', 'Quốc', 'Siêu', 'Tùng', 'Vũ', 'Yến', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
@@ -90,8 +88,6 @@ function generateInfoData() {
   const province = randomItem(addressData);
   const ward = randomItem(province.wards);
   const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC'];
-  
-  // Tạo Loai_Dat_D với địa chỉ "Vị trí 1", "Vị trí 2", ... "Vị trí 7"
   const viTriNumber = randomInt(1, 7);
   const loaiDatType = randomItem(landTypes);
   
@@ -134,7 +130,6 @@ function generateHomeData() {
 function generateProfile(profileId, allProfiles) {
   const profile = {};
   const baseTime = Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000);
-  
   let numMen;
   const menRandom = Math.random();
   if (menRandom < 0.95) {
@@ -144,29 +139,23 @@ function generateProfile(profileId, allProfiles) {
   } else {
     numMen = 5; 
   }
-  
-  const menSuffixes = [];
-  
+  const menSuffixes = []; 
   while (menSuffixes.length < numMen) {
     const suffix = randomInt(1, 20);
     if (!menSuffixes.includes(suffix)) {
       menSuffixes.push(suffix);
     }
   }
-  
   menSuffixes.sort((a, b) => a - b);
-  
   menSuffixes.forEach((suffix, index) => {
     const timestamp = generateTimestamp(baseTime, -randomInt(index * 5000, (index + 1) * 5000));
     profile[`MEN${suffix}_${timestamp}`] = generateMenData();
   });
-  
+
   const numInfo = Math.random() < 0.90 ? 1 : 2; 
   const infoSuffixes = ['', '2', '3', '4', '5'];
   const selectedInfoSuffixes = [];
-  
   selectedInfoSuffixes.push('');
-  
   if (numInfo === 2) {
     const suffix = infoSuffixes[randomInt(1, infoSuffixes.length - 1)];
     selectedInfoSuffixes.push(suffix);
@@ -179,19 +168,15 @@ function generateProfile(profileId, allProfiles) {
   });
   
   const homeTimestamp = generateTimestamp(baseTime, -randomInt(1000, 5000));
-  profile[`HOME_${homeTimestamp}`] = generateHomeData();
-  
-  
+  profile[`HOME_${homeTimestamp}`] = generateHomeData();  
   if (profileId >= 10 && Math.random() > 0.8) {
     const refProfileId = String(randomInt(1, profileId - 1));
     const refProfile = allProfiles[refProfileId];
-    
     if (refProfile) {
       const menGroups = Object.keys(refProfile).filter(k => k.startsWith('MEN'));
       if (menGroups.length > 0) {
         const sourceGroup = menGroups[0];
         const timestamp = generateTimestamp(baseTime, -randomInt(30000, 35000));
-        
         const refSuffix = randomInt(1, 20);
         profile[`MEN${refSuffix}_${timestamp}`] = {
           fromProfile: refProfileId,
@@ -204,17 +189,14 @@ function generateProfile(profileId, allProfiles) {
   if (profileId >= 10 && Math.random() > 0.9) {
     const refProfileId = String(randomInt(1, profileId - 1));
     const refProfile = allProfiles[refProfileId];
-    
     if (refProfile) {
       const infoGroups = Object.keys(refProfile).filter(k => k.startsWith('INFO'));
       if (infoGroups.length > 0) {
         const sourceGroup = infoGroups[0];
         const timestamp = generateTimestamp(baseTime, -randomInt(15000, 20000));
-        
         const refSuffixes = ['', '2', '3', '4', '5'];
         const refSuffix = randomItem(refSuffixes);
         const key = refSuffix ? `INFO${refSuffix}_${timestamp}` : `INFO_${timestamp}`;
-        
         profile[key] = {
           fromProfile: refProfileId,
           sourceGroup: sourceGroup
@@ -223,18 +205,15 @@ function generateProfile(profileId, allProfiles) {
     }
   }
   
-  
   if (Math.random() > 0.85) {
     const infoGroups = Object.keys(profile).filter(k => k.startsWith('INFO') && !profile[k].fromProfile);
     if (infoGroups.length > 0) {
       const baseInfo = profile[infoGroups[0]];
       const timestamp = generateTimestamp(baseTime, -randomInt(20000, 25000));
-      
       const varSuffixes = ['2', '3', '4', '5'];
       const varSuffix = randomItem(varSuffixes);
       const landTypes = ['NHK', 'CLN', 'BHK', 'NTS', 'LUA', 'TSC', 'SKC', 'RPH'];
       const variantLandType = randomItem(landTypes);
-      
       profile[`INFO${varSuffix}_${timestamp}`] = {
         ...baseInfo,
         HTSD: {
@@ -248,26 +227,21 @@ function generateProfile(profileId, allProfiles) {
       };
     }
   }
-  
   return profile;
 }
 
 function generateTestData(numProfiles) {
   console.log(`Generating ${numProfiles} test profiles...`);
-  
   const data = {
     theword_profiles: {},
     theword_profiles_metadata: {}
   };
-  
   const startTime = Date.now();
-  
   for (let i = 1; i <= numProfiles; i++) {
     data.theword_profiles[String(i)] = generateProfile(i, data.theword_profiles);
     data.theword_profiles_metadata[String(i)] = {
       lastUsed: Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000)
     };
-    
     if (i % 1000 === 0) {
       console.log(`Generated ${i}/${numProfiles} profiles...`);
     }
@@ -275,7 +249,6 @@ function generateTestData(numProfiles) {
   
   const endTime = Date.now();
   console.log(`\nGeneration completed in ${(endTime - startTime) / 1000}s`);
-  
   let totalSessions = 0;
   let totalReferences = 0;
   let menSessions = 0;
@@ -285,14 +258,11 @@ function generateTestData(numProfiles) {
   Object.values(data.theword_profiles).forEach(profile => {
     const sessions = Object.keys(profile);
     totalSessions += sessions.length;
-    
     sessions.forEach(key => {
       const session = profile[key];
-      
       if (key.startsWith('MEN')) menSessions++;
       else if (key.startsWith('INFO')) infoSessions++;
       else if (key.startsWith('HOME')) homeSessions++;
-      
       if (session && session.fromProfile && session.sourceGroup) {
         totalReferences++;
       }
@@ -307,7 +277,6 @@ function generateTestData(numProfiles) {
   console.log(`  + HOME sessions: ${homeSessions}`);
   console.log(`- References: ${totalReferences} (${((totalReferences / totalSessions) * 100).toFixed(1)}%)`);
   console.log(`- Avg sessions/profile: ${(totalSessions / numProfiles).toFixed(2)}`);
-  
   return data;
 }
 
@@ -322,22 +291,17 @@ const OUTPUT_FILE = path.join(
 console.log('=== Test Data Generator ===');
 console.log(`Target: ${NUM_PROFILES} profiles`);
 console.log(`Output: ${OUTPUT_FILE}\n`);
-
 const testData = generateTestData(NUM_PROFILES);
-
 console.log('\nWriting to file...');
 const writeStartTime = Date.now();
-
 const dir = path.dirname(OUTPUT_FILE);
 if (!fs.existsSync(dir)) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
 fs.writeFileSync(OUTPUT_FILE, JSON.stringify(testData, null, 2));
-
 const writeEndTime = Date.now();
 const stats = fs.statSync(OUTPUT_FILE);
-
 console.log(`\nFile written successfully!`);
 console.log(`Write time: ${(writeEndTime - writeStartTime) / 1000}s`);
 console.log(`File size: ${(stats.size / 1024 / 1024).toFixed(2)} MB`);
