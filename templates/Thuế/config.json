@@ -58,7 +58,7 @@
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "Thông tin cá nhân",
-      "applicableTo": ["NT","NT1","CG"],
+      "applicableTo": ["NT","NTT","CG"],
       "fields": [
         {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"required":true},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
