@@ -6090,7 +6090,7 @@ body.dark-mode .area-suggestion-value {
 /* Giảm kích thước Flatpickr calendar */
 .flatpickr-calendar {
   font-size: 12px !important;
-  width: 315px !important;
+  width: 308px !important;
 }
 
 .flatpickr-months {
@@ -6114,11 +6114,17 @@ body.dark-mode .area-suggestion-value {
 
 .flatpickr-weekdays {
   height: 22px;
+  width: 100%;
+  display: flex;
+  align-items: center;
 }
 
 .flatpickr-weekday {
   font-size: 11px;
   line-height: 22px;
+  flex: 1;
+  max-width: 14.2857%;
+  text-align: center;
 }
 
 .flatpickr-days {
@@ -6126,12 +6132,15 @@ body.dark-mode .area-suggestion-value {
 }
 
 .flatpickr-day {
-  height: 28px;
-  line-height: 28px;
-  max-width: 40px;
-  flex-basis: 14.2857%;
+  height: 32px;
+  line-height: 32px;
+  width: 32px;
+  max-width: 32px;
+  flex-basis: 32px;
   font-size: 12px;
-  margin: 0;
+  margin: 3px;
+  border-radius: 50% !important;
+  text-align: center;
 }
 
 /* Ẩn hàng thứ 7 (hàng thừa) */
