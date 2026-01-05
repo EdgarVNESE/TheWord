@@ -375,7 +375,7 @@
           
           if (selectedFile && selectedFolder) {
             window.mainAppInstance.loadFormForFile(selectedFile).catch(err => {
-              console.error('Error reloading form:', err);
+              showError('Lỗi khi reload form');
             });
           }
         }
@@ -384,7 +384,7 @@
           detail: { profileId: window.profileManager.getSelectedProfileId() }
         }));
       } catch (error) {
-        console.error('Error refreshing system:', error);
+        showError('Lỗi khi refresh hệ thống');
       }
     }
 

@@ -19,7 +19,8 @@ async function initWorker() {
   
   worker = await Tesseract.createWorker('vie', 1, {
     langPath: scriptsDir,
-    cachePath: scriptsDir
+    cachePath: scriptsDir,
+    logger: () => {}
   });
   
   return worker;
@@ -61,9 +62,7 @@ async function preprocessImage(inputBuffer) {
   }
 }
 
-async function recognizeImage(imageBuffer, side = 'front') {
-  const startTime = Date.now();
-  
+async function recognizeImage(imageBuffer) {
   try {
     const processedBuffer = await preprocessImage(imageBuffer);
     

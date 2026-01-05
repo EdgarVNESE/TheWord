@@ -49,7 +49,6 @@
       
       return lastUsedId;
     } catch (error) {
-      console.error('[ProfileManager] Error auto-selecting profile:', error);
       return null;
     }
   }

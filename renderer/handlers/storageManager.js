@@ -93,7 +93,6 @@ class StorageManagerUI {
         );
       }
     } catch (error) {
-      console.error('[StorageManager] Export error:', error);
       window.notificationManager.show('Lỗi khi export', 'error');
     }
   }
@@ -134,7 +133,6 @@ class StorageManagerUI {
         );
       }
     } catch (error) {
-      console.error('[StorageManager] Import error:', error);
       window.notificationManager.show(`Lỗi khi import: ${error.message}`, 'error');
     }
   }
@@ -182,7 +180,6 @@ class StorageManagerUI {
         window.location.reload();
       }, 1000);
     } catch (error) {
-      console.error('[StorageManager] Clear error:', error);
       window.notificationManager.show('Lỗi khi xóa', 'error');
     }
   }

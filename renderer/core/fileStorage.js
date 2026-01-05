@@ -15,7 +15,6 @@ class FileStorage {
       }
       this.initialized = true;
     } catch (error) {
-      console.error(`[FileStorage] Init error:`, error);
       this.cache = {};
       this.initialized = true;
     }
@@ -24,11 +23,9 @@ class FileStorage {
     try {
       const result = await window.ipcRenderer.invoke('storage-write', this.storageType, this.cache);
       if (!result.success) {
-        console.error(`[FileStorage] Save failed:`, result.error);
         throw new Error(result.error);
       }
     } catch (error) {
-      console.error(`[FileStorage] Save error:`, error);
       throw error;
     }
   }
@@ -60,18 +57,18 @@ class FileStorage {
   }
   setItemSync(key, value) {
     this.cache[key] = value;
-    this.save().catch(err => console.error('[FileStorage] Background save error:', err));
+    this.save().catch(() => {});
   }
   getItemSync(key) {
     return this.cache[key] || null;
   }
   removeItemSync(key) {
     delete this.cache[key];
-    this.save().catch(err => console.error('[FileStorage] Background save error:', err));
+    this.save().catch(() => {});
   }
   clearSync() {
     this.cache = {};
-    this.save().catch(err => console.error('[FileStorage] Background save error:', err));
+    this.save().catch(() => {});
   }
 }
 const sessionFileStorage = new FileStorage('session');

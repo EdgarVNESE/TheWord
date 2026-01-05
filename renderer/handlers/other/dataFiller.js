@@ -195,12 +195,11 @@ function fillAddressField(placeholder, addressString) {
   });
   
   if (!province) {
-    console.warn('Province not found:', provinceName);
     return;
   }
   
   if (!provinceInput._addressSetup) {
-    console.warn('Address setup not initialized for province input');
+    return;
   }
   
   provinceInput.value = province.name;

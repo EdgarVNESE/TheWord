@@ -2,24 +2,17 @@
   const { ipcRenderer } = require('electron');
 
   async function scanImage(imageDataUrl, side = 'front') {
-    const startTime = performance.now();
-    
     try {
       const base64Data = imageDataUrl.replace(/^data:image\/\w+;base64,/, '');
       const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
-      
       const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
-      
       await ipcRenderer.invoke('delete-temp-file', tempPath);
-      
-      const duration = ((performance.now() - startTime) / 1000).toFixed(1);
       
       if (!result.success) {
         throw new Error(result.error || 'OCR failed');
       }
       
       return result;
-      
     } catch (error) {
       throw error;
     }
@@ -221,13 +214,13 @@
       }
       
       const merged = {
-        cccd: frontData?.cccd || '',
-        name: frontData?.name || '',
-        dob: frontData?.dob || '',
-        gender: frontData?.gender || '',
-        address: frontData?.address || '',
-        issueDate: backData?.issueDate || '',
-        issuePlace: backData?.issuePlace || '',
+        cccd: frontData?.cccd || backData?.cccd || '',
+        name: frontData?.name || backData?.name || '',
+        dob: frontData?.dob || backData?.dob || '',
+        gender: frontData?.gender || backData?.gender || '',
+        address: frontData?.address || backData?.address || '',
+        issueDate: frontData?.issueDate || backData?.issueDate || '',
+        issuePlace: frontData?.issuePlace || backData?.issuePlace || '',
       };
       
       const duration = ((performance.now() - startTime) / 1000).toFixed(1);
@@ -237,7 +230,6 @@
       displayOCRResults(merged, duration);
       showSuccess(`Quét thành công! (${duration}s)`);
     } catch (error) {
-      console.error('[OCR] Error:', error);
       document.getElementById('ocrProgressArea').style.display = 'none';
       document.getElementById('ocrUploadContainer').style.display = 'block';
       showError('Lỗi OCR: ' + error.message);

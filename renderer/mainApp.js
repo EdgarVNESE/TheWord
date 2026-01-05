@@ -148,7 +148,6 @@ class MainApp {
           }
         }
       } catch (error) {
-        console.error('Error reloading templates:', error);
         showError('Không thể reload templates. Vui lòng refresh lại trang.');
       }
     });
@@ -239,7 +238,6 @@ class MainApp {
             config = await window.loadFolderConfig(folderPath, true);
           }
         } catch (error) {
-          console.error('Error loading config:', error);
         }
         this.files = template.files.map(fileName => {
           let displayName = fileName.replace('.docx', '');
@@ -259,7 +257,6 @@ class MainApp {
         this.files = [];
       }
     } catch (error) {
-      console.error('Error in loadFilesInFolder:', error);
       this.files = [];
     }
   }

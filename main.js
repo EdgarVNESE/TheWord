@@ -814,7 +814,6 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     }
     return true;
   } catch (error) {
-    console.warn('Failed to delete temp file:', error);
     return false;
   }
 });

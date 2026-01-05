@@ -59,7 +59,6 @@
         showError('Không thể xuất Word. Vui lòng thử lại.');
       }
     } catch (error) {
-      console.error('[KeyboardShortcuts] Error in handleExportWord:', error);
       showError('Lỗi khi xuất Word');
     }
   }
@@ -149,7 +148,6 @@
         showError('Không thể lưu dữ liệu. Vui lòng thử lại.');
       }
     } catch (error) {
-      console.error('[KeyboardShortcuts] Error in handleSaveData:', error);
       showError('Lỗi khi lưu dữ liệu');
     }
   }
@@ -198,7 +196,6 @@
         }
       );
     } catch (error) {
-      console.error('[KeyboardShortcuts] Error in handleResetForm:', error);
       showError('Lỗi khi reset form');
     }
   }
@@ -218,7 +215,6 @@
         showError('Không thể mở quản lý profile');
       }
     } catch (error) {
-      console.error('[KeyboardShortcuts] Error in handleCreateProfile:', error);
       showError('Lỗi khi tạo profile mới');
     }
   }
@@ -231,7 +227,6 @@
         showError('Không thể mở quản lý profile');
       }
     } catch (error) {
-      console.error('[KeyboardShortcuts] Error in handleSwitchProfile:', error);
       showError('Lỗi khi chuyển profile');
     }
   }
