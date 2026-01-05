@@ -788,3 +788,49 @@ ipcMain.handle("storage-import", async (event, storageType) => {
   }
 });
 
+// ==================== TESSERACT OCR HANDLERS ====================
+const ocrService = require('./scripts/ocrService');
+
+ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
+  try {
+    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    const fileName = `cccd_${side}_${Date.now()}.png`;
+    const filePath = path.join(tempDir, fileName);
+    const buffer = Buffer.from(base64Data, 'base64');
+    fs.writeFileSync(filePath, buffer);
+    return filePath;
+  } catch (error) {
+    throw new Error(`Failed to save temp image: ${error.message}`);
+  }
+});
+
+ipcMain.handle("delete-temp-file", async (event, filePath) => {
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+    return true;
+  } catch (error) {
+    console.warn('Failed to delete temp file:', error);
+    return false;
+  }
+});
+
+ipcMain.handle("run-ocr", async (event, imagePath, side) => {
+  try {
+    const imageBuffer = fs.readFileSync(imagePath);
+    const result = await ocrService.recognizeImage(imageBuffer, side);
+    return result;
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+// Cleanup OCR worker on app quit
+app.on('will-quit', async () => {
+  await ocrService.terminate();
+});
+

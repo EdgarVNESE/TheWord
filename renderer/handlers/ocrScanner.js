@@ -1,110 +1,42 @@
 (function() {
-  let worker = null;
-  let isInitialized = false;
+  // ==================== TESSERACT.JS OCR ====================
+  // Calls OCR service in main process via IPC
+  
+  const { ipcRenderer } = require('electron');
 
-  async function initTesseract() {
-    if (isInitialized && worker) return worker;
+  async function scanImage(imageDataUrl, side = 'front') {
+    const startTime = performance.now();
     
     try {
-      const { createWorker } = window.Tesseract;
-      worker = await createWorker('vie', 1);
+      const base64Data = imageDataUrl.replace(/^data:image\/\w+;base64,/, '');
+      const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
       
-      isInitialized = true;
-      return worker;
+      const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
+      
+      await ipcRenderer.invoke('delete-temp-file', tempPath);
+      
+      const duration = ((performance.now() - startTime) / 1000).toFixed(1);
+      
+      if (!result.success) {
+        throw new Error(result.error || 'OCR failed');
+      }
+      
+      return result;
+      
     } catch (error) {
-      console.error('[OCR] Failed to initialize Tesseract:', error);
-      throw new Error('Không thể khởi tạo OCR engine');
-    }
-  }
-
-  async function terminateWorker() {
-    if (worker) {
-      await worker.terminate();
-      worker = null;
-      isInitialized = false;
-    }
-  }
-
-  async function scanImage(imageFile) {
-    try {
-      showInfo('Đang khởi tạo OCR engine...');
-      const worker = await initTesseract();
-      
-      showInfo('Đang tiền xử lý ảnh...');
-      const processedImage = await preprocessImage(imageFile);
-      
-      showInfo('Đang quét ảnh CCCD...');
-      
-      await worker.setParameters({
-        tessedit_pageseg_mode: '1',
-        preserve_interword_spaces: '1'
-      });
-      
-      const { data: { text, confidence } } = await worker.recognize(processedImage);
-      const parsedData = window.parseCCCDText(text);
-      parsedData._confidence = confidence;
-      
-      return parsedData;
-    } catch (error) {
-      console.error('[OCR] Scan error:', error);
       throw error;
     }
   }
 
-  async function preprocessImage(imageDataUrl) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        
-        const scale = 2;
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-
-        for (let i = 0; i < data.length; i += 4) {
-          let r = data[i];
-          let g = data[i + 1];
-          let b = data[i + 2];
-          
-          const brightness = 1.1;
-          r = Math.min(255, r * brightness);
-          g = Math.min(255, g * brightness);
-          b = Math.min(255, b * brightness);
-          
-          const gray = r * 0.299 + g * 0.587 + b * 0.114;
-          
-          const contrast = 1.2;
-          let adjusted = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
-          adjusted = Math.max(0, Math.min(255, adjusted));
-          
-          data[i] = adjusted;
-          data[i + 1] = adjusted;
-          data[i + 2] = adjusted;
-        }
-        
-        ctx.putImageData(imageData, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
-      };
-      img.onerror = reject;
-      img.src = imageDataUrl;
-    });
-  }
-
+  // ==================== UI MODAL ====================
   function openScanModal(targetSubgroup = null) {
     window.currentOCRTargetSubgroup = targetSubgroup;
+    window.currentOCRFrontImage = null;
+    window.currentOCRBackImage = null;
+    window.currentOCRData = null;
     
     const existingModal = document.getElementById('ocrScanModal');
-    if (existingModal) {
-      existingModal.remove();
-    }
+    if (existingModal) existingModal.remove();
 
     const modal = document.createElement('div');
     modal.id = 'ocrScanModal';
@@ -117,56 +49,60 @@
           <button class="modal-close" onclick="window.closeOCRModal()">&times;</button>
         </div>
         <div class="modal-body">
-          <div class="ocr-upload-area" id="ocrUploadArea">
-            <div class="ocr-upload-icon">📸</div>
-            <h4>Chọn ảnh CCCD (cả 2 mặt)</h4>
-            <p>Kéo thả 2 ảnh vào đây hoặc click để chọn</p>
-            <p class="ocr-hint">Hỗ trợ: JPG, PNG (tối đa 10MB/ảnh) - Chọn cả mặt trước và mặt sau</p>
-            <input type="file" id="ocrFileInput" accept="image/*" multiple style="display: none;">
-            <button class="btn btn-primary" onclick="document.getElementById('ocrFileInput').click()">
-              Chọn 2 ảnh CCCD
-            </button>
-            <div class="ocr-tips">
-              <h5>💡 Mẹo để quét chính xác hơn:</h5>
-              <ul>
-                <li>Chụp ảnh trong điều kiện ánh sáng tốt</li>
-                <li>Đảm bảo CCCD nằm phẳng, không bị cong vênh</li>
-                <li>Tránh phản quang, bóng mờ trên ảnh</li>
-                <li>Ảnh rõ nét, không bị mờ hoặc nhòe</li>
-              </ul>
-            </div>
-          </div>
-          <div class="ocr-preview-area" id="ocrPreviewArea" style="display: none;">
-            <div class="ocr-preview-images">
-              <div class="ocr-preview-item">
-                <label>Ảnh 1:</label>
-                <img id="ocrPreviewImg1" src="" alt="Preview 1">
+          <div class="ocr-upload-container" id="ocrUploadContainer">
+            <div class="ocr-upload-row">
+              <div class="ocr-upload-box" id="ocrFrontBox">
+                <div class="ocr-upload-area" id="ocrFrontUpload">
+                  <div class="ocr-upload-icon">🪪</div>
+                  <h4>Mặt trước CCCD</h4>
+                  <input type="file" id="ocrFrontInput" accept="image/*" style="display: none;">
+                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrFrontInput').click()">
+                    Chọn ảnh
+                  </button>
+                </div>
+                <div class="ocr-preview-box" id="ocrFrontPreview" style="display: none;">
+                  <img id="ocrFrontImg" src="" alt="Front">
+                  <button class="btn-remove" onclick="window.removeFrontImage()">✕</button>
+                  <span class="ocr-side-label">Mặt trước</span>
+                </div>
               </div>
-              <div class="ocr-preview-item" id="ocrPreviewItem2" style="display: none;">
-                <label>Ảnh 2:</label>
-                <img id="ocrPreviewImg2" src="" alt="Preview 2">
+              
+              <div class="ocr-upload-box" id="ocrBackBox">
+                <div class="ocr-upload-area" id="ocrBackUpload">
+                  <div class="ocr-upload-icon">🔙</div>
+                  <h4>Mặt sau CCCD</h4>
+                  <input type="file" id="ocrBackInput" accept="image/*" style="display: none;">
+                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrBackInput').click()">
+                    Chọn ảnh
+                  </button>
+                </div>
+                <div class="ocr-preview-box" id="ocrBackPreview" style="display: none;">
+                  <img id="ocrBackImg" src="" alt="Back">
+                  <button class="btn-remove" onclick="window.removeBackImage()">✕</button>
+                  <span class="ocr-side-label">Mặt sau</span>
+                </div>
               </div>
             </div>
-            <div class="ocr-preview-actions">
-              <button class="btn btn-secondary" onclick="window.resetOCRUpload()">
-                Chọn ảnh khác
-              </button>
-              <button class="btn btn-primary" onclick="window.startOCRScan()">
+            
+            <div class="ocr-scan-actions">
+              <button class="btn btn-primary" id="ocrScanBtn" onclick="window.startOCRScan()" disabled>
                 Bắt đầu quét
               </button>
             </div>
           </div>
+          
+          <div class="ocr-progress-area" id="ocrProgressArea" style="display: none;">
+            <div class="ocr-progress-spinner"></div>
+            <p id="ocrProgressText">Đang xử lý...</p>
+          </div>
+          
           <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
             <div class="ocr-stats" id="ocrStats"></div>
             <h4>Kết quả quét:</h4>
             <div class="ocr-result-fields" id="ocrResultFields"></div>
             <div class="ocr-result-actions">
-              <button class="btn btn-secondary" onclick="window.closeOCRModal()">
-                Hủy
-              </button>
-              <button class="btn btn-primary" onclick="window.applyOCRData()">
-                Áp dụng vào form
-              </button>
+              <button class="btn btn-secondary" onclick="window.resetOCRUpload()">Quét lại</button>
+              <button class="btn btn-primary" onclick="window.applyOCRData()">Áp dụng vào form</button>
             </div>
           </div>
         </div>
@@ -174,230 +110,170 @@
     `;
 
     document.body.appendChild(modal);
-    setupOCRModalListeners();
+    setupModalListeners();
   }
 
-  function setupOCRModalListeners() {
-    const fileInput = document.getElementById('ocrFileInput');
-    const uploadArea = document.getElementById('ocrUploadArea');
-
-    if (fileInput) {
-      fileInput.addEventListener('change', handleFileSelect);
-    }
-
-    if (uploadArea) {
-      uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadArea.classList.add('drag-over');
-      });
-
-      uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('drag-over');
-      });
-
-      uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadArea.classList.remove('drag-over');
-        
-        const files = Array.from(e.dataTransfer.files);
-        if (files.length > 0) {
-          handleFiles(files);
-        }
-      });
-    }
+  function setupModalListeners() {
+    document.getElementById('ocrFrontInput')?.addEventListener('change', (e) => handleImageSelect(e, 'front'));
+    document.getElementById('ocrBackInput')?.addEventListener('change', (e) => handleImageSelect(e, 'back'));
+    setupDragDrop('ocrFrontUpload', 'front');
+    setupDragDrop('ocrBackUpload', 'back');
   }
-
-  function handleFileSelect(event) {
-    const files = Array.from(event.target.files);
-    if (files.length > 0) {
-      handleFiles(files);
-    }
-  }
-
-  function handleFiles(files) {
-    if (files.length === 0) return;
-    
-    for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        showError('Vui lòng chỉ chọn file ảnh');
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        showError('File ảnh quá lớn (tối đa 10MB)');
-        return;
-      }
-    }
-
-    window.currentOCRImages = [];
-    let loadedCount = 0;
-
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        window.currentOCRImages.push(e.target.result);
-        loadedCount++;
-
-        if (loadedCount === files.length) {
-          displayPreviews();
-        }
-      };
-      reader.readAsDataURL(file);
+  
+  function setupDragDrop(elementId, side) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file?.type.startsWith('image/')) loadImage(file, side);
     });
   }
 
-  function displayPreviews() {
-    const uploadArea = document.getElementById('ocrUploadArea');
-    const previewArea = document.getElementById('ocrPreviewArea');
-    const previewImg1 = document.getElementById('ocrPreviewImg1');
-    const previewImg2 = document.getElementById('ocrPreviewImg2');
-    const previewItem2 = document.getElementById('ocrPreviewItem2');
-
-    if (window.currentOCRImages.length > 0) {
-      previewImg1.src = window.currentOCRImages[0];
+  function handleImageSelect(event, side) {
+    const file = event.target.files[0];
+    if (file) loadImage(file, side);
+  }
+  
+  function loadImage(file, side) {
+    if (file.size > 10 * 1024 * 1024) {
+      showError('File quá lớn (tối đa 10MB)');
+      return;
     }
-
-    if (window.currentOCRImages.length > 1) {
-      previewImg2.src = window.currentOCRImages[1];
-      previewItem2.style.display = 'block';
-    } else {
-      previewItem2.style.display = 'none';
-    }
-
-    if (uploadArea) uploadArea.style.display = 'none';
-    if (previewArea) previewArea.style.display = 'block';
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (side === 'front') {
+        window.currentOCRFrontImage = e.target.result;
+        document.getElementById('ocrFrontImg').src = e.target.result;
+        document.getElementById('ocrFrontUpload').style.display = 'none';
+        document.getElementById('ocrFrontPreview').style.display = 'block';
+      } else {
+        window.currentOCRBackImage = e.target.result;
+        document.getElementById('ocrBackImg').src = e.target.result;
+        document.getElementById('ocrBackUpload').style.display = 'none';
+        document.getElementById('ocrBackPreview').style.display = 'block';
+      }
+      updateScanButton();
+    };
+    reader.readAsDataURL(file);
+  }
+  
+  function updateScanButton() {
+    const btn = document.getElementById('ocrScanBtn');
+    const hasFront = !!window.currentOCRFrontImage;
+    const hasBack = !!window.currentOCRBackImage;
+    btn.disabled = !hasFront && !hasBack;
+    btn.textContent = (hasFront && hasBack) ? 'Quét cả 2 mặt' : 
+                      hasFront ? 'Quét mặt trước' : 
+                      hasBack ? 'Quét mặt sau' : 'Bắt đầu quét';
   }
 
+  window.removeFrontImage = function() {
+    window.currentOCRFrontImage = null;
+    document.getElementById('ocrFrontUpload').style.display = 'block';
+    document.getElementById('ocrFrontPreview').style.display = 'none';
+    document.getElementById('ocrFrontInput').value = '';
+    updateScanButton();
+  };
+  
+  window.removeBackImage = function() {
+    window.currentOCRBackImage = null;
+    document.getElementById('ocrBackUpload').style.display = 'block';
+    document.getElementById('ocrBackPreview').style.display = 'none';
+    document.getElementById('ocrBackInput').value = '';
+    updateScanButton();
+  };
+
   window.resetOCRUpload = function() {
-    const uploadArea = document.getElementById('ocrUploadArea');
-    const previewArea = document.getElementById('ocrPreviewArea');
-    const resultArea = document.getElementById('ocrResultArea');
-    const fileInput = document.getElementById('ocrFileInput');
-
-    if (uploadArea) uploadArea.style.display = 'block';
-    if (previewArea) previewArea.style.display = 'none';
-    if (resultArea) resultArea.style.display = 'none';
-    if (fileInput) fileInput.value = '';
-
-    window.currentOCRImages = [];
+    window.removeFrontImage();
+    window.removeBackImage();
+    document.getElementById('ocrUploadContainer').style.display = 'block';
+    document.getElementById('ocrResultArea').style.display = 'none';
+    document.getElementById('ocrProgressArea').style.display = 'none';
     window.currentOCRData = null;
   };
 
   window.startOCRScan = async function() {
-    if (!window.currentOCRImages || window.currentOCRImages.length === 0) {
-      showError('Vui lòng chọn ảnh trước');
+    const hasFront = !!window.currentOCRFrontImage;
+    const hasBack = !!window.currentOCRBackImage;
+    
+    if (!hasFront && !hasBack) {
+      showError('Vui lòng chọn ít nhất 1 ảnh');
       return;
     }
 
     try {
-      const previewArea = document.getElementById('ocrPreviewArea');
-      if (previewArea) previewArea.style.display = 'none';
-
-      showInfo(`Đang quét ${window.currentOCRImages.length} ảnh CCCD...`);
-
+      document.getElementById('ocrUploadContainer').style.display = 'none';
+      document.getElementById('ocrProgressArea').style.display = 'block';
+      document.getElementById('ocrProgressText').textContent = 'Đang khởi tạo OCR...';
+      
       const startTime = performance.now();
-      const scanPromises = window.currentOCRImages.map(img => scanImage(img));
-      const results = await Promise.all(scanPromises);
+      let frontData = null, backData = null;
       
-      const endTime = performance.now();
-      const duration = ((endTime - startTime) / 1000).toFixed(1);
-
-      const mergedData = {
-        cccd: '',
-        name: '',
-        dob: '',
-        gender: '',
-        nationality: '',
-        hometown: '',
-        address: '',
-        issueDate: '',
-        issuePlace: '',
-        expiry: ''
+      if (hasFront) {
+        document.getElementById('ocrProgressText').textContent = 'Đang quét mặt trước...';
+        frontData = await scanImage(window.currentOCRFrontImage, 'front');
+      }
+      
+      if (hasBack) {
+        document.getElementById('ocrProgressText').textContent = 'Đang quét mặt sau...';
+        backData = await scanImage(window.currentOCRBackImage, 'back');
+      }
+      
+      const merged = {
+        cccd: frontData?.cccd || '',
+        name: frontData?.name || '',
+        dob: frontData?.dob || '',
+        gender: frontData?.gender || '',
+        address: frontData?.address || '',
+        issueDate: backData?.issueDate || '',
+        issuePlace: backData?.issuePlace || '',
       };
-
-      const frontSide = results.find(r => {
-        const hasName = r.name && r.name.length > 5;
-        const notAgency = !r.name?.includes('CỤC') && !r.name?.includes('CANH') && 
-                         !r.name?.includes('CÁNH') && !r.name?.includes('CĂN CƯỚC') &&
-                         !r.name?.includes('QUẢN LÝ');
-        return hasName && notAgency;
-      });
-      const backSide = results.find(r => r !== frontSide);
       
-      if (frontSide) {
-        Object.keys(mergedData).forEach(key => {
-          if (frontSide[key] && frontSide[key].length > 0) {
-            mergedData[key] = frontSide[key];
-          }
-        });
-      }
+      const duration = ((performance.now() - startTime) / 1000).toFixed(1);
       
-      if (backSide) {
-        Object.keys(mergedData).forEach(key => {
-          if (!mergedData[key] && backSide[key] && backSide[key].length > 0) {
-            mergedData[key] = backSide[key];
-          }
-        });
-      }
-      
-      const avgConfidence = results.reduce((sum, r) => sum + (r._confidence || 0), 0) / results.length;
-      mergedData._confidence = avgConfidence;
-      
-      window.currentOCRData = mergedData;
-      
-      displayOCRResults(mergedData, duration);
-      
-      showSuccess(`Đã quét ${window.currentOCRImages.length} ảnh thành công! (${duration}s)`);
+      window.currentOCRData = merged;
+      document.getElementById('ocrProgressArea').style.display = 'none';
+      displayOCRResults(merged, duration);
+      showSuccess(`Quét thành công! (${duration}s)`);
     } catch (error) {
       console.error('[OCR] Error:', error);
-      showError('Không thể quét ảnh: ' + error.message);
-      window.resetOCRUpload();
+      document.getElementById('ocrProgressArea').style.display = 'none';
+      document.getElementById('ocrUploadContainer').style.display = 'block';
+      showError('Lỗi OCR: ' + error.message);
     }
   };
 
-  function displayOCRResults(data, duration = 0) {
+  function displayOCRResults(data, duration) {
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
     const statsDiv = document.getElementById('ocrStats');
 
-    if (!resultArea || !resultFields) return;
+    const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'];
+    const filledCount = fields.filter(f => data[f] && data[f].length > 0).length;
 
-    const requiredFields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
-    const filledCount = requiredFields.filter(f => data[f] && data[f].length > 0).length;
-    const totalFields = requiredFields.length;
-    const confidence = data._confidence || 0;
-
-    if (statsDiv && duration > 0) {
+    if (statsDiv) {
       statsDiv.innerHTML = `
         <div class="ocr-stats-box">
-          <div class="stat-item">
-            <span class="stat-label">Trường đã điền:</span>
-            <span class="stat-value">${filledCount}/${totalFields}</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Độ tin cậy:</span>
-            <span class="stat-value ${confidence > 70 ? 'good' : confidence > 50 ? 'medium' : 'poor'}">${confidence.toFixed(1)}%</span>
-          </div>
+          <div class="stat-item"><span class="stat-label">Trường đã điền:</span><span class="stat-value">${filledCount}/${fields.length}</span></div>
+          <div class="stat-item"><span class="stat-label">Thời gian:</span><span class="stat-value">${duration}s</span></div>
         </div>
       `;
     }
 
-    const fields = [
-      { label: 'Số CCCD', value: data.cccd, key: 'cccd' },
-      { label: 'Họ tên', value: data.name, key: 'name' },
-      { label: 'Ngày sinh', value: data.dob, key: 'dob' },
-      { label: 'Giới tính', value: data.gender, key: 'gender' },
-      { label: 'Địa chỉ', value: data.address, key: 'address' },
-      { label: 'Ngày cấp', value: data.issueDate, key: 'issueDate' },
-      { label: 'Nơi cấp', value: data.issuePlace, key: 'issuePlace' }
-    ];
+    const labels = {
+      cccd: 'Số CCCD', name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính',
+      address: 'Địa chỉ', issueDate: 'Ngày cấp', issuePlace: 'Nơi cấp'
+    };
 
-    resultFields.innerHTML = fields.map(field => `
-      <div class="ocr-result-field ${field.value ? 'filled' : 'empty'}">
-        <label>${field.label}:</label>
-        <input type="text" 
-               id="ocr_${field.key}" 
-               value="${field.value || ''}" 
-               placeholder="Không nhận diện được">
+    resultFields.innerHTML = fields.map(f => `
+      <div class="ocr-result-field ${data[f] ? 'filled' : 'empty'}">
+        <label>${labels[f]}:</label>
+        <input type="text" id="ocr_${f}" value="${data[f] || ''}" placeholder="Không nhận diện được">
       </div>
     `).join('');
 
@@ -406,22 +282,18 @@
 
   window.applyOCRData = function() {
     if (!window.currentOCRData) {
-      showError('Không có dữ liệu để áp dụng');
+      showError('Không có dữ liệu');
       return;
     }
 
     const ocrData = {};
     ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'].forEach(key => {
       const input = document.getElementById(`ocr_${key}`);
-      if (input && input.value.trim()) {
-        ocrData[key] = input.value.trim();
-      }
+      if (input?.value.trim()) ocrData[key] = input.value.trim();
     });
 
     fillFormWithOCRData(ocrData);
-    
     window.closeOCRModal();
-    
     showSuccess('Đã điền dữ liệu vào form');
   };
 
@@ -430,176 +302,106 @@
     
     if (targetSubgroup) {
       const subgroupDiv = document.querySelector(`[data-subgroup-id="${targetSubgroup}"]`);
-      
       if (subgroupDiv) {
-        const fieldMapping = {
-          'name': 'Name',
-          'gender': 'Gender',
-          'dob': 'Date',
-          'cccd': 'CCCD',
-          'issuePlace': 'Noi_Cap',
-          'issueDate': 'Ngay_Cap',
-          'address': 'Address'
+        const mapping = {
+          'name': 'Name', 'gender': 'Gender', 'dob': 'Date',
+          'cccd': 'CCCD', 'issuePlace': 'Noi_Cap', 'issueDate': 'Ngay_Cap', 'address': 'Address'
         };
         
-        let filledCount = 0;
         Object.keys(ocrData).forEach(key => {
           const value = ocrData[key];
           if (!value) return;
           
-          const phBaseName = fieldMapping[key];
+          const phBaseName = mapping[key];
           if (!phBaseName) return;
           
           if (key === 'address') {
-            let addressInput = subgroupDiv.querySelector(`[data-ph^="${phBaseName}"]`);
+            const provinceInput = subgroupDiv.querySelector(`[data-level="province"]`);
+            const wardInput = subgroupDiv.querySelector(`[data-level="ward"]`);
+            const villageInput = subgroupDiv.querySelector(`[data-level="village"]`);
             
-            if (!addressInput) {
-              const provinceInput = subgroupDiv.querySelector(`[data-level="province"]`);
-              const wardInput = subgroupDiv.querySelector(`[data-level="ward"]`);
-              const villageInput = subgroupDiv.querySelector(`[data-level="village"]`);
+            if (provinceInput || wardInput || villageInput) {
+              // Parse: "Thôn 9, Ea Dar, Ea Kar, Đắk Lắk" -> Chi tiết, Xã, Tỉnh
+              const parts = value.split(',').map(p => p.trim());
               
-              if (provinceInput || wardInput || villageInput) {
-                const parts = value.split(',').map(p => p.trim());
+              if (parts.length >= 2) {
+                let province = parts[parts.length - 1];
+                let ward = parts[parts.length - 2];
+                let village = parts.slice(0, -2).join(', ');
                 
-                if (parts.length >= 3) {
-                  let province = parts[parts.length - 1];
-                  if (!province.startsWith('tỉnh ') && !province.startsWith('thành phố ')) {
-                    province = 'tỉnh ' + province;
-                  }
-                  
-                  let ward = parts[parts.length - 2];
-                  if (!ward.startsWith('xã ') && !ward.startsWith('phường ') && !ward.startsWith('thị trấn ')) {
-                    ward = 'xã ' + ward;
-                  }
-                  
-                  const village = parts.slice(0, parts.length - 2).join(', ');
-                  
-                  if (provinceInput) {
-                    provinceInput.value = province;
-                    provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
-                    provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    filledCount++;
+                if (!province.match(/^(tỉnh|thành phố)/i)) {
+                  province = 'tỉnh ' + province;
+                }
+                if (!ward.match(/^(xã|phường|thị trấn)/i)) {
+                  ward = 'xã ' + ward;
+                }
+                
+                if (provinceInput) {
+                  provinceInput.value = province;
+                  provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
+                  provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                
+                setTimeout(() => {
+                  if (wardInput) {
+                    wardInput.disabled = false;
+                    wardInput.value = ward;
+                    wardInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    wardInput.dispatchEvent(new Event('change', { bubbles: true }));
                   }
                   
                   setTimeout(() => {
-                    if (wardInput) {
-                      wardInput.disabled = false;
-                      wardInput.value = ward;
-                      wardInput.dispatchEvent(new Event('input', { bubbles: true }));
-                      wardInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (villageInput && village) {
+                      villageInput.disabled = false;
+                      villageInput.value = village;
+                      villageInput.dispatchEvent(new Event('input', { bubbles: true }));
+                      villageInput.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    
-                    setTimeout(() => {
-                      if (villageInput) {
-                        villageInput.disabled = false;
-                        villageInput.value = village;
-                        villageInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        villageInput.dispatchEvent(new Event('change', { bubbles: true }));
-                      }
-                    }, 300);
-                  }, 300);
-                  
-                  filledCount += 2;
-                }
-                
+                  }, 200);
+                }, 200);
                 return;
               }
             }
-            
-            if (addressInput) {
-              addressInput.value = value;
-              addressInput.dispatchEvent(new Event('input', { bubbles: true }));
-              addressInput.dispatchEvent(new Event('change', { bubbles: true }));
-              filledCount++;
-            }
-            
-            return;
           }
           
           let input = subgroupDiv.querySelector(`[data-ph^="${phBaseName}"]`);
-          
           if (input) {
-            if (key === 'gender') {
-              input.value = value === 'Nam' ? 'Ông' : 'Bà';
-            } else {
-              input.value = value;
-            }
-            
+            input.value = key === 'gender' ? (value === 'Nam' ? 'Ông' : 'Bà') : value;
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
-            input.dispatchEvent(new Event('blur', { bubbles: true }));
-            
-            input.focus();
-            input.blur();
-            
-            filledCount++;
           }
         });
-        
-        showSuccess(`Đã điền ${filledCount} trường vào form`);
         return;
       }
     }
     
+    // Fallback
     const mapping = {
-      'cccd': ['CCCD', 'So_CCCD', 'CCCD1', 'CCCD2'],
-      'name': ['Name', 'Ten', 'Ho_Ten', 'Name1', 'Name2'],
-      'dob': ['Date', 'Ngay_Sinh', 'DOB', 'Ngay_Sinh1', 'Ngay_Sinh2'],
-      'gender': ['Gender', 'Gioi_Tinh', 'Gender1', 'Gender2'],
-      'address': ['Address', 'Dia_Chi', 'Noi_Thuong_Tru', 'Address1', 'Address2'],
-      'issueDate': ['Ngay_Cap', 'Ngay_Cap_CCCD', 'Ngay_CapD'],
-      'issuePlace': ['Noi_Cap', 'Noi_Cap_CCCD', 'Noi_CapD']
+      'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
+      'dob': ['Date', 'Ngay_Sinh'], 'gender': ['Gender'],
+      'address': ['Address', 'Dia_Chi'], 'issueDate': ['Ngay_Cap'], 'issuePlace': ['Noi_Cap']
     };
 
     Object.keys(ocrData).forEach(key => {
-      const value = ocrData[key];
-      const possibleFields = mapping[key] || [];
-
-      possibleFields.forEach(fieldName => {
+      (mapping[key] || []).forEach(fieldName => {
         const input = document.querySelector(`[data-ph="${fieldName}"]`);
         if (input && !input.value) {
-          input.value = value;
+          input.value = ocrData[key];
           input.dispatchEvent(new Event('input', { bubbles: true }));
           input.dispatchEvent(new Event('change', { bubbles: true }));
         }
       });
     });
-
-    if (ocrData.gender) {
-      const genderInput = document.querySelector('[data-ph="Gender"]') || document.querySelector('[data-ph="Gender1"]');
-      if (genderInput && !genderInput.value) {
-        genderInput.value = ocrData.gender === 'Nam' ? 'Ông' : 'Bà';
-        genderInput.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-
-      const sexInput = document.querySelector('[data-ph="Sex"]') || document.querySelector('[data-ph="Sex1"]');
-      if (sexInput && !sexInput.value) {
-        sexInput.value = ocrData.gender;
-        sexInput.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    }
   }
 
   window.closeOCRModal = function() {
-    const modal = document.getElementById('ocrScanModal');
-    if (modal) {
-      modal.remove();
-    }
-    window.currentOCRImages = [];
+    document.getElementById('ocrScanModal')?.remove();
+    window.currentOCRFrontImage = null;
+    window.currentOCRBackImage = null;
     window.currentOCRData = null;
   };
 
+  // ==================== EXPORTS ====================
   window.openOCRScanner = openScanModal;
-
-  if (typeof window !== 'undefined') {
-    window.ocrScanner = {
-      openScanModal,
-      scanImage,
-      terminateWorker
-    };
-  }
-
-  window.addEventListener('beforeunload', () => {
-    terminateWorker();
-  });
+  window.ocrScanner = { openScanModal, scanImage };
 })();

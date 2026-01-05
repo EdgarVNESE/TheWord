@@ -1270,7 +1270,8 @@ input.addEventListener('input', debounce(handleInput, 300));
 2. Tạo feature branch (`git checkout -b feature/YourFeature`)
 3. Commit changes (`git commit -m 'Add YourFeature'`)
 4. Push to branch (`git push origin feature/YourFeature`)
-5. Mở Pull Request
+5. git restore . (quay ngược lại dữ liệu mới nhất trên GITHUB)
+6. Mở Pull Request
 ---
 ## 📄 License
 ISC License - Xem file LICENSE để biết chi tiết
