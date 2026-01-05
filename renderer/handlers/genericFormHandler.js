@@ -983,6 +983,11 @@ function collectGenericFormData() {
       value = window.formatInputValue(value, ph, { type: 'date' });
     }
     
+    if (el.classList.contains('datetime-picker')) {
+      // Lưu format ngắn: "18:30 - 06/01/2011"
+      value = el.value.trim();
+    }
+    
     if (el.getAttribute('data-type') === 'htsd_custom' && ph) {
       const htsdContainer = el.closest('[data-field-type="htsd_custom"]');
       

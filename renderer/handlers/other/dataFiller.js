@@ -128,7 +128,21 @@ function fillFormWithMenData(groupData, targetSuffix) {
         cleanValue = value.replace(/\./g, '');
       }
       
-      element.value = cleanValue;
+      if (element.classList.contains('datetime-picker')) {
+        // Parse format ngắn: "18:30 - 06/01/2011"
+        const match = cleanValue.match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (match) {
+          const [, hour, minute, day, month, year] = match;
+          element.value = cleanValue;
+          
+          if (element._flatpickr) {
+            const date = new Date(year, parseInt(month) - 1, day, hour, minute);
+            element._flatpickr.setDate(date, false);
+          }
+        }
+      } else {
+        element.value = cleanValue;
+      }
       
       if (element.classList.contains('date-picker')) {
         const isYearOnly = /^\d{4}$/.test(cleanValue);

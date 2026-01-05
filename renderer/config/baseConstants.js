@@ -21,6 +21,11 @@ const BASE_PLACEHOLDERS = {
     order: 4
   },
 
+  Datetime: {
+    type: "datetime",
+    order: 6
+  },
+
   Date_Die:{
     type: "date",
     order: 4

@@ -38,6 +38,13 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <input type="text" id="${safeId}" data-ph="${ph}" class="date-picker input-field" placeholder="dd/mm/yyyy" spellcheck="false" />
       ${wrapperEnd}
     `;
+  } else if (type === "datetime") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="text" id="${safeId}" data-ph="${ph}" class="datetime-picker input-field" placeholder="00:00 - dd/mm/yyyy" spellcheck="false" />
+      ${wrapperEnd}
+    `;
   } else if (type === "address-select") {
     inputHtml = `
       ${wrapperStart}

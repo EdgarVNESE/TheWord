@@ -469,70 +469,152 @@ function fillHTSDField(groupData, targetSuffix) {
     }
   }
 }
-function setupDatePickers() {
+
+function setupFlatpickr(selector, config = {}) {
   try {
     if (typeof flatpickr === "undefined") return;
-    const dateInputs = document.querySelectorAll(".date-input, .date-picker");
-    if (dateInputs.length === 0) return;
-    dateInputs.forEach((input) => {
+    
+    const inputs = document.querySelectorAll(selector);
+    if (inputs.length === 0) return;
+    
+    const defaultLocale = {
+      firstDayOfWeek: 1,
+      weekdays: {
+        shorthand: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+        longhand: ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'],
+      },
+      months: {
+        shorthand: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'],
+        longhand: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
+      },
+    };
+    
+    inputs.forEach((input) => {
       if (input._flatpickr) input._flatpickr.destroy();
-      const createFlatpickr = () => {
-        return flatpickr(input, {
-          dateFormat: "d/m/Y",
-          allowInput: true,
-          altInput: false,
-          locale: {
-            firstDayOfWeek: 1,
-            weekdays: {
-              shorthand: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
-              longhand: ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'],
-            },
-            months: {
-              shorthand: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', ' Th9', 'Th10', 'Th11', 'Th12'],
-              longhand: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
-            },
-          },
-          onClose: function (selectedDates, dateStr, instance) {
-            if (selectedDates?.length) {
-              instance.input.value = instance.formatDate(selectedDates[0], "d/m/Y");
-              return;
-            }
-            const raw = (instance.input.value || "").trim();
-            const yearOnly = raw.match(/^(\d{4})$/);
-            if (yearOnly) {
-              instance.input.value = yearOnly[1];
-              return;
-            }
-            const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-            if (m) {
-              const dd = m[1].padStart(2, "0");
-              const mm = m[2].padStart(2, "0");
-              const yyyy = m[3];
-              instance.input.value = `${dd}/${mm}/${yyyy}`;
-            }
-          },
-        });
+      
+      const flatpickrConfig = {
+        allowInput: true,
+        locale: defaultLocale,
+        ...config
       };
-      const currentValue = input.value.trim();
-      const isYearOnly = /^\d{4}$/.test(currentValue);
-      if (!isYearOnly) {
-        createFlatpickr();
-      }
-      input.addEventListener('input', function(e) {
-        const val = e.target.value.trim();
-        const isYearOnly = /^\d{4}$/.test(val);
-        if (isYearOnly) {
-          if (input._flatpickr) {
-            input._flatpickr.destroy();
-            delete input._flatpickr;
-          }
-        } else {
-          if (!input._flatpickr) createFlatpickr();
+      
+      if (config.enableTime) {
+        input._flatpickr = flatpickr(input, flatpickrConfig);
+      } else {
+        const createFlatpickr = () => {
+          return flatpickr(input, flatpickrConfig);
+        };
+        
+        const currentValue = input.value.trim();
+        const isYearOnly = /^\d{4}$/.test(currentValue);
+        if (!isYearOnly) {
+          createFlatpickr();
         }
-      });
+        
+        input.addEventListener('input', function(e) {
+          const val = e.target.value.trim();
+          const isYearOnly = /^\d{4}$/.test(val);
+          if (isYearOnly) {
+            if (input._flatpickr) {
+              input._flatpickr.destroy();
+              delete input._flatpickr;
+            }
+          } else {
+            if (!input._flatpickr) createFlatpickr();
+          }
+        });
+      }
     });
   } catch (err) {}
 }
+
+function setupDatePickers() {
+  setupFlatpickr(".date-input, .date-picker", {
+    dateFormat: "d/m/Y",
+    onClose: function (selectedDates, dateStr, instance) {
+      if (selectedDates?.length) {
+        instance.input.value = instance.formatDate(selectedDates[0], "d/m/Y");
+        return;
+      }
+      const raw = (instance.input.value || "").trim();
+      const yearOnly = raw.match(/^(\d{4})$/);
+      if (yearOnly) {
+        instance.input.value = yearOnly[1];
+        return;
+      }
+      const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) {
+        const dd = m[1].padStart(2, "0");
+        const mm = m[2].padStart(2, "0");
+        const yyyy = m[3];
+        instance.input.value = `${dd}/${mm}/${yyyy}`;
+      }
+    },
+  });
+}
+
+function setupDatetimeInputs() {
+  setupFlatpickr(".datetime-picker", {
+    enableTime: true,
+    time_24hr: true,
+    dateFormat: "H:i - d/m/Y",
+    minuteIncrement: 1,
+    onClose: function(selectedDates, dateStr, instance) {
+      if (selectedDates?.length) {
+        const date = selectedDates[0];
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        
+        const formattedValue = `${hours}:${minutes} - ${day}/${month}/${year}`;
+        instance.input.value = formattedValue;
+        instance.input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    },
+    onReady: function(selectedDates, dateStr, instance) {
+      setTimeout(() => {
+        const timeContainer = instance.calendarContainer.querySelector('.flatpickr-time');
+        if (!timeContainer) return;
+        
+        const hourWrapper = timeContainer.querySelector('.flatpickr-hour');
+        const minuteWrapper = timeContainer.querySelector('.flatpickr-minute');
+        
+        if (hourWrapper && !hourWrapper.parentNode.querySelector('.time-label-hour')) {
+          hourWrapper.type = 'number';
+          hourWrapper.addEventListener('focus', function() {
+            this.select();
+          });
+          
+          const hourLabel = document.createElement('span');
+          hourLabel.className = 'time-label time-label-hour';
+          hourLabel.textContent = 'giờ';
+          hourLabel.style.cssText = 'display: inline-block !important; visibility: visible !important; opacity: 1 !important;';
+          hourWrapper.parentNode.appendChild(hourLabel);
+        }
+        
+        if (minuteWrapper && !minuteWrapper.parentNode.querySelector('.time-label-minute')) {
+          minuteWrapper.type = 'number';
+          minuteWrapper.addEventListener('focus', function() {
+            this.select();
+          });
+          
+          const minuteLabel = document.createElement('span');
+          minuteLabel.className = 'time-label time-label-minute';
+          minuteLabel.textContent = 'phút';
+          minuteLabel.style.cssText = 'display: inline-block !important; visibility: visible !important; opacity: 1 !important;';
+          minuteWrapper.parentNode.appendChild(minuteLabel);
+        }
+        
+        if (!timeContainer.classList.contains('time-labeled')) {
+          timeContainer.classList.add('time-labeled');
+        }
+      }, 100);
+    }
+  });
+}
+
 function findNextInput(currentInput) {
   const allInputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'));
   const currentIndex = allInputs.indexOf(currentInput);
@@ -1120,6 +1202,7 @@ function setupLandTypeSizeInput(container, inputId) {
 
 function reSetupAllInputs() {
   setupDatePickers();
+  setupDatetimeInputs();
   setupAddressSelects();
   setupTabNavigation();
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {

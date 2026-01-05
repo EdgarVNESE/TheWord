@@ -54,6 +54,7 @@
         {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
+        {"name":"Datetime","label":"Ngày sinh","type":"datetime","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
         {"name":"MST","label":"Mã số thuế","type":"number"},
         {"name":"Relation","label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
