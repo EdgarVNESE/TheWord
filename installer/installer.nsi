@@ -112,7 +112,8 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
   
   ; Remove application data in Roaming (storage and license)
-  RMDir /r "$APPDATA\TheWord\storage"
-  Delete "$APPDATA\TheWord\license.key"
-  RMDir "$APPDATA\TheWord"
+  RMDir /r "$APPDATA\TheWord"
+  
+  ; Remove application data in Local (userData, cache, etc.)
+  RMDir /r "$LOCALAPPDATA\TheWord"
 SectionEnd
