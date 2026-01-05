@@ -1,7 +1,4 @@
 (function() {
-  // ==================== TESSERACT.JS OCR ====================
-  // Calls OCR service in main process via IPC
-  
   const { ipcRenderer } = require('electron');
 
   async function scanImage(imageDataUrl, side = 'front') {
@@ -28,7 +25,6 @@
     }
   }
 
-  // ==================== UI MODAL ====================
   function openScanModal(targetSubgroup = null) {
     window.currentOCRTargetSubgroup = targetSubgroup;
     window.currentOCRFrontImage = null;
@@ -321,7 +317,6 @@
             const villageInput = subgroupDiv.querySelector(`[data-level="village"]`);
             
             if (provinceInput || wardInput || villageInput) {
-              // Parse: "Thôn 9, Ea Dar, Ea Kar, Đắk Lắk" -> Chi tiết, Xã, Tỉnh
               const parts = value.split(',').map(p => p.trim());
               
               if (parts.length >= 2) {
@@ -368,14 +363,13 @@
           if (input) {
             input.value = key === 'gender' ? (value === 'Nam' ? 'Ông' : 'Bà') : value;
             input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+            input.dispatchEvent(new Event('blur', { bubbles: true }));
           }
         });
         return;
       }
     }
     
-    // Fallback
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['Gender'],
@@ -383,12 +377,14 @@
     };
 
     Object.keys(ocrData).forEach(key => {
+      const value = ocrData[key];
+      
       (mapping[key] || []).forEach(fieldName => {
         const input = document.querySelector(`[data-ph="${fieldName}"]`);
         if (input && !input.value) {
-          input.value = ocrData[key];
+          input.value = value;
           input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.dispatchEvent(new Event('change', { bubbles: true }));
+          input.dispatchEvent(new Event('blur', { bubbles: true }));
         }
       });
     });
@@ -401,7 +397,6 @@
     window.currentOCRData = null;
   };
 
-  // ==================== EXPORTS ====================
   window.openOCRScanner = openScanModal;
   window.ocrScanner = { openScanModal, scanImage };
 })();

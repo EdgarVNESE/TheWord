@@ -6,22 +6,20 @@ node_modules/
 .claude/
 .kiro/
 
-
 dist/
 out/
-
 
 .DS_Store
 Thumbs.db
 
-
 .vscode/
 .idea/
-
 
 *.log
 npm-debug.log*
 
+# Tesseract cache
+/*.traineddata
 
 # Ignore all .docx files in templates folder but keep config.json
 templates/**/*.docx

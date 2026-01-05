@@ -16,22 +16,16 @@ async function initWorker() {
   if (worker) return worker;
   
   const scriptsDir = getScriptsDir();
-  const langPath = scriptsDir;
   
   worker = await Tesseract.createWorker('vie', 1, {
-    langPath: langPath,
-    cachePath: langPath,
-    logger: m => {
-      if (m.status === 'recognizing text') {
-        process.stdout.write(`\r[OCR] ${Math.round(m.progress * 100)}%`);
-      }
-    }
+    langPath: scriptsDir,
+    cachePath: scriptsDir
   });
   
   return worker;
 }
 
-async function preprocessImage(inputBuffer, side = 'front') {
+async function preprocessImage(inputBuffer) {
   try {
     let img = sharp(inputBuffer);
     
@@ -71,7 +65,7 @@ async function recognizeImage(imageBuffer, side = 'front') {
   const startTime = Date.now();
   
   try {
-    const processedBuffer = await preprocessImage(imageBuffer, side);
+    const processedBuffer = await preprocessImage(imageBuffer);
     
     await initWorker();
     
@@ -84,9 +78,6 @@ async function recognizeImage(imageBuffer, side = 'front') {
         setTimeout(() => reject(new Error('OCR timeout (60s)')), 60000)
       )
     ]);
-    
-    const duration = ((Date.now() - startTime) / 1000).toFixed(1);
-    console.log(`\n[OCR] ${side}: ${duration}s, ${Math.round(data.confidence)}%`);
     
     const result = parseAllFields(data.text);
     result.success = true;
@@ -108,10 +99,6 @@ async function recognizeImage(imageBuffer, side = 'front') {
 }
 
 function parseAllFields(text) {
-  /**
-   * Parse all CCCD fields regardless of which side
-   * Returns all found fields
-   */
   const data = {
     cccd: '',
     name: '',
@@ -125,13 +112,11 @@ function parseAllFields(text) {
   
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   
-  // CCCD (12 digits) - can be on either side
   const cccdMatch = text.replace(/\s/g, '').match(/(\d{12})/);
   if (cccdMatch) {
     data.cccd = cccdMatch[1];
   }
   
-  // Name - look for after "Full name" or "Họ và tên"
   for (let i = 0; i < lines.length; i++) {
     if (/(?:Full\s*name|Họ\s*và\s*tên)/i.test(lines[i])) {
       for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
@@ -145,24 +130,18 @@ function parseAllFields(text) {
     }
   }
   
-  // DOB - flexible date pattern
   let dobMatch = text.match(/(?:Date\s*of\s*b[ií]rth|Ngày\s*sinh)[:\s]*(\d{1,2})\s*[\/\-\.\s]+(\d{1,2})\s*[\/\-\.\s]+(\d{4})/i);
   if (dobMatch) {
     const [, d, m, y] = dobMatch;
-    const year = parseInt(y);
-    if (year >= 1900) {
-      data.dob = `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-    }
+    data.dob = `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
   }
   
-  // Gender
   const genderMatch = text.match(/(?:Se[x]+|Giới\s*tính)[:\s]*(Nam|Nữ|Nu|Male|Female)/i);
   if (genderMatch) {
     const g = genderMatch[1].toLowerCase();
     data.gender = (g === 'nam' || g === 'male') ? 'Nam' : 'Nữ';
   }
   
-  // Hometown
   for (let i = 0; i < lines.length; i++) {
     if (/(?:Place\s*of\s*origin|Quê\s*quán)/i.test(lines[i])) {
       if (i + 1 < lines.length) {
@@ -175,7 +154,6 @@ function parseAllFields(text) {
     }
   }
   
-  // Address
   let addressParts = [];
   let foundResidence = false;
   
@@ -212,27 +190,23 @@ function parseAllFields(text) {
       .trim();
   }
   
-  // Issue date - look for any valid date in range 2015-2030
   const dateMatches = [...text.matchAll(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/g)];
   for (const match of dateMatches) {
     let day = parseInt(match[1]);
     let month = parseInt(match[2]);
     const year = parseInt(match[3]);
     
-    // Fix common OCR errors
     if (day > 31) {
       if (day >= 30 && day <= 39) day = day - 30;
       else if (day >= 40 && day <= 49) day = day - 40;
     }
     
-    // Check if it's issue date (2015-2030)
-    if (year >= 2015 && year <= 2030 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && year >= 2000) {
       data.issueDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
       break;
     }
   }
   
-  // Issue place - look for keywords
   const textUpper = text.toUpperCase();
   if (textUpper.includes('CỤC') || textUpper.includes('CẢNH SÁT') || textUpper.includes('QLHC')) {
     data.issuePlace = 'Cục Cảnh sát QLHC về TTXH';
@@ -247,7 +221,6 @@ async function terminate() {
   if (worker) {
     await worker.terminate();
     worker = null;
-    console.log('[OCR] Worker terminated');
   }
 }
 
