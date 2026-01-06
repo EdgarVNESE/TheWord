@@ -1,11 +1,10 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
-const AdmZip = require("adm-zip");
-const { generateDocx } = require("./logic/generate");
-const { getPlaceholders } = require("./logic/placeholder");
+const ipcHandlers = require("./backend/ipc");
 
+// ==================== PATH HELPERS ====================
 function getTemplatesDir() {
   if (app.isPackaged) {
     const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
@@ -24,58 +23,7 @@ function getConfigDir() {
   }
 }
 
-function ensureTemplatesDir() {
-  const templatesDir = getTemplatesDir();
-  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
-  const resourceTemplatesDir = path.join(installDir, 'resources', 'templates');
-  
-  if (!fs.existsSync(templatesDir)) {
-    fs.mkdirSync(templatesDir, { recursive: true });
-  }
-  
-  if (app.isPackaged) {
-    if (fs.readdirSync(templatesDir).length === 0 && fs.existsSync(resourceTemplatesDir)) {
-      copyFolderRecursive(resourceTemplatesDir, templatesDir);
-    }
-    
-    if (fs.existsSync(resourceTemplatesDir)) {
-      try {
-        deleteFolderRecursive(resourceTemplatesDir);
-      } catch (err) {
-        console.error('Không thể xóa templates trong resources:', err);
-      }
-    }
-  }
-  
-  return templatesDir;
-}
-
-function ensureConfigDir() {
-  const configDir = getConfigDir();
-  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
-  const resourceConfigDir = path.join(installDir, 'resources', 'renderer', 'config');
-  
-  if (!fs.existsSync(configDir)) {
-    fs.mkdirSync(configDir, { recursive: true });
-  }
-  
-  if (app.isPackaged) {
-    if (fs.readdirSync(configDir).length === 0 && fs.existsSync(resourceConfigDir)) {
-      copyFolderRecursive(resourceConfigDir, configDir);
-    }
-    
-    if (fs.existsSync(resourceConfigDir)) {
-      try {
-        deleteFolderRecursive(resourceConfigDir);
-      } catch (err) {
-        console.error('Không thể xóa config trong resources:', err);
-      }
-    }
-  }
-  
-  return configDir;
-}
-
+// ==================== DIRECTORY SETUP ====================
 function copyFolderRecursive(source, target) {
   if (!fs.existsSync(target)) {
     fs.mkdirSync(target, { recursive: true });
@@ -108,7 +56,59 @@ function deleteFolderRecursive(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
+function ensureTemplatesDir() {
+  const templatesDir = getTemplatesDir();
+  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+  const resourceTemplatesDir = path.join(installDir, 'resources', 'templates');
+
+  if (!fs.existsSync(templatesDir)) {
+    fs.mkdirSync(templatesDir, { recursive: true });
+  }
+
+  if (app.isPackaged) {
+    if (fs.readdirSync(templatesDir).length === 0 && fs.existsSync(resourceTemplatesDir)) {
+      copyFolderRecursive(resourceTemplatesDir, templatesDir);
+    }
+    if (fs.existsSync(resourceTemplatesDir)) {
+      try {
+        deleteFolderRecursive(resourceTemplatesDir);
+      } catch (err) {
+        console.error('Không thể xóa templates trong resources:', err);
+      }
+    }
+  }
+
+  return templatesDir;
+}
+
+function ensureConfigDir() {
+  const configDir = getConfigDir();
+  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
+  const resourceConfigDir = path.join(installDir, 'resources', 'renderer', 'config');
+
+  if (!fs.existsSync(configDir)) {
+    fs.mkdirSync(configDir, { recursive: true });
+  }
+
+  if (app.isPackaged) {
+    if (fs.readdirSync(configDir).length === 0 && fs.existsSync(resourceConfigDir)) {
+      copyFolderRecursive(resourceConfigDir, configDir);
+    }
+    if (fs.existsSync(resourceConfigDir)) {
+      try {
+        deleteFolderRecursive(resourceConfigDir);
+      } catch (err) {
+        console.error('Không thể xóa config trong resources:', err);
+      }
+    }
+  }
+
+  return configDir;
+}
+
+// ==================== WINDOW MANAGEMENT ====================
 let mainWindow = null;
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1000,
@@ -118,24 +118,37 @@ function createWindow() {
     frame: true,
     show: false,
     titleBarStyle: 'default',
-    webPreferences: { 
-      nodeIntegration: true, 
-      contextIsolation: false 
+    webPreferences: {
+      nodeIntegration: true,
+      contextIsolation: false
     },
   });
+
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
   });
+
   mainWindow.loadFile("index.html");
   mainWindow.webContents.session.webSecurity = false;
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
 
+// ==================== APP LIFECYCLE ====================
 app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureConfigDir();
+
+  // Register all IPC handlers
+  ipcHandlers.registerAll({
+    getTemplatesDir,
+    getConfigDir,
+    ensureTemplatesDir,
+    ensureConfigDir
+  });
+
   createWindow();
 });
 
@@ -149,687 +162,18 @@ app.on('before-quit', async (event) => {
   }
 });
 
-ipcMain.handle("load-placeholders", async (event, fileNames) => {
-  try {
-    const placeholders = {};
-    const templatesDir = getTemplatesDir();
-    for (const fileName of fileNames) {
-      const filePath = path.join(templatesDir, fileName);
-      placeholders[fileName] = getPlaceholders(filePath);
-    }
-    return placeholders;
-  } catch (err) {
-    return {};
-  }
-});
-
-ipcMain.handle("get-templates-root", async () => {
-  return path.dirname(getTemplatesDir());
-});
-
-ipcMain.handle("get-templates", async () => {
-  try {
-    const templatesDir = ensureTemplatesDir();
-    const items = fs.readdirSync(templatesDir);
-    const folders = [];
-    for (const item of items) {
-      const itemPath = path.join(templatesDir, item);
-      const stat = fs.statSync(itemPath);
-      if (stat.isDirectory()) {
-        const filesInFolder = fs.readdirSync(itemPath).filter(f => f.endsWith(".docx")); 
-        folders.push({
-          name: item,
-          fileCount: filesInFolder.length,
-          files: filesInFolder
-        });
-      }
-    }
-    return folders;
-  } catch (err) {
-    return [];
-  }
-});
-
-ipcMain.handle("load-addresses", async () => {
-  try {
-    const addressPath = path.join(__dirname, "data", "address.json");
-    if (!fs.existsSync(addressPath)) {
-      return [];
-    }
-    const data = fs.readFileSync(addressPath, "utf8");
-    return JSON.parse(data);
-  } catch (err) {
-    return [];
-  }
-});
-
-ipcMain.handle("add-template", async () => {
-  const { canceled, filePaths } = await dialog.showOpenDialog({
-    filters: [{ name: "Word", extensions: ["docx"] }],
-    properties: ["openFile", "multiSelections"],
-  });
-  if (canceled || !filePaths.length) return null;
-  const destDir = getTemplatesDir();
-  filePaths.forEach((fp) => {
-    const dest = path.join(destDir, path.basename(fp));
-    fs.copyFileSync(fp, dest);
-  
-  });
-  return filePaths;
-});
-
-ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
-  try {
-    const tempDir = os.tmpdir();
-    const tempPath = path.join(tempDir, fileName);
-    fs.writeFileSync(tempPath, Buffer.from(buffer));
-    return tempPath;
-  } catch (error) {
-    throw error;
-  }
-});
-
-ipcMain.handle("upload-template", async (event, filePath) => {
-  try {
-    const destDir = ensureTemplatesDir();
-    const fileName = path.basename(filePath);
-    const dest = path.join(destDir, fileName);
-    let finalDest = dest;
-    let counter = 1;
-    while (fs.existsSync(finalDest)) {
-      const ext = path.extname(fileName);
-      const name = path.basename(fileName, ext);
-      finalDest = path.join(destDir, `${name}_${counter}${ext}`);
-      counter++;
-    }
-    fs.copyFileSync(filePath, finalDest);
-    try {
-      fs.unlinkSync(filePath);
-    } catch (cleanupError) {
-    }
-    return path.basename(finalDest);
-  } catch (error) {
-    throw error;
-  }
-});
-
-ipcMain.handle("delete-template", async (event, fileName) => {
-  const templatesDir = getTemplatesDir();
-  const filePath = path.join(templatesDir, fileName);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-  return true;
-});
-
-ipcMain.handle("open-template-file", async (event, fileName) => {
-  try {
-    const templatesDir = getTemplatesDir();
-    const filePath = path.join(templatesDir, fileName);
-    if (!fs.existsSync(filePath)) {
-      throw new Error('File không tồn tại');
-    }
-    await shell.openPath(filePath);
-    return true;
-  } catch (error) {
-    throw error;
-  }
-});
-
-ipcMain.handle("export-word", async (event, { folderName, data, exportType }) => {
-  try {
-    const tempDir = path.join(app.getPath("temp"), "word_exports");
-    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
-    const generatedPaths = [];
-    const templatesDir = getTemplatesDir();
-    const folderPath = path.join(templatesDir, folderName);
-    const files = fs.readdirSync(folderPath).filter(f => f.endsWith(".docx"));
-    for (const file of files) {
-      const inputPath = path.join(folderPath, file);
-      const outputPath = path.join(
-        tempDir,
-        `${path.parse(file).name}_filled.docx`
-      );
-      await generateDocx(inputPath, data, outputPath);
-      generatedPaths.push(outputPath);
-    }
-    if (exportType === "zip") {
-      const { filePath } = await dialog.showSaveDialog({
-        title: "Chọn nơi lưu file ZIP",
-        defaultPath: `${folderName}.zip`,
-        filters: [{ name: "Zip Files", extensions: ["zip"] }],
-      });
-      if (!filePath) return null;
-      const zip = new AdmZip();
-      for (const docPath of generatedPaths) zip.addLocalFile(docPath);
-      zip.writeZip(filePath);
-      generatedPaths.forEach((p) => fs.unlinkSync(p));
-      return filePath;
-    } else {
-      const { filePaths } = await dialog.showOpenDialog({
-        title: "Chọn thư mục lưu file Word",
-        properties: ["openDirectory"],
-      });
-      if (!filePaths || !filePaths[0]) return null;
-      const saveDir = filePaths[0];
-      for (const file of generatedPaths) {
-        const dest = path.join(saveDir, path.basename(file));
-        fs.copyFileSync(file, dest);
-        fs.unlinkSync(file);
-      }
-      return saveDir;
-    }
-  } catch (err) {
-    return null;
-  }
-});
-
-ipcMain.handle("load-main-config", async () => {
-  try {
-    const configDir = getConfigDir();
-    const configPath = path.join(configDir, "config.json");
-    if (!fs.existsSync(configPath)) {
-      return null;
-    }
-    const configData = fs.readFileSync(configPath, 'utf8');
-    const config = JSON.parse(configData);
-    return config;
-  } catch (err) {
-    return null;
-  }
-});
-
-ipcMain.handle("check-folder-exists", async (event, folderPath) => {
-  try {
-    const exists = fs.existsSync(folderPath);
-    return exists;
-  } catch (err) {
-    return false;
-  }
-});
-
-ipcMain.handle("get-files-in-folder", async (event, folderPath) => {
-  try {
-    if (!fs.existsSync(folderPath)) {
-      return [];
-    }
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
-    return files;  
-  } catch (err) {
-    return [];
-  }
-});
-
-ipcMain.handle("get-file-placeholders", async (event, folderPath, fileName) => {
-  try {
-    if (!fs.existsSync(folderPath)) {
-      return [];
-    }
-    const filePath = path.join(folderPath, fileName);
-    if (!fs.existsSync(filePath)) {
-      return [];
-    }
-    const placeholders = getPlaceholders(filePath);
-    return placeholders;
-  } catch (err) {
-    return [];
-  }
-});
-
-
-ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
-  try {
-    if (!fs.existsSync(folderPath)) {
-      return [];
-    }
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
-    const allPlaceholders = new Set();
-    for (const file of files) {
-      const filePath = path.join(folderPath, file);
-      const placeholders = getPlaceholders(filePath);
-      placeholders.forEach(ph => allPlaceholders.add(ph));
-    }
-    const result = Array.from(allPlaceholders);
-    return result;
-  } catch (err) {
-    return [];
-  }
-});
-
-
-ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options }) => {
-  try {
-    const projectRoot = path.dirname(getTemplatesDir());
-    const fullFolderPath = path.join(projectRoot, folderPath);
-    const filePath = path.join(fullFolderPath, fileName);
-    if (!fs.existsSync(filePath)) {
-      throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);
-    }
-    const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-    const result = await dialog.showOpenDialog({
-      title: 'Chọn thư mục lưu văn bản',
-      defaultPath: defaultFolder,
-      properties: ['openDirectory', 'createDirectory']
-    });
-    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
-      throw new Error('Người dùng đã hủy chọn thư mục');
-    }
-    const outputFolder = result.filePaths[0];
-    global.lastOutputFolder = outputFolder;
-    const outputFileName = fileName; 
-    const outputPath = path.join(outputFolder, outputFileName);
-    const generateOptions = options ? {
-      phMapping: options.phMapping || {},
-      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()
-    } : {};
-    await generateDocx(filePath, formData, outputPath, generateOptions);
-    if (!fs.existsSync(outputPath)) {
-      throw new Error('Tạo văn bản thất bại');
-    }
-    return {
-      success: true,
-      outputPath: outputPath,
-      generatedPath: outputPath, 
-      fileName: path.basename(outputPath)
-    };    
-  } catch (err) {
-    return {
-      success: false,
-      error: err.message
-    };
-  }
-});
-
-ipcMain.handle("export-documents", async (event, { templateName, formData }) => {
-  try {
-    const templatesRoot = getTemplatesDir();
-    const folderPath = path.join(templatesRoot, templateName);
-    
-    if (!fs.existsSync(folderPath)) {
-      throw new Error(`Không tìm thấy thư mục template: ${templateName}`);
-    }
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
-    if (files.length === 0) {
-      throw new Error(`Không tìm thấy file Word nào trong ${templateName}`);
-    }
-    const generatedPaths = [];
-    for (const file of files) {
-      const filePath = path.join(folderPath, file);
-      const outputPath = await generateDocx(filePath, formData);
-      if (outputPath) {
-        generatedPaths.push(outputPath);
-      }
-    }
-    if (generatedPaths.length === 0) {
-      throw new Error('Không có văn bản nào được tạo');
-    }
-    return {
-      success: true,
-      generatedPaths: generatedPaths,
-      count: generatedPaths.length
-    };
-  } catch (err) {
-    return {
-      success: false,
-      error: err.message
-    };
-  }
-});
-
-ipcMain.handle("read-local-storage", async (event) => {
-  try {
-    const configDir = getConfigDir();
-    const userLocalStoragePath = path.join(configDir, "local_storage.json");
-    if (fs.existsSync(userLocalStoragePath)) {
-      const data = fs.readFileSync(userLocalStoragePath, 'utf8');
-      return { success: true, data: JSON.parse(data) };
-    }
-    const defaultPath = path.join(__dirname, "renderer", "config", "local_storage.json");
-    if (fs.existsSync(defaultPath)) {
-      const defaultData = fs.readFileSync(defaultPath, 'utf8');
-      if (!fs.existsSync(configDir)) {
-        fs.mkdirSync(configDir, { recursive: true });
-      }
-      fs.writeFileSync(userLocalStoragePath, defaultData, 'utf8');
-      return { success: true, data: JSON.parse(defaultData) };
-    }
-    return { success: true, data: { saved_people: [], label_config: {} } };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("write-local-storage", async (event, data) => {
-  try {
-    const configDir = getConfigDir();
-    if (!fs.existsSync(configDir)) {
-      fs.mkdirSync(configDir, { recursive: true });
-    }
-    const localStoragePath = path.join(configDir, "local_storage.json");
-    fs.writeFileSync(localStoragePath, JSON.stringify(data, null, 2), 'utf8');
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("open-output-folder", async (event, filePath) => {
-  try {
-    if (!filePath) {
-      const outputDir = path.join(__dirname, "output");
-      if (fs.existsSync(outputDir)) {
-        await shell.openPath(outputDir);
-        return { success: true };
-      }
-      return { success: false, error: 'Output folder not found' };
-    }
-    const folderPath = path.dirname(filePath);
-    if (fs.existsSync(folderPath)) {
-      await shell.openPath(folderPath);
-      return { success: true };
-    } else {
-      return { success: false, error: 'Folder not found' };
-    }
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("copy-file-to-folder", async (event, { sourcePath, targetFolder, fileName }) => {
-  try {
-    if (!fs.existsSync(sourcePath)) {
-      throw new Error('Không tìm thấy file nguồn');
-    }
-    if (!fs.existsSync(targetFolder)) {
-      fs.mkdirSync(targetFolder, { recursive: true });
-    }
-    let targetPath = path.join(targetFolder, fileName);
-    let finalFileName = fileName;
-    let counter = 1;
-    while (fs.existsSync(targetPath)) {
-      const ext = path.extname(fileName);
-      const name = path.basename(fileName, ext);
-      finalFileName = `${name}_${counter}${ext}`;
-      targetPath = path.join(targetFolder, finalFileName);
-      counter++;
-    }
-    fs.copyFileSync(sourcePath, targetPath); 
-    try {
-      fs.unlinkSync(sourcePath);
-    } catch (cleanupError) {
-    } 
-    return finalFileName;
-  } catch (err) {
-    throw err;
-  }
-});
-
-ipcMain.handle("open-file-path", async (event, filePath) => {
-  try {
-    if (!fs.existsSync(filePath)) {
-      throw new Error('Không tìm thấy file');
-    }
-    await shell.openPath(filePath);
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("delete-file-path", async (event, filePath) => {
-  try {
-    if (!fs.existsSync(filePath)) {
-      throw new Error('Không tìm thấy file');
-    }
-    fs.unlinkSync(filePath);
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("read-folder-config", async (event, folderPath) => {
-  try {
-    const configPath = path.join(folderPath, "config.json");
-    if (!fs.existsSync(configPath)) {
-      return null;
-    }
-    const data = fs.readFileSync(configPath, "utf8");
-    return JSON.parse(data);
-  } catch (err) {
-    throw new Error(`Không thể đọc config: ${err.message}`);
-  }
-});
-
-ipcMain.handle("write-folder-config", async (event, folderPath, config) => {
-  try {
-    const configPath = path.join(folderPath, "config.json");
-    const formatConfig = (obj, indent = 0) => {
-      const spaces = '  '.repeat(indent);
-      const nextSpaces = '  '.repeat(indent + 1);
-      if (Array.isArray(obj)) {
-        if (obj.length === 0) return '[]';
-        const isPrimitiveArray = obj.every(item => 
-          typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null
-        );
-        if (isPrimitiveArray) {
-          return JSON.stringify(obj);
-        }
-        const isCompactArray = obj.every(item => {
-          if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
-          const values = Object.values(item);
-          const hasNestedStructure = values.some(v => 
-            (typeof v === 'object' && v !== null && !Array.isArray(v)) ||
-            (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object')
-          );
-          return !hasNestedStructure;
-        });
-        if (isCompactArray) {
-          const items = obj.map(item => {
-            return nextSpaces + JSON.stringify(item);
-          }).join(',\n');
-          return '[\n' + items + '\n' + spaces + ']';
-        } else {
-          const items = obj.map(item => {
-            return nextSpaces + formatConfig(item, indent + 1);
-          }).join(',\n');
-          return '[\n' + items + '\n' + spaces + ']';
-        }
-      } else if (typeof obj === 'object' && obj !== null) {
-        const keys = Object.keys(obj);
-        if (keys.length === 0) return '{}';
-        const items = keys.map(key => {
-          const value = obj[key];
-          const formattedValue = formatConfig(value, indent + 1);
-          return `${nextSpaces}"${key}": ${formattedValue}`;
-        }).join(',\n');
-        return '{\n' + items + '\n' + spaces + '}';
-      } else {
-        return JSON.stringify(obj);
-      }
-    };
-    const formattedConfig = formatConfig(config);
-    fs.writeFileSync(configPath, formattedConfig, "utf8");
-    return true;
-  } catch (err) {
-    throw new Error(`Không thể ghi config: ${err.message}`);
-  }
-});
-
-ipcMain.handle("backup-folder-config", async (event, folderPath) => {
-  try {
-    const configPath = path.join(folderPath, "config.json");
-    if (!fs.existsSync(configPath)) {
-      return null;
-    }
-    const timestamp = Date.now();
-    const backupPath = path.join(folderPath, `config.backup.${timestamp}.json`);
-    fs.copyFileSync(configPath, backupPath);
-    return backupPath;
-  } catch (err) {
-    throw new Error(`Không thể tạo backup: ${err.message}`);
-  }
-});
-
-ipcMain.handle("restore-folder-config", async (event, backupPath, folderPath) => {
-  try {
-    if (!fs.existsSync(backupPath)) {
-      throw new Error('Không tìm thấy file backup');
-    }
-    const configPath = path.join(folderPath, "config.json");
-    fs.copyFileSync(backupPath, configPath);
-    return true;
-  } catch (err) {
-    throw new Error(`Không thể khôi phục config: ${err.message}`);
-  }
-});
-
-ipcMain.handle("get-placeholders", async (event, filePath) => {
-  try {
-    if (!fs.existsSync(filePath)) {
-      return [];
-    }
-    const placeholders = getPlaceholders(filePath);
-    return placeholders;
-  } catch (err) {
-    return [];
-  }
-});
-
-function getStorageFilePath() {
-  const userDataPath = app.getPath('userData');
-  const storageDir = path.join(userDataPath, 'storage');
-  if (!fs.existsSync(storageDir)) {
-    try {
-      fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
-    } catch (error) {
-      console.error('[Storage] Failed to create storage directory:', error);
-      throw error;
-    }
-  }
-  return path.join(storageDir, 'session_storage.json');
-}
-
-ipcMain.handle("storage-read", async (event, storageType) => {
-  try {
-    const filePath = getStorageFilePath();
-    
-    if (!fs.existsSync(filePath)) {
-      return { success: true, data: {} };
-    }
-    const fileContent = fs.readFileSync(filePath, 'utf8');
-    const data = JSON.parse(fileContent);
-    return { success: true, data: data };
-  } catch (error) {
-    console.error('[Storage] Read error:', error);
-    return { success: false, error: error.message, data: {} };
-  }
-});
-
-ipcMain.handle("storage-write", async (event, storageType, data) => {
-  try {
-    const filePath = getStorageFilePath();
-    const jsonString = JSON.stringify(data, null, 2);
-    const tempPath = filePath + '.tmp';
-    fs.writeFileSync(tempPath, jsonString, 'utf8');
-    if (!fs.existsSync(tempPath)) {
-      throw new Error('Failed to write temp file');
-    }
-    fs.renameSync(tempPath, filePath);
-    if (!fs.existsSync(filePath)) {
-      throw new Error('Failed to rename temp file to final file');
-    }
-    return { success: true };
-  } catch (error) {
-    console.error('[Storage] Write error:', error);
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle("storage-export", async (event, storageType) => {
-  try {
-    const filePath = getStorageFilePath();
-    if (!fs.existsSync(filePath)) {
-      return { success: false, error: 'File not found' };
-    }
-    const { filePath: savePath } = await dialog.showSaveDialog({
-      title: `Export ${storageType} storage`,
-      defaultPath: `theword_${storageType}_${Date.now()}.json`,
-      filters: [{ name: 'JSON Files', extensions: ['json'] }]
-    });
-    if (!savePath) {
-      return { success: false, error: 'Cancelled' };
-    }
-    fs.copyFileSync(filePath, savePath);
-    return { success: true, exportPath: savePath };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle("storage-import", async (event, storageType) => {
-  try {
-    const { filePaths } = await dialog.showOpenDialog({
-      title: `Import ${storageType} storage`,
-      filters: [{ name: 'JSON Files', extensions: ['json'] }],
-      properties: ['openFile']
-    });
-    if (!filePaths || filePaths.length === 0) {
-      return { success: false, error: 'Cancelled' };
-    }
-    const importPath = filePaths[0];
-    const fileContent = fs.readFileSync(importPath, 'utf8');
-    const data = JSON.parse(fileContent);
-    const filePath = getStorageFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
-// ==================== TESSERACT OCR HANDLERS ====================
-const ocrService = require('./scripts/ocrService');
-
-ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
-  try {
-    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir, { recursive: true });
-    }
-    const fileName = `cccd_${side}_${Date.now()}.png`;
-    const filePath = path.join(tempDir, fileName);
-    const buffer = Buffer.from(base64Data, 'base64');
-    fs.writeFileSync(filePath, buffer);
-    return filePath;
-  } catch (error) {
-    throw new Error(`Failed to save temp image: ${error.message}`);
-  }
-});
-
-ipcMain.handle("delete-temp-file", async (event, filePath) => {
-  try {
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-    return true;
-  } catch (error) {
-    return false;
-  }
-});
-
-ipcMain.handle("run-ocr", async (event, imagePath, side) => {
-  try {
-    const imageBuffer = fs.readFileSync(imagePath);
-    const result = await ocrService.recognizeImage(imageBuffer, side);
-    return result;
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
-// Cleanup OCR worker on app quit
 app.on('will-quit', async () => {
-  await ocrService.terminate();
+  await ipcHandlers.cleanup();
 });
 
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});

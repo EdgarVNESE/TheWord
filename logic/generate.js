@@ -206,7 +206,7 @@
           const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
           if (datetimeMatch) {
             const [, hour, minute, day, month, year] = datetimeMatch;
-            data[k] = `${hour} giờ ${minute} phút, ngày ${day}, tháng ${month}, năm ${year}`;
+            data[k] = `${hour} giờ ${minute} phút, ngày ${day} tháng ${month} năm ${year}`;
           }
         }
         
