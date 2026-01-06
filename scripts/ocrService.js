@@ -23,6 +23,13 @@ async function initWorker() {
     logger: () => {}
   });
   
+  await worker.setParameters({
+    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ0123456789 ,./-:',
+    tessedit_pageseg_mode: Tesseract.PSM.AUTO,
+    preserve_interword_spaces: '1',
+    tessedit_ocr_engine_mode: Tesseract.OEM.LSTM_ONLY
+  });
+  
   return worker;
 }
 
@@ -65,14 +72,9 @@ async function preprocessImage(inputBuffer) {
 async function recognizeImage(imageBuffer) {
   try {
     const processedBuffer = await preprocessImage(imageBuffer);
-    
     await initWorker();
-    
     const { data } = await Promise.race([
-      worker.recognize(processedBuffer, {
-        tessedit_pageseg_mode: '3',
-        preserve_interword_spaces: '1'
-      }),
+      worker.recognize(processedBuffer),
       new Promise((_, reject) => 
         setTimeout(() => reject(new Error('OCR timeout (60s)')), 60000)
       )
