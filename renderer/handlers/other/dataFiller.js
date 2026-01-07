@@ -129,7 +129,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
       }
       
       if (element.classList.contains('datetime-picker')) {
-        // Parse format ngắn: "18:30 - 06/01/2011"
         const match = cleanValue.match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         if (match) {
           const [, hour, minute, day, month, year] = match;

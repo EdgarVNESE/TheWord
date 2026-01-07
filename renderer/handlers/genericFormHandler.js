@@ -984,7 +984,6 @@ function collectGenericFormData() {
     }
     
     if (el.classList.contains('datetime-picker')) {
-      // Lưu format ngắn: "18:30 - 06/01/2011"
       value = el.value.trim();
     }
     

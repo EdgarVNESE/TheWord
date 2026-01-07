@@ -788,7 +788,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
   }
 });
 
-// ==================== TESSERACT OCR HANDLERS ====================
 const ocrService = require('./scripts/ocrService');
 
 ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
@@ -828,7 +827,6 @@ ipcMain.handle("run-ocr", async (event, imagePath, side) => {
   }
 });
 
-// Cleanup OCR worker on app quit
 app.on('will-quit', async () => {
   await ocrService.terminate();
 });

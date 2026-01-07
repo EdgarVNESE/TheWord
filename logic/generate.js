@@ -201,7 +201,6 @@
           return;
         }
         
-        // Convert datetime format: "18:30 - 06/01/2011" -> "18 giờ 30 phút, ngày 06, tháng 01, năm 2011"
         if (typeof data[k] === 'string') {
           const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
           if (datetimeMatch) {
