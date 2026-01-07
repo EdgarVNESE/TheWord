@@ -890,10 +890,36 @@ body.dark-mode .export-btn:disabled {
 .btn-secondary {
   background: var(--bg-tertiary);
   color: var(--text-tertiary);
+  border: 1px solid var(--border-primary);
 }
 
 .btn-secondary:hover {
   background: var(--border-secondary);
+  color: #ffffff;
+}
+
+/* Light mode specific for btn-secondary */
+:root .btn-secondary {
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #94a3b8;
+}
+
+:root .btn-secondary:hover {
+  background: #cbd5e1;
+  color: #1e293b;
+}
+
+/* Dark mode for btn-secondary */
+body.dark-mode .btn-secondary {
+  background: #2d3348;
+  color: #e2e8f0;
+  border: 1px solid #4a5568;
+}
+
+body.dark-mode .btn-secondary:hover {
+  background: #3d4458;
+  color: #ffffff;
 }
 
 input.validation-error,
