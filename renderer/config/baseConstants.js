@@ -249,16 +249,16 @@ const BASE_PLACEHOLDERS = {
     type: "address-select",
     order: 10
   },
-   
-  HTSD: {
-    type: "select",
-    options: ["Sử dụng chung", "Sử dụng riêng"],
-    order: 11
-  },
   
   Resp: {
     type: "select",
     options: ["A", "B"],
+    order: 11
+  },
+
+  HTSD: {
+    type: "select",
+    options: ["Sử dụng chung", "Sử dụng riêng"],
     order: 12
   },
   
