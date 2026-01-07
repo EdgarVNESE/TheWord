@@ -1,0 +1,108 @@
+<h2>1. GIỚI THIỆU CHUNG</h2>
+<p>Tài liệu này hướng dẫn cách sử dụng placeholder trong file Word để phần mềm TheWord có thể nhận dữ liệu, xử lý và xuất văn bản tự động.</p>
+
+<h2>2. YÊU CẦU ĐỊNH DẠNG FILE WORD</h2>
+<h3>2.1. Định dạng file</h3>
+<ul>
+    <li>File Word bắt buộc phải có đuôi <code>.docx</code></li>
+    <li>Nếu file là <code>.doc</code>, cần chuyển sang <code>.docx</code></li>
+</ul>
+
+<h3>2.2. Font chữ (QUY TẮC BẮT BUỘC)</h3>
+<div class="highlight">
+    <strong>👉 Placeholder <code>{{…}}</code> bắt buộc phải dùng font: Times New Roman</strong>
+    <p>Nội dung khác trong văn bản có thể dùng bất kỳ font, có thể in đậm, in hoa, tô màu.</p>
+</div>
+
+<h2>3. CẤU TRÚC PLACEHOLDER</h2>
+<h3>3.1. Cú pháp chuẩn</h3>
+<p>Placeholder trong Word có dạng: <code>{{TenTruong}}</code></p>
+<p>Ví dụ hợp lệ: <code>{{Name}}</code>, <code>{{Name1}}</code>, <code>{{Date}}</code>, <code>{{CCCD}}</code></p>
+<div class="highlight">
+    <strong>⚠️ Bắt buộc:</strong>
+    <ul>
+        <li>Có đủ dấu ngoặc: <code>{{</code> và <code>}}</code></li>
+        <li>Placeholder phải được chọn liền mạch (không ngắt dòng, không chèn ký tự lạ)</li>
+    </ul>
+</div>
+
+<h2>4. CÁC NHÓM DỮ LIỆU TRONG HỆ THỐNG</h2>
+<h3>4.1. THÔNG TIN CÁ NHÂN (Nhóm MEN)</h3>
+<table>
+    <tr><th>Tên trường</th><th>Mô tả</th></tr>
+    <tr><td><code>Gender</code></td><td>Giới tính (Ông/Bà)</td></tr>
+    <tr><td><code>Name</code></td><td>Họ và tên (VIẾT HOA)</td></tr>
+    <tr><td><code>NameT</code></td><td>Họ và tên (Viết hoa chữ cái đầu)</td></tr>
+    <tr><td><code>Date</code></td><td>Ngày sinh (ngày/tháng/năm)</td></tr>
+    <tr><td><code>Datetime</code></td><td>Ngày sinh (giờ:phút - ngày/tháng/năm)</td></tr>
+    <tr><td><code>CCCD</code></td><td>Số CCCD</td></tr>
+    <tr><td><code>Noi_Cap</code></td><td>Nơi cấp CCCD</td></tr>
+    <tr><td><code>Ngay_Cap</code></td><td>Ngày cấp CCCD</td></tr>
+    <tr><td><code>Address</code></td><td>Hộ khẩu thường trú</td></tr>
+    <tr><td><code>MST</code></td><td>Mã số thuế</td></tr>
+    <tr><td><code>SDT</code></td><td>Số điện thoại</td></tr>
+    <tr><td><code>Email</code></td><td>Địa chỉ email</td></tr>
+    <tr><td><code>Relation</code></td><td>Quan hệ</td></tr>
+    <tr><td><code>Folk</code></td><td>Dân tộc</td></tr>
+    <tr><td><code>QDLHS</code></td><td>Quyết định ly hôn số</td></tr>
+    <tr><td><code>Noi_CapHN</code></td><td>Nơi cấp giấy hôn nhân</td></tr>
+    <tr><td><code>Ngay_CapHN</code></td><td>Ngày cấp giấy hôn nhân</td></tr>
+</table>
+<p><strong>Nhóm MEN:</strong> Bên A: MEN1 → MEN10, Bên B: MEN11 → MEN20</p>
+
+<h3>4.2. THÔNG TIN THỬA ĐẤT (Nhóm LAND)</h3>
+<table>
+    <tr><th>Tên trường</th><th>Mô tả</th></tr>
+    <tr><td><code>QSH</code></td><td>Quyền sử dụng đất</td></tr>
+    <tr><td><code>So_so</code></td><td>Số vào sổ</td></tr>
+    <tr><td><code>TDS</code></td><td>Thửa đất số</td></tr>
+    <tr><td><code>TBD</code></td><td>Tờ bản đồ số</td></tr>
+    <tr><td><code>S</code></td><td>Diện tích (m²)</td></tr>
+    <tr><td><code>S_Text</code></td><td>Diện tích (chữ)</td></tr>
+    <tr><td><code>SV</code></td><td>Diện tích đất trồng</td></tr>
+    <tr><td><code>Loai_Dat</code></td><td>Loại đất (VD: CLN+NTS)</td></tr>
+    <tr><td><code>Loai_Dat_F</code></td><td>Loại đất có diện tích (VD: 1235m² CLN)</td></tr>
+    <tr><td><code>Loai_Dat_D</code></td><td>Loại đất chi tiết (VD: Loại đất: CLN - Vị trí 1 - Diện tích: 1235m²)</td></tr>
+    <tr><td><code>Noi_CapD</code></td><td>Nơi cấp</td></tr>
+    <tr><td><code>TDCSPL</code></td><td>Thay đổi cơ sở pháp lý</td></tr>
+    <tr><td><code>NG</code></td><td>Nguồn gốc</td></tr>
+    <tr><td><code>HTSD</code></td><td>Hình thức sử dụng</td></tr>
+    <tr><td><code>AddressD</code></td><td>Địa chỉ thửa đất</td></tr>
+    <tr><td><code>Money</code></td><td>Giá chuyển nhượng</td></tr>
+    <tr><td><code>THSD</code></td><td>Thời hạn sử dụng</td></tr>
+    <tr><td><code>TTGLVD</code></td><td>Thông tin tài sản gắn liền</td></tr>
+    <tr><td><code>AddressQS</code></td><td>Địa chỉ giao QSDĐ</td></tr>
+    <tr><td><code>MoneyText</code></td><td>Giá chuyển nhượng (chữ)</td></tr>
+    <tr><td><code>Resp</code></td><td>Trách nhiệm thuế phí</td></tr>
+    <tr><td><code>Plant</code></td><td>Cây trồng</td></tr>
+    <tr><td><code>Mat_do</code></td><td>Mật độ cây trồng(cây/ha)</td></tr>
+    <tr><td><code>S_PNN</code></td><td>Diện tích sử dụng</td></tr>
+    <tr><td><code>Gia1m</code></td><td>Giá 1m² đất</td></tr>
+    <tr><td><code>Sum_A/B/C</code></td><td>Tổng số loại cây</td></tr>
+    <tr><td><code>Exp</code></td><td>Năm chăm sóc/năm kinh doanh</td></tr>
+    <tr><td><code>KV</code></td><td>Đoạn đường/khu vực</td></tr>
+    <tr><td><code>Note</code></td><td>Ghi chú</td></tr>
+</table>
+
+<h3>4.3. THÔNG TIN KHÁC (Nhóm PAGE)</h3>
+<table>
+    <tr><th>Tên trường</th><th>Mô tả</th></tr>
+    <tr><td><code>Kinh_Gui</code></td><td>Kính gửi</td></tr>
+    <tr><td><code>GenderPG</code></td><td>Giới tính (ông/bà)</td></tr>
+    <tr><td><code>NamePG</code></td><td>Họ và tên (Người tiếp nhận hồ sơ)</td></tr>
+    <tr><td><code>HN_SO</code></td><td>Số</td></tr>
+    <tr><td><code>Noi_XN</code></td><td>Nơi xác nhận</td></tr>
+    <tr><td><code>Ngay_Full</code></td><td>Địa chỉ và ngày</td></tr>
+    <tr><td><code>AddressTBT</code></td><td>Địa chỉ thông báo thuế</td></tr>
+    <tr><td><code>Chuc_Vu</code></td><td>Chức vụ</td></tr>
+</table>
+
+<h2>5. PHÍM TẮT HỆ THỐNG</h2>
+<table class="shortcut-table">
+    <tr><th>Phím</th><th>Chức năng</th></tr>
+    <tr><td>CTRL + P</td><td>Xuất Word</td></tr>
+    <tr><td>CTRL + S</td><td>Lưu dữ liệu</td></tr>
+    <tr><td>CTRL + N</td><td>Tạo Profile mới</td></tr>
+    <tr><td>CTRL + F</td><td>Chuyển Profile</td></tr>
+    <tr><td>CTRL + R</td><td>Làm mới form</td></tr>
+</table>

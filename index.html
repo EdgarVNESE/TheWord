@@ -17,6 +17,9 @@
                         </button>
                     <div class="panel-status">
                         <div id="activeProfileIndicator" class="profile-indicator" style="display: none;"></div>
+                        <button id="helpBtn" class="help-btn" title="Hướng dẫn sử dụng">
+                            <span>❓</span>
+                        </button>
                         <button id="darkModeToggle" class="dark-mode-toggle" title="Chuyển đổi chế độ sáng/tối">
                             <span class="dark-mode-icon">🌙</span>
                         </button>
@@ -100,6 +103,18 @@
             </div>
         </div>
     </div>
+    <!-- Help Modal -->
+    <div id="helpModal" class="help-modal">
+        <div class="help-modal-content">
+            <div class="help-modal-header">
+                <h3 class="help-modal-title">📘 Hướng dẫn sử dụng Placeholder</h3>
+                <button class="help-modal-close" onclick="closeHelpModal()">&times;</button>
+            </div>
+            <div class="help-modal-body">
+                <div id="helpContent" class="help-content"></div>
+            </div>
+        </div>
+    </div>
     <script src="node_modules/flatpickr/dist/flatpickr.min.js"></script>
     <script src="node_modules/flatpickr/dist/l10n/vn.js"></script>
     
@@ -157,6 +172,20 @@
         function closeErrorModal() {
             document.getElementById('errorModal').style.display = 'none';
         }
+        function openHelpModal() {
+            const modal = document.getElementById('helpModal');
+            const content = document.getElementById('helpContent');
+            modal.classList.add('show');
+            if (!content.innerHTML.trim()) {
+                fetch('renderer/handlers/helpContent.html')
+                    .then(res => res.text())
+                    .then(html => { content.innerHTML = html; })
+                    .catch(() => { content.innerHTML = '<p>Không thể tải nội dung hướng dẫn.</p>'; });
+            }
+        }
+        function closeHelpModal() {
+            document.getElementById('helpModal').classList.remove('show');
+        }
         function openOutputFolder() {
             if (window.ipcRenderer && window.mainAppInstance && window.mainAppInstance.lastExportedPath) {
                 window.ipcRenderer.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
@@ -209,6 +238,26 @@
                     }
                 });
             }
+            // Help button handler
+            const helpBtn = document.getElementById('helpBtn');
+            if (helpBtn) {
+                helpBtn.addEventListener('click', openHelpModal);
+            }
+            // Close help modal when clicking outside
+            const helpModal = document.getElementById('helpModal');
+            if (helpModal) {
+                helpModal.addEventListener('click', (e) => {
+                    if (e.target === helpModal) {
+                        closeHelpModal();
+                    }
+                });
+            }
+            // Close help modal with Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && helpModal.classList.contains('show')) {
+                    closeHelpModal();
+                }
+            });
         });
     </script>
 </body>
