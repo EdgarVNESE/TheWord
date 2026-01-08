@@ -2053,25 +2053,25 @@ body.dark-mode .tag-input::placeholder {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 25px;
-  border-bottom: 2px solid #e0e0e0;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e0e0e0;
 }
 
 .file-manager-header h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 16px;
   color: #333;
 }
 
 .file-manager-close {
   background: none;
   border: none;
-  font-size: 28px;
+  font-size: 20px;
   color: #666;
   cursor: pointer;
   padding: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2098,21 +2098,21 @@ body.dark-mode .tag-input::placeholder {
 }
 
 .file-manager-sidebar {
-  width: 280px;
-  border-right: 2px solid #e0e0e0;
+  width: 300px;
+  border-right: 1px solid #e0e0e0;
   display: flex;
   flex-direction: column;
   background: #f8f9fa;
 }
 
 .file-manager-sidebar-header {
-  padding: 15px 20px;
+  padding: 14px 18px;
   border-bottom: 1px solid #e0e0e0;
 }
 
 .file-manager-sidebar-header h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: #555;
   font-weight: 600;
 }
@@ -2120,20 +2120,20 @@ body.dark-mode .tag-input::placeholder {
 .folder-list-container {
   flex: 1;
   overflow-y: auto;
-  padding: 10px;
+  padding: 12px;
 }
 
 .folder-list-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: 14px;
+  padding: 12px 14px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 8px;
   background: white;
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
 }
 
 .folder-list-item:hover {
@@ -2153,7 +2153,7 @@ body.dark-mode .tag-input::placeholder {
 }
 
 .folder-list-icon {
-  font-size: 24px;
+  font-size: 26px;
   flex-shrink: 0;
 }
 
@@ -2166,7 +2166,7 @@ body.dark-mode .tag-input::placeholder {
   font-weight: 600;
   font-size: 14px;
   color: #333;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2182,7 +2182,7 @@ body.dark-mode .tag-input::placeholder {
 
 .folder-empty-state {
   text-align: center;
-  padding: 30px 15px;
+  padding: 28px 16px;
   color: #999;
   font-size: 14px;
 }
@@ -2198,25 +2198,25 @@ body.dark-mode .tag-input::placeholder {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 20px;
+  padding: 10px 16px;
   border-bottom: 1px solid #e0e0e0;
   background: white;
 }
 
 .file-manager-main-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 14px;
   color: #333;
   font-weight: 600;
 }
 
 .file-add-btn {
-  padding: 10px 20px;
+  padding: 6px 14px;
   background: #4CAF50;
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
@@ -2236,40 +2236,40 @@ body.dark-mode .tag-input::placeholder {
 .file-list-container {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 12px;
   background: #fafafa;
 }
 
 .file-empty-state {
   text-align: center;
-  padding: 60px 20px;
+  padding: 40px 16px;
   color: #999;
 }
 
 .file-empty-state-icon {
-  font-size: 64px;
-  margin-bottom: 15px;
+  font-size: 48px;
+  margin-bottom: 10px;
 }
 
 .file-empty-state p {
-  margin: 5px 0;
-  font-size: 16px;
+  margin: 4px 0;
+  font-size: 13px;
 }
 
 .file-empty-hint {
-  font-size: 14px !important;
+  font-size: 11px !important;
   color: #bbb !important;
 }
 
 .file-item-card {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 15px;
+  gap: 10px;
+  padding: 10px 12px;
   background: white;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  margin-bottom: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  margin-bottom: 6px;
   transition: all 0.2s;
 }
 
@@ -2279,7 +2279,7 @@ body.dark-mode .tag-input::placeholder {
 }
 
 .file-item-icon {
-  font-size: 32px;
+  font-size: 24px;
   flex-shrink: 0;
 }
 
@@ -2289,7 +2289,7 @@ body.dark-mode .tag-input::placeholder {
 }
 
 .file-item-name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
   color: #333;
   word-break: break-word;
@@ -2297,15 +2297,15 @@ body.dark-mode .tag-input::placeholder {
 
 .file-item-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .file-item-btn {
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: none;
-  border-radius: 6px;
-  font-size: 16px;
+  border-radius: 5px;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
   background: #f5f5f5;
@@ -2470,11 +2470,11 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   left: 50%;
   transform: translate(-50%, -50%);
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
   width: 90%;
-  max-width: 800px;
-  max-height: 85vh;
+  max-width: 600px;
+  max-height: 80vh;
   display: flex;
   flex-direction: column;
 }
@@ -2483,25 +2483,25 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 25px;
-  border-bottom: 2px solid #e0e0e0;
+  padding: 12px 18px;
+  border-bottom: 1px solid #e0e0e0;
 }
 
 .config-wizard-header h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 16px;
   color: #333;
 }
 
 .config-wizard-close {
   background: none;
   border: none;
-  font-size: 28px;
+  font-size: 20px;
   color: #666;
   cursor: pointer;
   padding: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2517,25 +2517,25 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .config-wizard-body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 25px;
+  padding: 14px 18px;
 }
 
 .config-wizard-content {
   display: flex;
   flex-direction: column;
-  gap: 25px;
+  gap: 14px;
 }
 
 .config-wizard-section {
   background: #f8f9fa;
-  border-radius: 8px;
-  padding: 20px;
+  border-radius: 6px;
+  padding: 12px 14px;
   border: 1px solid #e0e0e0;
 }
 
 .config-wizard-section-title {
-  margin: 0 0 15px 0;
-  font-size: 18px;
+  margin: 0 0 10px 0;
+  font-size: 13px;
   color: #333;
   font-weight: 600;
 }
@@ -2543,27 +2543,27 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .config-wizard-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 10px;
 }
 
 .config-wizard-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .config-wizard-field label {
   font-weight: 600;
   color: #555;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .config-wizard-input,
 .config-wizard-textarea {
-  padding: 10px 12px;
-  border: 2px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 8px 10px;
+  border: 1.5px solid #ddd;
+  border-radius: 5px;
+  font-size: 13px;
   font-family: inherit;
   transition: border-color 0.2s;
 }
@@ -2576,28 +2576,28 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 .config-wizard-textarea {
   resize: vertical;
-  min-height: 80px;
+  min-height: 60px;
 }
 
 /* Placeholder List */
 .placeholder-list {
-  max-height: 200px;
+  max-height: 150px;
   overflow-y: auto;
-  padding: 15px;
+  padding: 10px;
   background: white;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid #ddd;
 }
 
 .placeholder-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .placeholder-tag {
   display: inline-block;
-  padding: 6px 12px;
+  padding: 4px 10px;
   background: #e3f2fd;
   color: #1976D2;
   border-radius: 4px;
@@ -2616,14 +2616,14 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .group-selector {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .group-item {
   background: white;
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  padding: 15px;
+  border: 1.5px solid #ddd;
+  border-radius: 6px;
+  padding: 10px 12px;
   transition: all 0.2s;
 }
 
@@ -2641,59 +2641,60 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .group-header {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .group-label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   font-weight: 600;
   color: #333;
 }
 
 .group-checkbox {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   cursor: pointer;
 }
 
 .group-name {
-  font-size: 15px;
+  font-size: 12px;
 }
 
 .group-description {
-  font-size: 13px;
+  font-size: 11px;
   color: #666;
-  margin-left: 28px;
+  margin-left: 22px;
 }
 
 .group-empty {
   text-align: center;
-  padding: 20px;
+  padding: 12px;
   color: #999;
+  font-size: 12px;
 }
 
 /* Subgroup List */
 .subgroup-list {
-  margin-top: 15px;
-  margin-left: 28px;
-  padding-left: 15px;
-  border-left: 3px solid #2196F3;
+  margin-top: 10px;
+  margin-left: 22px;
+  padding-left: 10px;
+  border-left: 2px solid #2196F3;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .subgroup-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 5px 10px;
   background: white;
   border: 1px solid #ddd;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 .subgroup-id {
@@ -2721,22 +2722,22 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .config-wizard-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding-top: 20px;
-  border-top: 2px solid #e0e0e0;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
 }
 
 .config-wizard-btn {
-  padding: 12px 24px;
+  padding: 8px 16px;
   border: none;
-  border-radius: 6px;
-  font-size: 15px;
+  border-radius: 5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .config-wizard-btn-cancel {
@@ -2760,46 +2761,47 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 /* Auto-created Subgroups Section */
 .auto-created-subgroups-list {
-  padding: 15px;
+  padding: 10px;
   background: white;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid #ddd;
 }
 
 .auto-created-subgroups-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .auto-created-subgroup-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 6px;
+  padding: 5px 10px;
   background: #e8f5e9;
   border: 1px solid #81c784;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 .subgroup-badge {
   font-weight: 600;
   color: #2e7d32;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .subgroup-count {
-  font-size: 12px;
+  font-size: 11px;
   color: #558b2f;
   background: white;
-  padding: 2px 8px;
-  border-radius: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
 }
 
 .auto-created-subgroups-empty {
   text-align: center;
-  padding: 20px;
+  padding: 12px;
   color: #999;
+  font-size: 12px;
 }
 
 /* Section Header with Button */
@@ -2807,22 +2809,22 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  margin-bottom: 10px;
 }
 
 .config-wizard-btn-icon {
-  padding: 8px 16px;
+  padding: 6px 12px;
   background: #4caf50;
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .config-wizard-btn-icon:hover {
@@ -2831,27 +2833,27 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 /* Subgroup Management */
 .subgroup-management {
-  margin-top: 15px;
-  margin-left: 28px;
-  padding: 15px;
+  margin-top: 10px;
+  margin-left: 24px;
+  padding: 10px;
   background: #fafafa;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid #e0e0e0;
 }
 
 .subgroup-add-section {
   display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
+  gap: 8px;
+  margin-bottom: 10px;
   align-items: center;
 }
 
 .subgroup-dropdown {
   flex: 1;
-  padding: 8px 12px;
-  border: 2px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 6px 10px;
+  border: 1.5px solid #ddd;
+  border-radius: 5px;
+  font-size: 12px;
   background: white;
   cursor: pointer;
   transition: border-color 0.2s;
@@ -2869,12 +2871,12 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .subgroup-add-btn {
-  padding: 8px 16px;
+  padding: 6px 12px;
   background: #2196F3;
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -2893,27 +2895,27 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .no-subgroups-message {
   text-align: center;
   color: #999;
-  font-size: 13px;
-  padding: 10px;
+  font-size: 11px;
+  padding: 8px;
   margin: 0;
 }
 
 /* Updated Subgroup List */
 .subgroup-list {
-  margin-top: 15px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .subgroup-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 6px 10px;
   background: white;
   border: 1px solid #ddd;
-  border-radius: 6px;
+  border-radius: 5px;
   transition: all 0.2s;
 }
 
@@ -2925,26 +2927,26 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .subgroup-id-badge {
   font-weight: 600;
   color: #1976D2;
-  font-size: 14px;
+  font-size: 11px;
   background: #e3f2fd;
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 4px;
-  min-width: 60px;
+  min-width: 50px;
   text-align: center;
 }
 
 .subgroup-label-text {
   flex: 1;
-  font-size: 14px;
+  font-size: 12px;
   color: #555;
 }
 
 .subgroup-label-input {
   flex: 1;
-  padding: 6px 10px;
-  border: 2px solid #2196F3;
+  padding: 4px 8px;
+  border: 1.5px solid #2196F3;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 12px;
   font-family: inherit;
 }
 
@@ -2955,15 +2957,15 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 .subgroup-actions {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .subgroup-action-btn {
-  padding: 6px 10px;
+  padding: 4px 8px;
   background: #f5f5f5;
   border: 1px solid #ddd;
   border-radius: 4px;
-  font-size: 16px;
+  font-size: 12px;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
@@ -3256,18 +3258,18 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .auto-created-subgroups-list {
-  max-height: 300px;
+  max-height: 200px;
   overflow-y: auto;
 }
 
 .group-selector {
-  max-height: 500px;
+  max-height: 350px;
   overflow-y: auto;
 }
 
 /* Improved Visual Hierarchy */
 .config-wizard-section:first-child {
-  border-top: 3px solid #2196F3;
+  border-top: 2px solid #2196F3;
 }
 
 .config-wizard-section:nth-child(2) {

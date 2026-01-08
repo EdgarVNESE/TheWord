@@ -90,26 +90,72 @@ function mergeConfigJson(sourcePath, targetPath) {
     const oldConfig = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
     const mergedConfig = deepMergeConfig(oldConfig, newConfig);
     
-    fs.writeFileSync(targetPath, JSON.stringify(mergedConfig, null, 2), 'utf8');
+    fs.writeFileSync(targetPath, formatConfig(mergedConfig), 'utf8');
   } catch (err) {
     console.error(`Không thể merge config ${sourcePath}:`, err);
   }
 }
 
-function deepMergeConfig(oldObj, newObj) {
-  const result = JSON.parse(JSON.stringify(newObj));
+function formatConfig(obj, indent = 0) {
+  const spaces = '  '.repeat(indent);
+  const nextSpaces = '  '.repeat(indent + 1);
   
-  for (const key in oldObj) {
-    if (!(key in result)) {
-      continue;
+  if (Array.isArray(obj)) {
+    if (obj.length === 0) return '[]';
+    
+    const isPrimitiveArray = obj.every(item => 
+      typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null
+    );
+    
+    if (isPrimitiveArray) {
+      return JSON.stringify(obj);
     }
     
-    if (Array.isArray(oldObj[key]) && Array.isArray(result[key])) {
-      result[key] = mergeArrays(oldObj[key], result[key]);
-    } else if (typeof oldObj[key] === 'object' && oldObj[key] !== null &&
+    const isCompactArray = obj.every(item => {
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
+      const values = Object.values(item);
+      const hasNestedStructure = values.some(v => 
+        (typeof v === 'object' && v !== null && !Array.isArray(v)) ||
+        (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object')
+      );
+      return !hasNestedStructure;
+    });
+    
+    if (isCompactArray) {
+      const items = obj.map(item => nextSpaces + JSON.stringify(item)).join(',\n');
+      return '[\n' + items + '\n' + spaces + ']';
+    } else {
+      const items = obj.map(item => nextSpaces + formatConfig(item, indent + 1)).join(',\n');
+      return '[\n' + items + '\n' + spaces + ']';
+    }
+  } else if (typeof obj === 'object' && obj !== null) {
+    const keys = Object.keys(obj);
+    if (keys.length === 0) return '{}';
+    
+    const items = keys.map(key => {
+      const value = obj[key];
+      const formattedValue = formatConfig(value, indent + 1);
+      return `${nextSpaces}"${key}": ${formattedValue}`;
+    }).join(',\n');
+    
+    return '{\n' + items + '\n' + spaces + '}';
+  } else {
+    return JSON.stringify(obj);
+  }
+}
+
+function deepMergeConfig(oldObj, newObj) {
+  const result = JSON.parse(JSON.stringify(oldObj));
+  
+  for (const key in newObj) {
+    if (!(key in result)) {
+      result[key] = JSON.parse(JSON.stringify(newObj[key]));
+    } else if (Array.isArray(newObj[key]) && Array.isArray(result[key])) {
+      result[key] = mergeArrays(result[key], newObj[key]);
+    } else if (typeof newObj[key] === 'object' && newObj[key] !== null &&
                typeof result[key] === 'object' && result[key] !== null &&
-               !Array.isArray(oldObj[key])) {
-      result[key] = deepMergeConfig(oldObj[key], result[key]);
+               !Array.isArray(newObj[key])) {
+      result[key] = deepMergeConfig(result[key], newObj[key]);
     }
   }
   
@@ -123,20 +169,24 @@ function mergeArrays(oldArr, newArr) {
     if (idKey) {
       const oldMap = new Map(oldArr.map(item => [item[idKey], item]));
       const newMap = new Map(newArr.map(item => [item[idKey], item]));
-      
-      const result = newArr.map(newItem => {
-        const oldItem = oldMap.get(newItem[idKey]);
-        if (oldItem) {
+      const result = oldArr.map(oldItem => {
+        const newItem = newMap.get(oldItem[idKey]);
+        if (newItem) {
           return deepMergeConfig(oldItem, newItem);
         }
-        return newItem;
+        return oldItem;
       });
+      
+      for (const newItem of newArr) {
+        if (!oldMap.has(newItem[idKey])) {
+          result.push(newItem);
+        }
+      }
       
       return result;
     }
   }
-  
-  return newArr;
+  return oldArr;
 }
 
 function ensureLocalStorage() {
@@ -693,50 +743,6 @@ ipcMain.handle("read-folder-config", async (event, folderPath) => {
 ipcMain.handle("write-folder-config", async (event, folderPath, config) => {
   try {
     const configPath = path.join(folderPath, "config.json");
-    const formatConfig = (obj, indent = 0) => {
-      const spaces = '  '.repeat(indent);
-      const nextSpaces = '  '.repeat(indent + 1);
-      if (Array.isArray(obj)) {
-        if (obj.length === 0) return '[]';
-        const isPrimitiveArray = obj.every(item => 
-          typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null
-        );
-        if (isPrimitiveArray) {
-          return JSON.stringify(obj);
-        }
-        const isCompactArray = obj.every(item => {
-          if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
-          const values = Object.values(item);
-          const hasNestedStructure = values.some(v => 
-            (typeof v === 'object' && v !== null && !Array.isArray(v)) ||
-            (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object')
-          );
-          return !hasNestedStructure;
-        });
-        if (isCompactArray) {
-          const items = obj.map(item => {
-            return nextSpaces + JSON.stringify(item);
-          }).join(',\n');
-          return '[\n' + items + '\n' + spaces + ']';
-        } else {
-          const items = obj.map(item => {
-            return nextSpaces + formatConfig(item, indent + 1);
-          }).join(',\n');
-          return '[\n' + items + '\n' + spaces + ']';
-        }
-      } else if (typeof obj === 'object' && obj !== null) {
-        const keys = Object.keys(obj);
-        if (keys.length === 0) return '{}';
-        const items = keys.map(key => {
-          const value = obj[key];
-          const formattedValue = formatConfig(value, indent + 1);
-          return `${nextSpaces}"${key}": ${formattedValue}`;
-        }).join(',\n');
-        return '{\n' + items + '\n' + spaces + '}';
-      } else {
-        return JSON.stringify(obj);
-      }
-    };
     const formattedConfig = formatConfig(config);
     fs.writeFileSync(configPath, formattedConfig, "utf8");
     return true;

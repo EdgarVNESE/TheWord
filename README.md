@@ -114,6 +114,112 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
+## 🆕 Tính Năng Mới (v6.6)
+
+### 1. Tối Ưu Cấu Trúc Lưu Trữ ⭐
+
+**Vấn đề giải quyết:** Khi update app, user bị mất config mới hoặc mất data đã customize
+
+**Thay đổi cấu trúc:**
+
+| Folder/File | Vị trí | Update behavior |
+|-------------|--------|-----------------|
+| `templates/` | AppData/Local/TheWord/templates/ | User chỉnh sửa, giữ nguyên khi update |
+| `renderer/config/*` | Trong app.asar | Update theo version mới |
+| `local_storage.json` | AppData/Local/TheWord/user-data/ | User chỉnh sửa, giữ nguyên khi update |
+
+**Lợi ích:**
+- Config hệ thống (`config.json`, `address.json`, `land_types.json`) update theo version mới
+- Data user (`local_storage.json`) không bị mất khi update
+- Templates user tự thêm được giữ nguyên
+- App khởi động nhanh hơn (config đọc từ asar)
+
+### 2. Smart Config Merge System 🔄
+
+**Vấn đề giải quyết:** Khi update version mới có thêm fields trong `templates/*/config.json`, user không nhận được fields mới
+
+**Tính năng:**
+- **Auto-detect update**: Phát hiện khi có version mới với config khác
+- **Deep merge**: Merge config cũ và mới một cách thông minh
+- **Preserve user data**: Giữ nguyên templates user đã thêm
+- **Add new fields**: Thêm fields mới từ version mới vào config cũ
+- **Format preservation**: Giữ đúng format JSON (compact arrays, proper indentation)
+
+**Logic merge:**
+```
+Cài đặt lần đầu:
+└─ Copy toàn bộ templates/ từ resources
+
+Update version mới:
+├─ Folder template mới → Copy nguyên
+└─ Folder đã có → Merge config.json:
+    ├─ Giữ templates user đã thêm
+    ├─ Thêm templates mới từ version mới
+    ├─ Thêm fields mới vào fieldSchemas
+    └─ Giữ nguyên file .docx user đã thêm
+```
+
+**Ví dụ merge:**
+```javascript
+// Config cũ (user đang dùng)
+{
+  "templates": [
+    { "id": "hd-thue", "name": "Thuế" },
+    { "id": "custom", "name": "User thêm" }  // User tự thêm
+  ],
+  "fieldSchemas": {
+    "PersonalInfo": {
+      "fields": [{ "name": "Name", "label": "Tên" }]
+    }
+  }
+}
+
+// Config mới (version mới)
+{
+  "templates": [
+    { "id": "hd-thue", "name": "Thuế", "newField": true }
+  ],
+  "fieldSchemas": {
+    "PersonalInfo": {
+      "fields": [
+        { "name": "Name", "label": "Tên" },
+        { "name": "Phone", "label": "SĐT" }  // Field mới
+      ]
+    }
+  }
+}
+
+// Kết quả sau merge
+{
+  "templates": [
+    { "id": "hd-thue", "name": "Thuế", "newField": true },  // Merged
+    { "id": "custom", "name": "User thêm" }  // Giữ nguyên
+  ],
+  "fieldSchemas": {
+    "PersonalInfo": {
+      "fields": [
+        { "name": "Name", "label": "Tên" },
+        { "name": "Phone", "label": "SĐT" }  // Thêm mới
+      ]
+    }
+  }
+}
+```
+
+**Lợi ích:**
+- User không mất data khi update
+- Tự động nhận fields mới từ developer
+- Không cần manual migration
+- Format config đẹp, dễ đọc
+
+### 3. Refactored Code Structure 🛠️
+
+**Cải tiến:**
+- **Global formatConfig function**: Dùng chung cho merge và write config
+- **Cleaner main.js**: Loại bỏ code duplicate
+- **Better separation**: Tách rõ logic cho templates, config, và user data
+
+---
 ## 🆕 Tính Năng Mới (v6.5)
 ### 1. OCR Scanner - Quét CCCD Tự Động ⭐
 **Vấn đề giải quyết:** Nhập thông tin từ CCCD thủ công mất thời gian và dễ sai
