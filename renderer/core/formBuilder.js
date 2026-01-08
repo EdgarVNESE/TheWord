@@ -90,7 +90,7 @@
           required: true,
           options: [
             { value: 'Cục Cảnh sát QLHC về TTXH', label: 'Cục Cảnh sát QLHC về TTXH' },
-            { value: 'Công an T. Đắk Lắk', label: 'Công an T. Đắk Lắk' }
+            { value: 'Bộ công an', label: 'Bộ công an' }
           ]
         },
         {

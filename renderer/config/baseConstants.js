@@ -50,7 +50,7 @@ const BASE_PLACEHOLDERS = {
   
   Noi_Cap: {
     type: "select",
-    options: ["Cục Cảnh sát QLHC về TTXH cấp", "Công an T. Đắk Lắk cấp"],
+    options: ["Cục Cảnh sát QLHC về TTXH", "Bộ công an"],
     order: 6
   },
   

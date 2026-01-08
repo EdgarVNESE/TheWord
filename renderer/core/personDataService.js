@@ -166,5 +166,19 @@
 
   if (typeof window !== 'undefined') {
     window.personDataService = new PersonDataService();
+    window.loadSavedPeople = async function() {
+      if (!window.personDataService) {
+        return [];
+      }
+      await window.personDataService.loadPeople();
+      return window.personDataService.people;
+    };
+    
+    window.getPersonById = function(personId) {
+      if (!window.personDataService || !window.personDataService.isLoaded) {
+        return null;
+      }
+      return window.personDataService.getPerson(personId);
+    };
   }
 })();
