@@ -37,21 +37,106 @@ function ensureTemplatesDir() {
     fs.mkdirSync(templatesDir, { recursive: true });
   }
   
-  if (app.isPackaged) {
-    if (fs.readdirSync(templatesDir).length === 0 && fs.existsSync(resourceTemplatesDir)) {
+  if (app.isPackaged && fs.existsSync(resourceTemplatesDir)) {
+    const userTemplatesEmpty = fs.readdirSync(templatesDir).length === 0;
+    
+    if (userTemplatesEmpty) {
       copyFolderRecursive(resourceTemplatesDir, templatesDir);
+    } else {
+      mergeTemplates(resourceTemplatesDir, templatesDir);
     }
     
-    if (fs.existsSync(resourceTemplatesDir)) {
-      try {
-        deleteFolderRecursive(resourceTemplatesDir);
-      } catch (err) {
-        console.error('Không thể xóa templates trong resources:', err);
-      }
+    try {
+      deleteFolderRecursive(resourceTemplatesDir);
+    } catch (err) {
+      console.error('Không thể xóa templates trong resources:', err);
     }
   }
   
   return templatesDir;
+}
+
+function mergeTemplates(sourceDir, targetDir) {
+  const sourceFolders = fs.readdirSync(sourceDir);
+  
+  for (const folder of sourceFolders) {
+    const sourceFolderPath = path.join(sourceDir, folder);
+    const targetFolderPath = path.join(targetDir, folder);
+    
+    if (!fs.statSync(sourceFolderPath).isDirectory()) continue;
+    
+    if (!fs.existsSync(targetFolderPath)) {
+      copyFolderRecursive(sourceFolderPath, targetFolderPath);
+    } else {
+      const sourceConfigPath = path.join(sourceFolderPath, 'config.json');
+      const targetConfigPath = path.join(targetFolderPath, 'config.json');
+      
+      if (fs.existsSync(sourceConfigPath)) {
+        mergeConfigJson(sourceConfigPath, targetConfigPath);
+      }
+    }
+  }
+}
+
+function mergeConfigJson(sourcePath, targetPath) {
+  try {
+    const newConfig = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+    
+    if (!fs.existsSync(targetPath)) {
+      fs.copyFileSync(sourcePath, targetPath);
+      return;
+    }
+    
+    const oldConfig = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+    const mergedConfig = deepMergeConfig(oldConfig, newConfig);
+    
+    fs.writeFileSync(targetPath, JSON.stringify(mergedConfig, null, 2), 'utf8');
+  } catch (err) {
+    console.error(`Không thể merge config ${sourcePath}:`, err);
+  }
+}
+
+function deepMergeConfig(oldObj, newObj) {
+  const result = JSON.parse(JSON.stringify(newObj));
+  
+  for (const key in oldObj) {
+    if (!(key in result)) {
+      continue;
+    }
+    
+    if (Array.isArray(oldObj[key]) && Array.isArray(result[key])) {
+      result[key] = mergeArrays(oldObj[key], result[key]);
+    } else if (typeof oldObj[key] === 'object' && oldObj[key] !== null &&
+               typeof result[key] === 'object' && result[key] !== null &&
+               !Array.isArray(oldObj[key])) {
+      result[key] = deepMergeConfig(oldObj[key], result[key]);
+    }
+  }
+  
+  return result;
+}
+
+function mergeArrays(oldArr, newArr) {
+  if (newArr.length > 0 && typeof newArr[0] === 'object' && newArr[0] !== null) {
+    const idKey = newArr[0].id !== undefined ? 'id' : (newArr[0].name !== undefined ? 'name' : null);
+    
+    if (idKey) {
+      const oldMap = new Map(oldArr.map(item => [item[idKey], item]));
+      const newMap = new Map(newArr.map(item => [item[idKey], item]));
+      
+      const result = newArr.map(newItem => {
+        const oldItem = oldMap.get(newItem[idKey]);
+        if (oldItem) {
+          return deepMergeConfig(oldItem, newItem);
+        }
+        return newItem;
+      });
+      
+      return result;
+    }
+  }
+  
+  return newArr;
 }
 
 function ensureLocalStorage() {
