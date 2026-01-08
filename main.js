@@ -16,11 +16,15 @@ function getTemplatesDir() {
 }
 
 function getConfigDir() {
+  return path.join(__dirname, 'renderer', 'config');
+}
+
+function getLocalStoragePath() {
   if (app.isPackaged) {
-    const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
-    return path.join(installDir, 'renderer', 'config');
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    return path.join(userDataDir, 'local_storage.json');
   } else {
-    return path.join(__dirname, 'renderer', 'config');
+    return path.join(__dirname, 'renderer', 'config', 'local_storage.json');
   }
 }
 
@@ -50,30 +54,24 @@ function ensureTemplatesDir() {
   return templatesDir;
 }
 
-function ensureConfigDir() {
-  const configDir = getConfigDir();
-  const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
-  const resourceConfigDir = path.join(installDir, 'resources', 'renderer', 'config');
+function ensureLocalStorage() {
+  const localStoragePath = getLocalStoragePath();
+  const localStorageDir = path.dirname(localStoragePath);
   
-  if (!fs.existsSync(configDir)) {
-    fs.mkdirSync(configDir, { recursive: true });
+  if (!fs.existsSync(localStorageDir)) {
+    fs.mkdirSync(localStorageDir, { recursive: true });
   }
   
-  if (app.isPackaged) {
-    if (fs.readdirSync(configDir).length === 0 && fs.existsSync(resourceConfigDir)) {
-      copyFolderRecursive(resourceConfigDir, configDir);
-    }
-    
-    if (fs.existsSync(resourceConfigDir)) {
-      try {
-        deleteFolderRecursive(resourceConfigDir);
-      } catch (err) {
-        console.error('Không thể xóa config trong resources:', err);
-      }
+  if (!fs.existsSync(localStoragePath)) {
+    const defaultPath = path.join(__dirname, 'renderer', 'config', 'local_storage.json');
+    if (fs.existsSync(defaultPath)) {
+      fs.copyFileSync(defaultPath, localStoragePath);
+    } else {
+      fs.writeFileSync(localStoragePath, JSON.stringify({ saved_people: [], label_config: {} }, null, 2), 'utf8');
     }
   }
   
-  return configDir;
+  return localStoragePath;
 }
 
 function copyFolderRecursive(source, target) {
@@ -135,7 +133,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   ensureTemplatesDir();
-  ensureConfigDir();
+  ensureLocalStorage();
   createWindow();
 });
 
@@ -478,21 +476,25 @@ ipcMain.handle("export-documents", async (event, { templateName, formData }) => 
 
 ipcMain.handle("read-local-storage", async (event) => {
   try {
-    const configDir = getConfigDir();
-    const userLocalStoragePath = path.join(configDir, "local_storage.json");
-    if (fs.existsSync(userLocalStoragePath)) {
-      const data = fs.readFileSync(userLocalStoragePath, 'utf8');
+    const localStoragePath = getLocalStoragePath();
+    const localStorageDir = path.dirname(localStoragePath);
+    
+    if (!fs.existsSync(localStorageDir)) {
+      fs.mkdirSync(localStorageDir, { recursive: true });
+    }
+    
+    if (fs.existsSync(localStoragePath)) {
+      const data = fs.readFileSync(localStoragePath, 'utf8');
       return { success: true, data: JSON.parse(data) };
     }
+    
     const defaultPath = path.join(__dirname, "renderer", "config", "local_storage.json");
     if (fs.existsSync(defaultPath)) {
       const defaultData = fs.readFileSync(defaultPath, 'utf8');
-      if (!fs.existsSync(configDir)) {
-        fs.mkdirSync(configDir, { recursive: true });
-      }
-      fs.writeFileSync(userLocalStoragePath, defaultData, 'utf8');
+      fs.writeFileSync(localStoragePath, defaultData, 'utf8');
       return { success: true, data: JSON.parse(defaultData) };
     }
+    
     return { success: true, data: { saved_people: [], label_config: {} } };
   } catch (err) {
     return { success: false, error: err.message };
@@ -501,11 +503,13 @@ ipcMain.handle("read-local-storage", async (event) => {
 
 ipcMain.handle("write-local-storage", async (event, data) => {
   try {
-    const configDir = getConfigDir();
-    if (!fs.existsSync(configDir)) {
-      fs.mkdirSync(configDir, { recursive: true });
+    const localStoragePath = getLocalStoragePath();
+    const localStorageDir = path.dirname(localStoragePath);
+    
+    if (!fs.existsSync(localStorageDir)) {
+      fs.mkdirSync(localStorageDir, { recursive: true });
     }
-    const localStoragePath = path.join(configDir, "local_storage.json");
+    
     fs.writeFileSync(localStoragePath, JSON.stringify(data, null, 2), 'utf8');
     return { success: true };
   } catch (err) {

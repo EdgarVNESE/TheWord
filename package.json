@@ -59,20 +59,6 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "renderer/config",
-        "to": "renderer/config",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "scripts",
-        "to": "scripts",
-        "filter": [
-          "**/*"
-        ]
       }
     ],
     "win": {
