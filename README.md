@@ -237,7 +237,24 @@ Update version mới:
   - Icon và text size tối ưu
 - **Nơi cấp CCCD**: Đổi từ "Công an T. Đắk Lắk" → "Bộ công an"
 
-### 4. Code Refactoring 🛠️
+### 4. Textbox Auto-Remove 📦
+
+**Vấn đề giải quyết:** Khi không điền subgroup, textbox trong Word template báo lỗi thay vì tự động xóa
+
+**Tính năng:**
+- **Auto-detect textbox**: Tự động phát hiện textbox (`<mc:AlternateContent>`) chứa placeholder
+- **Smart removal**: Xóa toàn bộ textbox khi subgroup không được điền
+- **No errors**: Không còn báo lỗi khi bỏ trống subgroup có textbox
+- **Consistent behavior**: Hoạt động giống như paragraph và table row
+
+**Logic hoạt động:**
+```
+Textbox có placeholder {{Name1}}
+├─ Subgroup MEN1 visible → Giữ textbox, điền dữ liệu
+└─ Subgroup MEN1 không visible → Xóa toàn bộ textbox
+```
+
+### 5. Code Refactoring 🛠️
 
 **Cải tiến:**
 - **Gộp localStorageLoader.js vào personDataService.js**: Giảm số file, code gọn hơn

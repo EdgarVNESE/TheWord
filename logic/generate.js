@@ -97,6 +97,49 @@
     });
   }
 
+  function markTextboxesWithPlaceholders(xmlString, templatePhs, options) {
+    return xmlString.replace(/<mc:AlternateContent\b([^>]*)>([\s\S]*?)<\/mc:AlternateContent>/g, (match, attrs, content) => {
+      let cleanText = content.replace(/<[^>]*>/g, "");
+      const placeholdersInTextbox = templatePhs.filter(ph => {
+        const phPattern = ph.split('').join('\\s*');
+        const regex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
+        return regex.test(cleanText);
+      });
+      if (placeholdersInTextbox.length === 0) {
+        return match;
+      }
+      const subgroupsInTextbox = [];
+      if (options && options.phMapping) {
+        placeholdersInTextbox.forEach(ph => {
+          const phDef = options.phMapping[ph];
+          if (phDef && phDef.subgroup) {
+            subgroupsInTextbox.push(phDef.subgroup);
+          }
+        });
+      }
+      const marker = `<!--TNG_TB:${placeholdersInTextbox.join(',')}:${subgroupsInTextbox.join(',')}-->`;
+      return `${marker}<mc:AlternateContent${attrs}>${content}</mc:AlternateContent>`;
+    });
+  }
+
+  function processXmlWithTextboxMarkers(xmlString, data, options) {
+    return xmlString.replace(/<!--TNG_TB:([^:]*):([^:]*)--><mc:AlternateContent\b([^>]*)>([\s\S]*?)<\/mc:AlternateContent>/g, 
+      (match, placeholders, subgroups, attrs, content) => {
+        const placeholderList = placeholders ? placeholders.split(',').filter(Boolean) : [];
+        const subgroupList = subgroups ? subgroups.split(',').filter(Boolean) : [];
+        
+        if (subgroupList.length > 0) {
+          const subgroupsSet = new Set(subgroupList);
+          const shouldRemove = checkRemovalPolicy(subgroupsSet, placeholderList, options, data);
+          if (shouldRemove) {
+            return '';
+          }
+        }
+        
+        return `<mc:AlternateContent${attrs}>${content}</mc:AlternateContent>`;
+      });
+  }
+
   function markTablesWithPlaceholders(xmlString, templatePhs, options) {
     return xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
       let cleanText = trContent.replace(/<[^>]*>/g, "");
@@ -153,6 +196,7 @@
       const docXml = zip.files["word/document.xml"].asText();
       let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
       markedXml = markTablesWithPlaceholders(markedXml, templatePhs, options);
+      markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, options);
       zip.file("word/document.xml", markedXml);
       let doc;
       try {
@@ -527,6 +571,7 @@
             xml = replaceM2InXml(xml);
             if (filename === 'word/document.xml') {
               xml = processXmlWithTableMarkers(xml, processedData, options);
+              xml = processXmlWithTextboxMarkers(xml, processedData, options);
               xml = processXmlWithMarkers(xml, processedData, options);
               renderedZip.file(filename, xml);
             } else {
