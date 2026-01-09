@@ -74,6 +74,17 @@ function mergeTemplates(sourceDir, targetDir) {
       if (fs.existsSync(sourceConfigPath)) {
         mergeConfigJson(sourceConfigPath, targetConfigPath);
       }
+      
+      const sourceFiles = fs.readdirSync(sourceFolderPath);
+      for (const file of sourceFiles) {
+        if (file.endsWith('.docx')) {
+          const sourceFilePath = path.join(sourceFolderPath, file);
+          const targetFilePath = path.join(targetFolderPath, file);
+          if (!fs.existsSync(targetFilePath)) {
+            fs.copyFileSync(sourceFilePath, targetFilePath);
+          }
+        }
+      }
     }
   }
 }

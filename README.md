@@ -136,13 +136,13 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 
 ### 2. Smart Config Merge System 🔄
 
-**Vấn đề giải quyết:** Khi update version mới có thêm fields trong `templates/*/config.json`, user không nhận được fields mới và file `.docx` đã chỉnh sửa bị ghi đè
+**Vấn đề giải quyết:** Khi update version mới có thêm fields trong `templates/*/config.json` hoặc thêm file `.docx` mới, user không nhận được
 
 **Tính năng:**
 - **Auto-detect update**: Phát hiện khi có version mới với config khác
-- **Deep merge**: Merge config cũ và mới một cách thông minh
-- **Preserve user data**: Giữ nguyên templates user đã thêm
-- **Preserve .docx files**: File Word user đã chỉnh sửa không bị đụng
+- **Deep merge config**: Merge config cũ và mới một cách thông minh
+- **Preserve user .docx**: File Word user đã chỉnh sửa không bị ghi đè
+- **Add new .docx files**: Copy file Word mới mà user chưa có
 - **Add new fields**: Thêm fields mới từ version mới vào config cũ
 - **Format preservation**: Giữ đúng format JSON (compact arrays, proper indentation)
 
@@ -154,26 +154,26 @@ Cài đặt lần đầu (folder templates trống):
    └─ Tất cả config.json
 
 Update version mới (folder templates đã có):
-├─ Folder template mới → Copy toàn bộ (bao gồm .docx)
-└─ Folder template đã có → Chỉ merge config.json:
-    ├─ Giữ nguyên file .docx user đã sửa
-    ├─ Giữ templates user đã thêm
-    ├─ Thêm templates mới từ version mới
-    ├─ Thêm fields mới vào fieldSchemas
-    └─ Merge arrays theo id/name
-```
-└─ Copy toàn bộ templates/ từ resources
-
-Update version mới:
-├─ Folder template mới → Copy nguyên
-└─ Folder đã có → Merge config.json:
-    ├─ Giữ templates user đã thêm
-    ├─ Thêm templates mới từ version mới
-    ├─ Thêm fields mới vào fieldSchemas
-    └─ Giữ nguyên file .docx user đã thêm
+├─ Folder template mới → Copy toàn bộ
+└─ Folder template đã có:
+    ├─ Merge config.json (thêm fields mới, giữ data cũ)
+    ├─ Copy file .docx MỚI (chưa có trong folder user)
+    └─ KHÔNG ghi đè file .docx user đã sửa
 ```
 
-**Ví dụ merge:**
+**Ví dụ update .docx:**
+```
+User có: file1.docx, file2.docx (đã sửa)
+Version mới: file1.docx, file2.docx, file3.docx, file4.docx
+
+Kết quả:
+├─ file1.docx → Giữ nguyên (user đã có)
+├─ file2.docx → Giữ nguyên (user đã sửa)
+├─ file3.docx → Copy mới ✅
+└─ file4.docx → Copy mới ✅
+```
+
+**Ví dụ merge config:**
 ```javascript
 // Config cũ (user đang dùng)
 {
