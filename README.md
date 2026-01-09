@@ -136,18 +136,32 @@ Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn B�
 
 ### 2. Smart Config Merge System 🔄
 
-**Vấn đề giải quyết:** Khi update version mới có thêm fields trong `templates/*/config.json`, user không nhận được fields mới
+**Vấn đề giải quyết:** Khi update version mới có thêm fields trong `templates/*/config.json`, user không nhận được fields mới và file `.docx` đã chỉnh sửa bị ghi đè
 
 **Tính năng:**
 - **Auto-detect update**: Phát hiện khi có version mới với config khác
 - **Deep merge**: Merge config cũ và mới một cách thông minh
 - **Preserve user data**: Giữ nguyên templates user đã thêm
+- **Preserve .docx files**: File Word user đã chỉnh sửa không bị đụng
 - **Add new fields**: Thêm fields mới từ version mới vào config cũ
 - **Format preservation**: Giữ đúng format JSON (compact arrays, proper indentation)
 
 **Logic merge:**
 ```
-Cài đặt lần đầu:
+Cài đặt lần đầu (folder templates trống):
+└─ Copy toàn bộ templates/ từ resources
+   ├─ Tất cả file .docx
+   └─ Tất cả config.json
+
+Update version mới (folder templates đã có):
+├─ Folder template mới → Copy toàn bộ (bao gồm .docx)
+└─ Folder template đã có → Chỉ merge config.json:
+    ├─ Giữ nguyên file .docx user đã sửa
+    ├─ Giữ templates user đã thêm
+    ├─ Thêm templates mới từ version mới
+    ├─ Thêm fields mới vào fieldSchemas
+    └─ Merge arrays theo id/name
+```
 └─ Copy toàn bộ templates/ từ resources
 
 Update version mới:
@@ -208,13 +222,25 @@ Update version mới:
 
 **Lợi ích:**
 - User không mất data khi update
+- File .docx đã chỉnh sửa được bảo toàn
 - Tự động nhận fields mới từ developer
 - Không cần manual migration
 - Format config đẹp, dễ đọc
 
-### 3. Refactored Code Structure 🛠️
+### 3. Optimized UI Components 🎨
+
+**Cải tiến giao diện:**
+- **Modal "Cấu hình Template"**: Thu nhỏ nội dung bên trong, dễ nhìn hơn
+- **Modal "Quản lý File Word"**: 
+  - Sidebar tăng lên 300px (từ 240px)
+  - File list thu nhỏ, gọn gàng hơn
+  - Icon và text size tối ưu
+- **Nơi cấp CCCD**: Đổi từ "Công an T. Đắk Lắk" → "Bộ công an"
+
+### 4. Code Refactoring 🛠️
 
 **Cải tiến:**
+- **Gộp localStorageLoader.js vào personDataService.js**: Giảm số file, code gọn hơn
 - **Global formatConfig function**: Dùng chung cho merge và write config
 - **Cleaner main.js**: Loại bỏ code duplicate
 - **Better separation**: Tách rõ logic cho templates, config, và user data
