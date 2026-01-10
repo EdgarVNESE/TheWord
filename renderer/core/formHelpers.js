@@ -5,6 +5,7 @@ function cleanDecimalValue(value) {
   if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
   return cleaned;
 }
+
 function setupDecimalInputHandlers(el, onBlurCallback) {
   const handleInput = (e) => {
     e.target.value = cleanDecimalValue(e.target.value);
@@ -24,6 +25,7 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
   el.addEventListener("focus", handleInput);
   el.addEventListener("blur", handleBlur);
 }
+
 function setupNumericInput(el, maxLength) {
   const handleInput = (e) => {
     const v = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, maxLength);
@@ -43,6 +45,7 @@ function setupNumericInput(el, maxLength) {
   el.addEventListener("input", handleInput);
   el.addEventListener("paste", handlePaste);
 }
+
 function setInputValidation(el, isValid, message) {
   if (isValid) {
     el.style.borderColor = '';
@@ -54,17 +57,21 @@ function setInputValidation(el, isValid, message) {
     el.title = message;
   }
 }
+
 function setInputWarning(el, message) {
   el.style.borderColor = '#ffa500';
   el.title = message;
 }
+
 function clearInputStyle(el) {
   el.style.borderColor = '';
   el.title = '';
 }
+
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
+
 function setupCCCDInput(el) {
   const handleInput = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 12);
@@ -99,6 +106,7 @@ function setupCCCDInput(el) {
     document.execCommand("insertText", false, text);
   });
 }
+
 function setupPhoneInput(el) {
   const handleInput = (e) => {
     e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
@@ -124,6 +132,7 @@ function setupPhoneInput(el) {
     document.execCommand("insertText", false, text);
   });
 }
+
 function setupMSTInput(el) {
   const getRawValue = (value) => window.REGEX_HELPERS.removeNonDigits(value).slice(0, 13);
   const handleInput = (e) => {
@@ -155,6 +164,7 @@ function setupMSTInput(el) {
     document.execCommand("insertText", false, text);
   });
 }
+
 function setupEmailInput(el) {
   el.addEventListener("blur", (e) => {
     const email = e.target.value.trim();
@@ -164,6 +174,7 @@ function setupEmailInput(el) {
     }
   });
 }
+
 function setupNameInput(el) {
   const ph = el.getAttribute('data-ph');
   el.addEventListener("input", (e) => {
@@ -192,6 +203,7 @@ function setupNameInput(el) {
     el.addEventListener('blur', (e) => updateNameT(e.target.value.trim()));
   }
 }
+
 function setupCurrencyLikeInput(el, textKey) {
   const handleInput = (e) => {
     e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
@@ -211,10 +223,12 @@ function setupCurrencyLikeInput(el, textKey) {
   el.addEventListener("focus", handleInput);
   el.addEventListener("blur", handleBlur);
 }
+
 function setupCurrencyInput(el) {
   const ph = el.getAttribute('data-ph');
   setupCurrencyLikeInput(el, `${ph}Text`);
 }
+
 function setupMoneyInput(el) {
   const ph = el.getAttribute('data-ph');
   const match = ph?.match(/^Money(\d*)$/);
@@ -222,9 +236,11 @@ function setupMoneyInput(el) {
   const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
   setupCurrencyLikeInput(el, moneyTextKey);
 }
+
 function setupCompassInput(el) {
   setupDecimalInputHandlers(el, null);
 }
+
 function setupSFieldInput(el) {
   const ph = el.getAttribute('data-ph');
   const match = ph?.match(/^S(\d*)$/);
@@ -298,6 +314,7 @@ function createDropdownNavigator(dropdown, onSelect) {
   };
   return { handleKeydown, reset, hide, updateSelection };
 }
+
 function setupLandTypeInput(el, id) {
   if (el.dataset.landTypeSetup === 'true') return;
   const dropdown = document.getElementById(`${id}_dropdown`);
@@ -372,6 +389,7 @@ function setupLandTypeInput(el, id) {
   if (!el._cleanupFunctions) el._cleanupFunctions = [];
   el._cleanupFunctions.push(() => document.removeEventListener("click", handleClickOutside));
 }
+
 function setupHTSDInput(fieldWrapper, inputId) {
   if (fieldWrapper.dataset.htsdSetup === 'true') return;
   fieldWrapper.dataset.htsdSetup = 'true';
@@ -403,6 +421,7 @@ function setupHTSDInput(fieldWrapper, inputId) {
   commonInput.addEventListener('input', updateHiddenValue);
   privateInput.addEventListener('input', updateHiddenValue);
 }
+
 function fillHTSDField(groupData, targetSuffix) {
   let htsdData = groupData['HTSD'];
   if (!htsdData) return;
@@ -620,6 +639,7 @@ function findNextInput(currentInput) {
   const currentIndex = allInputs.indexOf(currentInput);
   return (currentIndex >= 0 && currentIndex < allInputs.length - 1) ? allInputs[currentIndex + 1] : null;
 }
+
 function setupAddressSelects() {
   document.querySelectorAll(".address-group").forEach((group) => {
     const groupId = group.id.replace('_address_group', '');
@@ -631,6 +651,7 @@ function setupAddressSelects() {
     }
   });
 }
+
 function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId) {
   const provinceDropdown = document.getElementById(`${groupId}_province_dropdown`);
   const wardDropdown = document.getElementById(`${groupId}_ward_dropdown`);
@@ -760,6 +781,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     if (!villageInput.contains(e.target) && !villageDropdown.contains(e.target)) hideDropdown(villageDropdown);
   });
 }
+
 function setupTabNavigation() {
   document.querySelectorAll('.form-section').forEach(section => {
     const allInputs = Array.from(section.querySelectorAll('input:not([type="hidden"]), select, textarea'));
@@ -805,6 +827,7 @@ function setupTabNavigation() {
     });
   });
 }
+
 function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   let selectedIndex = -1;
   const getLandKeys = () => window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
@@ -823,6 +846,7 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
     dropdown.style.display = filtered.length ? "block" : "none";
     return filtered;
   }
+
   function handleKeydown(e, nextFocusElement) {
     const items = dropdown.querySelectorAll('.suggestion-item');
     if (e.key === 'ArrowDown') {
@@ -860,6 +884,7 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   }
   return { updateDropdown, handleKeydown, getSelectedIndex: () => selectedIndex };
 }
+
 function setupLandTypeDetailInput(container, inputId) {
   const typeInput = document.getElementById(`${inputId}_type`);
   const locationInput = document.getElementById(`${inputId}_location`);
@@ -876,6 +901,7 @@ function setupLandTypeDetailInput(container, inputId) {
     showAllInputs();
     setTimeout(() => nextFocus?.focus(), 50);
   });
+
   function showAllInputs() {
     const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
     const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
@@ -885,6 +911,7 @@ function setupLandTypeDetailInput(container, inputId) {
     if (areaWrapper) areaWrapper.style.display = 'block';
     addBtn.style.display = 'inline-flex';
   }
+
   function hideExtraInputs() {
     const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
     const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
@@ -899,6 +926,7 @@ function setupLandTypeDetailInput(container, inputId) {
     currentTagIndex = -1;
     document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
   }
+
   function renderTags() {
     tagsWrapper.innerHTML = '';
     tags.forEach((tag, idx) => {
@@ -944,6 +972,7 @@ function setupLandTypeDetailInput(container, inputId) {
     });
     updateHiddenValue();
   }
+
   function updateHiddenValue() {
     const hiddenInput = document.getElementById(inputId);
     if (!hiddenInput) return;
@@ -1021,6 +1050,7 @@ function setupLandTypeDetailInput(container, inputId) {
     });
     renderTags();
   }
+
   container.reloadLandTypeDetailValue = function() {
     tags.length = 0;
     const currentValue = hiddenInput.value.trim();
@@ -1039,6 +1069,7 @@ function setupLandTypeDetailInput(container, inputId) {
     currentTagIndex = -1;
   };
 }
+
 function setupLandTypeSizeInput(container, inputId) {
   const typeInput = document.getElementById(`${inputId}_type`);
   const areaInput = document.getElementById(`${inputId}_area`);
@@ -1054,6 +1085,7 @@ function setupLandTypeSizeInput(container, inputId) {
     showAllInputs();
     setTimeout(() => nextFocus?.focus(), 50);
   });
+
   function showAllInputs() {
     const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
     const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
@@ -1061,6 +1093,7 @@ function setupLandTypeSizeInput(container, inputId) {
     if (areaWrapper) areaWrapper.style.display = 'block';
     addBtn.style.display = 'inline-flex';
   }
+
   function hideExtraInputs() {
     const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
     const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
@@ -1072,6 +1105,7 @@ function setupLandTypeSizeInput(container, inputId) {
     currentTagIndex = -1;
     document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
   }
+
   function renderTags() {
     tagsWrapper.innerHTML = '';
     tags.forEach((tag, idx) => {
@@ -1112,6 +1146,7 @@ function setupLandTypeSizeInput(container, inputId) {
     });
     updateHiddenValue();
   }
+
   function updateHiddenValue() {
     const hiddenInput = document.getElementById(inputId);
     if (!hiddenInput) return;

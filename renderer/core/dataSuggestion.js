@@ -65,6 +65,7 @@
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
   }
+
   function findSimilarByQSH(searchQSH) {
     if (!searchQSH || searchQSH.trim().length < 1) return [];
     const searchTrim = searchQSH.trim();
@@ -126,6 +127,7 @@
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
   }
+
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -149,6 +151,7 @@
     }); 
     wrapper.appendChild(icon);
   }
+
   function removeSuggestionIcon(inputElement) {
     const wrapper = inputElement.parentElement;
     if (wrapper && wrapper.classList.contains('input-with-icon')) {
@@ -158,6 +161,7 @@
       }
     }
   }
+
   function showSuggestionModal(inputElement, results) {
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
@@ -241,6 +245,7 @@
       </div>
     `;
   }
+
   function getFieldLabel(field) {
     const labels = {
       Name: 'Họ và tên',
@@ -259,6 +264,7 @@
     };
     return labels[field] || field;
   }
+  
   function selectSuggestion(inputElement, result) {
     const data = result.data;
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
@@ -278,6 +284,7 @@
       showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
     }
   }
+
   function getCurrentSubgroupId(inputElement) {
     const subgroupDiv = inputElement.closest('.form-subgroup');
     if (subgroupDiv) {
@@ -285,6 +292,7 @@
     }
     return null;
   }
+
   function debounce(func, wait) {
     let timeout;
     return function executedFunction(...args) {
@@ -296,6 +304,7 @@
       timeout = setTimeout(later, wait);
     };
   }  
+
   function setupSuggestion(inputElement) {
     if (inputElement.dataset.suggestionSetup === 'true') {
       return;
@@ -323,6 +332,7 @@
       }
     });
   }
+
   function setupAllSuggestions() {
     document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {
       setupSuggestion(input);
@@ -331,6 +341,7 @@
       setupSuggestion(input);
     });
   }
+
   function startObservingDOM() {
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {

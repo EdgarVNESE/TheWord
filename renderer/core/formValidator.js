@@ -24,6 +24,7 @@ function validateForm() {
   }
   return true;
 }
+
 function validateHTSDFields(formData) {
   const errors = [];
   Object.keys(formData).forEach(key => {
@@ -51,6 +52,7 @@ function validateHTSDFields(formData) {
   });
   return errors;
 }
+
 function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups) {
   const errors = [];
   const visibleSubgroups = window.visibleSubgroups || new Set();
@@ -240,6 +242,7 @@ function showValidationNotification(errors) {
   });
   window.showError(message, 5000); 
 }
+
 function scrollToFirstError(errors) {
   if (errors.length === 0) return;
   const firstError = errors[0];
@@ -289,6 +292,7 @@ function scrollToFirstError(errors) {
     }, 100);
   }
 }
+
 function switchToTab(groupKey) {
   document.querySelectorAll('.taskbar-btn').forEach(btn => {
     btn.classList.remove('active');
