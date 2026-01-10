@@ -100,7 +100,7 @@ function generateInfoData() {
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
     Loai_Dat: loaiDatType,
-    Loai_Dat_F: `${loaiDatType} (${randomInt(100, 1000)}m²)`,
+    Loai_Dat_F: `${loaiDatType}|${randomInt(100, 1000)}`,
     Loai_Dat_D: `${loaiDatType}|Vị trí ${viTriNumber}|${randomInt(100, 1000)}`,
     HTSD: {
       value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
@@ -221,7 +221,7 @@ function generateProfile(profileId, allProfiles) {
           printMode: randomItem(['loai1', 'loai2'])
         },
         Loai_Dat: variantLandType,
-        Loai_Dat_F: `${variantLandType} (${randomInt(100, 1000)}m²)`,
+        Loai_Dat_F: `${variantLandType}|${randomInt(100, 1000)}`,
         Loai_Dat_D: `${variantLandType}|Vị trí ${randomInt(1, 7)}|${randomInt(100, 1000)}`,
         SV: randomItem(['Có', 'Không', ''])
       };
