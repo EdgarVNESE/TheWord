@@ -23,10 +23,10 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const schema = groupMapping ? groupMapping.schema : null;
   const isPersonalInfoSubgroup = schema === 'PersonalInfo' || subKey.startsWith('MEN');
   const ocrButtonHtml = isPersonalInfoSubgroup ? `
-    <button class="scan-cccd-subgroup-btn" 
+    <button class="scan-cccd-subgroup-btn" s
       data-group="${groupKey}" 
       data-subgroup="${subKey}"
-      title="Quét CCCD để tự động điền thông tin">
+      title="Quét CCCD">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
         <circle cx="12" cy="13" r="4"></circle>

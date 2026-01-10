@@ -34,7 +34,7 @@
     modal.innerHTML = `
       <div class="modal-content ocr-modal-content">
         <div class="modal-header">
-          <h3 class="modal-title">📷 CCCD</h3>
+          <h3 class="modal-title">Quét CCCD</h3>
           <button class="modal-close" onclick="window.closeOCRModal()">&times;</button>
         </div>
         <div class="modal-body">
