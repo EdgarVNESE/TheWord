@@ -9,10 +9,15 @@
 - [Công Nghệ](#-công-nghệ)
 ---
 ## 🎯 Tổng Quan
-**TheWord** là hệ thống tự động hóa tạo văn bản dựa trên Electron, giúp tạo file Word từ template nhanh chóng và chính xác. Được thiết kế cho văn bản pháp lý và hành chính với khả năng quản lý và tái sử dụng dữ liệu thông minh.
+**TheWord** là hệ thống quản lý và tự động hóa văn bản pháp lý dựa trên Electron. Không chỉ đơn thuần xuất văn bản nhanh, TheWord còn cung cấp giải pháp toàn diện cho việc:
+
+- **Quản lý dữ liệu khách hàng**: Lưu trữ, tái sử dụng và đồng bộ thông tin khách hàng qua nhiều hồ sơ
+- **Quản lý mẫu hợp đồng**: Tổ chức các file Word template theo loại (Hợp đồng chuyển nhượng, Giấy ủy quyền, Thuế, Hôn nhân...)
+- **Xuất văn bản tự động**: Tạo file Word từ template với dữ liệu đã điền, nhanh chóng và chính xác
+
 ### Quy Trình Làm Việc
 ```
-Chọn Folder Template → Chọn File .docx → Điền Form → Xuất Văn Bản ✅
+Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng dữ liệu → Xuất Văn Bản ✅
 ```
 ### 100% Offline
 - Không cần internet sau khi cài đặt
