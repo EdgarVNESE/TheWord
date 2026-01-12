@@ -2,9 +2,31 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const crypto = require("crypto");
 const AdmZip = require("adm-zip");
 const { generateDocx } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
+
+const ENCRYPTION_KEY = 'TheWord2026SecretKey!@#$%^&*()NG';
+const ENCRYPTION_IV_LENGTH = 16;
+
+function encryptData(data) {
+  const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
+  const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv);
+  let encrypted = cipher.update(JSON.stringify(data), 'utf8', 'hex');
+  encrypted += cipher.final('hex');
+  return iv.toString('hex') + ':' + encrypted;
+}
+
+function decryptData(encryptedData) {
+  const parts = encryptedData.split(':');
+  const iv = Buffer.from(parts[0], 'hex');
+  const encrypted = parts[1];
+  const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv);
+  let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+  decrypted += decipher.final('utf8');
+  return JSON.parse(decrypted);
+}
 
 function getTemplatesDir() {
   if (app.isPackaged) {
@@ -860,13 +882,17 @@ ipcMain.handle("storage-export", async (event, storageType) => {
     }
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: `Export ${storageType} storage`,
-      defaultPath: `theword_${storageType}_${Date.now()}.json`,
-      filters: [{ name: 'JSON Files', extensions: ['json'] }]
+      defaultPath: `theword_${storageType}_${Date.now()}.twdata`,
+      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {
       return { success: false, error: 'Cancelled' };
     }
-    fs.copyFileSync(filePath, savePath);
+    // Read and encrypt data
+    const rawData = fs.readFileSync(filePath, 'utf8');
+    const jsonData = JSON.parse(rawData);
+    const encryptedData = encryptData(jsonData);
+    fs.writeFileSync(savePath, encryptedData, 'utf8');
     return { success: true, exportPath: savePath };
   } catch (error) {
     return { success: false, error: error.message };
@@ -877,19 +903,23 @@ ipcMain.handle("storage-import", async (event, storageType) => {
   try {
     const { filePaths } = await dialog.showOpenDialog({
       title: `Import ${storageType} storage`,
-      filters: [{ name: 'JSON Files', extensions: ['json'] }],
+      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
     if (!filePaths || filePaths.length === 0) {
       return { success: false, error: 'Cancelled' };
     }
     const importPath = filePaths[0];
-    const fileContent = fs.readFileSync(importPath, 'utf8');
-    const data = JSON.parse(fileContent);
+    const encryptedContent = fs.readFileSync(importPath, 'utf8');
+    // Decrypt data
+    const data = decryptData(encryptedContent);
     const filePath = getStorageFilePath();
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
     return { success: true };
   } catch (error) {
+    if (error.message.includes('decipher') || error.message.includes('decrypt')) {
+      return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };
+    }
     return { success: false, error: error.message };
   }
 });
