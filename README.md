@@ -2,7 +2,7 @@
 ## 📋 Mục Lục
 - [Tổng Quan](#-tổng-quan)
 - [Tính Năng Chính](#-tính-năng-chính)
-- [Tính Năng Mới](#-tính-năng-mới-v60)
+- [Tính Năng Mới](#-tính-năng-mới-v67)
 - [Cài Đặt](#-cài-đặt)
 - [Hướng Dẫn Sử Dụng](#-hướng-dẫn-sử-dụng)
 - [Kiến Trúc Hệ Thống](#-kiến-trúc-hệ-thống)
@@ -118,6 +118,38 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Regex constants** để validation nhất quán
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
+---
+## 🆕 Tính Năng Mới (v6.7)
+
+### 1. Mã Hóa Dữ Liệu Export/Import 🔐
+
+**Vấn đề giải quyết:** File JSON export chứa thông tin khách hàng bị lộ khi chia sẻ hoặc backup
+
+**Tính năng:**
+- **Mã hóa AES-256-CBC**: Dữ liệu được mã hóa trước khi xuất file
+- **Extension mới**: Đổi từ `.json` sang `.twdata` để phân biệt file đã mã hóa
+- **Tự động giải mã**: Import file tự động giải mã và validate dữ liệu
+- **Error handling**: Thông báo lỗi tiếng Việt nếu file không hợp lệ hoặc bị hỏng
+- **Customizable key**: Có thể tùy chỉnh `ENCRYPTION_KEY` trong `main.js`
+
+**Cách hoạt động:**
+```
+Export:
+1. Đọc dữ liệu JSON từ storage
+2. Mã hóa bằng AES-256-CBC với IV ngẫu nhiên
+3. Lưu file .twdata (không đọc được bằng text editor)
+
+Import:
+1. Đọc file .twdata
+2. Giải mã dữ liệu
+3. Validate JSON và lưu vào storage
+```
+
+**Lợi ích:**
+- Bảo vệ thông tin khách hàng khi backup hoặc chia sẻ
+- Không ai có thể đọc nội dung file export
+- Tương thích ngược: File cũ vẫn import được (nếu chưa mã hóa)
+
 ---
 ## 🆕 Tính Năng Mới (v6.6)
 

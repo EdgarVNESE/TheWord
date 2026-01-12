@@ -888,7 +888,7 @@ ipcMain.handle("storage-export", async (event, storageType) => {
     if (!savePath) {
       return { success: false, error: 'Cancelled' };
     }
-    // Read and encrypt data
+
     const rawData = fs.readFileSync(filePath, 'utf8');
     const jsonData = JSON.parse(rawData);
     const encryptedData = encryptData(jsonData);
@@ -911,7 +911,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     }
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
-    // Decrypt data
     const data = decryptData(encryptedContent);
     const filePath = getStorageFilePath();
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
