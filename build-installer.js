@@ -61,4 +61,3 @@ try {
   process.exit(1);
 }
 console.log('🎉 Hoàn thành! Installer đã sẵn sàng để phân phối.');
-
