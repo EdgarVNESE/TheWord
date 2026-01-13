@@ -84,7 +84,6 @@ async function recognizeImage(imageBuffer) {
     result.success = true;
     result._rawText = data.text.substring(0, 500);
     result._confidence = Math.round(data.confidence);
-    
     return result;
     
   } catch (error) {
@@ -212,7 +211,7 @@ function parseAllFields(text) {
   if (textUpper.includes('CỤC') || textUpper.includes('CẢNH SÁT') || textUpper.includes('QLHC')) {
     data.issuePlace = 'Cục Cảnh sát QLHC về TTXH';
   } else if (textUpper.includes('BỘ CÔNG AN')) {
-    data.issuePlace = 'Bộ Công an';
+    data.issuePlace = 'Bộ công an';
   }
   
   return data;

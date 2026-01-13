@@ -120,7 +120,7 @@ class StorageManagerUI {
         const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
         const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
         window.notificationManager.show(
-          `Import thành công!\n\nProfile hiện tại: ${currentProfiles}\nProfile import: ${importedProfiles}\nTổng sau merge: ${totalProfiles}`,
+          `Import thành công!\n\nHồ sơ hiện tại: ${currentProfiles}\nHồ sơ import: ${importedProfiles}\nTổng sau kết hợp: ${totalProfiles}`,
           'success'
         );
         setTimeout(() => {
@@ -167,13 +167,13 @@ class StorageManagerUI {
 
   async clear(storageType) {
     const confirmed = await window.notificationManager.confirm(
-      `Xóa toàn bộ ${storageType} storage?\n\nHành động này KHÔNG THỂ hoàn tác!\n\n`
+      `Xóa toàn bộ ${storageType} dữ liệu?\n\nHành động này KHÔNG THỂ hoàn tác!\n\n`
     );
     if (!confirmed) return;
     try {
       await window.sessionFileStorage.clear();
       window.notificationManager.show(
-        'Đã xóa session storage. Đang reload hệ thống...',
+        'Đã xóa hoàn toàn dữ liệu. Đang reload hệ thống...',
         'success'
       );
       setTimeout(() => {

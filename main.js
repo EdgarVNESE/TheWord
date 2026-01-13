@@ -965,4 +965,3 @@ ipcMain.handle("run-ocr", async (event, imagePath, side) => {
 app.on('will-quit', async () => {
   await ocrService.terminate();
 });
-

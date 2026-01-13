@@ -30,14 +30,11 @@
       "description": "Giấy tờ xác nhận hôn nhân",
       "icon": "👩‍❤️‍👨"
     },
-
     {
       "name": "Thuế",
       "path": "templates/Thuế",
       "description": "Giấy tờ thuế",
       "icon": "💰"
     }
-
   ]
-
 }
