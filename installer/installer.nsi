@@ -7,7 +7,7 @@
 
 ; Application Information
 !define APP_NAME "TheWord"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "6.7.0"
 !define APP_PUBLISHER "LuuTung0102"
 !define APP_DESCRIPTION "Hệ thống tự động hóa văn bản Word"
 !define APP_EXE "TheWord.exe"
