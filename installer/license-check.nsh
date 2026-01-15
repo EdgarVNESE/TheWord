@@ -16,7 +16,7 @@ Var StatusLabel
 
 ; ===== CẤU HÌNH API URL =====
 ; Thay URL này bằng Web app URL từ Google Sheets Apps Script
-!define API_URL "https://script.google.com/macros/s/AKfycbyquvaQTsEQO0wgcjOsrGtEfbs0qJZJipAZ3JQTXRKOwwjA3UMAIWwrElP9DAR3RokOPw/exec"
+!define API_URL "https://script.google.com/macros/s/AKfycbxDrM3yY7S49uDlLJ335va_nU11_pAY5_N4gFz2G-4iMdOmPmXeYTRdfJTrGSF74TeLzw/exec"
 ; ============================
 
 ; Helper function: Trim all whitespace from string (spaces, tabs, newlines, carriage returns)
@@ -203,11 +203,11 @@ Function LicensePage
   ${NSD_OnClick} $CheckButton CheckLicense
   
   ; Label hiển thị trạng thái
-  ${NSD_CreateLabel} 0 75u 100% 40u ""
+  ${NSD_CreateLabel} 0 72u 100% 18u ""
   Pop $StatusLabel
   
   ; Hướng dẫn
-  ${NSD_CreateLabel} 0 120u 100% 30u "Hướng dẫn:$\n1. Bấm 'Gửi mã máy' để gửi yêu cầu kích hoạt$\n2. Chờ admin tạo mã kích hoạt (kiểm tra email/chat)$\n3. Nhập mã kích hoạt và bấm 'Kiểm tra'"
+  ${NSD_CreateLabel} 0 92u 110% 40u "Hướng dẫn:$\n1. Bấm 'Gửi mã máy' để gửi yêu cầu kích hoạt$\n2. Chờ admin tạo mã kích hoạt (kiểm tra email/chat)$\n3. Nhập mã kích hoạt và bấm 'Kiểm tra'"
   Pop $0
   
   ; Disable nút Next ban đầu
@@ -219,7 +219,7 @@ FunctionEnd
 
 ; Function gửi Machine ID lên server (register)
 Function RegisterMachine
-  ${NSD_SetText} $StatusLabel "⏳ Đang kết nối server... (timeout 10s)"
+  ${NSD_SetText} $StatusLabel "⏳ Đang kết nối... (10s)"
 
   ; Prepare URL and dest
   StrCpy $9 "${API_URL}?action=register&machine_id=$MachineID"
@@ -239,18 +239,18 @@ Function RegisterMachine
     Pop $2
 
     ${If} $2 == "pending"
-      ${NSD_SetText} $StatusLabel "✅ Đã gửi mã máy thành công!$\nVui lòng chờ admin tạo mã kích hoạt.$\nSau đó nhập mã ở bước 2."
+      ${NSD_SetText} $StatusLabel "✅ Đã gửi thành công! Chờ admin tạo key."
     ${ElseIf} $2 == "active"
-      ${NSD_SetText} $StatusLabel "✅ Mã máy đã được kích hoạt trước đó!$\nVui lòng nhập mã kích hoạt ở bước 2."
+      ${NSD_SetText} $StatusLabel "✅ Mã máy đã active! Nhập key ở bước 2."
     ${ElseIf} $2 == "revoked"
-      ${NSD_SetText} $StatusLabel "⚠️ Mã máy này đã bị thu hồi.$\nVui lòng liên hệ admin."
+      ${NSD_SetText} $StatusLabel "⚠️ Mã máy bị thu hồi. Liên hệ admin."
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 0
     ${Else}
-      ${NSD_SetText} $StatusLabel "⚠️ Response không hợp lệ: [$2]$\nThử lại hoặc dùng 'Sao chép' để gửi mã cho admin."
+      ${NSD_SetText} $StatusLabel "⚠️ Lỗi: [$2]. Dùng 'Sao chép' gửi cho admin."
     ${EndIf}
   ${Else}
-    ${NSD_SetText} $StatusLabel "❌ Không kết nối được server (timeout hoặc lỗi mạng).$\n$\nVui lòng:$\n1. Kiểm tra kết nối internet$\n2. Bấm 'Sao chép' và gửi mã cho admin qua email/chat$\n3. Thử lại sau khi có internet$\n$\nLog: $TEMP\theword_api_debug.txt"
+    ${NSD_SetText} $StatusLabel "❌ Không kết nối được.$\nDùng 'Sao chép' gửi mã cho admin qua email/chat."
   ${EndIf}
 FunctionEnd
 
@@ -260,7 +260,7 @@ Function CopyMachineID
   FileWrite $0 "$MachineID"
   FileClose $0
   ExecShell open "$TEMP\machine_id.txt"
-  ${NSD_SetText} $StatusLabel "📋 Đã mở file chứa mã máy.$\nGửi mã này cho admin để nhận key."
+  ${NSD_SetText} $StatusLabel "📋 Đã mở file. Gửi mã này cho admin."
 FunctionEnd
 
 ; Function kiểm tra license với web
@@ -274,7 +274,7 @@ Function CheckLicense
     Return
   ${EndIf}
   
-  ${NSD_SetText} $StatusLabel "⏳ Đang kiểm tra... (timeout 10s)"
+  ${NSD_SetText} $StatusLabel "⏳ Đang kiểm tra... (10s)"
   
   ; Prepare URL and dest
   StrCpy $9 "${API_URL}?action=check&machine_id=$MachineID&key=$ActivationKey"
@@ -294,7 +294,7 @@ Function CheckLicense
 
     ; Handle responses
     ${If} $2 == "1"
-      ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công!$\nBấm Next để tiếp tục cài đặt."
+      ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công! Bấm Next."
       WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
       WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
       ; Get current timestamp using PowerShell
@@ -306,20 +306,20 @@ Function CheckLicense
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 1
     ${ElseIf} $2 == "0"
-      ${NSD_SetText} $StatusLabel "❌ Mã kích hoạt không hợp lệ hoặc không khớp với mã máy.$\nVui lòng kiểm tra lại hoặc liên hệ admin."
+      ${NSD_SetText} $StatusLabel "❌ Mã không hợp lệ. Kiểm tra lại."
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 0
     ${ElseIf} $2 == "revoked"
-      ${NSD_SetText} $StatusLabel "⚠️ Mã này đã bị thu hồi.$\nVui lòng liên hệ admin."
+      ${NSD_SetText} $StatusLabel "⚠️ Mã bị thu hồi. Liên hệ admin."
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 0
     ${Else}
-      ${NSD_SetText} $StatusLabel "❌ Response không hợp lệ: [$2]$\nVui lòng thử lại hoặc liên hệ admin."
+      ${NSD_SetText} $StatusLabel "❌ Lỗi: [$2]. Thử lại."
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 0
     ${EndIf}
   ${Else}
-    ${NSD_SetText} $StatusLabel "❌ Không kết nối được server.$\n$\nVui lòng:$\n1. Kiểm tra kết nối internet$\n2. Thử lại sau vài giây$\n3. Liên hệ admin nếu vẫn lỗi$\n$\nLog: $TEMP\theword_api_debug.txt"
+    ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet."
     GetDlgItem $0 $HWNDPARENT 1
     EnableWindow $0 0
   ${EndIf}

@@ -93,9 +93,25 @@ function registerMachine(sheet, machineId) {
     }
   }
   
-  // Chưa tồn tại - thêm mới với status pending
+  // Chưa tồn tại - tìm row trống đầu tiên hoặc thêm vào cuối
   const date = new Date().toISOString().split('T')[0];
-  sheet.appendRow([machineId, '', date, 'pending', '']);
+  let emptyRow = -1;
+  
+  // Tìm row trống đầu tiên (bỏ qua header row 1)
+  for (let i = 1; i < data.length; i++) {
+    if (!data[i][0] || data[i][0] === '') {
+      emptyRow = i + 1; // +1 vì array index bắt đầu từ 0, row bắt đầu từ 1
+      break;
+    }
+  }
+  
+  if (emptyRow > 0) {
+    // Có row trống - ghi vào row đó
+    sheet.getRange(emptyRow, 1, 1, 5).setValues([[machineId, '', date, 'pending', '']]);
+  } else {
+    // Không có row trống - thêm vào cuối
+    sheet.appendRow([machineId, '', date, 'pending', '']);
+  }
   
   return ContentService.createTextOutput('pending'); // Đã gửi, chờ admin
 }
