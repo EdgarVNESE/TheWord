@@ -121,7 +121,69 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 ---
 ## 🆕 Tính Năng Mới (v6.7)
 
-### 1. Mã Hóa Dữ Liệu Export/Import 🔐
+### 1. License Activation System 🔐
+
+**Vấn đề giải quyết:** Cần kiểm soát việc cài đặt và phân phối phần mềm
+
+**Tính năng:**
+- **Online License Verification**: Xác thực license key qua Google Apps Script API
+- **Machine ID Based**: Mỗi máy có ID duy nhất (UUID hoặc ComputerName-ProcessorName)
+- **Admin Management**: Quản lý activations qua Google Sheets (miễn phí vĩnh viễn)
+- **Offline Fallback**: Hỗ trợ gửi mã máy qua email/chat khi không có internet
+- **No Manual Activation**: Bắt buộc phải kết nối server để kiểm tra key
+- **Status Tracking**: Theo dõi trạng thái pending/active/revoked
+
+**Quy trình kích hoạt:**
+```
+1. User chạy installer → Nhập mã máy
+2. Bấm "Gửi mã máy" → API lưu vào Google Sheet (status: pending)
+3. Admin vào Google Sheet → Active machine → Tạo key
+4. Admin gửi key cho user (qua email/chat)
+5. User nhập key → Bấm "Kiểm tra" → API verify
+6. Nếu hợp lệ → Cài đặt thành công ✅
+```
+
+**Cách hoạt động:**
+```
+Installer Page:
+├─ Bước 1: Mã máy của bạn
+│  ├─ Hiển thị Machine ID (16 ký tự)
+│  ├─ Nút "Gửi mã máy" → API register
+│  └─ Nút "Sao chép" → Mở file text để copy
+│
+└─ Bước 2: Nhập mã kích hoạt
+   ├─ Input field cho activation key
+   └─ Nút "Kiểm tra" → API verify → Enable Next button
+```
+
+**API Endpoints (Google Apps Script):**
+- `?action=register&machine_id=XXX` → Trả về: pending/active/revoked
+- `?action=check&machine_id=XXX&key=YYY` → Trả về: 1 (OK) / 0 (Fail) / revoked
+
+**Admin Management (Google Sheets):**
+- **Menu "🔐 TheWord"** với 3 chức năng:
+  - ✅ Active Machine: Tạo key cho machine pending
+  - 📊 Thống Kê: Xem số liệu activations
+  - 🔗 Lấy API URL: Copy URL để dùng trong installer
+- **Auto-generate keys**: Format XXXX-XXXX-XXXX-XXXX
+- **Status management**: pending → active → revoked
+- **Timestamp tracking**: Created date cho mỗi activation
+
+**Lợi ích:**
+- Kiểm soát phân phối phần mềm
+- Miễn phí vĩnh viễn (Google Sheets)
+- Không cần VPS/hosting
+- Quản lý dễ dàng qua giao diện Google Sheets
+- Có thể thu hồi license bất cứ lúc nào
+- Theo dõi số lượng activations
+
+**Lưu ý:**
+- Cần internet khi cài đặt để verify license
+- Machine ID dựa trên hardware, thay đổi hardware có thể cần active lại
+- Admin có thể revoke license bất cứ lúc nào
+- Xem chi tiết tại: `license/GOOGLE-SHEETS-ADMIN.md`
+
+### 2. Mã Hóa Dữ Liệu Export/Import 🔐
 
 **Vấn đề giải quyết:** File JSON export chứa thông tin khách hàng bị lộ khi chia sẻ hoặc backup
 
@@ -814,6 +876,8 @@ npm run build:linux
 #### Build Installer với License Key (Windows)
 **Yêu cầu:**
 - NSIS 3.x: https://nsis.sourceforge.io/Download
+- Google Apps Script API đã setup (xem `license/GOOGLE-SHEETS-ADMIN.md`)
+
 **Build installer:**
 ```bash
 # Build tự động (Electron + NSIS)
@@ -823,22 +887,29 @@ cd installer
 makensis installer.nsi
 ```
 **Output:**
-- File: `dist/TheWord-Setup.exe` (~120-150 MB)
+- File: `dist/TheWord-Setup.exe` (~160 MB)
 - Yêu cầu license key khi cài đặt
+- Kết nối Google Apps Script API để verify
+
+**Cấu hình API URL:**
+```nsh
+# Trong file installer/license-check.nsh
+!define API_URL "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
 ```
-**Tạo keys mới:**
-```bash
-npm run generate:keys
-```
+
 **Tính năng installer:**
-- ✅ Xác thực license key trước khi cài đặt
-- ✅ Keys không có thời hạn
+- ✅ Xác thực license key online qua Google Apps Script
+- ✅ Machine ID based activation
+- ✅ Admin management qua Google Sheets
+- ✅ Status tracking (pending/active/revoked)
 - ✅ Tùy chọn Desktop shortcut
 - ✅ Start Menu shortcuts
 - ✅ Uninstaller đầy đủ
+
 **Xem thêm:**
-- [INSTALLER_GUIDE.md](INSTALLER_GUIDE.md) - Hướng dẫn chi tiết
-- [QUICK_BUILD.md](QUICK_BUILD.md) - Hướng dẫn nhanh
+- [license/GOOGLE-SHEETS-ADMIN.md](license/GOOGLE-SHEETS-ADMIN.md) - Hướng dẫn setup Google Sheets
+- [license/BUILD-INSTALLER-GUIDE.md](license/BUILD-INSTALLER-GUIDE.md) - Hướng dẫn build installer
+- [license/QUICK-START.md](license/QUICK-START.md) - Hướng dẫn nhanh
 ---
 ## 📖 Hướng Dẫn Sử Dụng
 ### 1. Chọn Folder Template
