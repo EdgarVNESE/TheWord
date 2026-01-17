@@ -12,10 +12,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
   
   const deleteButtonHtml = canDelete ? `
-    <button class="remove-subgroup-btn" 
-      data-group="${groupKey}" 
-      data-subgroup="${subKey}"
-      title="Xóa ${subgroupLabels[subKey] || subKey}">
+    <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
       ❌ Xóa
     </button>
   ` : '';
@@ -166,31 +163,14 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
           <span class="selected-text">-- Nhập mới --</span>
           <span>▼</span>
         </div>
-        <div 
-          class="reuse-dropdown-menu" 
-          id="${dropdownId}"
-          data-target-group="${groupKey}"
-          data-target-subgroup="${subKey}"
-          data-target-suffix="${targetSuffix}"
-        >
+        <div class="reuse-dropdown-menu" id="${dropdownId}" data-target-group="${groupKey}" data-target-subgroup="${subKey}" data-target-suffix="${targetSuffix}">
           <div class="reuse-option" data-value="">
             <span>-- Nhập mới --</span>
           </div>
           ${availableGroups.map(group => `
-            <div 
-              class="reuse-option" 
-              data-value="${group.fileName}|${group.menKey}"
-              data-file-name="${group.fileName}"
-              data-group-key="${group.menKey}"
-            >
+            <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
-              <button 
-                class="delete-reuse-btn"
-                data-file-name="${group.fileName}"
-                data-group-key="${group.menKey}"
-                title="Xóa dữ liệu này"
-                onclick="event.stopPropagation();"
-              >
+              <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này" onclick="event.stopPropagation();">
                 🗑️
               </button>
             </div>

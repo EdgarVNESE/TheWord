@@ -31,8 +31,7 @@
       return `
         <div class="${className}-field${widthClass}">
           <label class="${className}-label">${label}${requiredMark}</label>
-          <input type="${type}" id="${id}" class="${className}-input" 
-                 value="${value}" placeholder="${placeholder}">
+          <input type="${type}" id="${id}" class="${className}-input" value="${value}" placeholder="${placeholder}">
         </div>
       `;
     }
@@ -157,9 +156,11 @@
       }
     }
   }
+
   if (typeof window !== 'undefined') {
     window.FormBuilder = FormBuilder;
   }
+
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { FormBuilder };
   }

@@ -1356,7 +1356,6 @@ function formatInputValue(value, ph, map) {
       }
     }
   }
-  
   return formatted;
 }
 

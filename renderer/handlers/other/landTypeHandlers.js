@@ -144,9 +144,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
     });
   }
   
-  if (areas.length === 0) {
-    return;
-  }
+  if (areas.length === 0) {return;}
   
   const svPlaceholder = targetSuffix ? `SV${targetSuffix}` : 'SV';
   const svSelect = document.querySelector(`select[data-ph="${svPlaceholder}"]`);

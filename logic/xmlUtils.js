@@ -100,4 +100,5 @@ const xmlUtils = {
         return result.join(' ').trim();
     }
 };
+
 module.exports = xmlUtils;

@@ -41,21 +41,11 @@ function setupExportButton() {
       const reusedGroups = window.stateManager?.getReusedGroups?.();
       const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
       
-      window.sessionStorageManager.saveFormData(
-        folderName,
-        data,
-        reusedGroups,
-        reusedGroupSources,
-        config
-      );
+      window.sessionStorageManager.saveFormData(folderName, data, reusedGroups, reusedGroupSources, config);
     }
 
     try {
-      const result = await window.ipcRenderer.invoke("export-word", {
-        folderName: folderName,
-        data,
-        exportType,
-      });
+      const result = await window.ipcRenderer.invoke("export-word", {folderName: folderName, data, exportType,});
 
       if (typeof hideLoading === 'function') {
         hideLoading();

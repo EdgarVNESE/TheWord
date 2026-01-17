@@ -71,18 +71,7 @@ function numberToVietnameseWords(number) {
   if (number === 0) return "không đồng";
 
   const units = ["", "nghìn", "triệu", "tỷ"];
-  const words = [
-    "không",
-    "một",
-    "hai",
-    "ba",
-    "bốn",
-    "năm",
-    "sáu",
-    "bảy",
-    "tám",
-    "chín",
-  ];
+  const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
   function readThreeDigits(n, isHighestOrder = false) {
     n = Number(n);
@@ -171,18 +160,7 @@ function numberToAreaWordsInteger(number) {
   if (number === 0) return "không";
 
   const units = ["", "nghìn", "triệu", "tỷ"];
-  const words = [
-    "không",
-    "một",
-    "hai",
-    "ba",
-    "bốn",
-    "năm",
-    "sáu",
-    "bảy",
-    "tám",
-    "chín",
-  ];
+  const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
   function readThreeDigits(n, isHighestOrder = false) {
     n = Number(n);

@@ -81,11 +81,7 @@
     async addPerson(data) {
       const newId = this.generatePersonId();
       const newName = this.generatePersonName();
-      const newPerson = {
-        id: newId,
-        name: newName,
-        data: { ...data }
-      };
+      const newPerson = {id: newId, name: newName, data: { ...data }};
       this.people.push(newPerson);
       const success = await this.savePeople(this.people);
       return success ? newPerson : null;
@@ -153,10 +149,7 @@
           errors.push(`${label} phải là 9 hoặc 12 số`);
         }
       }
-      return {
-        isValid: errors.length === 0,
-        errors: errors
-      };
+      return {isValid: errors.length === 0, errors: errors};
     }
 
     getLabel(key) {

@@ -271,10 +271,7 @@ function scrollToFirstError(errors) {
     const allAddressGroups = document.querySelectorAll('.address-group');
     for (const group of allAddressGroups) {
       const provinceInput = group.querySelector('input[data-level="province"]');
-      if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {
-        inputElement = provinceInput;
-        break;
-      }
+      if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {inputElement = provinceInput; break;}
     }
   }
   if (inputElement) {
@@ -286,9 +283,7 @@ function scrollToFirstError(errors) {
     }    
     setTimeout(() => {
       inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => {
-        inputElement.focus();
-      }, 300);
+      setTimeout(() => { inputElement.focus();}, 300);
     }, 100);
   }
 }
@@ -298,17 +293,12 @@ function switchToTab(groupKey) {
     btn.classList.remove('active');
   });
   const targetBtn = document.querySelector(`.taskbar-btn[data-section="${groupKey}"]`);
-  if (targetBtn) {
-    targetBtn.classList.add('active');
-  }
-  document.querySelectorAll('.form-section').forEach(section => {
-    section.classList.remove('active');
-  });
+  if (targetBtn) {targetBtn.classList.add('active');}
+  document.querySelectorAll('.form-section').forEach(section => {section.classList.remove('active');});
   const targetSection = document.getElementById(`section-${groupKey}`);
-  if (targetSection) {
-    targetSection.classList.add('active');
-  }
+  if (targetSection) {targetSection.classList.add('active');}
 }
+
 function validateField(fieldName, value) {
   const currentTemplate = window.currentTemplate;
   if (!currentTemplate || !currentTemplate.config) return true;

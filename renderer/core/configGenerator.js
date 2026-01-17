@@ -4,27 +4,10 @@
       const id = this._generateTemplateId(fileName);
       const { placeholders } = analysis;
       const analyzer = new window.PlaceholderAnalyzer();
-      const suggestionResult = analyzer.suggestSubgroupMapping(
-        placeholders,
-        existingConfig || { fieldSchemas: this._getDefaultFieldSchemas(), fieldMappings: this._getDefaultFieldMappings() }
-      );
-      const matchResult = this.matchFieldSchemas(
-        placeholders, 
-        existingConfig?.fieldSchemas || this._getDefaultFieldSchemas()
-      );
-      const placeholdersByGroup = this._createPlaceholderMapping(
-        placeholders,
-        matchResult,
-        existingConfig,
-        suggestionResult
-      );
-      return {
-        id,
-        filename: fileName,
-        name: this._generateTemplateName(fileName),
-        description: '',
-        groups: [],
-        placeholders: {},
+      const suggestionResult = analyzer.suggestSubgroupMapping(placeholders, existingConfig || { fieldSchemas: this._getDefaultFieldSchemas(), fieldMappings: this._getDefaultFieldMappings() });
+      const matchResult = this.matchFieldSchemas(placeholders, existingConfig?.fieldSchemas || this._getDefaultFieldSchemas());
+      const placeholdersByGroup = this._createPlaceholderMapping(placeholders, matchResult, existingConfig, suggestionResult);
+      return {id, filename: fileName, name: this._generateTemplateName(fileName), description: '', groups: [], placeholders: {},
         _metadata: {
           placeholderToSubgroup: suggestionResult.placeholderToSubgroup,
           autoCreatedSubgroups: suggestionResult.autoCreatedSubgroups,
@@ -39,10 +22,7 @@
       const pattern = /^([A-Za-z_]+?)(\d+)?$/;
       for (const placeholder of placeholders) {
         const match = placeholder.match(pattern);
-        if (!match) {
-          unmatchedPlaceholders.push(placeholder);
-          continue;
-        }
+        if (!match) {unmatchedPlaceholders.push(placeholder); continue;}
         const baseName = match[1];
         const suffix = match[2] || '';
         let foundMatch = false;
@@ -78,12 +58,7 @@
           schemaToGroups.get(matchInfo.schema).add(group);
         });
       }
-      return {
-        groups: Array.from(groupsSet),
-        matches,
-        schemaToGroups,
-        unmatchedPlaceholders
-      };
+      return {groups: Array.from(groupsSet), matches, schemaToGroups, unmatchedPlaceholders};
     }
     createDefaultConfig() {
       return {

@@ -369,14 +369,7 @@
     return observer;
   }
   if (typeof window !== 'undefined') {
-    window.dataSuggestion = {
-      findSimilarByName,
-      findSimilarByQSH,
-      setupSuggestion,
-      setupAllSuggestions,
-      startObservingDOM,
-      showSuggestionModal
-    };
+    window.dataSuggestion = {findSimilarByName, findSimilarByQSH, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startObservingDOM);
     } else {

@@ -46,13 +46,7 @@ async function preprocessImage(inputBuffer) {
     img = img.grayscale();
     img = img.normalize();
     img = img.sharpen({ sigma: 0.8 });
-    img = img.extend({ 
-      top: 20, 
-      bottom: 20, 
-      left: 20, 
-      right: 20, 
-      background: { r: 255, g: 255, b: 255 } 
-    });
+    img = img.extend({ top: 20, bottom: 20, left: 20, right: 20, background: { r: 255, g: 255, b: 255 }});
     return await img.png().toBuffer();
   } catch (err) {
     return inputBuffer;

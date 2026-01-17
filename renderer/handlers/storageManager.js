@@ -82,15 +82,9 @@ class StorageManagerUI {
     try {
       const result = await window.ipcRenderer.invoke('storage-export', storageType);
       if (result.success) {
-        window.notificationManager.show(
-          `Export thành công!\nFile: ${result.exportPath}`,
-          'success'
-        );
+        window.notificationManager.show(`Export thành công!\nFile: ${result.exportPath}`,'success');
       } else if (result.error !== 'Cancelled') {
-        window.notificationManager.show(
-          `Export thất bại: ${result.error}`,
-          'error'
-        );
+        window.notificationManager.show(`Export thất bại: ${result.error}`, 'error');
       }
     } catch (error) {
       window.notificationManager.show('Lỗi khi export', 'error');
@@ -98,9 +92,7 @@ class StorageManagerUI {
   }
 
   async import(storageType) {
-    const confirmed = await window.notificationManager.confirm(
-      'Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?'
-    );
+    const confirmed = await window.notificationManager.confirm('Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?');
     if (!confirmed) {
       return;
     }
@@ -119,18 +111,12 @@ class StorageManagerUI {
         const currentProfiles = (currentData.theword_profiles) ? Object.keys(currentData.theword_profiles).length : 0;
         const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
         const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
-        window.notificationManager.show(
-          `Import thành công!\n\nHồ sơ hiện tại: ${currentProfiles}\nHồ sơ import: ${importedProfiles}\nTổng sau kết hợp: ${totalProfiles}`,
-          'success'
-        );
+        window.notificationManager.show(`Import thành công!\n\nHồ sơ hiện tại: ${currentProfiles}\nHồ sơ import: ${importedProfiles}\nTổng sau kết hợp: ${totalProfiles}`,'success');
         setTimeout(() => {
           window.location.reload();
         }, 1500);
       } else if (result.error !== 'Cancelled') {
-        window.notificationManager.show(
-          `Import thất bại: ${result.error}`,
-          'error'
-        );
+        window.notificationManager.show(`Import thất bại: ${result.error}`,'error');
       }
     } catch (error) {
       window.notificationManager.show(`Lỗi khi import: ${error.message}`, 'error');
@@ -166,19 +152,12 @@ class StorageManagerUI {
   }
 
   async clear(storageType) {
-    const confirmed = await window.notificationManager.confirm(
-      `Xóa toàn bộ ${storageType} dữ liệu?\n\nHành động này KHÔNG THỂ hoàn tác!\n\n`
-    );
+    const confirmed = await window.notificationManager.confirm(`Xóa toàn bộ ${storageType} dữ liệu?\n\nHành động này KHÔNG THỂ hoàn tác!\n\n`);
     if (!confirmed) return;
     try {
       await window.sessionFileStorage.clear();
-      window.notificationManager.show(
-        'Đã xóa hoàn toàn dữ liệu. Đang reload hệ thống...',
-        'success'
-      );
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
+      window.notificationManager.show('Đã xóa hoàn toàn dữ liệu. Đang reload hệ thống...', 'success');
+      setTimeout(() => {window.location.reload();}, 1000);
     } catch (error) {
       window.notificationManager.show('Lỗi khi xóa', 'error');
     }

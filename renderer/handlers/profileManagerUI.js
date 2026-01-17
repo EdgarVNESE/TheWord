@@ -190,9 +190,7 @@
                   ✓ Chọn
                 </button>`
               }
-              <button class="profile-item-btn profile-delete-btn" data-profile-id="${profileId}" title="Xóa hồ sơ" ${
-            isSelected ? "disabled" : ""
-          }>
+              <button class="profile-item-btn profile-delete-btn" data-profile-id="${profileId}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>
                 🗑️
               </button>
             </div>
@@ -261,12 +259,7 @@
             </div>
             <div class="create-profile-modal-body">
               <label for="profileNumberInput">Nhập số cho bộ hồ sơ:</label>
-              <input 
-                type="text" 
-                id="profileNumberInput" 
-                placeholder="Để trống để tự động tạo số ${nextNumber}"
-                value="${nextNumber}"
-              />
+              <input type="text" id="profileNumberInput" placeholder="Để trống để tự động tạo số ${nextNumber}" value="${nextNumber}"/>
               <p class="create-profile-hint">💡Có thể nhập số tùy chỉnh hoặc để trống để tự động tạo số ${nextNumber}</p>
             </div>
             <div class="create-profile-modal-footer">
@@ -306,9 +299,7 @@
           updateProfileIndicator();
           this.refreshSystemAfterProfileChange();
 
-          showSuccess(
-            `Đã tạo "Bộ hồ sơ ${newProfileId}" và tự động chọn làm hồ sơ hiện tại`
-          );
+          showSuccess(`Đã tạo "Bộ hồ sơ ${newProfileId}" và tự động chọn làm hồ sơ hiện tại`);
           
           closeModal();
         } catch (error) {
@@ -380,9 +371,7 @@
           }
         }
 
-        window.dispatchEvent(new CustomEvent('profile-changed', {
-          detail: { profileId: window.profileManager.getSelectedProfileId() }
-        }));
+        window.dispatchEvent(new CustomEvent('profile-changed', {detail: { profileId: window.profileManager.getSelectedProfileId() }}));
       } catch (error) {
         showError('Lỗi khi refresh hệ thống');
       }

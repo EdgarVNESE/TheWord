@@ -346,11 +346,7 @@
           throw new Error('Invalid analysis result from PlaceholderAnalyzer');
         }
         
-        const templateEntry = generator.generateTemplateEntry(
-          fileName,
-          analysis,
-          existingConfig
-        );
+        const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
 
         if (!templateEntry || typeof templateEntry !== 'object') {
           throw new Error('Failed to generate template entry');
@@ -358,13 +354,7 @@
 
         const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
         const wizard = window.configWizard;
-        const result = await wizard.open(
-          fileName,
-          templateEntry,
-          autoCreatedSubgroups,
-          folderPath,
-          existingConfig
-        );
+        const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig);
 
         if (result) {
           const { templateEntry: updatedTemplateEntry, updatedFieldMappings, newGroups } = result;
@@ -375,11 +365,7 @@
             
             let finalFileName = null;
             try {
-              finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {
-                sourcePath: tempFilePath,
-                targetFolder: targetFolder,
-                fileName: fileName
-              });
+              finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: fileName});
               fileCopied = true;
               targetFilePath = `${targetFolder}\\${finalFileName}`;
             } catch (copyError) {
@@ -388,9 +374,7 @@
             if (!finalFileName) {
               throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');
             }
-            const existingTemplateIndex = existingConfig.templates.findIndex(
-              t => t.filename === fileName
-            );
+            const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
             if (existingTemplateIndex !== -1) {
               existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
             } else {
@@ -398,16 +382,12 @@
             }
             if (updatedFieldMappings && updatedFieldMappings.length > 0) {
               for (const updatedMapping of updatedFieldMappings) {
-                const existingMappingIndex = existingConfig.fieldMappings.findIndex(
-                  fm => fm.group === updatedMapping.group
-                );
+                const existingMappingIndex = existingConfig.fieldMappings.findIndex(fm => fm.group === updatedMapping.group);
 
                 if (existingMappingIndex !== -1) {
                   const existingMapping = existingConfig.fieldMappings[existingMappingIndex];
                   const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
-                  const newSubgroups = updatedMapping.subgroups.filter(
-                    sg => !existingSubgroupIds.includes(sg.id)
-                  );
+                  const newSubgroups = updatedMapping.subgroups.filter(sg => !existingSubgroupIds.includes(sg.id));
                   if (newSubgroups.length > 0) {
                     existingMapping.subgroups.push(...newSubgroups);
                     if (updatedMapping.suffixes) {
@@ -431,9 +411,7 @@
             await configManager.writeConfig(folderPath, existingConfig);
             this.files = await this.loadFilesInFolder(this.selectedFolder.path);
             this.renderFileList();
-            window.dispatchEvent(new CustomEvent('templates-updated', { 
-              detail: { folderName: this.selectedFolder.name } 
-            }));
+            window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
             showSuccess(`File "${fileName}" đã được thêm và cấu hình thành công!`);
           } catch (error) {
             if (fileCopied && targetFilePath) {

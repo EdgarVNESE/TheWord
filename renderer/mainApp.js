@@ -282,12 +282,7 @@ class MainApp {
         const matchedTemplate = this.findMatchingTemplate(placeholders, folderConfig.templates, fileName);
         if (matchedTemplate) {
           const filteredConfig = this.buildFilteredConfig(folderConfig, matchedTemplate);
-          window.currentTemplate = {
-            config: filteredConfig,
-            selectedFile: matchedTemplate,
-            fileName: fileName,
-            folderPath: folderPath
-          };
+          window.currentTemplate = { config: filteredConfig, selectedFile: matchedTemplate, fileName: fileName, folderPath: folderPath};
           window.visibleSubgroups = new Set();
           window.defaultVisibleSubgroups = new Set();
           if (window.renderGenericForm) {
@@ -356,9 +351,7 @@ class MainApp {
       if (Array.isArray(filtered.groups)) {
         filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));
       }
-      if (Array.isArray(filtered.fieldMappings)) {
-        filtered.fieldMappings = filtered.fieldMappings.filter(m => allowedGroups.has(m.group));
-      }
+      if (Array.isArray(filtered.fieldMappings)) { filtered.fieldMappings = filtered.fieldMappings.filter(m => allowedGroups.has(m.group));}
       return filtered;
     } catch (e) {
       return folderConfig;

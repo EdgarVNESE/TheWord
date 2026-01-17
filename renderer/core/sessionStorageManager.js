@@ -237,7 +237,6 @@
         groups[groupKey][key] = formData[key];
       }
     });
-    
     return groups;
   }
 
@@ -567,9 +566,7 @@
           
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
-          
           const comparisonResult = compareData(existingGroupData, newData, true);
-          
           if (comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS") {
 
             const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
@@ -678,19 +675,9 @@
         }
       }
       
-      if (isReference) {
-        displayName += " 🔗";
-      }
+      if (isReference) {displayName += " 🔗";}
       
-      available.push({
-        groupKey,
-        menKey: groupKey,
-        fileName: currentProfileId,
-        data: displayData,
-        displayName,
-        timestamp: timestampMatch ? timestampMatch[2] : null,
-        isReference: isReference
-      });
+      available.push({groupKey, menKey: groupKey, fileName: currentProfileId, data: displayData, displayName, timestamp: timestampMatch ? timestampMatch[2] : null,isReference: isReference});
     });
     
     available.sort((a, b) => {
@@ -753,13 +740,6 @@
   }
 
   if (typeof window !== "undefined") {
-    window.sessionStorageManager = {
-      saveFormData,
-      getAllSessionData,
-      getAvailableMenGroups,
-      getMenGroupData,
-      clearAllSessionData,
-      hasPersistedSession,
-    };
+    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, getMenGroupData, clearAllSessionData, hasPersistedSession,};
   }
 })();

@@ -273,13 +273,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
           <div class="field-wrapper">
             <div class="person-buttons" id="person-buttons-${groupKey}" data-group="${groupKey}" data-suffix="${suffix}">
               ${savedPeople.map(person => `
-                <button type="button" 
-                  class="person-btn" 
-                  data-person-id="${person.id}"
-                  data-group="${groupKey}"
-                  onmouseover="this.style.borderColor='#4CAF50'"
-                  onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'"
-                >
+                <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
                   ${person.name}
                 </button>
               `).join('')}
@@ -298,15 +292,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
-        const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(
-          groupKey, 
-          subKey, 
-          config, 
-          phMapping, 
-          grouped, 
-          groupLabels, 
-          subgroupLabels
-        );
+        const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
 
         groupDiv.appendChild(subgroupDiv);
       });
@@ -584,13 +570,7 @@ async function refreshPersonButtons(groupKey) {
   if (!buttonsContainer) return;
   
   buttonsContainer.innerHTML = savedPeople.map(person => `
-    <button type="button" 
-      class="person-btn" 
-      data-person-id="${person.id}"
-      data-group="${groupKey}"
-      onmouseover="this.style.borderColor='#4CAF50'"
-      onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'"
-    >
+    <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
       ${person.name}
     </button>
   `).join('');
@@ -605,9 +585,7 @@ function setupPersonSelectionListeners(groupSources, grouped) {
   });
 }
 
-if (typeof window !== 'undefined') {
-  window.refreshPersonButtons = refreshPersonButtons;
-}
+if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPersonButtons;}
 
 function setupReuseDataListeners() {
   if (window._reuseDataClickHandler) {
@@ -680,9 +658,7 @@ function setupReuseDataListeners() {
       }
       const [fileName, sourceGroupKey] = value.split('|');
       
-      if (!fileName || !sourceGroupKey) {
-        return;
-      }
+      if (!fileName || !sourceGroupKey) { return;}
       
       const allData = window.sessionStorageManager.getAllSessionData();
       const rawData = allData?.[sourceGroupKey];

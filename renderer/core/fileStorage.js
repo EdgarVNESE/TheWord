@@ -72,10 +72,12 @@ class FileStorage {
   }
 }
 const sessionFileStorage = new FileStorage('session');
+
 if (typeof window !== 'undefined') {
   window.FileStorage = FileStorage;
   window.sessionFileStorage = sessionFileStorage;
 }
+
 module.exports = {
   FileStorage,
   sessionFileStorage

@@ -26,18 +26,11 @@
 
       const patterns = this.identifyPatterns(expandedPlaceholders);
       const groups = this.groupPlaceholders(expandedPlaceholders);
-      return {
-        placeholders: expandedPlaceholders,
-        patterns,
-        groups
-      };
+      return {placeholders: expandedPlaceholders, patterns, groups};
     } catch (error) {
       return {
         placeholders: [],
-        patterns: {
-          withSuffix: new Map(),
-          withoutSuffix: []
-        },
+        patterns: {withSuffix: new Map(), withoutSuffix: []},
         groups: {}
       };
     }
@@ -64,10 +57,7 @@
         withoutSuffix.push(placeholder);
       }
     }
-    return {
-      withSuffix,
-      withoutSuffix
-    };
+    return {withSuffix, withoutSuffix};
   }
 
     groupPlaceholders(placeholders) {
@@ -122,11 +112,7 @@
     const label = firstSubgroup.label;
     const id = `MEN${suffix}`;
     
-    return {
-      id: id,
-      label: label,
-      visible: false
-    };
+    return {id: id, label: label, visible: false};
   }
 
     suggestSubgroupMapping(placeholders, existingConfig) {
@@ -157,18 +143,11 @@
               const key = `${group}:${subgroupId}`;
               
               if (!groupSubgroupMap.has(key)) {
-                groupSubgroupMap.set(key, {
-                  group,
-                  subgroupId,
-                  placeholders: []
-                });
+                groupSubgroupMap.set(key, { group, subgroupId, placeholders: []});
               }
               groupSubgroupMap.get(key).placeholders.push(placeholder);
               
-              placeholderToSubgroup[placeholder] = {
-                group,
-                subgroup: subgroupId
-              };
+              placeholderToSubgroup[placeholder] = {group,subgroup: subgroupId};
             }
           }
         } else {
@@ -180,18 +159,11 @@
             const key = `${group}:${subgroupId}`;
             
             if (!groupSubgroupMap.has(key)) {
-              groupSubgroupMap.set(key, {
-                group,
-                subgroupId,
-                placeholders: []
-              });
+              groupSubgroupMap.set(key, {group, subgroupId, placeholders: []});
             }
             groupSubgroupMap.get(key).placeholders.push(placeholder);
             
-            placeholderToSubgroup[placeholder] = {
-              group,
-              subgroup: subgroupId
-            };
+            placeholderToSubgroup[placeholder] = {group, subgroup: subgroupId};
           }
         }
       }
@@ -221,11 +193,7 @@
         }
       }
       
-      return {
-        suggestedMapping,
-        autoCreatedSubgroups,
-        placeholderToSubgroup
-      };
+      return {suggestedMapping, autoCreatedSubgroups, placeholderToSubgroup};
     }
 }
 

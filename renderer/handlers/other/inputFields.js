@@ -145,12 +145,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="area-input-container" id="${safeId}_container">
-        <input 
-          type="text" 
-          id="${safeId}" 
-          data-ph="${ph}" 
-          data-type="area-input"
-          class="input-field area-input-field" 
+        <input type="text" id="${safeId}" data-ph="${ph}" data-type="area-input" class="input-field area-input-field" 
           placeholder="${placeholder || 'Nhập hoặc chọn diện tích (m²)...'}"
           autocomplete="off"
           spellcheck="false"

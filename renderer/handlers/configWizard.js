@@ -67,7 +67,6 @@
           <div class="config-wizard-section">
             <div class="config-wizard-section-header">
               <h3 class="config-wizard-section-title">📋 Chọn Groups</h3>
-          
             </div>
             <div id="groupsList" class="group-selector"></div>
           </div>
@@ -85,8 +84,7 @@
       if (templateNameInput && this.fileName) {
         const defaultName = this.fileName.replace(/\.[^/.]+$/, '');
         templateNameInput.value = defaultName;
-      }
-      
+      } 
       this.renderForm();
     }
 
@@ -168,8 +166,7 @@
       const availableGroups = this._getAvailableGroups();
       const selectedGroups = this.templateEntry.groups || [];
 
-      if (availableGroups.length === 0) {
-        container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
+      if (availableGroups.length === 0) { container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
         return;
       }
 
@@ -289,13 +286,7 @@
         warnings.push('Template không có placeholder nào. Bạn có chắc muốn tiếp tục?');
       }
 
-
-
-      return {
-        valid: errors.length === 0,
-        errors,
-        warnings
-      };
+      return {valid: errors.length === 0, errors, warnings};
     }
 
     collectFormData() {
@@ -382,12 +373,7 @@
           if (assignedSubgroupIds.length === 0) {
             return;
           }
-          const fieldMapping = this._checkAndUpdateFieldMapping(
-            groupId,
-            assignedSubgroupIds,
-            subgroupMetadata,
-            existingConfig
-          );
+          const fieldMapping = this._checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig);
           
           if (fieldMapping) {
             updatedFieldMappings.push(fieldMapping);
@@ -400,11 +386,7 @@
           }
         });
 
-        return {
-          templateEntry,
-          updatedFieldMappings,
-          newGroups
-        };
+        return {templateEntry, updatedFieldMappings, newGroups};
       } catch (error) {
         throw new Error(`Failed to collect form data: ${error.message}`);
       }
@@ -729,18 +711,9 @@
           return null;
         }
         
-        return this._createUpdatedFieldMapping(
-          groupId,
-          existingMapping,
-          newSubgroupIds,
-          subgroupMetadata
-        );
+        return this._createUpdatedFieldMapping(groupId, existingMapping, newSubgroupIds, subgroupMetadata);
       } else {
-        return this._createNewFieldMapping(
-          groupId,
-          assignedSubgroupIds,
-          subgroupMetadata
-        );
+        return this._createNewFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata);
       }
     }
 

@@ -310,9 +310,7 @@ app.on('before-quit', async (event) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('app-before-quit');
     event.preventDefault();
-    setTimeout(() => {
-      app.exit(0);
-    }, 500);
+    setTimeout(() => {app.exit(0);}, 500);
   }
 });
 
@@ -344,11 +342,7 @@ ipcMain.handle("get-templates", async () => {
       const stat = fs.statSync(itemPath);
       if (stat.isDirectory()) {
         const filesInFolder = fs.readdirSync(itemPath).filter(f => f.endsWith(".docx")); 
-        folders.push({
-          name: item,
-          fileCount: filesInFolder.length,
-          files: filesInFolder
-        });
+        folders.push({name: item, fileCount: filesInFolder.length, files: filesInFolder});
       }
     }
     return folders;

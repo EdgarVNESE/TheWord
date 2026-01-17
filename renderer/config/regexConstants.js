@@ -124,18 +124,7 @@ if (typeof window !== 'undefined') {
     SLUG_TRIM_PATTERN
   };
   
-  window.REGEX_HELPERS = {
-    removeNonDigits,
-    removeNonNumeric,
-    removeDots,
-    removeCommas,
-    formatThousands,
-    cleanSpaces,
-    toBackslash,
-    toSafeId,
-    toSlug,
-    cleanAddressPrefix
-  };
+  window.REGEX_HELPERS = {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanAddressPrefix};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -173,17 +162,6 @@ if (typeof module !== 'undefined' && module.exports) {
       SLUG_NON_ALPHANUMERIC_PATTERN,
       SLUG_TRIM_PATTERN
     },
-    REGEX_HELPERS: {
-      removeNonDigits,
-      removeNonNumeric,
-      removeDots,
-      removeCommas,
-      formatThousands,
-      cleanSpaces,
-      toBackslash,
-      toSafeId,
-      toSlug,
-      cleanAddressPrefix
-    }
+    REGEX_HELPERS: {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanAddressPrefix}
   };
 }

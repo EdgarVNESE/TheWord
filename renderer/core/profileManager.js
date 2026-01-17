@@ -32,9 +32,7 @@
       const profiles = getAllProfiles();
       const profileIds = Object.keys(profiles);
       
-      if (profileIds.length === 0) {
-        return null;
-      }
+      if (profileIds.length === 0) {return null;}
       
       const metadata = getProfileMetadata();
       const sortedIds = profileIds.sort((a, b) => {
@@ -100,7 +98,6 @@
     profiles[profileId] = {};
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
     selectProfile(profileId);
-    
     return profileId;
   }
 
@@ -115,7 +112,6 @@
     if (currentSelectedProfile === profileId) {
       currentSelectedProfile = null;
     }
-    
     return true;
   }
 
@@ -127,23 +123,13 @@
   function saveToProfile(profileId, data) {
     const profiles = getAllProfiles();
     if (!profiles.hasOwnProperty(profileId)) return false;
-    
     profiles[profileId] = data;
-    
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
     return true;
   }
 
   if (typeof window !== "undefined") {
-    window.profileManager = {
-      getAllProfiles,
-      getProfileMetadata,
-      getSelectedProfileId,
-      selectProfile,
-      getSelectedProfile,
-      createProfile,
-      deleteProfile,
-      getProfileData,
+    window.profileManager = {getAllProfiles, getProfileMetadata, getSelectedProfileId, selectProfile, getSelectedProfile, createProfile, deleteProfile, getProfileData,
       saveToProfile,
       profileExists,
       autoSelectLastUsedProfile

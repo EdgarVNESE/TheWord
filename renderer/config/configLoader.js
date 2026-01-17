@@ -357,7 +357,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     }
   });
-  
   return mapping;
 }
 
@@ -414,11 +413,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    loadFolderConfig,
-    clearConfigCache,
-    buildPlaceholderMapping,
-    getGroupLabels,
-    getSubgroupLabels
-  };
+  module.exports = {loadFolderConfig, clearConfigCache, buildPlaceholderMapping, getGroupLabels, getSubgroupLabels};
 }
