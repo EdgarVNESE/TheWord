@@ -337,7 +337,6 @@ class MainApp {
               btnContainer.style.gap = '8px';
               header.appendChild(btnContainer);
             }
-            
             const ocrBtn = document.createElement('button');
             ocrBtn.className = 'scan-cccd-subgroup-btn';
             ocrBtn.setAttribute('data-subgroup', subgroupId);
@@ -421,9 +420,7 @@ class MainApp {
       if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
-        
         this.hideLoading();
-
         await window.previewHandler.showPreview(
           selectedTemplate.path,
           this.selectedFile,

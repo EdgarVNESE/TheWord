@@ -579,7 +579,6 @@
 
     handleRemoveSubgroupFromGroup(groupId, subgroupId) {
       if (!groupId || !subgroupId) return;
-
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       const index = assignedSubgroups.indexOf(subgroupId);
       
@@ -593,7 +592,6 @@
     handleEditSubgroupLabel(groupId, subgroupId, buttonElement) {
       const subgroupItem = buttonElement.closest('.subgroup-item');
       if (!subgroupItem) return;
-
       const labelInput = subgroupItem.querySelector('.subgroup-label-input');
       const labelText = subgroupItem.querySelector('.subgroup-label-text');
       
@@ -647,7 +645,6 @@
       this.folderPath = null;
       this.existingConfig = null;
       this.originalGroupIds = null;
-      
       if (this.resolveCallback) {
         this.resolveCallback(null);
         this.resolveCallback = null;
@@ -656,7 +653,6 @@
     }
     _getAllPlaceholders() {
       const placeholders = [];
-      
       if (this.templateEntry && this.templateEntry.placeholders) {
         for (const group in this.templateEntry.placeholders) {
           const groupPlaceholders = this.templateEntry.placeholders[group];
@@ -665,7 +661,6 @@
           }
         }
       }
-
       return [...new Set(placeholders)];
     }
 
@@ -673,7 +668,6 @@
       if (!this.existingConfig || !this.existingConfig.groups) {
         return [];
       }
-
       return this.existingConfig.groups.sort((a, b) => (a.order || 0) - (b.order || 0));
     }
 
@@ -686,7 +680,6 @@
         if (!fieldMapping || !fieldMapping.subgroups) {
           return [];
         }
-
         return fieldMapping.subgroups;
       } catch (error) {
         return [];
@@ -770,7 +763,6 @@
       });
       
       updatedSuffixes.sort((a, b) => parseInt(a) - parseInt(b));
-      
       return {
         group: groupId,
         schema: existingMapping.schema,
@@ -783,7 +775,7 @@
     _createNewFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata) {
       const subgroups = [];
       const suffixes = [];
-      
+
       assignedSubgroupIds.forEach(sgId => {
         const metadata = subgroupMetadata[groupId]?.[sgId];
         subgroups.push({
@@ -791,7 +783,6 @@
           label: metadata?.label || 'Thông tin',
           visible: metadata?.visible !== undefined ? metadata.visible : false
         });
-        
         const suffixMatch = sgId.match(/^[A-Z]+(\d+)$/);
         if (suffixMatch && !suffixes.includes(suffixMatch[1])) {
           suffixes.push(suffixMatch[1]);
@@ -806,7 +797,6 @@
         'CT': 'CongTrinhInfo'
       };
       schema = schemaMapping[groupId] || schema;
-      
       return {
         group: groupId,
         schema: schema,

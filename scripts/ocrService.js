@@ -14,15 +14,12 @@ function getScriptsDir() {
 
 async function initWorker() {
   if (worker) return worker;
-  
   const scriptsDir = getScriptsDir();
-  
   worker = await Tesseract.createWorker('vie', 1, {
     langPath: scriptsDir,
     cachePath: scriptsDir,
     logger: () => {}
   });
-  
   await worker.setParameters({
     tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵýỷỹ0123456789 ,./-:',
     tessedit_pageseg_mode: Tesseract.PSM.AUTO,
@@ -35,11 +32,8 @@ async function initWorker() {
 async function preprocessImage(inputBuffer) {
   try {
     let img = sharp(inputBuffer);
-    
     img = img.rotate();
-    
     const metadata = await sharp(inputBuffer).metadata();
-    
     const targetWidth = 2000;
     if (metadata.width < targetWidth) {
       img = img.resize({ 
@@ -49,7 +43,6 @@ async function preprocessImage(inputBuffer) {
         kernel: 'lanczos3'
       });
     }
-    
     img = img.grayscale();
     img = img.normalize();
     img = img.sharpen({ sigma: 0.8 });
@@ -76,13 +69,11 @@ async function recognizeImage(imageBuffer) {
         setTimeout(() => reject(new Error('OCR timeout (60s)')), 60000)
       )
     ]);
-    
     const result = parseAllFields(data.text);
     result.success = true;
     result._rawText = data.text.substring(0, 500);
     result._confidence = Math.round(data.confidence);
     return result;
-    
   } catch (error) {
     if (worker) {
       try {
@@ -107,7 +98,6 @@ function parseAllFields(text) {
   };
   
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  
   const cccdMatch = text.replace(/\s/g, '').match(/(\d{12})/);
   if (cccdMatch) {
     data.cccd = cccdMatch[1];
