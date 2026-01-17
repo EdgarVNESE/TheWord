@@ -201,7 +201,7 @@ Function LicensePage
   Pop $StatusLabel
   
   ; Hướng dẫn
-  ${NSD_CreateLabel} 0 92u 110% 40u "Hướng dẫn:$\n1. Bấm 'Gửi mã máy' để gửi yêu cầu kích hoạt$\n2. Chờ admin tạo mã kích hoạt (kiểm tra email/chat)$\n3. Nhập mã kích hoạt và bấm 'Kiểm tra'"
+  ${NSD_CreateLabel} 0 92u 110% 40u "Hướng dẫn:$\n1. Bấm 'Gửi mã máy' để gửi yêu cầu kích hoạt key$\n2. Chờ admin tạo key$\n3. Nhập key và bấm 'Kiểm tra'"
   Pop $0
   
   ; Disable nút Next ban đầu
