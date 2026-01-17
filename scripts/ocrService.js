@@ -29,7 +29,6 @@ async function initWorker() {
     preserve_interword_spaces: '1',
     tessedit_ocr_engine_mode: Tesseract.OEM.LSTM_ONLY
   });
-  
   return worker;
 }
 
@@ -61,9 +60,7 @@ async function preprocessImage(inputBuffer) {
       right: 20, 
       background: { r: 255, g: 255, b: 255 } 
     });
-    
     return await img.png().toBuffer();
-    
   } catch (err) {
     return inputBuffer;
   }
@@ -93,7 +90,6 @@ async function recognizeImage(imageBuffer) {
       } catch (e) {}
       worker = null;
     }
-    
     return { success: false, error: error.message };
   }
 }
@@ -159,7 +155,6 @@ function parseAllFields(text) {
   
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    
     if (/(?:residence|thường\s*trú|residernice)/i.test(line)) {
       foundResidence = true;
       const addrMatch = line.match(/(?:residence|thường\s*trú|residernice)[:\s]*(.+)/i);
@@ -174,8 +169,7 @@ function parseAllFields(text) {
     
     if (foundResidence) {
       if (/(?:expiry|có\s*giá\s*trị|date\s*of\s*exp|đặc\s*điểm)/i.test(line)) break;
-      if (/^\d{1,2}\s*[\/\-\.]\s*\d{1,2}\s*[\/\-\.]\s*\d{4}/.test(line)) break;
-      
+      if (/^\d{1,2}\s*[\/\-\.]\s*\d{1,2}\s*[\/\-\.]\s*\d{4}/.test(line)) break; 
       if (line.length > 2) {
         addressParts.push(line);
         if (addressParts.length >= 3) break;
@@ -213,7 +207,6 @@ function parseAllFields(text) {
   } else if (textUpper.includes('BỘ CÔNG AN')) {
     data.issuePlace = 'Bộ công an';
   }
-  
   return data;
 }
 

@@ -1,17 +1,14 @@
 (function() {
   const { ipcRenderer } = require('electron');
-
   async function scanImage(imageDataUrl, side = 'front') {
     try {
       const base64Data = imageDataUrl.replace(/^data:image\/\w+;base64,/, '');
       const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
       const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
       await ipcRenderer.invoke('delete-temp-file', tempPath);
-      
       if (!result.success) {
         throw new Error(result.error || 'OCR failed');
       }
-      
       return result;
     } catch (error) {
       throw error;
@@ -23,10 +20,8 @@
     window.currentOCRFrontImage = null;
     window.currentOCRBackImage = null;
     window.currentOCRData = null;
-    
     const existingModal = document.getElementById('ocrScanModal');
     if (existingModal) existingModal.remove();
-
     const modal = document.createElement('div');
     modal.id = 'ocrScanModal';
     modal.className = 'modal';
@@ -79,12 +74,10 @@
               </button>
             </div>
           </div>
-          
           <div class="ocr-progress-area" id="ocrProgressArea" style="display: none;">
             <div class="ocr-progress-spinner"></div>
             <p id="ocrProgressText">Đang xử lý...</p>
           </div>
-          
           <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
             <div class="ocr-stats" id="ocrStats"></div>
             <h4>Kết quả quét:</h4>
@@ -132,7 +125,6 @@
       showError('File quá lớn (tối đa 10MB)');
       return;
     }
-    
     const reader = new FileReader();
     reader.onload = (e) => {
       if (side === 'front') {
@@ -160,7 +152,6 @@
                       hasFront ? 'Quét mặt trước' : 
                       hasBack ? 'Quét mặt sau' : 'Bắt đầu quét';
   }
-
   window.removeFrontImage = function() {
     window.currentOCRFrontImage = null;
     document.getElementById('ocrFrontUpload').style.display = 'block';
@@ -168,7 +159,6 @@
     document.getElementById('ocrFrontInput').value = '';
     updateScanButton();
   };
-  
   window.removeBackImage = function() {
     window.currentOCRBackImage = null;
     document.getElementById('ocrBackUpload').style.display = 'block';
@@ -176,7 +166,6 @@
     document.getElementById('ocrBackInput').value = '';
     updateScanButton();
   };
-
   window.resetOCRUpload = function() {
     window.removeFrontImage();
     window.removeBackImage();
@@ -185,34 +174,27 @@
     document.getElementById('ocrProgressArea').style.display = 'none';
     window.currentOCRData = null;
   };
-
   window.startOCRScan = async function() {
     const hasFront = !!window.currentOCRFrontImage;
     const hasBack = !!window.currentOCRBackImage;
-    
     if (!hasFront && !hasBack) {
       showError('Vui lòng chọn ít nhất 1 ảnh');
       return;
     }
-
     try {
       document.getElementById('ocrUploadContainer').style.display = 'none';
       document.getElementById('ocrProgressArea').style.display = 'block';
       document.getElementById('ocrProgressText').textContent = 'Đang khởi tạo OCR...';
-      
       const startTime = performance.now();
       let frontData = null, backData = null;
-      
       if (hasFront) {
         document.getElementById('ocrProgressText').textContent = 'Đang quét mặt trước...';
         frontData = await scanImage(window.currentOCRFrontImage, 'front');
       }
-      
       if (hasBack) {
         document.getElementById('ocrProgressText').textContent = 'Đang quét mặt sau...';
         backData = await scanImage(window.currentOCRBackImage, 'back');
       }
-      
       const merged = {
         cccd: frontData?.cccd || backData?.cccd || '',
         name: frontData?.name || backData?.name || '',
@@ -222,9 +204,7 @@
         issueDate: frontData?.issueDate || backData?.issueDate || '',
         issuePlace: frontData?.issuePlace || backData?.issuePlace || '',
       };
-      
       const duration = ((performance.now() - startTime) / 1000).toFixed(1);
-      
       window.currentOCRData = merged;
       document.getElementById('ocrProgressArea').style.display = 'none';
       displayOCRResults(merged, duration);
@@ -240,10 +220,8 @@
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
     const statsDiv = document.getElementById('ocrStats');
-
     const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'];
     const filledCount = fields.filter(f => data[f] && data[f].length > 0).length;
-
     if (statsDiv) {
       statsDiv.innerHTML = `
         <div class="ocr-stats-box">
@@ -252,34 +230,28 @@
         </div>
       `;
     }
-
     const labels = {
       cccd: 'Số CCCD', name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính',
       address: 'Địa chỉ', issueDate: 'Ngày cấp', issuePlace: 'Nơi cấp'
     };
-
     resultFields.innerHTML = fields.map(f => `
       <div class="ocr-result-field ${data[f] ? 'filled' : 'empty'}">
         <label>${labels[f]}:</label>
         <input type="text" id="ocr_${f}" value="${data[f] || ''}" placeholder="Không nhận diện được">
       </div>
     `).join('');
-
     resultArea.style.display = 'block';
   }
-
   window.applyOCRData = function() {
     if (!window.currentOCRData) {
       showError('Không có dữ liệu');
       return;
     }
-
     const ocrData = {};
     ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'].forEach(key => {
       const input = document.getElementById(`ocr_${key}`);
       if (input?.value.trim()) ocrData[key] = input.value.trim();
     });
-
     fillFormWithOCRData(ocrData);
     window.closeOCRModal();
     showSuccess('Đã điền dữ liệu vào form');
@@ -287,7 +259,6 @@
 
   function fillFormWithOCRData(ocrData) {
     const targetSubgroup = window.currentOCRTargetSubgroup;
-    
     if (targetSubgroup) {
       const subgroupDiv = document.querySelector(`[data-subgroup-id="${targetSubgroup}"]`);
       if (subgroupDiv) {
@@ -295,40 +266,32 @@
           'name': 'Name', 'gender': 'Gender', 'dob': 'Date',
           'cccd': 'CCCD', 'issuePlace': 'Noi_Cap', 'issueDate': 'Ngay_Cap', 'address': 'Address'
         };
-        
         Object.keys(ocrData).forEach(key => {
           const value = ocrData[key];
           if (!value) return;
-          
           const phBaseName = mapping[key];
           if (!phBaseName) return;
-          
           if (key === 'address') {
             const provinceInput = subgroupDiv.querySelector(`[data-level="province"]`);
             const wardInput = subgroupDiv.querySelector(`[data-level="ward"]`);
             const villageInput = subgroupDiv.querySelector(`[data-level="village"]`);
-            
             if (provinceInput || wardInput || villageInput) {
               const parts = value.split(',').map(p => p.trim());
-              
               if (parts.length >= 2) {
                 let province = parts[parts.length - 1];
                 let ward = parts[parts.length - 2];
                 let village = parts.slice(0, -2).join(', ');
-                
                 if (!province.match(/^(tỉnh|thành phố)/i)) {
                   province = 'tỉnh ' + province;
                 }
                 if (!ward.match(/^(xã|phường|thị trấn)/i)) {
                   ward = 'xã ' + ward;
                 }
-                
                 if (provinceInput) {
                   provinceInput.value = province;
                   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
                   provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
                 }
-                
                 setTimeout(() => {
                   if (wardInput) {
                     wardInput.disabled = false;
@@ -336,7 +299,6 @@
                     wardInput.dispatchEvent(new Event('input', { bubbles: true }));
                     wardInput.dispatchEvent(new Event('change', { bubbles: true }));
                   }
-                  
                   setTimeout(() => {
                     if (villageInput && village) {
                       villageInput.disabled = false;
@@ -350,7 +312,6 @@
               }
             }
           }
-          
           let input = subgroupDiv.querySelector(`[data-ph^="${phBaseName}"]`);
           if (input) {
             input.value = key === 'gender' ? (value === 'Nam' ? 'Ông' : 'Bà') : value;
@@ -367,10 +328,8 @@
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['Gender'],
       'address': ['Address', 'Dia_Chi'], 'issueDate': ['Ngay_Cap'], 'issuePlace': ['Noi_Cap']
     };
-
     Object.keys(ocrData).forEach(key => {
       const value = ocrData[key];
-      
       (mapping[key] || []).forEach(fieldName => {
         const input = document.querySelector(`[data-ph="${fieldName}"]`);
         if (input && !input.value) {

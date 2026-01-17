@@ -1,6 +1,5 @@
 (function() {
   const BaseModal = window.BaseModal;
-  
   if (!BaseModal) {
     return;
   }
@@ -27,7 +26,6 @@
         </div>
       `;
     }
-
     async onInit() {
       await window.personDataService.loadPeople();
       this.renderPersonList();
@@ -76,9 +74,7 @@
     renderPersonList() {
       const container = this.querySelector('#personListContainer');
       if (!container) return;
-
       const people = window.personDataService.people;
-
       if (people.length === 0) {
         container.innerHTML = `
           <div class="person-empty-state">
@@ -120,7 +116,6 @@
           </div>
         `;
       }).join('');
-
       container.innerHTML = html;
     }
 
@@ -130,7 +125,6 @@
         showError('Không tìm thấy NV này');
         return;
       }
-
       this.currentEditId = id;
       this.showEditForm(person);
     }
@@ -159,9 +153,7 @@
         window.FormBuilder.showFormError(validation.errors.join('<br>'));
         return;
       }
-
       const success = await window.personDataService.updatePerson(this.currentEditId, newData);
-      
       if (success) {
         await window.personDataService.loadPeople();
         showSuccess('Đã cập nhật thành công!');
@@ -178,7 +170,6 @@
         showError('Không tìm thấy NV này');
         return;
       }
-      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
           `Bạn có chắc muốn xóa "${person.name}"?\n\nDữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
@@ -186,13 +177,10 @@
           () => resolve(false)
         );
       });
-      
       if (!confirmed) {
         return;
       }
-
       const success = await window.personDataService.deletePerson(id);
-      
       if (success) {
         await window.personDataService.loadPeople();
         showSuccess('Đã xóa thành công!');
@@ -201,12 +189,10 @@
         showError('Không thể xóa. Vui lòng thử lại.');
       }
     }
-
     handleAddPerson() {
       this.currentEditId = null; 
       this.showAddForm();
     }
-
     showAddForm() {
       const container = this.querySelector('#personListContainer');
       if (!container) return;
@@ -214,7 +200,6 @@
       container.insertAdjacentHTML('afterbegin', formHtml);
       container.scrollTop = 0;
     }
-
     cancelAdd() {
       const formContainer = window.stateManager.querySelector('.person-form-container');
       if (formContainer) {
@@ -224,15 +209,12 @@
 
     async saveAdd() {
       const newData = window.FormBuilder.collectPersonFormData('add');
-
       const validation = window.personDataService.validatePersonData(newData);
       if (!validation.isValid) {
         window.FormBuilder.showFormError(validation.errors.join('<br>'));
         return;
       }
-
       const newPerson = await window.personDataService.addPerson(newData);
-      
       if (newPerson) {
         await window.personDataService.loadPeople();
         showSuccess(`Đã thêm thành công: ${newPerson.id} - ${newPerson.name}`);
