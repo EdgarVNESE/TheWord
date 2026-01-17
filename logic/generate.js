@@ -185,10 +185,7 @@ function processXmlWithMarkers(xmlString, data, options) {
     }
     
     const textNodes = [];
-    contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {
-      textNodes.push(text);
-      return _;
-    });
+    contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {textNodes.push(text); return _;});
     const fullText = textNodes.join('');
     let finalContent = contentWithoutMarker;
     
@@ -333,7 +330,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processHTSDFields(data);
     sanitizeDataStrings(data);
     processAreaFields(data);
-    
     processHTSDFields(fullData);
     sanitizeDataStrings(fullData);
     processAreaFields(fullData);
@@ -364,10 +360,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       });
     } catch (e) {}
     
-    const buffer = doc.getZip().generate({
-      type: "nodebuffer",
-      compression: "DEFLATE"
-    });
+    const buffer = doc.getZip().generate({type: "nodebuffer", compression: "DEFLATE"});
     fs.writeFileSync(outputPath, buffer);
     return outputPath;
   } catch (error) {
@@ -398,12 +391,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
   
   if (data[loaiDatKey] && data[loaiDatKey].trim()) {
     try {
-      const expandedNames = data[loaiDatKey]
-        .split('+')
-        .map(s => s.trim().toUpperCase())
-        .filter(Boolean)
-        .map(code => landTypeMap[code] || code)
-        .join(' và ');
+      const expandedNames = data[loaiDatKey].split('+').map(s => s.trim().toUpperCase()).filter(Boolean).map(code => landTypeMap[code] || code).join(' và ');
       data[loaiDatKey] = expandedNames;
     } catch (e) {}
   }
@@ -467,9 +455,7 @@ function cleanDoubleCommasInXml(xml) {
     });
     const fullText = textNodes.join('');
     
-    if (!/,\s*,\s*(,\s*)+/.test(fullText) && !fullText.includes(', ,')) {
-      return match;
-    }
+    if (!/,\s*,\s*(,\s*)+/.test(fullText) && !fullText.includes(', ,')) {return match;}
     
     let paraModified = false;
     const cleanedPara = paraContent.replace(/<w:t([^>]*)>([^<>&]*)<\/w:t>/g, (textMatch, attrs, textContent) => {

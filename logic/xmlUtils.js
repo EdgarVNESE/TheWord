@@ -1,11 +1,6 @@
 const xmlUtils = {
     escapeXml: function(str) {
-        return str
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&apos;');
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     },
     normalizePlaceholders: function(text) {
         let result = text;
@@ -37,33 +32,20 @@ const xmlUtils = {
         });
         return result;
     },
-    replaceM2: function(text) {
-        return text.replace(/(m2)/g, 'm²');
-    },
+    replaceM2: function(text) {return text.replace(/(m2)/g, 'm²');},
     toTitleCase: function(str) {
         if (!str || typeof str !== 'string') return str;
-        return str
-          .toLowerCase()
-          .split(' ')
-          .map(word => {
-            if (word.length === 0) return word;
-            return word.charAt(0).toUpperCase() + word.slice(1);
-          })
-          .join(' ');
+        return str.toLowerCase().split(' ').map(word => {if (word.length === 0) return word; return word.charAt(0).toUpperCase() + word.slice(1);}).join(' ');
     },
     checkRemovalPolicy: function(subgroupsInParagraph, placeholders, options, data) {
-         if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {
-             return false;
-         }
+         if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {return false;}
          const shouldRemove = Array.from(subgroupsInParagraph).every(subgroupId => {
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
                  const phDef = options.phMapping[ph];
                  return phDef && phDef.subgroup === subgroupId;
              });
-             if (subgroupPhs.length === 0) {
-                 return false;
-             }
+             if (subgroupPhs.length === 0) {return false;}
              const allEmpty = subgroupPhs.every(ph => !data[ph] || data[ph].toString().trim() === '');
              return !isVisible && allEmpty;
          });
@@ -77,10 +59,7 @@ const xmlUtils = {
     cleanCommaSegments: function(text) {
         if (!text) return '';
         const connectingWords = ['đồng thuận', 'cùng', 'và', 'được', 'là', 'có', 'do', 'tại', 'theo'];
-        const parts = text
-            .split(',')
-            .map(p => p.trim())
-            .filter(p => p.length > 0 && p !== '');
+        const parts = text.split(',').map(p => p.trim()).filter(p => p.length > 0 && p !== '');
         if (parts.length === 0) return ''; 
         const result = [];
         for (let i = 0; i < parts.length; i++) {
