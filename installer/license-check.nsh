@@ -11,7 +11,6 @@ Var MachineIDText
 Var KeyInput
 Var RegisterButton
 Var CheckButton
-Var CopyButton
 Var StatusLabel
 
 ; ===== CẤU HÌNH API URL =====
@@ -175,30 +174,25 @@ Function LicensePage
   Pop $0
   
   ; TextBox hiển thị Machine ID (read-only but selectable)
-  ${NSD_CreateText} 0 15u 70% 12u "$MachineID"
+  ${NSD_CreateText} 0 15u 75% 12u "$MachineID"
   Pop $MachineIDText
   SendMessage $MachineIDText ${EM_SETREADONLY} 1 0
   
   ; Button "Gửi mã máy"
-  ${NSD_CreateButton} 72% 14u 14% 14u "Gửi mã máy"
+  ${NSD_CreateButton} 77% 14u 23% 14u "Gửi mã máy"
   Pop $RegisterButton
   ${NSD_OnClick} $RegisterButton RegisterMachine
-
-  ; Button "Sao chép mã máy" (mở file tạm chứa mã để dễ copy)
-  ${NSD_CreateButton} 86% 14u 14% 14u "Sao chép"
-  Pop $CopyButton
-  ${NSD_OnClick} $CopyButton CopyMachineID
   
   ; Label "Nhập mã kích hoạt:"
   ${NSD_CreateLabel} 0 40u 100% 12u "Bước 2: Nhập mã kích hoạt (nhận từ admin)"
   Pop $0
   
   ; TextBox nhập key
-  ${NSD_CreateText} 0 55u 70% 12u ""
+  ${NSD_CreateText} 0 55u 75% 12u ""
   Pop $KeyInput
   
   ; Button "Kiểm tra"
-  ${NSD_CreateButton} 72% 54u 28% 14u "Kiểm tra"
+  ${NSD_CreateButton} 77% 54u 23% 14u "Kiểm tra"
   Pop $CheckButton
   ${NSD_OnClick} $CheckButton CheckLicense
   
@@ -247,20 +241,11 @@ Function RegisterMachine
       GetDlgItem $0 $HWNDPARENT 1
       EnableWindow $0 0
     ${Else}
-      ${NSD_SetText} $StatusLabel "⚠️ Lỗi: [$2]. Dùng 'Sao chép' gửi cho admin."
+      ${NSD_SetText} $StatusLabel "⚠️ Lỗi: [$2]. Thử lại hoặc liên hệ admin."
     ${EndIf}
   ${Else}
-    ${NSD_SetText} $StatusLabel "❌ Không kết nối được.$\nDùng 'Sao chép' gửi mã cho admin qua email/chat."
+    ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet hoặc liên hệ admin."
   ${EndIf}
-FunctionEnd
-
-; Function mở file tạm chứa Machine ID để dễ copy
-Function CopyMachineID
-  FileOpen $0 "$TEMP\machine_id.txt" w
-  FileWrite $0 "$MachineID"
-  FileClose $0
-  ExecShell open "$TEMP\machine_id.txt"
-  ${NSD_SetText} $StatusLabel "📋 Đã mở file. Gửi mã này cho admin."
 FunctionEnd
 
 ; Function kiểm tra license với web
