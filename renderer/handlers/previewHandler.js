@@ -121,18 +121,30 @@ class PreviewHandler {
       return;
     }
 
+    // Lưu currentData trước khi đóng modal
+    const exportData = {
+      folderPath: this.currentData.folderPath,
+      fileName: this.currentData.fileName,
+      formData: this.currentData.formData,
+      options: this.currentData.options
+    };
+
     try {
-      this.closePreview();
+      // Đóng modal nhưng chưa cleanup data
+      const modal = document.getElementById('previewModal');
+      if (modal) {
+        modal.style.display = 'none';
+      }
 
       if (window.mainAppInstance) {
         window.mainAppInstance.showLoading();
       }
 
       const result = await window.ipcRenderer.invoke("export-single-document", {
-        folderPath: this.currentData.folderPath,
-        fileName: this.currentData.fileName,
-        formData: this.currentData.formData,
-        options: this.currentData.options
+        folderPath: exportData.folderPath,
+        fileName: exportData.fileName,
+        formData: exportData.formData,
+        options: exportData.options
       });
 
       if (window.mainAppInstance) {
@@ -146,8 +158,8 @@ class PreviewHandler {
 
         if (window.sessionStorageManager && window.mainAppInstance) {
           const saved = window.sessionStorageManager.saveFormData(
-            this.currentData.fileName,
-            this.currentData.formData,
+            exportData.fileName,
+            exportData.formData,
             window.stateManager.getReusedGroups(),
             window.stateManager.getReusedGroupSources(),
             window.mainAppInstance.currentConfig
@@ -181,7 +193,8 @@ class PreviewHandler {
         window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);
       }
     } finally {
-      this.cleanupPreview();
+      // Cleanup sau khi hoàn tất
+      await this.cleanupPreview();
     }
   }
 
