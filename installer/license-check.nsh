@@ -103,21 +103,6 @@ Function HttpGetToTemp
 
   ; Clean up
   Delete "$5"
-
-  ; Logging
-  Push $8
-  Push $9
-  FileOpen $7 "$TEMP\theword_api_debug.txt" a
-  FileWrite $7 "========================================$\r$\n"
-  FileWrite $7 "URL: $9$\r$\n"
-  FileWrite $7 "RESULT: $0$\r$\n"
-  FileWrite $7 "RESPONSE: "
-  StrCpy $R1 $4 500
-  FileWrite $7 "$R1$\r$\n"
-  FileWrite $7 "========================================$\r$\n$\r$\n"
-  FileClose $7
-  Pop $9
-  Pop $8
 FunctionEnd
 
 ; Function để tạo Machine ID
@@ -245,6 +230,8 @@ Function RegisterMachine
     ${EndIf}
   ${Else}
     ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet hoặc liên hệ admin."
+    ; Cleanup temp file nếu có
+    Delete "$8"
   ${EndIf}
 FunctionEnd
 
@@ -305,6 +292,8 @@ Function CheckLicense
     ${EndIf}
   ${Else}
     ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet."
+    ; Cleanup temp file nếu có
+    Delete "$8"
     GetDlgItem $0 $HWNDPARENT 1
     EnableWindow $0 0
   ${EndIf}

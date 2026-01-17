@@ -946,6 +946,15 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
+    
+    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
+    if (fs.existsSync(tempDir)) {
+      const files = fs.readdirSync(tempDir);
+      if (files.length === 0) {
+        fs.rmdirSync(tempDir);
+      }
+    }
+    
     return true;
   } catch (error) {
     return false;
@@ -964,4 +973,19 @@ ipcMain.handle("run-ocr", async (event, imagePath, side) => {
 
 app.on('will-quit', async () => {
   await ocrService.terminate();
+  
+  try {
+    const tmpDir = os.tmpdir();
+    const files = fs.readdirSync(tmpDir);
+    files.forEach(file => {
+      if (file.endsWith('.tmp.ico')) {
+        try {
+          fs.unlinkSync(path.join(tmpDir, file));
+        } catch (err) {
+
+        }
+      }
+    });
+  } catch (err) {
+  }
 });
