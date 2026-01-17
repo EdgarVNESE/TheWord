@@ -152,6 +152,7 @@
                       hasFront ? 'Quét mặt trước' : 
                       hasBack ? 'Quét mặt sau' : 'Bắt đầu quét';
   }
+  
   window.removeFrontImage = function() {
     window.currentOCRFrontImage = null;
     document.getElementById('ocrFrontUpload').style.display = 'block';
@@ -159,6 +160,7 @@
     document.getElementById('ocrFrontInput').value = '';
     updateScanButton();
   };
+
   window.removeBackImage = function() {
     window.currentOCRBackImage = null;
     document.getElementById('ocrBackUpload').style.display = 'block';
@@ -166,6 +168,7 @@
     document.getElementById('ocrBackInput').value = '';
     updateScanButton();
   };
+
   window.resetOCRUpload = function() {
     window.removeFrontImage();
     window.removeBackImage();
@@ -174,6 +177,7 @@
     document.getElementById('ocrProgressArea').style.display = 'none';
     window.currentOCRData = null;
   };
+
   window.startOCRScan = async function() {
     const hasFront = !!window.currentOCRFrontImage;
     const hasBack = !!window.currentOCRBackImage;
@@ -242,6 +246,7 @@
     `).join('');
     resultArea.style.display = 'block';
   }
+
   window.applyOCRData = function() {
     if (!window.currentOCRData) {
       showError('Không có dữ liệu');

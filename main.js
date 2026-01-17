@@ -947,7 +947,6 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
-    
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
     if (fs.existsSync(tempDir)) {
       const files = fs.readdirSync(tempDir);
@@ -990,7 +989,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const timestamp = Date.now();
     const previewFileName = `preview_${timestamp}_${fileName}`;
     const previewPath = path.join(previewDir, previewFileName);
-
     const generateOptions = options ? {
       phMapping: options.phMapping || {},
       visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()
@@ -1005,7 +1003,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const result = await mammoth.convertToHtml({ path: previewPath });
     const html = result.value;
     const messages = result.messages;
-
     const stats = fs.statSync(previewPath);
 
     return {
@@ -1038,7 +1035,6 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
 
 app.on('will-quit', async () => {
   await ocrService.terminate();
-  
   try {
     const tmpDir = os.tmpdir();
     const files = fs.readdirSync(tmpDir);
