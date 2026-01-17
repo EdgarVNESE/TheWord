@@ -121,7 +121,6 @@ class PreviewHandler {
       return;
     }
 
-    // Lưu currentData trước khi đóng modal
     const exportData = {
       folderPath: this.currentData.folderPath,
       fileName: this.currentData.fileName,
@@ -130,7 +129,6 @@ class PreviewHandler {
     };
 
     try {
-      // Đóng modal nhưng chưa cleanup data
       const modal = document.getElementById('previewModal');
       if (modal) {
         modal.style.display = 'none';
@@ -193,7 +191,6 @@ class PreviewHandler {
         window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);
       }
     } finally {
-      // Cleanup sau khi hoàn tất
       await this.cleanupPreview();
     }
   }
