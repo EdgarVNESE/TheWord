@@ -1,6 +1,6 @@
 {
   "name": "TheWord",
-  "version": "6.6.0",
+  "version": "6.8.0",
   "description": "Hệ thống tự động hóa văn bản Word",
   "main": "main.js",
   "scripts": {
@@ -24,6 +24,7 @@
     "angular-expressions": "^1.5.1",
     "docxtemplater": "^3.66.7",
     "flatpickr": "^4.6.13",
+    "mammoth": "^1.8.0",
     "pizzip": "^3.2.0",
     "sax": "^1.4.3",
     "sharp": "^0.34.5",

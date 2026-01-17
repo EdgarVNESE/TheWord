@@ -162,6 +162,7 @@
     <script src="renderer/handlers/exportHandler.js"></script>
     <script src="renderer/handlers/keyboardShortcuts.js"></script>
     <script src="renderer/handlers/ocrScanner.js"></script>
+    <script src="renderer/handlers/previewHandler.js"></script>
     <script src="renderer/core/formHelpers.js"></script>
     <script src="renderer/mainApp.js"></script>
     <script>  
@@ -237,12 +238,10 @@
                     }
                 });
             }
-            // Help button handler
             const helpBtn = document.getElementById('helpBtn');
             if (helpBtn) {
                 helpBtn.addEventListener('click', openHelpModal);
             }
-            // Close help modal when clicking outside
             const helpModal = document.getElementById('helpModal');
             if (helpModal) {
                 helpModal.addEventListener('click', (e) => {
@@ -251,7 +250,6 @@
                     }
                 });
             }
-            // Close help modal with Escape key
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && helpModal.classList.contains('show')) {
                     closeHelpModal();

@@ -4,6 +4,7 @@ const fs = require("fs");
 const os = require("os");
 const crypto = require("crypto");
 const AdmZip = require("adm-zip");
+const mammoth = require("mammoth");
 const { generateDocx } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
 
@@ -966,6 +967,70 @@ ipcMain.handle("run-ocr", async (event, imagePath, side) => {
     const imageBuffer = fs.readFileSync(imagePath);
     const result = await ocrService.recognizeImage(imageBuffer, side);
     return result;
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formData, options }) => {
+  try {
+    const projectRoot = path.dirname(getTemplatesDir());
+    const fullFolderPath = path.join(projectRoot, folderPath);
+    const filePath = path.join(fullFolderPath, fileName);
+    
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);
+    }
+
+    const previewDir = path.join(os.tmpdir(), 'theword_preview');
+    if (!fs.existsSync(previewDir)) {
+      fs.mkdirSync(previewDir, { recursive: true });
+    }
+
+    const timestamp = Date.now();
+    const previewFileName = `preview_${timestamp}_${fileName}`;
+    const previewPath = path.join(previewDir, previewFileName);
+
+    const generateOptions = options ? {
+      phMapping: options.phMapping || {},
+      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()
+    } : {};
+
+    await generateDocx(filePath, formData, previewPath, generateOptions);
+
+    if (!fs.existsSync(previewPath)) {
+      throw new Error('Tạo preview thất bại');
+    }
+
+    const result = await mammoth.convertToHtml({ path: previewPath });
+    const html = result.value;
+    const messages = result.messages;
+
+    const stats = fs.statSync(previewPath);
+
+    return {
+      success: true,
+      previewPath: previewPath,
+      fileName: fileName,
+      fileSize: stats.size,
+      timestamp: timestamp,
+      html: html,
+      messages: messages
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message
+    };
+  }
+});
+
+ipcMain.handle("delete-preview-file", async (event, filePath) => {
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+    return { success: true };
   } catch (error) {
     return { success: false, error: error.message };
   }

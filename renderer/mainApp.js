@@ -412,39 +412,24 @@ class MainApp {
     try {
       this.showLoading();
       const formData = this.collectFormData();
-      if (window.sessionStorageManager && this.selectedFile) {
-        const saved = window.sessionStorageManager.saveFormData(
-          this.selectedFile, 
-          formData, 
-          window.stateManager.getReusedGroups(),
-          window.stateManager.getReusedGroupSources(),
-          this.currentConfig 
-        );
-        if (saved) {
-        }
-      }
+      
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) {
         throw new Error(`Template not found: ${this.selectedFolder}`);
       }
-      if (window.ipcRenderer) {
+      
+      if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
-        const result = await window.ipcRenderer.invoke("export-single-document", {
-          folderPath: selectedTemplate.path,
-          fileName: this.selectedFile,
-          formData: formData,
-          options: { phMapping, visibleSubgroups }
-        });
-        if (result.success) {
-          this.lastExportedPath = result.outputPath;
-          if (window.saveStorage && typeof window.saveStorage === 'function') {
-            await window.saveStorage();
-          }
-          this.showSuccess('Văn bản đã được tạo thành công!');
-        } else {
-          throw new Error(result.error || 'Export failed');
-        }
+        
+        this.hideLoading();
+
+        await window.previewHandler.showPreview(
+          selectedTemplate.path,
+          this.selectedFile,
+          formData,
+          { phMapping, visibleSubgroups }
+        );
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
         this.showSuccess('Văn bản đã được tạo thành công! (Demo)');

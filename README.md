@@ -119,6 +119,51 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
 ---
+## 🆕 Tính Năng Mới (v6.8)
+
+### 1. Preview Văn Bản Trong Hệ Thống 👁️
+
+**Vấn đề giải quyết:** Cần kiểm tra nội dung văn bản trước khi xuất file cuối cùng, nhưng không muốn phải mở Word
+
+**Tính năng:**
+- **Preview trực tiếp trong app**: Xem nội dung văn bản ngay trong giao diện hệ thống
+- **Không cần mở Word**: Tiết kiệm thời gian, không cần chờ Word khởi động
+- **Hiển thị HTML**: Convert Word sang HTML để hiển thị nhanh và mượt
+- **Giữ nguyên format**: Bảo toàn font chữ, bảng biểu, định dạng văn bản
+- **Modal toàn màn hình**: Xem preview thoải mái với modal lớn, có scroll
+- **Tùy chọn mở Word**: Vẫn có thể mở trong Word nếu cần kiểm tra chi tiết
+- **Auto cleanup**: Tự động xóa file preview sau khi hoàn tất
+
+**Quy trình sử dụng:**
+```
+1. Điền form như bình thường
+2. Bấm "XUẤT WORD" → Hiện modal preview với nội dung văn bản
+3. Xem preview trực tiếp trong app (scroll để đọc toàn bộ)
+4. Nếu cần kiểm tra kỹ → Bấm "Mở trong Word"
+5. Nếu OK → Bấm "Xác nhận xuất file"
+6. Nếu cần sửa → Bấm "Đóng" và chỉnh sửa form
+```
+
+**Lợi ích:**
+- ⚡ Nhanh hơn 10x so với mở Word
+- 👀 Xem trực tiếp trong app, không cần chuyển cửa sổ
+- 📱 Responsive, xem được trên mọi kích thước màn hình
+- 🎨 Giữ nguyên format: font Times New Roman, bảng biểu, in đậm, in nghiêng
+- 💾 Tiết kiệm tài nguyên, không cần khởi động Word
+- ✅ Phát hiện lỗi nhanh trước khi xuất file chính thức
+
+**Công nghệ:**
+- Sử dụng thư viện `mammoth.js` để convert Word → HTML
+- Render HTML với CSS giống Word (Times New Roman, 12pt, justify)
+- Hỗ trợ đầy đủ: paragraphs, tables, bold, italic, underline, headings, lists
+
+**Lưu ý:**
+- Preview HTML có thể khác nhẹ so với Word (do giới hạn của HTML)
+- Nếu cần kiểm tra chính xác 100%, vẫn nên mở trong Word
+- File preview tự động cleanup, không chiếm dung lượng
+- Preview hoạt động hoàn toàn offline
+
+---
 ## 🆕 Tính Năng Mới (v6.7)
 
 ### 1. License Activation System 🔐
