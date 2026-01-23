@@ -33,8 +33,8 @@ class MainApp {
     }
   }
 
-  async checkAndRestoreSession() {
-  }
+  async checkAndRestoreSession() {}
+
   showNotification(message, type = 'info') {
     if (type === 'success' && window.showSuccess) {
       window.showSuccess(message);
@@ -56,9 +56,7 @@ class MainApp {
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
             const folderPath = `${templatesRoot}\\${folderConfig.path.replace(/\//g, '\\')}`;
             const folderExists = await window.ipcRenderer.invoke("check-folder-exists", folderPath);
-            if (!folderExists) {
-              return null;
-            }
+            if (!folderExists) {return null;}
             const files = await window.ipcRenderer.invoke("get-files-in-folder", folderPath);
             return {
               name: folderConfig.name,
@@ -111,9 +109,7 @@ class MainApp {
 
   setupEventListeners() {
     const exportBtn = window.stateManager.getElement('exportBtn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => this.handleExport());
-    }
+    if (exportBtn) {exportBtn.addEventListener('click', () => this.handleExport());}
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
@@ -129,12 +125,8 @@ class MainApp {
       try {
         this.currentConfig = null;
         window.currentTemplate = null;
-        if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {
-          window.clearConfigCache();
-        }
-        if (window.stateManager && typeof window.stateManager.invalidateDOMCache === 'function') {
-          window.stateManager.invalidateDOMCache();
-        }
+        if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache();}
+        if (window.stateManager && typeof window.stateManager.invalidateDOMCache === 'function') {window.stateManager.invalidateDOMCache();}
         await this.loadTemplates();
         this.renderTemplates();
         if (folderName) {
@@ -268,14 +260,10 @@ class MainApp {
         await window.ipcRenderer.invoke("get-templates-root") : 
         'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
-      if (!selectedTemplate) {
-        throw new Error(`Template not found: ${this.selectedFolder}`);
-      }
+      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
       const folderPath = `${templatesRoot}\\${selectedTemplate.path.replace(/\//g, '\\')}`;
       const placeholders = await this.loadPlaceholdersForFile(folderPath, fileName);
-      if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {
-        window.clearConfigCache(folderPath);
-      }
+      if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
       const folderConfig = await this.loadConfig(folderPath);
       this.currentConfig = folderConfig; 
       if (folderConfig && folderConfig.templates) {
@@ -290,9 +278,7 @@ class MainApp {
           } else {
             throw new Error('renderGenericForm not available');
           } 
-          setTimeout(() => {
-            this.injectOCRButtonToFirstForm();
-          }, 100);
+          setTimeout(() => {this.injectOCRButtonToFirstForm();}, 100);
         } else {
           throw new Error(`No template matches found for file: ${fileName}`);
         }
@@ -348,9 +334,7 @@ class MainApp {
     try {
       const allowedGroups = new Set(matchedTemplate.groups || []);
       const filtered = JSON.parse(JSON.stringify(folderConfig));
-      if (Array.isArray(filtered.groups)) {
-        filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));
-      }
+      if (Array.isArray(filtered.groups)) {filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));}
       if (Array.isArray(filtered.fieldMappings)) { filtered.fieldMappings = filtered.fieldMappings.filter(m => allowedGroups.has(m.group));}
       return filtered;
     } catch (e) {
@@ -363,12 +347,8 @@ class MainApp {
       if (window.ipcRenderer) {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
-          if (!placeholders.includes('Dia_Chi')) {
-            placeholders.push('Dia_Chi');
-          }
-          if (!placeholders.includes('Ngay')) {
-            placeholders.push('Ngay');
-          }
+          if (!placeholders.includes('Dia_Chi')) {placeholders.push('Dia_Chi');}
+          if (!placeholders.includes('Ngay')) {placeholders.push('Ngay');}
         }
         return placeholders;
       } else {
@@ -381,9 +361,7 @@ class MainApp {
 
   async loadConfig(folderPath) {
     try {
-      if (window.loadFolderConfig) {
-        return await window.loadFolderConfig(folderPath);
-      }
+      if (window.loadFolderConfig) {return await window.loadFolderConfig(folderPath);}
       return null;
     } catch (error) {
       return null;
@@ -446,9 +424,7 @@ class MainApp {
       const data = {};
       document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
         const ph = el.getAttribute('data-ph');
-        if (ph) {
-          data[ph] = el.value.trim();
-        }
+        if (ph) {data[ph] = el.value.trim();}
       });
       return data;
     } catch (error) {
@@ -461,9 +437,7 @@ class MainApp {
     this.updateTemplateCount();
     this.updateFormStatus();
     this.updateExportButton();
-    if (window.updateProfileIndicator) {
-      window.updateProfileIndicator();
-    }
+    if (window.updateProfileIndicator) {window.updateProfileIndicator();}
   }
 
   renderFiles() {
@@ -561,9 +535,7 @@ class MainApp {
 
   updateTemplateCount() {
     const templateCount = window.stateManager.getElement('templateCount');
-    if (templateCount) {
-      templateCount.textContent = this.templates.length;
-    }
+    if (templateCount) {templateCount.textContent = this.templates.length;}
   }
 
   updateFolderSelection() {
@@ -621,9 +593,7 @@ class MainApp {
 
   updateExportButton() {
     const exportBtn = window.stateManager.getElement('exportBtn');
-    if (exportBtn) {
-      exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;
-    }
+    if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
   }
 
   showFormLoading() {
@@ -655,40 +625,31 @@ class MainApp {
   showLoading() {
     this.isLoading = true;
     const loadingOverlay = window.stateManager.getElement('loadingOverlay');
-    if (loadingOverlay) {
-      loadingOverlay.style.display = 'flex';
-    }
+    if (loadingOverlay) {loadingOverlay.style.display = 'flex';}
     this.updateExportButton();
   }
 
   hideLoading() {
     this.isLoading = false;
     const loadingOverlay = window.stateManager.getElement('loadingOverlay');
-    if (loadingOverlay) {
-      loadingOverlay.style.display = 'none';
-    }
+    if (loadingOverlay) {loadingOverlay.style.display = 'none';}
     this.updateExportButton();
   }
 
   showSuccess(message) {
     const successModal = window.stateManager.getElement('successModal');
-    if (successModal) {
-      successModal.style.display = 'flex';
-    }
+    if (successModal) {successModal.style.display = 'flex';}
   }
 
   showError(message) {
     const errorModal = window.stateManager.getElement('errorModal');
     const errorMessage = window.stateManager.getElement('errorMessage');
     if (errorModal) {
-      if (errorMessage) {
-        errorMessage.textContent = message;
-      }
+      if (errorMessage) {errorMessage.textContent = message;}
       errorModal.style.display = 'flex';
     }
   }
 }
 
 if (typeof window !== 'undefined') {window.MainApp = MainApp;}
-
 if (typeof module !== 'undefined' && module.exports) {module.exports = MainApp;}
