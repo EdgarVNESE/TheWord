@@ -10,7 +10,6 @@
     const ph = input.getAttribute('data-ph');
     const match = ph ? ph.match(/^SV(\d*)$/) : null;
     const suffix = match ? match[1] : '';
-    
     loadValueFromSession(input);
    
     input.addEventListener('change', (e) => {
@@ -23,9 +22,7 @@
     });
    
     input.addEventListener('focus', () => {
-      if (programmaticChange) {
-        return;
-      }
+      if (programmaticChange) {return;}
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       dropdown.style.display = 'block';
@@ -50,7 +47,6 @@
     
     input.addEventListener('input', (e) => {
       if (!e.isTrusted) return;
-      
       const value = e.target.value.trim();
       if (value) {
         const suggestions = getAreaSuggestions(suffix);
@@ -63,10 +59,8 @@
     
     input.addEventListener('keydown', (e) => {
       if (dropdown.style.display !== 'block') return;
-      
       const items = dropdown.querySelectorAll('.area-suggestion-item');
       if (items.length === 0) return;
-      
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         selectedIndex = (selectedIndex + 1) % items.length;
@@ -145,7 +139,6 @@
     if (suggestions.length === 0) {
       const formData = collectFormFieldData();
       const sessionData = getSessionDataForCurrentGroup(formData, suffix);
-      
       if (sessionData[loaiDatFKey]) {
         const entries = sessionData[loaiDatFKey].split(';').map(e => e.trim()).filter(Boolean);
         entries.forEach(entry => {
@@ -174,7 +167,6 @@
         });
       }
     }
-    
     suggestions.sort((a, b) => parseFloat(a.value) - parseFloat(b.value));
     return suggestions;
   }
@@ -206,12 +198,10 @@
               const profileData = window.profileManager.getProfileData(sourceProfile);
               actualData = profileData?.[sourceGroup];
             }
-            
             if (!actualData) continue;
           }
           
           let matches = 0;
-          
           if (qshValue && actualData[qshKey] === qshValue) matches++;
           if (tdsValue && actualData[tdsKey] === tdsValue) matches++;
           if (tbdValue && actualData[tbdKey] === tbdValue) matches++;
@@ -221,7 +211,6 @@
         }
       }
     }
-  
     return {};
   }
   
@@ -299,13 +288,8 @@
     window.setupAreaInput = setupAreaInput;
     window.initAreaInputs = initAreaInputs;
     window.refreshAreaInputSuggestions = refreshAreaInputSuggestions;
-    window.addEventListener('form-rendered', () => {
-      initAreaInputs();
-    });
-    window.addEventListener('subgroup-added', () => {
-      initAreaInputs();
-    });
-    
+    window.addEventListener('form-rendered', () => {initAreaInputs();});
+    window.addEventListener('subgroup-added', () => {initAreaInputs();});
     window.addEventListener('data-filled', refreshAreaInputSuggestions);
     
     document.addEventListener('input', (e) => {
@@ -344,9 +328,7 @@
         });
       });
       
-      if (hasNewAreaInputs) {
-        setTimeout(initAreaInputs, 100);
-      }
+      if (hasNewAreaInputs) {setTimeout(initAreaInputs, 100);}
     });
     
     observer.observe(document.body, {

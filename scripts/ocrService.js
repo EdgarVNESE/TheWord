@@ -93,9 +93,7 @@ function parseAllFields(text) {
   
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   const cccdMatch = text.replace(/\s/g, '').match(/(\d{12})/);
-  if (cccdMatch) {
-    data.cccd = cccdMatch[1];
-  }
+  if (cccdMatch) {data.cccd = cccdMatch[1];}
   
   for (let i = 0; i < lines.length; i++) {
     if (/(?:Full\s*name|Họ\s*và\s*tên)/i.test(lines[i])) {
@@ -201,7 +199,4 @@ async function terminate() {
   }
 }
 
-module.exports = {
-  recognizeImage,
-  terminate
-};
+module.exports = {recognizeImage, terminate};

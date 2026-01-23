@@ -62,9 +62,7 @@
     }
   }
 
-  function getSelectedProfileId() {
-    return currentSelectedProfile;
-  }
+  function getSelectedProfileId() {return currentSelectedProfile;}
 
   function selectProfile(profileId) {
     const profiles = getAllProfiles();
@@ -78,7 +76,6 @@
 
   function getSelectedProfile() {
     if (!currentSelectedProfile) return null;
-    
     const profiles = getAllProfiles();
     return profiles[currentSelectedProfile] || null;
   }
@@ -90,9 +87,7 @@
 
   function createProfile(customId = null) {
     const profileId = customId ? String(customId) : String(getNextProfileNumber());
-    if (profileExists(profileId)) {
-      throw new Error(`Bộ hồ sơ số ${profileId} đã tồn tại`);
-    }
+    if (profileExists(profileId)) {throw new Error(`Bộ hồ sơ số ${profileId} đã tồn tại`);}
     
     const profiles = getAllProfiles();
     profiles[profileId] = {};
@@ -109,9 +104,7 @@
     const metadata = getProfileMetadata();
     delete metadata[profileId];
     window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-    if (currentSelectedProfile === profileId) {
-      currentSelectedProfile = null;
-    }
+    if (currentSelectedProfile === profileId) {currentSelectedProfile = null;}
     return true;
   }
 

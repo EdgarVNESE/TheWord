@@ -7,9 +7,7 @@ function cleanDecimalValue(value) {
 }
 
 function setupDecimalInputHandlers(el, onBlurCallback) {
-  const handleInput = (e) => {
-    e.target.value = cleanDecimalValue(e.target.value);
-  };
+  const handleInput = (e) => {e.target.value = cleanDecimalValue(e.target.value);};
   const handleBlur = (e) => {
     let rawValue = cleanDecimalValue(e.target.value);
     if (!rawValue || rawValue === '.') {
@@ -68,10 +66,7 @@ function clearInputStyle(el) {
   el.title = '';
 }
 
-function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
+function isValidEmail(email) {return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
 function setupCCCDInput(el) {
   const handleInput = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 12);
@@ -82,9 +77,7 @@ function setupCCCDInput(el) {
       clearInputStyle(e.target);
     }
   };
-  const handleFocus = (e) => {
-    e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
-  };
+  const handleFocus = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
   const handleBlur = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 12);
     if (!value) return;
@@ -111,9 +104,7 @@ function setupPhoneInput(el) {
   const handleInput = (e) => {
     e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
   };
-  const handleFocus = (e) => {
-    e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
-  };
+  const handleFocus = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
   const handleBlur = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
     if (!value) return;
@@ -144,6 +135,7 @@ function setupMSTInput(el) {
       clearInputStyle(e.target);
     }
   };
+
   const handleBlur = (e) => {
     let rawValue = getRawValue(e.target.value);
     if (!rawValue) return;
@@ -237,9 +229,7 @@ function setupMoneyInput(el) {
   setupCurrencyLikeInput(el, moneyTextKey);
 }
 
-function setupCompassInput(el) {
-  setupDecimalInputHandlers(el, null);
-}
+function setupCompassInput(el) {setupDecimalInputHandlers(el, null);}
 
 function setupSFieldInput(el) {
   const ph = el.getAttribute('data-ph');
@@ -305,9 +295,7 @@ function createDropdownNavigator(dropdown, onSelect) {
       dropdown.style.display = 'none';
     }
   };
-  const reset = () => {
-    selectedIndex = -1;
-  };
+  const reset = () => {selectedIndex = -1;};
   const hide = () => {
     dropdown.style.display = 'none';
     selectedIndex = -1;
@@ -329,6 +317,7 @@ function setupLandTypeInput(el, id) {
     });
     return;
   }
+
   el.dataset.landTypeSetup = 'true';
   const landKeys = window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
   const getSelectedCodes = (value) => value.split("+").map(s => s.trim().toUpperCase()).filter(Boolean);
@@ -336,6 +325,7 @@ function setupLandTypeInput(el, id) {
     const beforeCursor = value.slice(0, cursorPos);
     return (beforeCursor.split("+").pop() || "").toUpperCase();
   };
+
   const navigator = createDropdownNavigator(dropdown);
   const updateDropdown = (query) => {
     if (!dropdown || !el) return;
@@ -381,9 +371,7 @@ function setupLandTypeInput(el, id) {
     }
   });
   const handleClickOutside = (e) => {
-    if (!el?.contains(e.target) && !dropdown?.contains(e.target)) {
-      dropdown.style.display = "none";
-    }
+    if (!el?.contains(e.target) && !dropdown?.contains(e.target)) {dropdown.style.display = "none";}
   };
   document.addEventListener("click", handleClickOutside);
   if (!el._cleanupFunctions) el._cleanupFunctions = [];
@@ -401,9 +389,7 @@ function setupHTSDInput(fieldWrapper, inputId) {
   const selectInput = fieldWrapper.querySelector('.htsd-select');
   const commonInput = fieldWrapper.querySelector('input[data-htsd-type="common"]');
   const privateInput = fieldWrapper.querySelector('input[data-htsd-type="private"]');
-  if (!hiddenInput || !loai1Toggle || !loai2Toggle || !loai1Content || !loai2Content || !selectInput || !commonInput || !privateInput) {
-    return;
-  }
+  if (!hiddenInput || !loai1Toggle || !loai2Toggle || !loai1Content || !loai2Content || !selectInput || !commonInput || !privateInput) {return;}
   const updateHiddenValue = () => {
     const parts = [selectInput.value, commonInput.value, privateInput.value].filter(Boolean);
     hiddenInput.value = parts.join('|');
@@ -432,12 +418,12 @@ function fillHTSDField(groupData, targetSuffix) {
   } else if (typeof htsdData === 'string') {
     value = htsdData;
     printMode = null;
-  } else {
-    return;
-  }
+  } else {return;}
+
   if (!value) return;
   const fieldName = targetSuffix ? `HTSD${targetSuffix}` : 'HTSD';
   const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
+
   if (!htsdContainer) return;
   const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');
   const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
@@ -446,11 +432,13 @@ function fillHTSDField(groupData, targetSuffix) {
   const selectInput = htsdContainer.querySelector('select');
   const commonInput = htsdContainer.querySelector('input[data-htsd-type="common"]');
   const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
+
   if (!selectInput || !commonInput || !privateInput) return;
   const parts = value.split('|');
   const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
   const selectValue = parts.find(p => selectOptions.includes(p));
   const numbers = parts.filter(p => !selectOptions.includes(p) && !isNaN(parseFloat(p)));
+
   if (selectValue) {
     selectInput.value = selectValue;
     selectInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -520,15 +508,10 @@ function setupFlatpickr(selector, config = {}) {
       if (config.enableTime) {
         input._flatpickr = flatpickr(input, flatpickrConfig);
       } else {
-        const createFlatpickr = () => {
-          return flatpickr(input, flatpickrConfig);
-        };
-        
+        const createFlatpickr = () => {return flatpickr(input, flatpickrConfig);};
         const currentValue = input.value.trim();
         const isYearOnly = /^\d{4}$/.test(currentValue);
-        if (!isYearOnly) {
-          createFlatpickr();
-        }
+        if (!isYearOnly) {createFlatpickr();}
         
         input.addEventListener('input', function(e) {
           const val = e.target.value.trim();
@@ -586,7 +569,6 @@ function setupDatetimeInputs() {
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
-        
         const formattedValue = `${hours}:${minutes} - ${day}/${month}/${year}`;
         instance.input.value = formattedValue;
         instance.input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -602,9 +584,7 @@ function setupDatetimeInputs() {
         
         if (hourWrapper && !hourWrapper.parentNode.querySelector('.time-label-hour')) {
           hourWrapper.type = 'number';
-          hourWrapper.addEventListener('focus', function() {
-            this.select();
-          });
+          hourWrapper.addEventListener('focus', function() {this.select();});
           
           const hourLabel = document.createElement('span');
           hourLabel.className = 'time-label time-label-hour';
@@ -615,10 +595,7 @@ function setupDatetimeInputs() {
         
         if (minuteWrapper && !minuteWrapper.parentNode.querySelector('.time-label-minute')) {
           minuteWrapper.type = 'number';
-          minuteWrapper.addEventListener('focus', function() {
-            this.select();
-          });
-          
+          minuteWrapper.addEventListener('focus', function() {this.select();});
           const minuteLabel = document.createElement('span');
           minuteLabel.className = 'time-label time-label-minute';
           minuteLabel.textContent = 'phút';
@@ -671,13 +648,9 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       `<div class="suggestion-item" data-index="${idx}">${typeof item === 'string' ? item : item.name}</div>`
     ).join('');
     dropdown.style.display = items.length > 0 ? 'block' : 'none';
-    dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {
-      el.onclick = () => onSelect(items[idx]);
-    });
+    dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {el.onclick = () => onSelect(items[idx]);});
   };
-  const hideDropdown = (dropdown) => {
-    dropdown.style.display = 'none';
-  };
+  const hideDropdown = (dropdown) => {dropdown.style.display = 'none';};
   const createNavigationHandler = (dropdown, input, nextInput) => {
     let selectedIndex = -1;
     return (e) => {
@@ -730,9 +703,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       }, 100);
     });
   };
-  provinceInput.addEventListener('input', (e) => {
-    if (document.activeElement === e.target) provinceHandler();
-  });
+  provinceInput.addEventListener('input', (e) => {if (document.activeElement === e.target) provinceHandler();});
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
   const wardHandler = () => {
@@ -748,9 +719,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       villageInput.focus();
     });
   };  
-  wardInput.addEventListener('input', (e) => {
-    if (document.activeElement === e.target) wardHandler();
-  });
+  wardInput.addEventListener('input', (e) => {if (document.activeElement === e.target) wardHandler();});
   wardInput.addEventListener('focus', wardHandler);
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
@@ -769,9 +738,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       hideDropdown(villageDropdown);
     }
   };
-  villageInput.addEventListener('input', (e) => {
-    if (document.activeElement === e.target) villageHandler();
-  });
+  villageInput.addEventListener('input', (e) => {if (document.activeElement === e.target) villageHandler();});
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
@@ -786,9 +753,7 @@ function setupTabNavigation() {
   document.querySelectorAll('.form-section').forEach(section => {
     const allInputs = Array.from(section.querySelectorAll('input:not([type="hidden"]), select, textarea'));
     allInputs.forEach(input => {
-      if (input._tabNavigationHandler) {
-        input.removeEventListener('keydown', input._tabNavigationHandler);
-      }
+      if (input._tabNavigationHandler) {input.removeEventListener('keydown', input._tabNavigationHandler);}
       const handler = (e) => {
         if (e.key === 'Tab' && !e.shiftKey) {
           const focusableInputs = Array.from(section.querySelectorAll('input:not([disabled]):not([type="hidden"]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'));
@@ -1036,9 +1001,7 @@ function setupLandTypeDetailInput(container, inputId) {
     hideExtraInputs();
     dropdown.style.display = 'none';
   });
-  const handleClickOutside = (e) => {
-    if (!container.contains(e.target)) dropdown.style.display = 'none';
-  };
+  const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
   document.addEventListener('click', handleClickOutside);
   const hiddenInput = document.getElementById(inputId);
   if (hiddenInput?.value) {
@@ -1122,12 +1085,7 @@ function setupLandTypeSizeInput(container, inputId) {
       deleteBtn.className = 'tag-delete';
       deleteBtn.innerHTML = '×';
       deleteBtn.title = 'Xóa';
-      deleteBtn.onclick = (e) => {
-        e.stopPropagation();
-        tags.splice(idx, 1);
-        renderTags();
-        updateHiddenValue();
-      };
+      deleteBtn.onclick = (e) => {e.stopPropagation(); tags.splice(idx, 1); renderTags(); updateHiddenValue();};
       tagEl.appendChild(codeSpan);
       tagEl.appendChild(areaSpan);
       tagEl.appendChild(deleteBtn);
@@ -1203,9 +1161,7 @@ function setupLandTypeSizeInput(container, inputId) {
     hideExtraInputs();
     dropdown.style.display = 'none';
   });
-  const handleClickOutside = (e) => {
-    if (!container.contains(e.target)) dropdown.style.display = 'none';
-  };
+  const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
   document.addEventListener('click', handleClickOutside);
   const hiddenInput = document.getElementById(inputId);
   if (hiddenInput?.value) {
@@ -1275,7 +1231,6 @@ function reSetupAllInputs() {
     const ph = input.getAttribute('data-ph');
     if (ph?.match(/^S\d*$/)) setupSFieldInput(input);
   });
-  
   
   document.querySelectorAll('input[data-type="land_type"]').forEach(input => {
     delete input.dataset.landTypeSetup;

@@ -17,7 +17,6 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   
   let subgroupContainer = null;
   const allSubgroups = document.querySelectorAll('.form-subgroup');
-  
   for (const subgroup of allSubgroups) {
     const subgroupId = subgroup.getAttribute('data-subgroup-id');
     let isMatch = false;
@@ -43,12 +42,9 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     }
   }
   
-  if (!subgroupContainer) {
-    return;
-  }
+  if (!subgroupContainer) {return;}
   
   const fields = subgroupContainer.querySelectorAll('[data-ph]');
-  
   fields.forEach(field => {
     const fieldType = field.getAttribute('data-type');
     const placeholder = field.getAttribute('data-ph');
@@ -108,9 +104,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
       return;
     }
     
-    if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {
-      return;
-    }
+    if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {return;}
     
     const fieldInput = document.querySelector(`[data-ph="${fieldName}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
@@ -133,7 +127,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
         if (match) {
           const [, hour, minute, day, month, year] = match;
           element.value = cleanValue;
-          
           if (element._flatpickr) {
             const date = new Date(year, parseInt(month) - 1, day, hour, minute);
             element._flatpickr.setDate(date, false);
@@ -169,7 +162,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {
       window.fillHTSDField(groupData, targetSuffix);
     }
-    
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }
@@ -207,25 +199,15 @@ function fillAddressField(placeholder, addressString) {
            cleanProvinceName.toLowerCase().includes(cleanPName.toLowerCase());
   });
   
-  if (!province) {
-    return;
-  }
-  
-  if (!provinceInput._addressSetup) {
-    return;
-  }
+  if (!province) {return;}
+  if (!provinceInput._addressSetup) {return;}
   
   provinceInput.value = province.name;
   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
   provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
   
-  if (provinceInput._addressSetup) {
-    provinceInput._addressSetup.selectedProvince = province;
-  }
-  
-  if (wardInput) {
-    wardInput.disabled = false;
-  }
+  if (provinceInput._addressSetup) {provinceInput._addressSetup.selectedProvince = province;}
+  if (wardInput) {wardInput.disabled = false;}
   
   setTimeout(() => {
     if (parts.length < 2) return;
@@ -238,24 +220,15 @@ function fillAddressField(placeholder, addressString) {
              cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
     });
     
-    if (!ward) {
-      return;
-    }
-    
+    if (!ward) {return;}
     if (!wardInput) return;
     
     wardInput.value = ward.name;
     wardInput.dispatchEvent(new Event('input', { bubbles: true }));
     wardInput.dispatchEvent(new Event('change', { bubbles: true }));
     
-    if (wardInput._addressSetup) {
-      wardInput._addressSetup.selectedWard = ward;
-    }
-    
-    if (villageInput) {
-      villageInput.disabled = false;
-    }
-    
+    if (wardInput._addressSetup) {wardInput._addressSetup.selectedWard = ward;}
+    if (villageInput) {villageInput.disabled = false;}
     if (parts.length >= 3 && villageInput) {
       setTimeout(() => {
         const villageName = parts[0];
@@ -283,7 +256,4 @@ function fillAddressField(placeholder, addressString) {
   }, 100);
 }
 
-window.DataFiller = {
-   fillFormWithMenData,
-   fillAddressField
-};
+window.DataFiller = {fillFormWithMenData, fillAddressField};

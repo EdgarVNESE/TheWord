@@ -23,9 +23,7 @@
       return;
     }
 
-    if (isInputField) {
-      return;
-    }
+    if (isInputField) {return;}
 
     if (event.ctrlKey && event.key === 'r') {
       event.preventDefault();

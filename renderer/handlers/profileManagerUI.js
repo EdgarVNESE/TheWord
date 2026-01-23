@@ -108,7 +108,6 @@
     renderProfileList() {
       const container = document.getElementById("profileListContainer");
       if (!container) return;
-
       const metadata = window.profileManager.getProfileMetadata();
       let profileIds = Object.keys(this.profiles);
 
@@ -224,12 +223,10 @@
       const minutes = Math.floor(diff / 60000);
       const hours = Math.floor(diff / 3600000);
       const days = Math.floor(diff / 86400000);
-
       if (minutes < 1) return 'Vừa xong';
       if (minutes < 60) return `${minutes} phút trước`;
       if (hours < 24) return `${hours} giờ trước`;
       if (days < 7) return `${days} ngày trước`;
-      
       const date = new Date(timestamp);
       return date.toLocaleDateString('vi-VN');
     }
@@ -296,7 +293,6 @@
           this.renderProfileList();
           updateProfileIndicator();
           this.refreshSystemAfterProfileChange();
-
           showSuccess(`Đã tạo "Bộ hồ sơ ${newProfileId}" và tự động chọn làm hồ sơ hiện tại`);
           closeModal();
         } catch (error) {
@@ -337,7 +333,6 @@
           this.renderProfileList();
           updateProfileIndicator();
           this.refreshSystemAfterProfileChange();
-
           showSuccess(`Đã chọn "Bộ hồ sơ ${profileId}"`);
         } else {
           showError("Không thể chọn hồ sơ này");

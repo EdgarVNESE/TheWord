@@ -12,8 +12,7 @@ async function loadTemplates() {
     window.stateManager.getElement("formArea").innerHTML = "";
     updateTemplateCounts();
     setupTemplateEventListeners();
-  } catch (err) {
-  }
+  } catch (err) {}
 }
 
 function renderTemplateItem(folder, actionType) {
@@ -59,9 +58,7 @@ function renderLeftTable(templates) {
 
 function renderRightTable(templates) {
   const container = window.stateManager.querySelector("#rightTable");
-  if (!container) {
-    return;
-  }
+  if (!container) {return;}
   container.innerHTML = "";
  
   templates.forEach((file) => {
@@ -108,17 +105,13 @@ function setupTemplateEventListeners() {
     if (e.target.closest('.action-btn.add')) {
       const button = e.target.closest('.action-btn.add');
       const file = button.dataset.file;
-      if (file) {
-        selectTemplate(file);
-      }
+      if (file) {selectTemplate(file);}
     }
     
     if (e.target.closest('.action-btn.remove')) {
       const button = e.target.closest('.action-btn.remove');
       const file = button.dataset.file;
-      if (file) {
-        removeTemplate(file);
-      }
+      if (file) {removeTemplate(file);}
     }
   });
 }

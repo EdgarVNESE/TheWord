@@ -21,9 +21,7 @@
       this.show();
     }
     async onInit() {}
-    getModalBodyHTML() {
-      return '<div>Override getModalBodyHTML() in subclass</div>';
-    }
+    getModalBodyHTML() {return '<div>Override getModalBodyHTML() in subclass</div>';}
     createModal() {
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const modalHtml = `
@@ -44,15 +42,12 @@
       this.modal = document.getElementById(this.modalId);
     }
     setupEventListeners() {
-      if (!this.modal) {
-        return;
-      }
+      if (!this.modal) {return;}
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const closeBtn = this.modal.querySelector(`.${baseClass}-close`);
       if (closeBtn) {
         this.addEventListener(closeBtn, 'click', () => this.hide());
-      } else {
-      }
+      } else {}
       this.setupCustomEventListeners();
     }
     setupCustomEventListeners() {}
@@ -104,8 +99,7 @@
       this.modal = null;
       this.isInitialized = false;
     }
-    onCleanup() {
-    }
+    onCleanup() {}
     updateBody(html) {
       if (!this.modal) return;
       const baseClass = this.modalClass.replace(/-modal$/, '');
@@ -121,10 +115,6 @@
       return this.modal ? this.modal.querySelectorAll(selector) : [];
     }
   }
-  if (typeof window !== 'undefined') {
-    window.BaseModal = BaseModal;
-  }
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BaseModal };
-  }
+  if (typeof window !== 'undefined') {window.BaseModal = BaseModal;}
+  if (typeof module !== 'undefined' && module.exports) {module.exports = { BaseModal };}
 })();

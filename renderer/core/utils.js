@@ -30,7 +30,6 @@ function formatCCCD(number) {
   if (number.length === 12 && /^\d{12}$/.test(number)) {
     return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}.${number.slice(9, 12)}`;
   }
-  
   return "";
 }
 
@@ -68,7 +67,6 @@ function numberToVietnameseWords(number) {
   number = Number(number);
   if (!Number.isFinite(number) || isNaN(number)) return "";
   if (number === 0) return "không đồng";
-
   const units = ["", "nghìn", "triệu", "tỷ"];
   const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
@@ -130,20 +128,16 @@ function numberToAreaWords(number) {
     
     if (isNaN(integerNum) && isNaN(decimalNum)) return "";
     if (integerNum === 0 && decimalNum === 0) return "không mét vuông";
-    
     let result = "";
-
     if (integerNum > 0) {
       result = numberToAreaWordsInteger(integerNum);
     } else {
       result = "không";
     }
-    
     if (decimalNum > 0) {
       const decimalWords = numberToAreaWordsInteger(decimalNum);
       result += (result ? " phẩy " : "") + decimalWords;
     }
-    
     return result + " mét vuông";
   } else {
     const num = Number(number);
@@ -157,7 +151,6 @@ function numberToAreaWordsInteger(number) {
   number = Number(number);
   if (!Number.isFinite(number) || isNaN(number)) return "";
   if (number === 0) return "không";
-
   const units = ["", "nghìn", "triệu", "tỷ"];
   const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
@@ -167,7 +160,7 @@ function numberToAreaWordsInteger(number) {
     let ten = Math.floor((n % 100) / 10);
     let unit = n % 10;
     let str = "";
-    
+
     if (hundred) str += words[hundred] + " trăm";
     else if (n >= 10 && !isHighestOrder) str += "không trăm";
     

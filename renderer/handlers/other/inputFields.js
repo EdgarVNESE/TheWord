@@ -237,7 +237,6 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   }
-
   return { inputHtml, inputId };
 }
 
@@ -267,8 +266,5 @@ function renderDropdownOptions(dropdown, options, filterText) {
   });
 }
 
-window.InputFields = {
-    renderGenericInputField,
-    renderDropdownOptions
-};
+window.InputFields = {renderGenericInputField, renderDropdownOptions};
 

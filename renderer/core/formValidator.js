@@ -111,9 +111,7 @@ function highlightErrorFields(errors) {
     const fieldName = error.field;
     if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {
       const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
-      if (htsdContainer) {
-        highlightHTSDField(htsdContainer);
-      }
+      if (htsdContainer) {highlightHTSDField(htsdContainer);}
       return;
     }
     let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
@@ -127,9 +125,7 @@ function highlightErrorFields(errors) {
       });
       return;
     } 
-    if (inputElement) {
-      highlightElement(inputElement);
-    }
+    if (inputElement) {highlightElement(inputElement);}
   });
 }
 
@@ -165,9 +161,7 @@ function highlightHTSDField(htsdContainer) {
       btn.classList.remove('validation-error');
     });
     
-    toggleButtons.forEach(btn => {
-      btn.removeEventListener('click', removeGroupErrorStyle);
-    });
+    toggleButtons.forEach(btn => {btn.removeEventListener('click', removeGroupErrorStyle);});
   };
   toggleButtons.forEach(btn => {
     highlightElement(btn);
@@ -206,9 +200,7 @@ function showValidationNotification(errors) {
   const errorsBySubgroup = {};
   errors.forEach(error => {
     const key = error.subgroupLabel || error.subgroup;
-    if (!errorsBySubgroup[key]) {
-      errorsBySubgroup[key] = [];
-    }
+    if (!errorsBySubgroup[key]) {errorsBySubgroup[key] = [];}
     errorsBySubgroup[key].push(error);
   });
   let message = '';
@@ -275,9 +267,7 @@ function scrollToFirstError(errors) {
 }
 
 function switchToTab(groupKey) {
-  document.querySelectorAll('.taskbar-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
+  document.querySelectorAll('.taskbar-btn').forEach(btn => {btn.classList.remove('active');});
   const targetBtn = document.querySelector(`.taskbar-btn[data-section="${groupKey}"]`);
   if (targetBtn) {targetBtn.classList.add('active');}
   document.querySelectorAll('.form-section').forEach(section => {section.classList.remove('active');});
@@ -313,9 +303,5 @@ if (typeof window !== 'undefined') {
   window.validateField = validateField;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    validateForm,
-    validateFormData,
-    validateField
-  };
+  module.exports = {validateForm, validateFormData, validateField};
 }

@@ -105,9 +105,7 @@ class StorageManagerUI {
         const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
         const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
         window.notificationManager.show(`Import thành công!\n\nHồ sơ hiện tại: ${currentProfiles}\nHồ sơ import: ${importedProfiles}\nTổng sau kết hợp: ${totalProfiles}`,'success');
-        setTimeout(() => {
-          window.location.reload();
-        }, 1500);
+        setTimeout(() => {window.location.reload();}, 1500);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Import thất bại: ${result.error}`,'error');
       }

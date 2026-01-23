@@ -186,14 +186,10 @@
     const overlay = document.getElementById('dataSuggestionModalOverlay');
     const closeBtn = document.getElementById('closeSuggestionModal');
     const cancelBtn = document.getElementById('cancelSuggestion');
-    const closeModal = () => {
-      modalContainer.remove();
-    };
+    const closeModal = () => {modalContainer.remove();};
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeModal();
-    });
+    overlay.addEventListener('click', (e) => {if (e.target === overlay) closeModal();});
     const selectButtons = modalContainer.querySelectorAll('.data-suggestion-select-btn');
     selectButtons.forEach((btn, index) => {
       btn.addEventListener('click', () => {
@@ -283,9 +279,7 @@
 
   function getCurrentSubgroupId(inputElement) {
     const subgroupDiv = inputElement.closest('.form-subgroup');
-    if (subgroupDiv) {
-      return subgroupDiv.getAttribute('data-subgroup-id');
-    }
+    if (subgroupDiv) {return subgroupDiv.getAttribute('data-subgroup-id');}
     return null;
   }
 
@@ -328,12 +322,8 @@
   }
 
   function setupAllSuggestions() {
-    document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {
-      setupSuggestion(input);
-    });
-    document.querySelectorAll('input[data-ph^="QSH"]').forEach(input => {
-      setupSuggestion(input);
-    });
+    document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {setupSuggestion(input);});
+    document.querySelectorAll('input[data-ph^="QSH"]').forEach(input => {setupSuggestion(input);});
   }
 
   function startObservingDOM() {
@@ -356,10 +346,7 @@
         });
       });
     });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
+    observer.observe(document.body, {childList: true, subtree: true});
     return observer;
   }
   if (typeof window !== 'undefined') {

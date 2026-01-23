@@ -1,17 +1,7 @@
 (function() {
   class FormBuilder {
     static buildField(config) {
-      const {
-        type = 'text',
-        id,
-        label,
-        value = '',
-        placeholder = '',
-        required = false,
-        options = [],
-        fullWidth = false,
-        className = 'person-form'
-      } = config;
+      const {type = 'text', id, label, value = '', placeholder = '', required = false, options = [], fullWidth = false, className = 'person-form'} = config;
       const requiredMark = required ? ' *' : '';
       const widthClass = fullWidth ? ' full-width' : '';
       if (type === 'select') {
@@ -151,17 +141,10 @@
     }
     static hideFormError() {
       const errorDiv = document.getElementById('personFormError');
-      if (errorDiv) {
-        errorDiv.style.display = 'none';
-      }
+      if (errorDiv) {errorDiv.style.display = 'none';}
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.FormBuilder = FormBuilder;
-  }
-
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { FormBuilder };
-  }
+  if (typeof window !== 'undefined') {window.FormBuilder = FormBuilder;}
+  if (typeof module !== 'undefined' && module.exports) {module.exports = { FormBuilder };}
 })();

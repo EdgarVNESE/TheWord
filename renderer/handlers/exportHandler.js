@@ -43,9 +43,7 @@ function setupExportButton() {
 
     try {
       const result = await window.ipcRenderer.invoke("export-word", {folderName: folderName, data, exportType,});
-
       if (typeof hideLoading === 'function') {hideLoading();}
-
       if (!result) {
         showError("Xuất file thất bại!");
       } else {
@@ -55,7 +53,6 @@ function setupExportButton() {
       if (typeof hideLoading === 'function') {
         hideLoading();
       }
-      
       showError("Xuất file thất bại!");
     }
   });

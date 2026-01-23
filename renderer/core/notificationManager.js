@@ -99,9 +99,7 @@
       return div.innerHTML;
     }
     clear() {
-      if (this.container) {
-        this.container.innerHTML = '';
-      }
+      if (this.container) {this.container.innerHTML = '';}
     }
   }
   if (typeof window !== 'undefined') {

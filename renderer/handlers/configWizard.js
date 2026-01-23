@@ -1,8 +1,6 @@
 (function() {
   const BaseModal = window.BaseModal;
-  if (!BaseModal) {
-    return;
-  }
+  if (!BaseModal) {return;}
 
   class ConfigWizard extends BaseModal {
     constructor() {
@@ -171,12 +169,11 @@
       }
 
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
-      
       const html = availableGroups.map(group => {
-        const isSelected = selectedGroups.includes(group.id);
-        const isSuggested = suggestedGroups.includes(group.id);
-        const assignedSubgroupIds = this.templateEntry.placeholders[group.id] || [];
-        const availableSubgroups = this._getAvailableSubgroupsForGroup(group.id);
+      const isSelected = selectedGroups.includes(group.id);
+      const isSuggested = suggestedGroups.includes(group.id);
+      const assignedSubgroupIds = this.templateEntry.placeholders[group.id] || [];
+      const availableSubgroups = this._getAvailableSubgroupsForGroup(group.id);
 
         return `
           <div class="group-item ${isSelected ? 'selected' : ''} ${isSuggested && !isSelected ? 'suggested' : ''}">
@@ -285,7 +282,6 @@
       if (allPlaceholders.length === 0) {
         warnings.push('Template không có placeholder nào. Bạn có chắc muốn tiếp tục?');
       }
-
       return {valid: errors.length === 0, errors, warnings};
     }
 
@@ -293,11 +289,7 @@
       try {
         const templateName = this.querySelector('#templateName')?.value?.trim();
         const templateDescription = '';
-
-        if (!templateName) {
-          throw new Error('Template name is required');
-        }
-
+        if (!templateName) {throw new Error('Template name is required');}
         const visibilityStates = {};
         this.templateEntry.groups.forEach(groupId => {
           const subgroups = this._getSubgroupsForGroup(groupId);
@@ -329,9 +321,7 @@
       try {
         const templateName = this.querySelector('#templateName')?.value?.trim();
         const templateDescription = '';
-
         if (!templateName) {throw new Error('Template name is required');}
-
         const templateEntry = {
           id: this.templateEntry.id,
           filename: this.templateEntry.filename,
@@ -381,7 +371,6 @@
             }
           }
         });
-
         return {templateEntry, updatedFieldMappings, newGroups};
       } catch (error) {
         throw new Error(`Failed to collect form data: ${error.message}`);
@@ -413,7 +402,6 @@
           this.resolveCallback(result);
           this.resolveCallback = null;
         }
-
         this.hide();
       } catch (error) {
         this._showErrorMessage('❌ Lỗi không mong đợi', [error.message || 'Đã xảy ra lỗi khi lưu cấu hình']);
@@ -425,7 +413,6 @@
         this.resolveCallback(null);
         this.resolveCallback = null;
       }
-
       this.hide();
     }
 
@@ -538,13 +525,11 @@
 
     handleAddSubgroupToGroup(groupId, subgroupId) {
       if (!groupId || !subgroupId) {return false;}
-
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       if (assignedSubgroups.includes(subgroupId)) {
         showError(`Lỗi trùng lặp\n\nSubgroup "${subgroupId}" đã tồn tại trong group "${groupId}".\n\nMỗi subgroup chỉ có thể được thêm vào một group một lần.`);
         return false;
       }
-
       assignedSubgroups.push(subgroupId);
       this.templateEntry.placeholders[groupId] = assignedSubgroups;
       this.renderGroupsList();

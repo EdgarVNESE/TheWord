@@ -16,9 +16,7 @@ class DarkModeManager {
     this.isDarkMode = savedMode === 'true';
   }
 
-  savePreference() {
-    localStorage.setItem(this.darkModeKey, this.isDarkMode.toString());
-  }
+  savePreference() {localStorage.setItem(this.darkModeKey, this.isDarkMode.toString());}
 
   applyTheme() {
     if (this.isDarkMode) {
@@ -79,13 +77,6 @@ class DarkModeManager {
 }
 
 const darkModeManager = new DarkModeManager();
-
-if (typeof window !== 'undefined') {
-  window.darkModeManager = darkModeManager;
-}
-
+if (typeof window !== 'undefined') {window.darkModeManager = darkModeManager;}
 darkModeManager.init();
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = darkModeManager;
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = darkModeManager;}

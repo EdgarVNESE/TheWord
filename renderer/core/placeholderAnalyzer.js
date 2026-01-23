@@ -16,12 +16,8 @@
 
       const expandedPlaceholders = [...placeholders];
       if (placeholders.includes('Ngay_Full')) {
-        if (!expandedPlaceholders.includes('Dia_Chi')) {
-          expandedPlaceholders.push('Dia_Chi');
-        }
-        if (!expandedPlaceholders.includes('Ngay')) {
-          expandedPlaceholders.push('Ngay');
-        }
+        if (!expandedPlaceholders.includes('Dia_Chi')) {expandedPlaceholders.push('Dia_Chi');}
+        if (!expandedPlaceholders.includes('Ngay')) {expandedPlaceholders.push('Ngay');}
       }
 
       const patterns = this.identifyPatterns(expandedPlaceholders);
@@ -111,7 +107,6 @@
     const firstSubgroup = fieldMapping.subgroups[0];
     const label = firstSubgroup.label;
     const id = `MEN${suffix}`;
-    
     return {id: id, label: label, visible: false};
   }
 
@@ -127,11 +122,7 @@
       for (const placeholder of placeholders) {
         const { baseName, suffix } = this.parsePlaceholder(placeholder);
         const applicableGroups = this.findGroupFromFieldSchemas(baseName, fieldSchemas);
-        
-        if (!applicableGroups || applicableGroups.length === 0) {
-          continue;
-        }
-        
+        if (!applicableGroups || applicableGroups.length === 0) {continue;}
         if (suffix) {
           for (const group of applicableGroups) {
             const fieldMapping = fieldMappings.find(fm => fm.group === group);
@@ -141,12 +132,8 @@
             if (suffixIndex >= 0) {
               const subgroupId = fieldMapping.subgroups[suffixIndex].id;
               const key = `${group}:${subgroupId}`;
-              
-              if (!groupSubgroupMap.has(key)) {
-                groupSubgroupMap.set(key, { group, subgroupId, placeholders: []});
-              }
+              if (!groupSubgroupMap.has(key)) {groupSubgroupMap.set(key, { group, subgroupId, placeholders: []});}
               groupSubgroupMap.get(key).placeholders.push(placeholder);
-              
               placeholderToSubgroup[placeholder] = {group,subgroup: subgroupId};
             }
           }
@@ -154,32 +141,20 @@
           for (const group of applicableGroups) {
             const fieldMapping = fieldMappings.find(fm => fm.group === group);
             if (!fieldMapping) continue;
-            
             const subgroupId = fieldMapping.subgroups[0].id;
             const key = `${group}:${subgroupId}`;
-            
-            if (!groupSubgroupMap.has(key)) {
-              groupSubgroupMap.set(key, {group, subgroupId, placeholders: []});
-            }
+            if (!groupSubgroupMap.has(key)) {groupSubgroupMap.set(key, {group, subgroupId, placeholders: []});}
             groupSubgroupMap.get(key).placeholders.push(placeholder);
-            
             placeholderToSubgroup[placeholder] = {group, subgroup: subgroupId};
           }
         }
       }
       
       for (const [key, data] of groupSubgroupMap.entries()) {
-        if (!suggestedMapping[data.group]) {
-          suggestedMapping[data.group] = {};
-        }
-        if (!suggestedMapping[data.group][data.subgroupId]) {
-          suggestedMapping[data.group][data.subgroupId] = [];
-        }
+        if (!suggestedMapping[data.group]) {suggestedMapping[data.group] = {};}
+        if (!suggestedMapping[data.group][data.subgroupId]) {suggestedMapping[data.group][data.subgroupId] = [];}
         suggestedMapping[data.group][data.subgroupId].push(...data.placeholders);
-        
-        const existingSubgroup = autoCreatedSubgroups.find(
-          sg => sg.groupId === data.group && sg.subgroupId === data.subgroupId
-        );
+        const existingSubgroup = autoCreatedSubgroups.find(sg => sg.groupId === data.group && sg.subgroupId === data.subgroupId);
         if (!existingSubgroup) {
           const fieldMapping = fieldMappings.find(fm => fm.group === data.group);
           const subgroup = fieldMapping?.subgroups?.find(sg => sg.id === data.subgroupId);
@@ -191,17 +166,11 @@
             visible: subgroup?.visible !== undefined ? subgroup.visible : false
           });
         }
-      }
-      
+      } 
       return {suggestedMapping, autoCreatedSubgroups, placeholderToSubgroup};
     }
 }
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = PlaceholderAnalyzer;
-  }
-
-  if (typeof window !== 'undefined') {
-    window.PlaceholderAnalyzer = PlaceholderAnalyzer;
-  }
+  if (typeof module !== 'undefined' && module.exports) {module.exports = PlaceholderAnalyzer;}
+  if (typeof window !== 'undefined') {window.PlaceholderAnalyzer = PlaceholderAnalyzer;}
 })();

@@ -72,16 +72,17 @@
         fieldMappings: this._getDefaultFieldMappings()
       };
     }
+
     _generateTemplateId(fileName) {
       const nameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
     return nameWithoutExt
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
-  }
-    _generateTemplateName(fileName) {
-      return fileName.replace(/\.[^/.]+$/, '');
-  }
+    }
+    
+    _generateTemplateName(fileName) {return fileName.replace(/\.[^/.]+$/, '');}
+
     _createPlaceholderMapping(placeholders, matchResult, existingConfig, suggestionResult) {
       const mapping = {};
       const { groups } = matchResult;
@@ -174,14 +175,8 @@
         }
       };
     }
-    _getDefaultFieldMappings() {
-      return [];
-    }
+    _getDefaultFieldMappings() {return [];}
 }
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = ConfigGenerator;
-  }
-  if (typeof window !== 'undefined') {
-    window.ConfigGenerator = ConfigGenerator;
-  }
+  if (typeof module !== 'undefined' && module.exports) {module.exports = ConfigGenerator;}
+  if (typeof window !== 'undefined') {window.ConfigGenerator = ConfigGenerator;}
 })();

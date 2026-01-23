@@ -1,9 +1,7 @@
 (function() {
   const BaseModal = window.BaseModal;
   
-  if (!BaseModal) {
-    return;
-  }
+  if (!BaseModal) {return;}
 
   class ManagementPage extends BaseModal {
     constructor() {
@@ -60,16 +58,12 @@
 
     async openFileManagement() {
       this.hide();
-      if (window.fileManager) {
-        await window.fileManager.init();
-      }
+      if (window.fileManager) {await window.fileManager.init();}
     }
 
     async openProfileManagement() {
       this.hide();
-      if (window.profileManagerUI) {
-        await window.profileManagerUI.init();
-      }
+      if (window.profileManagerUI) {await window.profileManagerUI.init();}
     }
 
     async openDataManagement() {
@@ -89,13 +83,9 @@
 
     async openStorageManagement() {
       this.hide();
-      if (window.storageManagerUI) {
-        await window.storageManagerUI.show();
-      }
+      if (window.storageManagerUI) {await window.storageManagerUI.show();}
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.managementPage = new ManagementPage();
-  }
+  if (typeof window !== 'undefined') {window.managementPage = new ManagementPage();}
 })();

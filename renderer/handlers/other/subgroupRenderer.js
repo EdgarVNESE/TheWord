@@ -43,13 +43,10 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   `;
   
   const reuseDropdownHtml = renderReuseDataDropdown(groupKey, subKey, config);
-  if (reuseDropdownHtml) {
-    subgroupDiv.innerHTML += reuseDropdownHtml;
-  }
+  if (reuseDropdownHtml) {subgroupDiv.innerHTML += reuseDropdownHtml;}
 
   const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
   const sortedItems = sortGenericFields(items);
-  
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
   const filteredItems = sortedItems.filter(({ ph }) => !skipLandFields.has(ph));
   
@@ -71,9 +68,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     } else {
       for (let j = 0; j < 3 && i < filteredItems.length; j++) {
         const { ph: currentPh, def: currentDef } = filteredItems[i];
-        if (currentDef.type === 'land_type_detail' || currentDef.type === 'textarea') {
-          break;
-        }
+        if (currentDef.type === 'land_type_detail' || currentDef.type === 'textarea') {break;}
         const { inputHtml } = renderGenericInputField(currentPh, currentDef, groupKey, subKey);
         const cellDiv = document.createElement("div");
         cellDiv.className = "form-cell form-field";
@@ -82,10 +77,8 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
         i++;
       }
     }
-    
     subgroupDiv.appendChild(rowDiv);
   }
-  
   return subgroupDiv;
 }
 
@@ -107,7 +100,6 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
     window.sessionStorageManager.getAvailableMenGroups() : [];
   
   if (allGroups.length === 0) return null;
-  
   const isLandGroup = groupKey === 'LAND';
   const isPageGroup = groupKey === 'PAGE';
   
@@ -126,23 +118,17 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
         let groupLabel = null;
         if (config.groups) {
           const groupDef = config.groups.find(g => g.id === group.groupKey);
-          if (groupDef && groupDef.label) {
-            groupLabel = groupDef.label;
-          }
+          if (groupDef && groupDef.label) {groupLabel = groupDef.label;}
         }
         
         if (!groupLabel && config.fieldMappings) {
           const mapping = config.fieldMappings.find(m => 
             m.subgroups && m.subgroups.includes(group.groupKey)
           );
-          if (mapping && mapping.label) {
-            groupLabel = mapping.label;
-          }
+          if (mapping && mapping.label) {groupLabel = mapping.label;}
         }
         
-        if (groupLabel) {
-          finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);
-        }
+        if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
       }
       
       return {
@@ -152,7 +138,6 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   });
   
   if (availableGroups.length === 0) return null;
-  
   const dropdownId = `reuse-${groupKey}-${subKey}-${Date.now()}`;
   
   return `

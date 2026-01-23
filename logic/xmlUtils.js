@@ -1,7 +1,5 @@
 const xmlUtils = {
-    escapeXml: function(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-    },
+    escapeXml: function(str) {return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');},
     normalizePlaceholders: function(text) {
         let result = text;
         for (let i = 0; i < 5; i++) {
@@ -16,18 +14,14 @@ const xmlUtils = {
         }
         result = result.replace(/\{\{[^}]*<[^>]*>[^}]*\}\}/g, (match) => {
             const textContent = match.replace(/<[^>]*>/g, '').replace(/[{}]/g, '');
-            if (textContent.trim() && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(textContent.trim())) {
-                return `{{${textContent.trim()}}}`;
-            }
+            if (textContent.trim() && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(textContent.trim())) {return `{{${textContent.trim()}}}`;}
             return '';
         });
         result = result.replace(/\}\}+}/g, '}}');
         result = result.replace(/\{\{[^a-zA-Z_][^}]*\}\}/g, '');
         result = result.replace(/\{\{[^}]*\s+[^}]*\}\}/g, (match) => {
             const content = match.replace(/[{}]/g, '').trim();
-            if (content && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(content)) {
-                return `{{${content}}}`;
-            }
+            if (content && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(content)) {return `{{${content}}}`;}
             return '';
         });
         return result;

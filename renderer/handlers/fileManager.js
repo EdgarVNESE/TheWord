@@ -1,8 +1,6 @@
 (function() {
   const BaseModal = window.BaseModal;
-  if (!BaseModal) {
-    return;
-  }
+  if (!BaseModal) {return;}
 
   class FileManager extends BaseModal {
     constructor() {
@@ -76,9 +74,7 @@
 
     setupCustomEventListeners() {
       const addFileBtn = this.querySelector('#addFileBtn');
-      if (addFileBtn) {
-        this.addEventListener(addFileBtn, 'click', () => this.handleAddFile());
-      }
+      if (addFileBtn) {this.addEventListener(addFileBtn, 'click', () => this.handleAddFile());}
 
       const folderContainer = this.querySelector('#folderListContainer');
       if (folderContainer) {
@@ -116,7 +112,6 @@
     renderFolderList() {
       const container = document.getElementById('folderListContainer');
       if (!container) return;
-
       if (this.folders.length === 0) {
         container.innerHTML = `
           <div class="folder-empty-state">
@@ -148,7 +143,6 @@
 
       this.selectedFolder = folder;
       this.files = await this.loadFilesInFolder(folder.path);
-
       this.renderFolderList();
       this.renderFileList();
       
@@ -284,9 +278,7 @@
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
         const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
         const filePath = tempFilePath;
-        if (!tempFilePath) {
-          throw new Error('Temp file path is missing');
-        }
+        if (!tempFilePath) {throw new Error('Temp file path is missing');}
 
         const analyzer = new window.PlaceholderAnalyzer();
         const analysis = await analyzer.analyzePlaceholders(filePath);
@@ -341,11 +333,10 @@
         }
 
         const generator = new window.ConfigGenerator();
-        
         if (!analysis || typeof analysis !== 'object') {
           throw new Error('Invalid analysis result from PlaceholderAnalyzer');
         }
-        
+      
         const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
 
         if (!templateEntry || typeof templateEntry !== 'object') {
@@ -371,9 +362,7 @@
             } catch (copyError) {
               throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
             }
-            if (!finalFileName) {
-              throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');
-            }
+            if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
             const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
             if (existingTemplateIndex !== -1) {
               existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;

@@ -7,16 +7,12 @@ class StateManager {
       reusedGroups: new Set(),
       reusedGroupSources: new Map()
     };
-    
     this.domCache = new Map();
     this.domCacheEnabled = true;
   }
   
   getElement(id) {
-    if (!this.domCacheEnabled) {
-      return document.getElementById(id);
-    }
-    
+    if (!this.domCacheEnabled) {return document.getElementById(id);}
     if (!this.domCache.has(id)) {
       const element = document.getElementById(id);
       if (element) {
@@ -29,23 +25,17 @@ class StateManager {
   
   querySelector(selector) {
     const cacheKey = `qs:${selector}`;
-    if (!this.domCacheEnabled) {
-      return document.querySelector(selector);
-    }
+    if (!this.domCacheEnabled) {return document.querySelector(selector);}
     
     if (!this.domCache.has(cacheKey)) {
       const element = document.querySelector(selector);
-      if (element) {
-        this.domCache.set(cacheKey, element);
-      }
+      if (element) {this.domCache.set(cacheKey, element);}
       return element;
     }
     return this.domCache.get(cacheKey);
   }
   
-  querySelectorAll(selector) {
-    return document.querySelectorAll(selector);
-  }
+  querySelectorAll(selector) {return document.querySelectorAll(selector);}
   
   clearDOMCache(id = null) {
     if (id) {
@@ -56,74 +46,28 @@ class StateManager {
     }
   }
   
-  invalidateDOMCache() {
-    this.domCache.clear();
-  }
-  
-  enableDOMCache() {
-    this.domCacheEnabled = true;
-  }
+  invalidateDOMCache() {this.domCache.clear();}
+  enableDOMCache() {this.domCacheEnabled = true;}
   
   disableDOMCache() {
     this.domCacheEnabled = false;
     this.domCache.clear();
   }
 
-  setRenderParams(params) {
-    this.state.renderParams = params;
-  }
-
-  getRenderParams() {
-    return this.state.renderParams;
-  }
-
-  setRenderDataStructures(data) {
-    this.state.renderDataStructures = data;
-  }
-
-  getRenderDataStructures() {
-    return this.state.renderDataStructures;
-  }
-
-  setFormDataReused(value) {
-    this.state.formDataReused = value;
-  }
-
-  getFormDataReused() {
-    return this.state.formDataReused;
-  }
-
-  addReusedGroup(groupKey) {
-    this.state.reusedGroups.add(groupKey);
-  }
-
-  hasReusedGroup(groupKey) {
-    return this.state.reusedGroups.has(groupKey);
-  }
-
-  getReusedGroups() {
-    return this.state.reusedGroups;
-  }
-
-  clearReusedGroups() {
-    this.state.reusedGroups.clear();
-  }
-
-  setReusedGroupSource(groupKey, source) {
-    this.state.reusedGroupSources.set(groupKey, source);
-  }
-
-  getReusedGroupSource(groupKey) {
-    return this.state.reusedGroupSources.get(groupKey);
-  }
-
-  getReusedGroupSources() {
-    return this.state.reusedGroupSources;
-  }
-
-  clearReusedGroupSources() {
-    this.state.reusedGroupSources.clear();
-  }
+  setRenderParams(params) {this.state.renderParams = params;}
+  getRenderParams() {return this.state.renderParams;}
+  setRenderDataStructures(data) {this.state.renderDataStructures = data;}
+  getRenderDataStructures() {return this.state.renderDataStructures;}
+  setFormDataReused(value) {this.state.formDataReused = value;}
+  getFormDataReused() {return this.state.formDataReused;}
+  addReusedGroup(groupKey) {this.state.reusedGroups.add(groupKey);}
+  hasReusedGroup(groupKey) {return this.state.reusedGroups.has(groupKey);}
+  getReusedGroups() {return this.state.reusedGroups;}
+  clearReusedGroups() {this.state.reusedGroups.clear();}
+  setReusedGroupSource(groupKey, source) {this.state.reusedGroupSources.set(groupKey, source);}
+  getReusedGroupSource(groupKey) {return this.state.reusedGroupSources.get(groupKey);}
+  getReusedGroupSources() {return this.state.reusedGroupSources;}
+  clearReusedGroupSources() {this.state.reusedGroupSources.clear();}
 
   reset() {
     this.state.renderParams = null;
@@ -143,10 +87,6 @@ class StateManager {
 
 const stateManager = new StateManager();
 
-if (typeof window !== 'undefined') {
-  window.stateManager = stateManager;
-}
+if (typeof window !== 'undefined') {window.stateManager = stateManager;}
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = stateManager;
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = stateManager;}

@@ -175,9 +175,7 @@
           () => resolve(false)
         );
       });
-      if (!confirmed) {
-        return;
-      }
+      if (!confirmed) {return;}
       const success = await window.personDataService.deletePerson(id);
       if (success) {
         await window.personDataService.loadPeople();

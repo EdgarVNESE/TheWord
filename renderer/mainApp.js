@@ -397,18 +397,14 @@ class MainApp {
     }
     if (window.validateForm && typeof window.validateForm === 'function') {
       const isValid = window.validateForm();
-      if (!isValid) {
-        return; 
-      }
+      if (!isValid) {return;}
     }
     try {
       this.showLoading();
       const formData = this.collectFormData();
       
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
-      if (!selectedTemplate) {
-        throw new Error(`Template not found: ${this.selectedFolder}`);
-      }
+      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
       
       if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
@@ -693,10 +689,6 @@ class MainApp {
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.MainApp = MainApp;
-}
+if (typeof window !== 'undefined') {window.MainApp = MainApp;}
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = MainApp;
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = MainApp;}

@@ -102,9 +102,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
       groupData[loaiDatFPh] = loaiDatFInput.value;
     }
     
-    if (Object.keys(groupData).length === 0) {
-      return;
-    }
+    if (Object.keys(groupData).length === 0) {return;}
   }
   
   const areas = [];
@@ -167,9 +165,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
 }
 
 function fillLandTypeFields(groupData, targetSuffix) {
-  if (!groupData || Object.keys(groupData).length === 0) {
-    return;
-  }
+  if (!groupData || Object.keys(groupData).length === 0) {return;}
   
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
@@ -254,19 +250,14 @@ function convertLoaiDatBasicToF(loaiDat) {
 function fillLandTypeDetailField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
-  if (!hiddenInput) {
-    return;
-  }
+  if (!hiddenInput) {return;}
   
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
-  if (!container) {
-    return;
-  }
+  if (!container) {return;}
   const isSetup = container.dataset.landTypeDetailSetup === 'true';
   
   if (!isSetup) {
     hiddenInput.value = valueString;
-    
     if (window.setupLandTypeDetailInput && typeof window.setupLandTypeDetailInput === 'function') {
       const containerId = hiddenInput.id;
       if (containerId) {
@@ -288,19 +279,14 @@ function fillLandTypeDetailField(placeholder, valueString) {
 function fillLandTypeSizeField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
-  if (!hiddenInput) {
-    return;
-  }
+  if (!hiddenInput) {return;}
   
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
-  if (!container) {
-    return;
-  }
+  if (!container) {return;}
   const isSetup = container.dataset.landTypeSizeSetup === 'true';
   
   if (!isSetup) {
     hiddenInput.value = valueString;
-    
     if (window.setupLandTypeSizeInput && typeof window.setupLandTypeSizeInput === 'function') {
       const containerId = hiddenInput.id;
       if (containerId) {
@@ -323,14 +309,11 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
   const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
   const loaiDatDKey = suffix ? `Loai_Dat_D${suffix}` : 'Loai_Dat_D';
-  
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
   const hasLoaiDatF = data.hasOwnProperty(loaiDatFKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
   
-  if (!hasLoaiDat && !hasLoaiDatF && !hasLoaiDatD) {
-    return;
-  }
+  if (!hasLoaiDat && !hasLoaiDatF && !hasLoaiDatD) {return;}
   
   const loaiDat = data[loaiDatKey];
   const loaiDatF = data[loaiDatFKey];

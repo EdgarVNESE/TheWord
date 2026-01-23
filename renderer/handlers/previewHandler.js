@@ -15,7 +15,6 @@ class PreviewHandler {
 
       this.previewPath = result.previewPath;
       this.currentData = { folderPath, fileName, formData, options };
-
       this.openPreviewModal(result);
     } catch (error) {
       if (window.showError) {
@@ -123,13 +122,9 @@ class PreviewHandler {
 
     try {
       const modal = document.getElementById('previewModal');
-      if (modal) {
-        modal.style.display = 'none';
-      }
+      if (modal) {modal.style.display = 'none';}
 
-      if (window.mainAppInstance) {
-        window.mainAppInstance.showLoading();
-      }
+      if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
 
       const result = await window.ipcRenderer.invoke("export-single-document", {
         folderPath: exportData.folderPath,
@@ -138,9 +133,7 @@ class PreviewHandler {
         options: exportData.options
       });
 
-      if (window.mainAppInstance) {
-        window.mainAppInstance.hideLoading();
-      }
+      if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
 
       if (result.success) {
         if (window.saveStorage && typeof window.saveStorage === 'function') {

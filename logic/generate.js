@@ -52,13 +52,8 @@ function processHTSDValue(value, printMode) {
     return '';
   }
   
-  if (printMode === 'loai1') {
-    return selectValue || '';
-  }
-  
-  if (printMode === 'both') {
-    return value;
-  }
+  if (printMode === 'loai1') {return selectValue || '';}
+  if (printMode === 'both') {return value;}
   
   const outputs = [];
   if (selectValue) outputs.push(selectValue);
@@ -311,9 +306,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     const fullData = {};
-    templatePhs.forEach(ph => {
-      fullData[ph] = data[ph] !== undefined ? data[ph] : '';
-    });
+    templatePhs.forEach(ph => {fullData[ph] = data[ph] !== undefined ? data[ph] : '';});
     
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
@@ -456,7 +449,7 @@ function cleanDoubleCommasInXml(xml) {
     const fullText = textNodes.join('');
     
     if (!/,\s*,\s*(,\s*)+/.test(fullText) && !fullText.includes(', ,')) {return match;}
-    
+
     let paraModified = false;
     const cleanedPara = paraContent.replace(/<w:t([^>]*)>([^<>&]*)<\/w:t>/g, (textMatch, attrs, textContent) => {
       if (!textContent || textContent.trim().length === 0) return textMatch;
@@ -466,7 +459,6 @@ function cleanDoubleCommasInXml(xml) {
       }
       return textMatch;
     });
-    
     return paraModified ? `<w:p${paraAttrs}>${cleanedPara}</w:p>` : match;
   });
 }

@@ -568,9 +568,7 @@ function setupReuseDataListeners() {
   const triggers = activeSection.querySelectorAll('.reuse-dropdown-trigger');
   triggers.forEach(trigger => {
     const oldHandler = trigger._clickHandler;
-    if (oldHandler) {
-      trigger.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {trigger.removeEventListener('click', oldHandler);}
     const handler = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -640,9 +638,7 @@ function setupReuseDataListeners() {
       }
       
       const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
-      if (!sourceData) {
-        return;
-      }
+      if (!sourceData) {return;}
       window.stateManager.addReusedGroup(targetSubgroup);
       window.stateManager.setReusedGroupSource(targetSubgroup, {
         sourceFileName: actualFileName,
@@ -655,6 +651,7 @@ function setupReuseDataListeners() {
     option._clickHandler = handler;
     option.addEventListener('click', handler);
   });
+
   const deleteButtons = activeSection.querySelectorAll('.delete-reuse-btn');
   deleteButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
@@ -927,9 +924,7 @@ function collectGenericFormData() {
       value = window.formatInputValue(value, ph, { type: 'date' });
     }
     
-    if (el.classList.contains('datetime-picker')) {
-      value = el.value.trim();
-    }
+    if (el.classList.contains('datetime-picker')) {value = el.value.trim();}
     
     if (el.getAttribute('data-type') === 'htsd_custom' && ph) {
       const htsdContainer = el.closest('[data-field-type="htsd_custom"]');
@@ -947,7 +942,6 @@ function collectGenericFormData() {
           value: value || '',
           printMode: printMode
         };
-        
         return;
       }
     }
@@ -1028,7 +1022,6 @@ function collectGenericFormData() {
   if (data.Dia_Chi && data.Ngay) {
     const diaChi = data.Dia_Chi.trim();
     const ngayStr = data.Ngay.trim();
-    
     const dateParts = ngayStr.split('/');
     if (dateParts.length === 3) {
       const day = dateParts[0];

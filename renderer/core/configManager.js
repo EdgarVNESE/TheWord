@@ -3,6 +3,7 @@
     constructor() {
       this.configCache = new Map();
     }
+
     async readConfig(folderPath) {
       try {
         if (!folderPath || typeof folderPath !== 'string') {
@@ -23,6 +24,7 @@
         throw new Error(`Failed to read config: ${error.message}`);
       }
     }
+
     async writeConfig(folderPath, config) {
       try {
         if (!folderPath || typeof folderPath !== 'string') {
@@ -48,6 +50,7 @@
         throw new Error(`Failed to write config: ${error.message}`);
       }
     }
+
     async createBackup(folderPath) {
       try {
         if (!folderPath || typeof folderPath !== 'string') {
@@ -62,6 +65,7 @@
         throw new Error(`Failed to create backup: ${error.message}`);
       }
     }
+
     async restoreFromBackup(backupPath, folderPath) {
       try {
         if (!backupPath || typeof backupPath !== 'string') {
@@ -83,6 +87,7 @@
         throw new Error(`Failed to restore from backup: ${error.message}`);
       }
     }
+
     validateConfig(config) {
       const errors = [];
       if (!config || typeof config !== 'object') {
@@ -121,6 +126,7 @@
           }
         }
       }
+
       if (config.groups) {
         if (!Array.isArray(config.groups)) {
           errors.push('groups must be an array');
@@ -139,6 +145,7 @@
           });
         }
       }
+
       if (config.fieldSchemas) {
         if (typeof config.fieldSchemas !== 'object' || Array.isArray(config.fieldSchemas)) {
           errors.push('fieldSchemas must be a plain object');
@@ -167,6 +174,7 @@
         errors
       };
     }
+
     _validateTemplateEntry(template) {
       const errors = [];
       if (!template || typeof template !== 'object') {
@@ -234,6 +242,7 @@
       }
       return errors;
     }
+
     async addTemplateEntry(folderPath, templateEntry) {
       try {
         if (!folderPath || typeof folderPath !== 'string') {
@@ -247,12 +256,8 @@
           throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);
         }
         let config = await this.readConfig(folderPath);
-        if (!config) {
-          config = this._createDefaultConfig();
-        }
-        if (!config.templates) {
-          config.templates = [];
-        }
+        if (!config) {config = this._createDefaultConfig();}
+        if (!config.templates) {config.templates = [];}
         const existingIndex = config.templates.findIndex(t => t.filename === templateEntry.filename);
         if (existingIndex !== -1) {
           throw new Error(`Template with filename "${templateEntry.filename}" already exists`);
@@ -307,6 +312,7 @@
         throw new Error(`Failed to update template entry: ${error.message}`);
       }
     }
+
     _createDefaultConfig() {
       return {
         templates: [],
@@ -346,6 +352,7 @@
         this.configCache.clear();
       }
     }
+    
     async safeConfigUpdate(folderPath, updateFn) {
       let backupPath = null;
       try {
@@ -357,12 +364,9 @@
         }
         try {
           backupPath = await this.createBackup(folderPath);
-        } catch (backupError) {
-        }
+        } catch (backupError) {}
         const config = await this.readConfig(folderPath);
-        if (!config) {
-          throw new Error('Config not found');
-        }
+        if (!config) {throw new Error('Config not found');}
         const updatedConfig = await updateFn(config);
 
         if (!updatedConfig || typeof updatedConfig !== 'object') {
@@ -393,7 +397,6 @@
       }
     }
   }
-  if (typeof window !== 'undefined') {
-    window.configManager = new ConfigManager();
-  }
+
+  if (typeof window !== 'undefined') {window.configManager = new ConfigManager();}
 })();

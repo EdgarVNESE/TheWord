@@ -30,6 +30,7 @@
           this.people = [];
           return [];
         }
+        
         const data = await response.json();
         this.people = data.saved_people || [];
         if (data.label_config) {
@@ -76,6 +77,7 @@
       const person = this.people.find(p => p.id === id);
       return person || null;
     }
+
     async addPerson(data) {
       const newId = this.generatePersonId();
       const newName = this.generatePersonName();
@@ -100,9 +102,7 @@
     }
 
     generatePersonId() {
-      if (this.people.length === 0) {
-        return 'PERSON1';
-      }
+      if (this.people.length === 0) {return 'PERSON1';}
       const numbers = this.people
         .map(p => {
           const match = p.id.match(/PERSON(\d+)/);
@@ -146,9 +146,7 @@
       return {isValid: errors.length === 0, errors: errors};
     }
 
-    getLabel(key) {
-      return this.labels.get(key) || key;
-    }
+    getLabel(key) {return this.labels.get(key) || key;}
   }
 
   if (typeof window !== 'undefined') {
