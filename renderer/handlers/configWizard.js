@@ -330,9 +330,7 @@
         const templateName = this.querySelector('#templateName')?.value?.trim();
         const templateDescription = '';
 
-        if (!templateName) {
-          throw new Error('Template name is required');
-        }
+        if (!templateName) {throw new Error('Template name is required');}
 
         const templateEntry = {
           id: this.templateEntry.id,
@@ -370,9 +368,7 @@
         this.templateEntry.groups.forEach(groupId => {
           const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
           
-          if (assignedSubgroupIds.length === 0) {
-            return;
-          }
+          if (assignedSubgroupIds.length === 0) {return;}
           const fieldMapping = this._checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig);
           
           if (fieldMapping) {
@@ -404,9 +400,7 @@
             `⚠️ Cảnh báo\n\n${validation.warnings.join('\n\n')}\n\nBạn có muốn tiếp tục không?`
           );
           
-          if (!proceed) {
-            return;
-          }
+          if (!proceed) {return;}
         }
 
         const result = this.collectFormDataWithFieldMappings(this.existingConfig);
@@ -543,9 +537,7 @@
     }
 
     handleAddSubgroupToGroup(groupId, subgroupId) {
-      if (!groupId || !subgroupId) {
-        return false;
-      }
+      if (!groupId || !subgroupId) {return false;}
 
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       if (assignedSubgroups.includes(subgroupId)) {
@@ -594,9 +586,7 @@
         (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId
       );
       
-      if (subgroup) {
-        subgroup.label = newLabel;
-      }
+      if (subgroup) {subgroup.label = newLabel;}
       this.renderGroupsList();
     }
 
@@ -616,8 +606,7 @@
           button.setAttribute('data-visible', subgroup.visible);
           button.title = subgroup.visible ? 'Hiển thị' : 'Ẩn';
         }
-      } else {
-      }
+      } else {}
     }
 
     onCleanup() {

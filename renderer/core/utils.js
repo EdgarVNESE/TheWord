@@ -5,8 +5,7 @@ let landTypeMap = {};
     const response = await fetch('./renderer/config/land_types.json');
     landTypeMap = await response.json();
     window.landTypeMap = landTypeMap;
-  } catch (error) {
-  }
+  } catch (error) {}
 })();
 
 function expandLandType(raw) {

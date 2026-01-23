@@ -244,9 +244,7 @@
       this.renderProfileList();
     }
 
-    handleCreateProfile() {
-      this.showCreateProfileModal();
-    }
+    handleCreateProfile() {this.showCreateProfileModal();}
 
     showCreateProfileModal() {
       const nextNumber = this.getNextProfileNumber();
@@ -300,7 +298,6 @@
           this.refreshSystemAfterProfileChange();
 
           showSuccess(`Đã tạo "Bộ hồ sơ ${newProfileId}" và tự động chọn làm hồ sơ hiện tại`);
-          
           closeModal();
         } catch (error) {
           if (error.message.includes('đã tồn tại')) {
@@ -415,7 +412,6 @@ function updateProfileIndicator() {
   const indicator = document.getElementById("activeProfileIndicator");
 
   if (!indicator) return;
-
   if (selectedProfileId) {
     indicator.innerHTML = `
       <span class="profile-icon">📁</span>

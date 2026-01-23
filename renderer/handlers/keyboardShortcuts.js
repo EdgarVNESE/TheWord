@@ -71,7 +71,6 @@
       }
 
       const formData = window.mainAppInstance.collectFormData();
-      
       const genderFields = ['Gender', 'GenderPG', 'Sex'];
       const defaultValues = {
         'Gender': ['Ông', 'Bà'],
@@ -111,9 +110,7 @@
               defaultValues[fieldName] && 
               defaultValues[fieldName].includes(value)) {
             
-            if (!hasNonGenderInGroup) {
-              return; 
-            }
+            if (!hasNonGenderInGroup) {return; }
           }
           
           filteredData[key] = value;
@@ -191,9 +188,7 @@
             showSuccess('Đã xóa tất cả dữ liệu trong form');
           }
         },
-        () => {
-
-        }
+        () => {}
       );
     } catch (error) {
       showError('Lỗi khi reset form');

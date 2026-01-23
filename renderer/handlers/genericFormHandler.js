@@ -99,9 +99,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const grouped = {};
   expandedPlaceholders.forEach(ph => {
     const def = phMapping[ph];
-    if (!def) {
-      return;
-    }
+    if (!def) {return;}
     
     const groupKey = def.group;
     const subKey = def.subgroup;
@@ -113,13 +111,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   
   const skipLandFields = getLandFieldsToSkip(expandedPlaceholders);
-  
   window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
   window.stateManager.resetReuse();
-  
-  window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
-    el.value = '';
-  });
+  window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {el.value = '';});
   
   if (typeof window.cleanupAllEventListeners === 'function') {
     window.cleanupAllEventListeners();
@@ -131,13 +125,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
   idToPhGeneric = {};
   window.idToPhGeneric = idToPhGeneric;
 
-  if (!config || !config.groups) {
-    return;
-  }
+  if (!config || !config.groups) {return;}
 
-  const groupOrder = config.groups
-    .sort((a, b) => (a.order || 999) - (b.order || 999))
-    .map(group => group.id);
+  const groupOrder = config.groups.sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
   
   if (!window.defaultVisibleSubgroups) {
     window.defaultVisibleSubgroups = new Set();
@@ -160,17 +150,13 @@ async function renderGenericForm(placeholders, config, folderPath) {
               if (index === 0) {
                 window.visibleSubgroups.add(subgroupId);
                 window.defaultVisibleSubgroups.add(subgroupId); 
-              } else {
-               
-              }
+              } else {}
             }
           });
         }
       });
     }
-  } else {
-    
-  }
+  } else {}
   
   const taskbarHtml = `
     <div class="form-taskbar">
@@ -201,7 +187,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     sectionDiv.id = `section-${groupKey}`;
     const groupDiv = document.createElement("div");
     groupDiv.className = "form-group";
-    
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
     const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
@@ -293,7 +278,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
         const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
-
         groupDiv.appendChild(subgroupDiv);
       });
     } 
@@ -306,13 +290,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
   addButtons.forEach(btn => {
     btn.addEventListener('click', async () => {
       const groupKey = btn.dataset.group;
-      
       const renderParams = window.stateManager.getRenderParams();
       const renderData = window.stateManager.getRenderDataStructures();
-      if (!renderParams || !renderData) {
-        return;
-      }
-      
+      if (!renderParams || !renderData) {return;}
       const { config } = renderParams;
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
@@ -347,7 +327,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
               return false;
             }
           });
-          
           return hasPlaceholder;
         });
         
@@ -369,9 +348,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
                 const subId = typeof sg === 'string' ? sg : sg.id;
                 return !window.visibleSubgroups.has(subId);
               });
-              if (remainingHidden.length === 0) {
-                btn.style.display = 'none';
-              }
+              if (remainingHidden.length === 0) {btn.style.display = 'none';}
               setTimeout(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
                 if (removeBtn) {
@@ -412,12 +389,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const groupKey = btn.dataset.group;
       const subgroupId = btn.dataset.subgroup;
       
-      if (!subgroupId) {
-        return;
-      }
-      
+      if (!subgroupId) {return;}
       const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
-      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
           `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ l
@@ -474,7 +447,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
 function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
-  
   const suffixes = new Set(['']);
   allPlaceholders.forEach(ph => {
     const match = ph.match(/^Loai_Dat(_[FD])?(\d+)$/);
@@ -522,7 +494,6 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   clickedButton.style.color = 'white';
   
   window.stateManager.addReusedGroup(`localStorage:${groupKey}`);
-  
   const person = window.getPersonById ? window.getPersonById(personId) : null;
   
   if (!person) {
@@ -594,7 +565,6 @@ function setupReuseDataListeners() {
   
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
-  
   const triggers = activeSection.querySelectorAll('.reuse-dropdown-trigger');
   triggers.forEach(trigger => {
     const oldHandler = trigger._clickHandler;
@@ -659,7 +629,6 @@ function setupReuseDataListeners() {
       const [fileName, sourceGroupKey] = value.split('|');
       
       if (!fileName || !sourceGroupKey) { return;}
-      
       const allData = window.sessionStorageManager.getAllSessionData();
       const rawData = allData?.[sourceGroupKey];
       let actualFileName = fileName;
@@ -788,7 +757,6 @@ function setupReuseDataListeners() {
           });
         }, 200);
       }
-      
       showSuccess('Đã xóa dữ liệu');
     };
     btn._clickHandler = handler;
@@ -1055,9 +1023,7 @@ function collectGenericFormData() {
     "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất": "Giấy chứng nhận quyền sử dụng đất"
   };
   
-  if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {
-    data.HDBD = ndbdToHdbdMap[data.NDBD];
-  }
+  if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
   
   if (data.Dia_Chi && data.Ngay) {
     const diaChi = data.Dia_Chi.trim();

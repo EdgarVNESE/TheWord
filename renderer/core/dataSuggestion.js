@@ -24,9 +24,7 @@
           const refProfileData = allProfiles[sourceProfileId];
           if (refProfileData && refProfileData[sourceGroupKey]) {
             actualData = refProfileData[sourceGroupKey];
-          } else {
-            return;
-          }
+          } else {return;}
         }
         const name = actualData.Name || '';
         if (!name) return;
@@ -91,9 +89,7 @@
           const refProfileData = allProfiles[sourceProfileId];
           if (refProfileData && refProfileData[sourceGroupKey]) {
             actualData = refProfileData[sourceGroupKey];
-          } else {
-            return;
-          }
+          } else {return;}
         }        
         const qsh = actualData.QSH || '';
         if (!qsh) return;
@@ -306,9 +302,7 @@
   }  
 
   function setupSuggestion(inputElement) {
-    if (inputElement.dataset.suggestionSetup === 'true') {
-      return;
-    }    
+    if (inputElement.dataset.suggestionSetup === 'true') {return;}    
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const isNameField = /^Name\d*$/.test(fieldName);
     const isQSHField = /^QSH\d*$/.test(fieldName);

@@ -43,9 +43,7 @@
             break;
           }
         }
-        if (!foundMatch) {
-          unmatchedPlaceholders.push(placeholder);
-        }
+        if (!foundMatch) {unmatchedPlaceholders.push(placeholder);}
       }
       const groupsSet = new Set();
       const schemaToGroups = new Map();

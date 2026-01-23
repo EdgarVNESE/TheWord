@@ -105,10 +105,7 @@
     }
   }
   
-  function loadValueFromSession(input) {
-    return;
-  }
-  
+  function loadValueFromSession(input) {return;}
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
     const seenAreas = new Set();
@@ -179,7 +176,6 @@
     }
     
     suggestions.sort((a, b) => parseFloat(a.value) - parseFloat(b.value));
-    
     return suggestions;
   }
   
@@ -187,14 +183,11 @@
     const qshKey = suffix ? `QSH${suffix}` : 'QSH';
     const tdsKey = suffix ? `TDS${suffix}` : 'TDS';
     const tbdKey = suffix ? `TBD${suffix}` : 'TBD';
-  
     const qshValue = formData[qshKey];
     const tdsValue = formData[tdsKey];
     const tbdValue = formData[tbdKey];
     
-    if (!qshValue && !tdsValue && !tbdValue) {
-      return {};
-    }
+    if (!qshValue && !tdsValue && !tbdValue) {return {};}
     
     if (window.profileManager) {
       const selectedProfile = window.profileManager.getSelectedProfile();
@@ -228,7 +221,7 @@
         }
       }
     }
-    
+  
     return {};
   }
   

@@ -69,9 +69,7 @@ class DarkModeManager {
     }
   }
 
-  isDark() {
-    return this.isDarkMode;
-  }
+  isDark() {return this.isDarkMode;}
 
   setDarkMode(enabled) {
     this.isDarkMode = enabled;

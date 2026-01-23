@@ -70,13 +70,8 @@ class StorageManagerUI {
     });
   }
 
-  async show() {
-    this.modal.style.display = 'flex';
-  }
-
-  close() {
-    this.modal.style.display = 'none';
-  }
+  async show() {this.modal.style.display = 'flex';}
+  close() {this.modal.style.display = 'none';}
 
   async export(storageType) {
     try {
@@ -93,9 +88,7 @@ class StorageManagerUI {
 
   async import(storageType) {
     const confirmed = await window.notificationManager.confirm('Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?');
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) {return;}
     try {
       await window.sessionFileStorage.init();
       const currentData = JSON.parse(JSON.stringify(window.sessionFileStorage.cache));

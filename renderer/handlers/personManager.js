@@ -1,8 +1,6 @@
 (function() {
   const BaseModal = window.BaseModal;
-  if (!BaseModal) {
-    return;
-  }
+  if (!BaseModal) {return;}
 
   class PersonManager extends BaseModal {
     constructor() {

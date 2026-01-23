@@ -48,9 +48,7 @@
 
     async savePeople(people) {
       try {
-        if (!window.ipcRenderer) {
-          return false;
-        }
+        if (!window.ipcRenderer) {return false;}
         const labelConfig = {};
         this.labels.forEach((value, key) => {
           labelConfig[key] = value;
@@ -89,18 +87,14 @@
 
     async updatePerson(id, newData) {
       const person = this.getPerson(id);
-      if (!person) {
-        return false;
-      }
+      if (!person) {return false;}
       person.data = { ...person.data, ...newData };
       return await this.savePeople(this.people);
     }
 
     async deletePerson(id) {
       const index = this.people.findIndex(p => p.id === id);
-      if (index === -1) {
-        return false;
-      }
+      if (index === -1) {return false;}
       this.people.splice(index, 1);
       return await this.savePeople(this.people);
     }

@@ -428,7 +428,6 @@
               const refProfileData = window.profileManager?.getProfileData?.(refProfile);
               sourceData = refProfileData?.[refGroup];
             }
-            
             sourceFileName = refProfile;
             sourceGroupKey = refGroup;
           }
@@ -467,8 +466,6 @@
               syncLandTypes(allDataGroups[sourceGroupKey], Object.keys(newData), oldSessionData);
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
-            } else {
-
             }
           } else {
             
@@ -529,7 +526,6 @@
                 const saveResult = window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
               } else {
               }
-            
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
                 return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
               });
@@ -544,9 +540,7 @@
               
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
-            } else {
-
-            }
+            } else {}
           }
         });
       }
@@ -606,9 +600,7 @@
     try {
       if (window.profileManager) {
         const selectedProfile = window.profileManager.getSelectedProfile();
-        if (selectedProfile) {
-          return selectedProfile;
-        }
+        if (selectedProfile) {return selectedProfile;}
       }
       return {};
     } catch {
@@ -676,7 +668,6 @@
       }
       
       if (isReference) {displayName += " 🔗";}
-      
       available.push({groupKey, menKey: groupKey, fileName: currentProfileId, data: displayData, displayName, timestamp: timestampMatch ? timestampMatch[2] : null,isReference: isReference});
     });
     
@@ -710,14 +701,10 @@
           sourceData = profileData?.[sourceGroup];
         }
         
-        if (sourceData) {
-          return sourceData;
-        }
+        if (sourceData) {return sourceData;}
       }
-      
       return data;
     }
-    
     return null;
   }
 

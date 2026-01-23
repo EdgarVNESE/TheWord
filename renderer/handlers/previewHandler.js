@@ -7,7 +7,6 @@ class PreviewHandler {
 
   async showPreview(folderPath, fileName, formData, options) {
     try {
-
       const result = await window.ipcRenderer.invoke("generate-preview", {folderPath, fileName, formData, options});
 
       if (!result.success) {
@@ -43,7 +42,6 @@ class PreviewHandler {
     if (previewContentEl && previewData.html) {
       previewContentEl.innerHTML = previewData.html;
     }
-
     modal.style.display = 'flex';
   }
 
@@ -167,9 +165,7 @@ class PreviewHandler {
         throw new Error(result.error || 'Export failed');
       }
     } catch (error) {
-      if (window.mainAppInstance) {
-        window.mainAppInstance.hideLoading();
-      }
+      if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
 
       let errorMessage = error.message;
       if (errorMessage.includes('EBUSY') || errorMessage.includes('resource busy or locked')) {
@@ -195,7 +191,6 @@ class PreviewHandler {
     if (modal) {
       modal.style.display = 'none';
     }
-
     await this.cleanupPreview();
   }
 
@@ -203,9 +198,7 @@ class PreviewHandler {
     if (this.previewPath) {
       try {
         await window.ipcRenderer.invoke("delete-preview-file", this.previewPath);
-      } catch (error) {
-    
-      }
+      } catch (error) {}
       this.previewPath = null;
     }
     this.currentData = null;

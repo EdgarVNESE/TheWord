@@ -20,30 +20,26 @@
       }
       try {
         sessionStorage.clear();
-      } catch (error) {
-      }
+      } catch (error) {}
     }
 
     window.addEventListener('beforeunload', async () => {
       try {
         await window.sessionFileStorage.save();
-      } catch (error) {
-      }
+      } catch (error) {}
     });
 
     window.saveStorage = async () => {
       try {
         await window.sessionFileStorage.save();
-      } catch (error) {
-      }
+      } catch (error) {}
     };
 
     if (window.ipcRenderer) {
       window.ipcRenderer.on('app-before-quit', async () => {
         try {
           await window.sessionFileStorage.save();
-        } catch (error) {
-        }
+        } catch (error) {}
       });
     }
 
@@ -52,7 +48,5 @@
     };
     
     window.dispatchEvent(new CustomEvent('storage-ready'));
-
-  } catch (error) {
-  }
+  } catch (error) {}
 })();

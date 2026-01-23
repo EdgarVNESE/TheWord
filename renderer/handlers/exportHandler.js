@@ -1,9 +1,7 @@
 function setupExportButton() {
   const exportBtn = document.getElementById("btnExport");
   
-  if (!exportBtn) {
-    return;
-  }
+  if (!exportBtn) {return;}
   
   exportBtn.addEventListener("click", async () => {
     const exportType = confirm("OK: file ZIP, Cancel: File Word")
@@ -40,16 +38,13 @@ function setupExportButton() {
       const config = renderParams?.config;
       const reusedGroups = window.stateManager?.getReusedGroups?.();
       const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-      
       window.sessionStorageManager.saveFormData(folderName, data, reusedGroups, reusedGroupSources, config);
     }
 
     try {
       const result = await window.ipcRenderer.invoke("export-word", {folderName: folderName, data, exportType,});
 
-      if (typeof hideLoading === 'function') {
-        hideLoading();
-      }
+      if (typeof hideLoading === 'function') {hideLoading();}
 
       if (!result) {
         showError("Xuất file thất bại!");

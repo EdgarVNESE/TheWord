@@ -1,18 +1,12 @@
 
 function validateForm() {
   const currentTemplate = window.currentTemplate;
-  if (!currentTemplate || !currentTemplate.config) {
-    return true; 
-  }
+  if (!currentTemplate || !currentTemplate.config) {return true; }
   const config = currentTemplate.config;
   const { fieldMappings, fieldSchemas, groups } = config;
-  if (!fieldMappings || !fieldSchemas) {
-    return true;
-  }
+  if (!fieldMappings || !fieldSchemas) {return true;}
   const selectedFile = window.currentTemplate.selectedFile;
-  if (!selectedFile || !selectedFile.groups) {
-    return true;
-  }
+  if (!selectedFile || !selectedFile.groups) {return true;}
   const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
   const errors = validateFormData(formData, fieldMappings, fieldSchemas, selectedFile.groups);
   const htsdErrors = validateHTSDFields(formData);
@@ -59,28 +53,20 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
   const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allPlaceholders = new Set(Object.keys(phMapping));
   for (const mapping of fieldMappings) {
-    if (!templateGroups.includes(mapping.group)) {
-      continue;
-    }
+    if (!templateGroups.includes(mapping.group)) {continue;}
     const schema = fieldSchemas[mapping.schema];
-    if (!schema || !schema.fields) {
-      continue;
-    }
+    if (!schema || !schema.fields) {continue;}
     for (let i = 0; i < mapping.subgroups.length; i++) {
       const subgroup = mapping.subgroups[i];
       const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
       const subgroupLabel = typeof subgroup === 'string' ? subgroup : subgroup.label;
-      if (!visibleSubgroups.has(subgroupId)) {
-        continue;
-      }
+      if (!visibleSubgroups.has(subgroupId)) {continue;}
       const suffix = mapping.suffixes ? mapping.suffixes[i] : '';
       for (const field of schema.fields) {
         if (field.hidden) continue;
         if (!field.required) continue;
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
-        if (!allPlaceholders.has(fieldName)) {
-          continue;
-        }
+        if (!allPlaceholders.has(fieldName)) {continue;}
         const fieldValue = formData[fieldName];
         const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || 
                        (Array.isArray(fieldValue) && fieldValue.length === 0);
