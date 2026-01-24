@@ -6,9 +6,7 @@
       const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
       const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
       await ipcRenderer.invoke('delete-temp-file', tempPath);
-      if (!result.success) {
-        throw new Error(result.error || 'OCR failed');
-      }
+      if (!result.success) {throw new Error(result.error || 'OCR failed');}
       return result;
     } catch (error) {
       throw error;
@@ -286,12 +284,8 @@
                 let province = parts[parts.length - 1];
                 let ward = parts[parts.length - 2];
                 let village = parts.slice(0, -2).join(', ');
-                if (!province.match(/^(tỉnh|thành phố)/i)) {
-                  province = 'tỉnh ' + province;
-                }
-                if (!ward.match(/^(xã|phường|thị trấn)/i)) {
-                  ward = 'xã ' + ward;
-                }
+                if (!province.match(/^(tỉnh|thành phố)/i)) {province = 'tỉnh ' + province;}
+                if (!ward.match(/^(xã|phường|thị trấn)/i)) {ward = 'xã ' + ward;}
                 if (provinceInput) {
                   provinceInput.value = province;
                   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));

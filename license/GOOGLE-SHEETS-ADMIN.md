@@ -17,11 +17,10 @@
 
 ### Sheet "Activations" - Cột như sau:
 
-| A | B | C | D | E |
-|---|---|---|---|---|
-| **Machine ID** | **Activation Key** | **Created Date** | **Status** | **Notes** |
-| ABC123DEF456 | | 2026-01-14 | pending | |
-| XYZ789GHI012 | BBBB-CCCC-DDDD-EEEE | 2026-01-14 | active | Đã active |
+|       A         |           B         |         C        |      D     |     E     |
+| **Machine ID**  | **Activation Key**  | **Created Date** | **Status** | **Notes** |
+|   ABC123DEF456  |                     |    2026-01-14    |   pending  |           |
+|   XYZ789GHI012  | BBBB-CCCC-DDDD-EEEE |    2026-01-14    |   active   | Đã active |
 
 **Lưu ý:**
 - Row 1 là header (in đậm)
@@ -39,32 +38,16 @@
 3. Copy paste code dưới đây:
 
 ```javascript
-// ============================================
-// THEWORD ACTIVATION API - GOOGLE APPS SCRIPT
-// ============================================
-
-// API Endpoint - Xử lý cả check và register
 function doGet(e) {
   try {
     const action = e.parameter.action || 'check';
     const machineId = e.parameter.machine_id || '';
     const key = e.parameter.key || '';
     
-    if (!machineId) {
-      return ContentService.createTextOutput('0');
-    }
-    
+    if (!machineId) {return ContentService.createTextOutput('0');}
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Activations');
-    
-    // Action: register - User gửi Machine ID lên
-    if (action === 'register') {
-      return registerMachine(sheet, machineId);
-    }
-    
-    // Action: check - Kiểm tra activation
-    if (action === 'check') {
-      return checkActivation(sheet, machineId, key);
-    }
+    if (action === 'register') {return registerMachine(sheet, machineId);}
+    if (action === 'check') {return checkActivation(sheet, machineId, key);}
     
     return ContentService.createTextOutput('0');
     
@@ -74,73 +57,58 @@ function doGet(e) {
   }
 }
 
-// Function: Register machine ID
 function registerMachine(sheet, machineId) {
   const data = sheet.getDataRange().getValues();
   
-  // Check xem machine ID đã tồn tại chưa
   for (let i = 1; i < data.length; i++) {
     if (data[i][0] === machineId) {
-      // Đã tồn tại - trả về status
       const status = data[i][3];
       if (status === 'active') {
-        return ContentService.createTextOutput('active'); // Đã active
+        return ContentService.createTextOutput('active');
       } else if (status === 'pending') {
-        return ContentService.createTextOutput('pending'); // Đang chờ
+        return ContentService.createTextOutput('pending');
       } else {
-        return ContentService.createTextOutput('revoked'); // Bị thu hồi
+        return ContentService.createTextOutput('revoked');
       }
     }
   }
   
-  // Chưa tồn tại - tìm row trống đầu tiên hoặc thêm vào cuối
   const date = new Date().toISOString().split('T')[0];
   let emptyRow = -1;
   
-  // Tìm row trống đầu tiên (bỏ qua header row 1)
   for (let i = 1; i < data.length; i++) {
     if (!data[i][0] || data[i][0] === '') {
-      emptyRow = i + 1; // +1 vì array index bắt đầu từ 0, row bắt đầu từ 1
+      emptyRow = i + 1;
       break;
     }
   }
   
   if (emptyRow > 0) {
-    // Có row trống - ghi vào row đó
     sheet.getRange(emptyRow, 1, 1, 5).setValues([[machineId, '', date, 'pending', '']]);
   } else {
-    // Không có row trống - thêm vào cuối
     sheet.appendRow([machineId, '', date, 'pending', '']);
   }
-  
-  return ContentService.createTextOutput('pending'); // Đã gửi, chờ admin
+  return ContentService.createTextOutput('pending');
 }
 
-// Function: Check activation
 function checkActivation(sheet, machineId, key) {
-  if (!key) {
-    return ContentService.createTextOutput('0');
-  }
+  if (!key) {return ContentService.createTextOutput('0');}
   
   const data = sheet.getDataRange().getValues();
   
-  // Check activation (bỏ qua header row 1)
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const rowMachineId = row[0];  // Column A - Machine ID
-    const rowKey = row[1];         // Column B - Activation Key
-    const rowStatus = row[3];      // Column D - Status
+    const rowMachineId = row[0];
+    const rowKey = row[1];
+    const rowStatus = row[3];
     
     if (rowMachineId === machineId && rowKey === key && rowStatus === 'active') {
-      return ContentService.createTextOutput('1'); // OK - Cho phép cài
+      return ContentService.createTextOutput('1');
     }
   }
-  
-  // Not found or not active
-  return ContentService.createTextOutput('0'); // Fail - Không cho cài
+  return ContentService.createTextOutput('0');
 }
 
-// Function để tạo menu custom (tự động chạy khi mở sheet)
 function onOpen() {
   const ui = SpreadsheetApp.getUi();
   ui.createMenu('🔐 TheWord')
@@ -150,22 +118,17 @@ function onOpen() {
     .addToUi();
 }
 
-// Nếu menu không hiện, chạy function này 1 lần trong Apps Script
-function setupMenu() {
-  onOpen();
-}
+function setupMenu() {onOpen();}
 
-// Dialog active machine
 function showActiveDialog() {
   const ui = SpreadsheetApp.getUi();
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Activations');
   const data = sheet.getDataRange().getValues();
   
-  // Đếm số pending
   let pendingList = [];
   for (let i = 1; i < data.length; i++) {
     if (data[i][3] === 'pending') {
-      pendingList.push((i + 1) + '. ' + data[i][0]); // Row number + Machine ID
+      pendingList.push((i + 1) + '. ' + data[i][0]);
     }
   }
   
@@ -188,7 +151,6 @@ function showActiveDialog() {
     return;
   }
   
-  // Tạo key và active
   const key = generateKey();
   sheet.getRange(rowNum, 2).setValue(key); // Column B - Key
   sheet.getRange(rowNum, 4).setValue('active'); // Column D - Status
@@ -202,7 +164,6 @@ function showActiveDialog() {
   );
 }
 
-// Tạo activation key ngẫu nhiên
 function generateKey() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let key = '';
@@ -215,7 +176,6 @@ function generateKey() {
   return key;
 }
 
-// Hiển thị thống kê
 function showStats() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Activations');
   const data = sheet.getDataRange().getValues();
@@ -240,26 +200,13 @@ function showStats() {
     ui.ButtonSet.OK
   );
 }
-
-// Hiển thị API URL
-function showApiUrl() {
-  const url = ScriptApp.getService().getUrl();
-  const ui = SpreadsheetApp.getUi();
-  ui.alert(
-    '🔗 API URL',
-    'Copy URL này vào installer:\n\n' + url + '\n\n' +
-    'Test register:\n' + url + '?action=register&machine_id=TEST\n\n' +
-    'Test check:\n' + url + '?action=check&machine_id=TEST&key=TEST',
-    ui.ButtonSet.OK
-  );
-}
 ```
 
 4. Click **Save** (💾 icon góc trên)
 5. Đặt tên project: **TheWord Activation API**
 6. **Đóng tab Apps Script** và quay lại Google Sheet
 7. **Refresh lại trang** (F5 hoặc Ctrl+R)
-8. Sau vài giây, bạn sẽ thấy menu **🔐 TheWord** xuất hiện bên cạnh menu Help
+8. Sau vài giây, bạn sẽ thấy menu **🔐TheWord** xuất hiện bên cạnh menu Help
 
 **Nếu không thấy menu:**
 - Quay lại Apps Script
@@ -301,9 +248,8 @@ Lần sau trả về: `pending` (đã tồn tại)
 1. Vào sheet **Activations**
 2. Phải thấy row mới:
 
-| A | B | C | D | E |
-|---|---|---|---|---|
-| TEST123 | | 2026-01-14 | pending | |
+|     A     |         B         |      C      |     D     |     E     |
+|  TEST123  |                   |  2026-01-14 |  pending  |           |
 
 ### Test Active:
 1. Click menu **🔐 TheWord** → **✅ Active Machine**
@@ -427,8 +373,7 @@ function checkRateLimit(machineId) {
       count++;
     }
   }
-  
-  return count < 10; // Max 10 requests/hour
+  return count < 10;
 }
 ```
 

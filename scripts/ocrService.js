@@ -80,16 +80,7 @@ async function recognizeImage(imageBuffer) {
 }
 
 function parseAllFields(text) {
-  const data = {
-    cccd: '',
-    name: '',
-    dob: '',
-    gender: '',
-    hometown: '',
-    address: '',
-    issueDate: '',
-    issuePlace: ''
-  };
+  const data = {cccd: '', name: '', dob: '', gender: '', hometown: '', address: '', issueDate: '', issuePlace: ''};
   
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   const cccdMatch = text.replace(/\s/g, '').match(/(\d{12})/);
