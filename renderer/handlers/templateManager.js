@@ -46,9 +46,7 @@ function renderTemplateItem(folder, actionType) {
 
 function renderLeftTable(templates) {
   const container = window.stateManager.querySelector("#leftTable");
-  if (!container) {
-    return;
-  }
+  if (!container) {return;}
   container.innerHTML = "";
  
   templates.forEach((file) => {

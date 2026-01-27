@@ -80,7 +80,6 @@ function mergeTemplates(sourceDir, targetDir) {
     const targetFolderPath = path.join(targetDir, folder);
     
     if (!fs.statSync(sourceFolderPath).isDirectory()) continue;
-    
     if (!fs.existsSync(targetFolderPath)) {
       copyFolderRecursive(sourceFolderPath, targetFolderPath);
     } else {
@@ -193,9 +192,7 @@ function mergeArrays(oldArr, newArr) {
       const newMap = new Map(newArr.map(item => [item[idKey], item]));
       const result = oldArr.map(oldItem => {
         const newItem = newMap.get(oldItem[idKey]);
-        if (newItem) {
-          return deepMergeConfig(oldItem, newItem);
-        }
+        if (newItem) {return deepMergeConfig(oldItem, newItem);}
         return oldItem;
       });
       
@@ -392,9 +389,7 @@ ipcMain.handle("upload-template", async (event, filePath) => {
 ipcMain.handle("delete-template", async (event, fileName) => {
   const templatesDir = getTemplatesDir();
   const filePath = path.join(templatesDir, fileName);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
+  if (fs.existsSync(filePath)) {fs.unlinkSync(filePath);}
   return true;
 });
 

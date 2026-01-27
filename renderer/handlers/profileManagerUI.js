@@ -1,8 +1,6 @@
 (function () {
   const BaseModal = window.BaseModal;
-  if (!BaseModal) {
-    return;
-  }
+  if (!BaseModal) {return;}
 
   class ProfileManagerUI extends BaseModal {
     constructor() {
@@ -308,14 +306,10 @@
       cancelBtn.addEventListener('click', closeModal);
       confirmBtn.addEventListener('click', createProfile);
       input.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-          createProfile();
-        }
+        if (e.key === 'Enter') {createProfile();}
       });
       overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-          closeModal();
-        }
+        if (e.target === overlay) {closeModal();}
       });
     }
 

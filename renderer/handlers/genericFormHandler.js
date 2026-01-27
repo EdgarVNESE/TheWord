@@ -429,12 +429,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
   requestAnimationFrame(() => {
     setTimeout(() => {
-      if (typeof window.setupFormEventListeners === 'function') {
-        window.setupFormEventListeners();
-      }
-      if (typeof window.reSetupAllInputs === 'function') {
-        window.reSetupAllInputs();
-      }
+      if (typeof window.setupFormEventListeners === 'function') {window.setupFormEventListeners();}
+      if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
       setupLandTypeSync();
       setupPersonSelectionListeners(groupSources, grouped);
       setupReuseDataListeners();
@@ -532,9 +528,7 @@ function setupPersonButtonListeners(groupKey) {
 }
 
 async function refreshPersonButtons(groupKey) {
-  if (typeof window.savedPeopleCache !== 'undefined') {
-    window.savedPeopleCache = null;
-  }
+  if (typeof window.savedPeopleCache !== 'undefined') {window.savedPeopleCache = null;}
   
   const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
@@ -559,9 +553,7 @@ function setupPersonSelectionListeners(groupSources, grouped) {
 if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPersonButtons;}
 
 function setupReuseDataListeners() {
-  if (window._reuseDataClickHandler) {
-    document.removeEventListener('click', window._reuseDataClickHandler);
-  }
+  if (window._reuseDataClickHandler) {document.removeEventListener('click', window._reuseDataClickHandler);}
   
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
@@ -578,9 +570,7 @@ function setupReuseDataListeners() {
       
       if (!menu) return;
       document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {
-        if (m.id !== dropdownId) {
-          m.style.display = 'none';
-        }
+        if (m.id !== dropdownId) {m.style.display = 'none';}
       });
       
       const isVisible = menu.style.display === 'block';
@@ -603,9 +593,7 @@ function setupReuseDataListeners() {
   const options = activeSection.querySelectorAll('.reuse-option');
   options.forEach(option => {
     const oldHandler = option._clickHandler;
-    if (oldHandler) {
-      option.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {option.removeEventListener('click', oldHandler);}
     
     const handler = (e) => {
       e.stopPropagation();
@@ -655,9 +643,7 @@ function setupReuseDataListeners() {
   const deleteButtons = activeSection.querySelectorAll('.delete-reuse-btn');
   deleteButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
-    if (oldHandler) {
-      btn.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
     const handler = async (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -692,21 +678,14 @@ function setupReuseDataListeners() {
         const { placeholders, config, folderPath } = renderParams;
         await renderGenericForm(placeholders, config, folderPath);
         
-        savedReusedGroups.forEach(groupKey => {
-          window.stateManager.addReusedGroup(groupKey);
-        });
-        savedReusedGroupSources.forEach((sourceInfo, groupKey) => {
-          window.stateManager.setReusedGroupSource(groupKey, sourceInfo);
-        });
+        savedReusedGroups.forEach(groupKey => {window.stateManager.addReusedGroup(groupKey);});
+        savedReusedGroupSources.forEach((sourceInfo, groupKey) => {window.stateManager.setReusedGroupSource(groupKey, sourceInfo);});
         
         setTimeout(() => {
           Object.keys(currentFormData).forEach(ph => {
             const value = currentFormData[ph];
-            
             if (ph.includes('Address') && typeof value === 'string' && value.trim()) {
-              if (window.DataFiller && window.DataFiller.fillAddressField) {
-                window.DataFiller.fillAddressField(ph, value);
-              }
+              if (window.DataFiller && window.DataFiller.fillAddressField) {window.DataFiller.fillAddressField(ph, value);}
               return;
             }
             
@@ -813,9 +792,7 @@ function collectGenericFormData() {
       if (nameT) {
         data[nameTKey] = nameT;
         const nameTField = document.querySelector(`[data-ph="${nameTKey}"]`);
-        if (nameTField) {
-          nameTField.value = nameT;
-        }
+        if (nameTField) {nameTField.value = nameT;}
       }
     }
     const sMatch = ph.match(/^S(\d*)$/);
@@ -970,9 +947,7 @@ function collectGenericFormData() {
         data[sexPh] = 'Nữ';
       }
     }
-    if (value !== '') {
-      data[ph] = value;
-    }
+    if (value !== '') {data[ph] = value;}
   });
   document.querySelectorAll('.address-group').forEach(addressGroup => {
     const provinceInput = addressGroup.querySelector('input[data-level="province"]');
@@ -1027,7 +1002,6 @@ function collectGenericFormData() {
       const day = dateParts[0];
       const month = dateParts[1];
       const year = dateParts[2];
-      
       data.Ngay_Full = `${diaChi}, ngày ${day} tháng ${month} năm ${year}`;
     }
   }
@@ -1042,8 +1016,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    renderGenericForm,
-    collectGenericFormData
-  };
+  module.exports = {renderGenericForm, collectGenericFormData};
 }
