@@ -36,9 +36,7 @@
                 suffixes: new Set()
               });
             }
-            if (suffix) {
-              matches.get(baseName).suffixes.add(suffix);
-            }
+            if (suffix) {matches.get(baseName).suffixes.add(suffix);}
             foundMatch = true;
             break;
           }
@@ -50,9 +48,7 @@
       for (const [baseName, matchInfo] of matches.entries()) {
         matchInfo.applicableGroups.forEach(group => {
           groupsSet.add(group);
-          if (!schemaToGroups.has(matchInfo.schema)) {
-            schemaToGroups.set(matchInfo.schema, new Set());
-          }
+          if (!schemaToGroups.has(matchInfo.schema)) {schemaToGroups.set(matchInfo.schema, new Set());}
           schemaToGroups.get(matchInfo.schema).add(group);
         });
       }
@@ -74,7 +70,7 @@
     }
 
     _generateTemplateId(fileName) {
-      const nameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+    const nameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
     return nameWithoutExt
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -99,14 +95,10 @@
               const suffixMatch = subgroupId.match(/^MEN(\d+)$/);
               if (suffixMatch) {
                 const suffix = suffixMatch[1];
-                if (fieldMapping.suffixes && !fieldMapping.suffixes.includes(suffix)) {
-                  newSuffixes.push(suffix);
-                }
+                if (fieldMapping.suffixes && !fieldMapping.suffixes.includes(suffix)) {newSuffixes.push(suffix);}
               }
             }
-            if (newSuffixes.length > 0) {
-              this._expandFieldMapping(fieldMapping, newSuffixes);
-            }
+            if (newSuffixes.length > 0) {this._expandFieldMapping(fieldMapping, newSuffixes);}
           }
         } else {
           mapping[group] = [];
@@ -117,19 +109,16 @@
     _getSuffixesForGroup(group, matches, existingMappings) {
       const suffixesSet = new Set();
       for (const [, matchInfo] of matches.entries()) {
-        if (matchInfo.applicableGroups.includes(group)) {
-          matchInfo.suffixes.forEach(suffix => suffixesSet.add(suffix));
-        }
+        if (matchInfo.applicableGroups.includes(group)) {matchInfo.suffixes.forEach(suffix => suffixesSet.add(suffix));}
       }
       const suffixes = Array.from(suffixesSet).sort((a, b) => parseInt(a) - parseInt(b));
       if (suffixes.length === 0) {
         const existingMapping = existingMappings.find(fm => fm.group === group);
-        if (existingMapping?.suffixes) {
-          return existingMapping.suffixes.slice(0, 1);
-        }
+        if (existingMapping?.suffixes) {return existingMapping.suffixes.slice(0, 1);}
       }
       return suffixes;
     }
+
     _expandFieldMapping(fieldMapping, newSuffixes) {
       const existingSuffixes = fieldMapping.suffixes || [];
       const existingSubgroups = fieldMapping.subgroups || [];
@@ -149,6 +138,7 @@
         visible: false
       };
     }
+    
     _getDefaultFieldSchemas() {
       return {
         PersonalInfo: {

@@ -1,6 +1,5 @@
 (function() {
   const BaseModal = window.BaseModal;
-  
   if (!BaseModal) {return;}
 
   class ManagementPage extends BaseModal {

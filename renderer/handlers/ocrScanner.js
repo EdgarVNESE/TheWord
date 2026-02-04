@@ -88,7 +88,6 @@
         </div>
       </div>
     `;
-
     document.body.appendChild(modal);
     setupModalListeners();
   }
@@ -189,14 +188,17 @@
       document.getElementById('ocrProgressText').textContent = 'Đang khởi tạo OCR...';
       const startTime = performance.now();
       let frontData = null, backData = null;
+
       if (hasFront) {
         document.getElementById('ocrProgressText').textContent = 'Đang quét mặt trước...';
         frontData = await scanImage(window.currentOCRFrontImage, 'front');
       }
+
       if (hasBack) {
         document.getElementById('ocrProgressText').textContent = 'Đang quét mặt sau...';
         backData = await scanImage(window.currentOCRBackImage, 'back');
       }
+
       const merged = {
         cccd: frontData?.cccd || backData?.cccd || '',
         name: frontData?.name || backData?.name || '',
@@ -206,6 +208,7 @@
         issueDate: frontData?.issueDate || backData?.issueDate || '',
         issuePlace: frontData?.issuePlace || backData?.issuePlace || '',
       };
+
       const duration = ((performance.now() - startTime) / 1000).toFixed(1);
       window.currentOCRData = merged;
       document.getElementById('ocrProgressArea').style.display = 'none';
@@ -232,10 +235,12 @@
         </div>
       `;
     }
+
     const labels = {
       cccd: 'Số CCCD', name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính',
       address: 'Địa chỉ', issueDate: 'Ngày cấp', issuePlace: 'Nơi cấp'
     };
+
     resultFields.innerHTML = fields.map(f => `
       <div class="ocr-result-field ${data[f] ? 'filled' : 'empty'}">
         <label>${labels[f]}:</label>
@@ -265,10 +270,12 @@
     if (targetSubgroup) {
       const subgroupDiv = document.querySelector(`[data-subgroup-id="${targetSubgroup}"]`);
       if (subgroupDiv) {
+
         const mapping = {
           'name': 'Name', 'gender': 'Gender', 'dob': 'Date',
           'cccd': 'CCCD', 'issuePlace': 'Noi_Cap', 'issueDate': 'Ngay_Cap', 'address': 'Address'
         };
+
         Object.keys(ocrData).forEach(key => {
           const value = ocrData[key];
           if (!value) return;
@@ -327,6 +334,7 @@
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['Gender'],
       'address': ['Address', 'Dia_Chi'], 'issueDate': ['Ngay_Cap'], 'issuePlace': ['Noi_Cap']
     };
+
     Object.keys(ocrData).forEach(key => {
       const value = ocrData[key];
       (mapping[key] || []).forEach(fieldName => {
@@ -346,7 +354,6 @@
     window.currentOCRBackImage = null;
     window.currentOCRData = null;
   };
-
   window.openOCRScanner = openScanModal;
   window.ocrScanner = { openScanModal, scanImage };
 })();

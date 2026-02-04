@@ -48,20 +48,14 @@ function renderLeftTable(templates) {
   const container = window.stateManager.querySelector("#leftTable");
   if (!container) {return;}
   container.innerHTML = "";
- 
-  templates.forEach((file) => {
-    container.appendChild(renderTemplateItem(file, 'add'));
-  });
+  templates.forEach((file) => {container.appendChild(renderTemplateItem(file, 'add'));});
 }
 
 function renderRightTable(templates) {
   const container = window.stateManager.querySelector("#rightTable");
   if (!container) {return;}
   container.innerHTML = "";
- 
-  templates.forEach((file) => {
-    container.appendChild(renderTemplateItem(file, 'remove'));
-  });
+  templates.forEach((file) => {container.appendChild(renderTemplateItem(file, 'remove'));});
   updateTemplateCounts();
 }
 
@@ -76,10 +70,7 @@ window.selectTemplate = (file) => {
     renderRightTable(selectedTemplates);
     updateForm();
     updateTemplateCounts();
-    
-    if (typeof updateExportButtonState === 'function') {
-      updateExportButtonState();
-    }
+    if (typeof updateExportButtonState === 'function') {updateExportButtonState();}
   }
 };
 
@@ -92,10 +83,7 @@ window.removeTemplate = (file) => {
   renderRightTable(selectedTemplates);
   updateForm();
   updateTemplateCounts();
-  
-  if (typeof updateExportButtonState === 'function') {
-    updateExportButtonState();
-  }
+  if (typeof updateExportButtonState === 'function') {updateExportButtonState();}
 };
 
 function setupTemplateEventListeners() {
@@ -123,9 +111,7 @@ async function updateForm() {
   const phSet = new Set();
   for (const folderName of selectedTemplates) {
     const ph = await window.ipcRenderer.invoke("get-folder-placeholders", folderName);
-    if (Array.isArray(ph)) {
-      ph.forEach((p) => phSet.add(p));
-    }
+    if (Array.isArray(ph)) {ph.forEach((p) => phSet.add(p));}
   }
 
   let folderConfig = null;
@@ -134,9 +120,7 @@ async function updateForm() {
   if (selectedTemplates.length > 0) {
     const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
     folderPath = `${templatesRoot}\\${selectedTemplates[0]}`;
-    if (typeof window.loadFolderConfig === 'function') {
-      folderConfig = await window.loadFolderConfig(folderPath);
-    }
+    if (typeof window.loadFolderConfig === 'function') {folderConfig = await window.loadFolderConfig(folderPath);}
   }
   
   if (folderConfig && typeof window.renderGenericForm === 'function') {
@@ -155,9 +139,7 @@ function setupSearch() {
 
   window.stateManager.getElement("searchRight").addEventListener("input", (e) => {
     const query = e.target.value.toLowerCase();
-    const filtered = selectedTemplates.filter((t) =>
-      t.toLowerCase().includes(query)
-    );
+    const filtered = selectedTemplates.filter((t) =>t.toLowerCase().includes(query));
     renderRightTable(filtered);
   });
 }
@@ -202,9 +184,7 @@ function setupTemplatePopovers() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.template-popover') && !e.target.closest('.template-controls')) {
-      hideAll();
-    }
+    if (!e.target.closest('.template-popover') && !e.target.closest('.template-controls')) {hideAll();}
   });
 }
 

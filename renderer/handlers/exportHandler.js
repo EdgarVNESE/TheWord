@@ -7,12 +7,8 @@ function setupExportButton() {
     const exportType = confirm("OK: file ZIP, Cancel: File Word")
       ? "zip"
       : "word";
-    if (typeof validateForm === 'function' && !validateForm()) {
-      return;
-    }
-    if (typeof showLoading === 'function') {
-      showLoading();
-    }
+    if (typeof validateForm === 'function' && !validateForm()) {return;}
+    if (typeof showLoading === 'function') {showLoading();}
     
     const data = typeof window.collectGenericFormData === 'function' 
       ? window.collectGenericFormData() 

@@ -90,16 +90,12 @@
       if (fileContainer) {
         this.addDelegatedListener(fileContainer, '.file-open-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {
-            window.fileManager.handleOpenFile(fileName);
-          }
+          if (fileName) {window.fileManager.handleOpenFile(fileName);}
         });
 
         this.addDelegatedListener(fileContainer, '.file-delete-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {
-            window.fileManager.handleDeleteFile(fileName);
-          }
+          if (fileName) {window.fileManager.handleDeleteFile(fileName);}
         });
       }
     }
@@ -339,9 +335,7 @@
       
         const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
 
-        if (!templateEntry || typeof templateEntry !== 'object') {
-          throw new Error('Failed to generate template entry');
-        }
+        if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
 
         const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
         const wizard = window.configWizard;
@@ -392,9 +386,7 @@
             if (newGroups && Object.keys(newGroups).length > 0) {
               for (const [groupId, groupInfo] of Object.entries(newGroups)) {
                 const groupExists = existingConfig.groups.find(g => g.id === groupId);                
-                if (!groupExists) {
-                  existingConfig.groups.push(groupInfo);
-                }
+                if (!groupExists) {existingConfig.groups.push(groupInfo);}
               }
             }
             await configManager.writeConfig(folderPath, existingConfig);
@@ -406,11 +398,8 @@
             if (fileCopied && targetFilePath) {
               try {
                 const fs = require('fs');
-                if (fs.existsSync(targetFilePath)) {
-                  fs.unlinkSync(targetFilePath);
-                }
-              } catch (deleteError) {
-              }
+                if (fs.existsSync(targetFilePath)) {fs.unlinkSync(targetFilePath);}
+              } catch (deleteError) {}
             }
             let errorMessage = '❌ Lỗi: Không thể lưu file\n\n';
             if (error.message.includes('copy file')) {
@@ -426,7 +415,6 @@
               errorMessage += `${error.message}\n\n`;
             }
             errorMessage += 'Cấu hình không được lưu. Vui lòng thử lại.';
-            
             showError(errorMessage);
           }
         } else {
@@ -453,8 +441,7 @@
         try {
           this.files = await this.loadFilesInFolder(this.selectedFolder.path);
           this.renderFileList();
-        } catch (reloadError) {
-        }
+        } catch (reloadError) {}
       }
     }
 
@@ -507,7 +494,5 @@
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.fileManager = new FileManager();
-  }
+  if (typeof window !== 'undefined') {window.fileManager = new FileManager();}
 })();

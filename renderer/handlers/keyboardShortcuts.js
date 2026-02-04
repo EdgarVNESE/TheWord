@@ -1,7 +1,5 @@
 (function() {
-  function setupKeyboardShortcuts() {
-    document.addEventListener('keydown', handleKeyboardShortcut);
-  }
+  function setupKeyboardShortcuts() {document.addEventListener('keydown', handleKeyboardShortcut);}
 
   function handleKeyboardShortcut(event) {
     const activeElement = document.activeElement;
@@ -79,17 +77,13 @@
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
-        if (value === null || value === undefined || value === '') {
-          return; 
-        }
+        if (value === null || value === undefined || value === '') {return; }
         
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
         const fieldName = match ? match[1] : key;
         const suffix = match ? match[2] : '';
         
-        if (!groupedData[suffix]) {
-          groupedData[suffix] = {};
-        }
+        if (!groupedData[suffix]) {groupedData[suffix] = {};}
         groupedData[suffix][key] = { value, fieldName };
       });
 
@@ -106,11 +100,7 @@
           
           if (genderFields.includes(fieldName) && 
               defaultValues[fieldName] && 
-              defaultValues[fieldName].includes(value)) {
-            
-            if (!hasNonGenderInGroup) {return; }
-          }
-          
+              defaultValues[fieldName].includes(value)) {if (!hasNonGenderInGroup) {return; }}
           filteredData[key] = value;
         });
       });
@@ -166,23 +156,18 @@
                 field.value = '';
               }
 
-              if (field._flatpickr) {
-                field._flatpickr.clear();
-              }
+              if (field._flatpickr) {field._flatpickr.clear();}
             });
 
             formArea.querySelectorAll('.address-group input').forEach(input => {
               input.value = '';
-              if (input.getAttribute('data-level') !== 'province') {
-                input.disabled = true;
-              }
+              if (input.getAttribute('data-level') !== 'province') {input.disabled = true;}
             });
 
             if (window.stateManager) {
               window.stateManager.state.reusedGroups = new Set();
               window.stateManager.state.reusedGroupSources = new Map();
             }
-
             showSuccess('Đã xóa tất cả dữ liệu trong form');
           }
         },
@@ -198,12 +183,9 @@
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
         
-        setTimeout(() => {
-          const createBtn = document.getElementById('createProfileBtn');
-          if (createBtn) {
-            createBtn.click();
-          }
-        }, 300);
+      setTimeout(() => {
+        const createBtn = document.getElementById('createProfileBtn');
+        if (createBtn) {createBtn.click();}}, 300);
       } else {
         showError('Không thể mở quản lý profile');
       }
@@ -224,7 +206,5 @@
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.setupKeyboardShortcuts = setupKeyboardShortcuts;
-  }
+  if (typeof window !== 'undefined') {window.setupKeyboardShortcuts = setupKeyboardShortcuts;}
 })();

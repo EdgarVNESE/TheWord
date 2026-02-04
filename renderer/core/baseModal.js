@@ -60,9 +60,7 @@
       if (!parentElement) return;
       const delegatedHandler = (e) => {
         const target = e.target.closest(selector);
-        if (target && parentElement.contains(target)) {
-          handler.call(target, e);
-        }
+        if (target && parentElement.contains(target)) {handler.call(target, e);}
       };
       this.addEventListener(parentElement, event, delegatedHandler);
     }
@@ -84,18 +82,14 @@
     }
     cleanup() {
       this.eventListeners.forEach(({ element, event, handler, options }) => {
-        if (element) {
-          element.removeEventListener(event, handler, options);
-        }
+        if (element) {element.removeEventListener(event, handler, options);}
       });
       this.eventListeners = [];
       this.onCleanup();
     }
     destroy() {
       this.cleanup();
-      if (this.modal && this.modal.parentNode) {
-        this.modal.parentNode.removeChild(this.modal);
-      }
+      if (this.modal && this.modal.parentNode) {this.modal.parentNode.removeChild(this.modal);}
       this.modal = null;
       this.isInitialized = false;
     }
@@ -104,16 +98,10 @@
       if (!this.modal) return;
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const body = this.modal.querySelector(`.${baseClass}-body`);
-      if (body) {
-        body.innerHTML = html;
-      }
+      if (body) {body.innerHTML = html;}
     }
-    querySelector(selector) {
-      return this.modal ? this.modal.querySelector(selector) : null;
-    }
-    querySelectorAll(selector) {
-      return this.modal ? this.modal.querySelectorAll(selector) : [];
-    }
+    querySelector(selector) {return this.modal ? this.modal.querySelector(selector) : null;}
+    querySelectorAll(selector) {return this.modal ? this.modal.querySelectorAll(selector) : [];}
   }
   if (typeof window !== 'undefined') {window.BaseModal = BaseModal;}
   if (typeof module !== 'undefined' && module.exports) {module.exports = { BaseModal };}

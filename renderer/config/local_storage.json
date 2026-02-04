@@ -34,6 +34,19 @@
         "Ngay_Cap": "24/11/2023",
         "Address": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk"
       }
+    },
+    {
+      "id": "PERSON3",
+      "name": "Người 3",
+      "data": {
+        "Gender": "Bà",
+        "Name": "NGUYỄN THỊ THẢO",
+        "Date": "07/08/1993",
+        "CCCD": "066.193.013.570",
+        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_Cap": "27/12/2021",
+        "Address": "thôn 2, xã Ea Knốp, Tỉnh Đắk Lắk"
+      }
     }
   ]
 }

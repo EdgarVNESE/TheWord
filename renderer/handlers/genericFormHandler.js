@@ -33,9 +33,7 @@ function fillFormWithMenData(...args){
 let idToPhGeneric = {};
 
 async function renderGenericForm(placeholders, config, folderPath) {
-  if (window.personDataService && !window.personDataService.labelsLoaded) {
-    await window.personDataService.loadPeople();
-  }
+  if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
   
   const expandedPlaceholders = [];
   const nameTToRemove = new Set();
@@ -58,9 +56,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   
   placeholders.forEach(ph => {
-    if (!nameTToRemove.has(ph)) {
-      expandedPlaceholders.push(ph);
-    }
+    if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}
   });
   
   const dependentFields = [];
@@ -69,25 +65,19 @@ async function renderGenericForm(placeholders, config, folderPath) {
     if (sMatch) {
       const suffix = sMatch[1];
       const sTextKey = suffix ? `S_Text${suffix}` : 'S_Text';
-      if (!dependentFields.includes(sTextKey)) {
-        dependentFields.push(sTextKey);
-      }
+      if (!dependentFields.includes(sTextKey)) {dependentFields.push(sTextKey);}
     }
     
     const moneyMatch = ph.match(/^Money(\d*)$/);
     if (moneyMatch) {
       const suffix = moneyMatch[1];
       const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
-      if (!dependentFields.includes(moneyTextKey)) {
-        dependentFields.push(moneyTextKey);
-      }
+      if (!dependentFields.includes(moneyTextKey)) {dependentFields.push(moneyTextKey);}
     }
   });
   
   dependentFields.forEach(field => {
-    if (!expandedPlaceholders.includes(field)) {
-      expandedPlaceholders.push(field);
-    }
+    if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}
   });
   
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
@@ -100,13 +90,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
   expandedPlaceholders.forEach(ph => {
     const def = phMapping[ph];
     if (!def) {return;}
-    
     const groupKey = def.group;
     const subKey = def.subgroup;
-    
     if (!grouped[groupKey]) grouped[groupKey] = {};
     if (!grouped[groupKey][subKey]) grouped[groupKey][subKey] = [];
-    
     grouped[groupKey][subKey].push({ ph, def });
   });
   
@@ -115,10 +102,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   window.stateManager.resetReuse();
   window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {el.value = '';});
   
-  if (typeof window.cleanupAllEventListeners === 'function') {
-    window.cleanupAllEventListeners();
-  }
-  
+  if (typeof window.cleanupAllEventListeners === 'function') {window.cleanupAllEventListeners();}
   const area = window.stateManager.getElement("formArea");
   area.innerHTML = "";
   window.stateManager.invalidateDOMCache();
@@ -126,13 +110,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
   window.idToPhGeneric = idToPhGeneric;
 
   if (!config || !config.groups) {return;}
-
   const groupOrder = config.groups.sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
-  
-  if (!window.defaultVisibleSubgroups) {
-    window.defaultVisibleSubgroups = new Set();
-  }
-  
+  if (!window.defaultVisibleSubgroups) {window.defaultVisibleSubgroups = new Set();}
   if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
     window.visibleSubgroups = new Set();
     if (config.fieldMappings) {
@@ -173,9 +152,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const groupSources = {};
   if (config.fieldMappings) {
     config.fieldMappings.forEach(mapping => {
-      if (mapping.source === "localStorage") {
-        groupSources[mapping.group] = "localStorage";
-      }
+      if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}
     });
   }
 
@@ -194,9 +171,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         const sId = typeof s === 'string' ? s : s.id;
         return sId === subId;
       });
-      const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] 
-        ? groupMapping.suffixes[subIndex] 
-        : '';
+      const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
       const hasPlaceholder = Object.keys(phMapping).some(ph => {
         const phDef = phMapping[ph];
         if (!phDef) return false;
@@ -205,20 +180,15 @@ async function renderGenericForm(placeholders, config, folderPath) {
           const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
           if (match) {
             const phSuffix = match[2];
-            if (phSuffix === String(suffix) && phDef.subgroup === subId) {
-              return true;
-            }
+            if (phSuffix === String(suffix) && phDef.subgroup === subId) {return true;}
           }
           return false;
         } else {
           const hasNumericSuffix = /\d+$/.test(ph);
-          if (!hasNumericSuffix && phDef.subgroup === subId) {
-            return true;
-          }
+          if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
           return false;
         }
       });
-      
       return hasPlaceholder;
     }) : [];
     
@@ -247,9 +217,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       let suffix = '';
       if (config.fieldMappings) {
         const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
-        if (mapping && mapping.suffixes && mapping.suffixes.length > 0) {
-          suffix = mapping.suffixes[0];
-        }
+        if (mapping && mapping.suffixes && mapping.suffixes.length > 0) {suffix = mapping.suffixes[0];}
       }
       const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
       const buttonsHtml = `
@@ -304,9 +272,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             const sId = typeof s === 'string' ? s : s.id;
             return sId === subId;
           });
-          const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] 
-            ? groupMapping.suffixes[subIndex] 
-            : '';
+          const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
           
           const hasPlaceholder = Object.keys(phMapping).some(ph => {
             const phDef = phMapping[ph];
@@ -321,9 +287,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
               return false;
             } else {
               const hasNumericSuffix = /\d+$/.test(ph);
-              if (!hasNumericSuffix && phDef.subgroup === subId) {
-                return true;
-              }
+              if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
               return false;
             }
           });
@@ -369,13 +333,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   });
                 }
                 setupReuseDataListeners();
-                if (typeof window.reSetupAllInputs === 'function') {
-                  window.reSetupAllInputs();
-                }
+                if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
               }, 50);
-              setTimeout(() => {
-                newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 100);
+              setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
             }
           }
         }
@@ -406,8 +366,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
       if (subgroupElement && subgroupElement.parentNode) {
         subgroupElement.parentNode.removeChild(subgroupElement);
-      } else {
-      }
+      } else {}
     });
   });
 
@@ -434,9 +393,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       setupLandTypeSync();
       setupPersonSelectionListeners(groupSources, grouped);
       setupReuseDataListeners();
-      if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {
-        window.dataSuggestion.setupAllSuggestions();
-      }
+      if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {window.dataSuggestion.setupAllSuggestions();}
     }, 100); 
   });
 }
@@ -446,9 +403,7 @@ function getLandFieldsToSkip(allPlaceholders) {
   const suffixes = new Set(['']);
   allPlaceholders.forEach(ph => {
     const match = ph.match(/^Loai_Dat(_[FD])?(\d+)$/);
-    if (match && match[2]) {
-      suffixes.add(match[2]);
-    }
+    if (match && match[2]) {suffixes.add(match[2]);}
   });
   
   suffixes.forEach(suffix => {
@@ -466,7 +421,6 @@ function getLandFieldsToSkip(allPlaceholders) {
       if (hasLoaiDat) skipFields.add(loaiDatKey);
     }
   });
-  
   return skipFields;
 }
 
@@ -517,19 +471,15 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
 function setupPersonButtonListeners(groupKey) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
-  
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
   
   buttons.forEach(button => {
-    button.addEventListener('click', (e) => {
-      handlePersonButtonClick(e.currentTarget, buttons, groupKey);
-    });
+    button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});
   });
 }
 
 async function refreshPersonButtons(groupKey) {
   if (typeof window.savedPeopleCache !== 'undefined') {window.savedPeopleCache = null;}
-  
   const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
@@ -539,7 +489,6 @@ async function refreshPersonButtons(groupKey) {
       ${person.name}
     </button>
   `).join('');
-  
   setupPersonButtonListeners(groupKey);
 }
 
@@ -569,10 +518,7 @@ function setupReuseDataListeners() {
       const menu = document.getElementById(dropdownId);
       
       if (!menu) return;
-      document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {
-        if (m.id !== dropdownId) {m.style.display = 'none';}
-      });
-      
+      document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {if (m.id !== dropdownId) {m.style.display = 'none';}});
       const isVisible = menu.style.display === 'block';
       menu.style.display = isVisible ? 'none' : 'block';
     };
@@ -583,9 +529,7 @@ function setupReuseDataListeners() {
   
   window._reuseDataClickHandler = (e) => {
     if (!e.target.closest('.custom-reuse-dropdown')) {
-      document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => {
-        menu.style.display = 'none';
-      });
+      document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => {menu.style.display = 'none';});
     }
   };
   document.addEventListener('click', window._reuseDataClickHandler);
@@ -613,7 +557,6 @@ function setupReuseDataListeners() {
         return;
       }
       const [fileName, sourceGroupKey] = value.split('|');
-      
       if (!fileName || !sourceGroupKey) { return;}
       const allData = window.sessionStorageManager.getAllSessionData();
       const rawData = allData?.[sourceGroupKey];
@@ -633,7 +576,6 @@ function setupReuseDataListeners() {
         sourceGroupKey: actualSourceGroupKey,
         sourceData: sourceData
       });
-      
       fillFormWithMenData(sourceData, targetSuffix);
     };
     option._clickHandler = handler;
@@ -667,9 +609,7 @@ function setupReuseDataListeners() {
         if (allData && allData[groupKey]) {
           delete allData[groupKey];
           const selectedProfileId = window.profileManager.getSelectedProfileId();
-          if (selectedProfileId) {
-            window.profileManager.saveToProfile(selectedProfileId, allData);
-          }
+          if (selectedProfileId) {window.profileManager.saveToProfile(selectedProfileId, allData);}
         }
       }
       
@@ -688,11 +628,9 @@ function setupReuseDataListeners() {
               if (window.DataFiller && window.DataFiller.fillAddressField) {window.DataFiller.fillAddressField(ph, value);}
               return;
             }
-            
             const input = document.querySelector(`[data-ph="${ph}"]`);
             if (input) {
               const fieldType = input.getAttribute('data-type');
-              
               if (fieldType === 'land_type_size' || fieldType === 'land_type_detail') {
                 if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
                   const tempData = {};
@@ -723,10 +661,7 @@ function setupReuseDataListeners() {
                     }
                   }
                 }
-              } else {
-                input.value = value;
-              }
-              
+              } else {input.value = value;}
               input.dispatchEvent(new Event('input', { bubbles: true }));
               input.dispatchEvent(new Event('change', { bubbles: true }));
             }
@@ -784,6 +719,7 @@ function collectGenericFormData() {
         if (moneyText) data[moneyTextKey] = moneyText;
       }
     }
+
     const nameMatch = ph.match(/^Name(\d+)$/);
     if (nameMatch && value) {
       const number = nameMatch[1];
@@ -795,6 +731,7 @@ function collectGenericFormData() {
         if (nameTField) {nameTField.value = nameT;}
       }
     }
+
     const sMatch = ph.match(/^S(\d*)$/);
     if (sMatch && value) {
       const suffix = sMatch[1];
@@ -807,6 +744,7 @@ function collectGenericFormData() {
         value = rawArea;
       }
     }
+
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
       if (value && value.trim() !== '') {
@@ -897,12 +835,9 @@ function collectGenericFormData() {
         }
       }
     }
-    if (el.classList.contains('date-picker') && window.formatInputValue) {
-      value = window.formatInputValue(value, ph, { type: 'date' });
-    }
-    
+
+    if (el.classList.contains('date-picker') && window.formatInputValue) {value = window.formatInputValue(value, ph, { type: 'date' });}
     if (el.classList.contains('datetime-picker')) {value = el.value.trim();}
-    
     if (el.getAttribute('data-type') === 'htsd_custom' && ph) {
       const htsdContainer = el.closest('[data-field-type="htsd_custom"]');
       
@@ -925,15 +860,11 @@ function collectGenericFormData() {
     
     if (ph.includes('CCCD') && value) {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
-      if (window.REGEX.CCCD_PATTERN.test(digits)) {
-        value = window.formatCCCD ? window.formatCCCD(digits) : digits;
-      }
+      if (window.REGEX.CCCD_PATTERN.test(digits)) {value = window.formatCCCD ? window.formatCCCD(digits) : digits;}
     }
     if (ph.includes('SDT') && value) {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
-      if (window.REGEX.PHONE_PATTERN.test(digits)) {
-        value = window.formatPhoneNumber ? window.formatPhoneNumber(digits) : digits;
-      }
+      if (window.REGEX.PHONE_PATTERN.test(digits)) {value = window.formatPhoneNumber ? window.formatPhoneNumber(digits) : digits;}
     }
     if (ph.includes('MST') && value) {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
@@ -1015,6 +946,4 @@ if (typeof window !== 'undefined') {
   window.renderDropdownOptions = renderDropdownOptions;
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {renderGenericForm, collectGenericFormData};
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

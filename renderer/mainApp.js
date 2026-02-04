@@ -19,9 +19,7 @@ class MainApp {
       setTimeout(() => {
         if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
           const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-          if (autoSelectedId && window.updateProfileIndicator) {
-            window.updateProfileIndicator();
-          }
+          if (autoSelectedId && window.updateProfileIndicator) {window.updateProfileIndicator();}
         }
       }, 100);
       setTimeout(async () => {
@@ -114,9 +112,7 @@ class MainApp {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
         const subgroupId = btn.getAttribute('data-subgroup');
-        if (window.openOCRScanner) {
-          window.openOCRScanner(subgroupId);
-        }
+        if (window.openOCRScanner) {window.openOCRScanner(subgroupId);}
       }
     });
     this.setupTemplateListeners();
@@ -163,9 +159,7 @@ class MainApp {
       if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
         if (window.managementPage) {
-          setTimeout(() => {
-            window.managementPage.openProfileManagement();
-          }, 500);
+          setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
         }
         return;
       }
@@ -181,17 +175,13 @@ class MainApp {
       } else {
         this.expandedFolder = folderName;
         this.selectedFolder = folderName;
-        if (this.selectedFolder !== folderName) {
-          this.selectedFile = null;
-        }
+        if (this.selectedFolder !== folderName) {this.selectedFile = null;}
         await this.loadFilesInFolder(folderName);
       }
       this.updateFolderSelection();
       this.updateFormStatus();
       this.renderTemplates(); 
-      if (!this.expandedFolder && !this.selectedFile) {
-        this.clearFormArea();
-      }
+      if (!this.expandedFolder && !this.selectedFile) {this.clearFormArea();}
       this.updateExportButton();
     } catch (error) {
       this.showError('Không thể tải files trong folder này');
@@ -203,9 +193,7 @@ class MainApp {
       if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
         if (window.managementPage) {
-          setTimeout(() => {
-            window.managementPage.openProfileManagement();
-          }, 500);
+          setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
         }
         return;
       }
@@ -226,24 +214,15 @@ class MainApp {
         const folderPath = template.path;
         let config = null;
         try {
-          if (window.loadFolderConfig) {
-            config = await window.loadFolderConfig(folderPath, true);
-          }
-        } catch (error) {
-        }
+          if (window.loadFolderConfig) {config = await window.loadFolderConfig(folderPath, true);}
+        } catch (error) {}
         this.files = template.files.map(fileName => {
           let displayName = fileName.replace('.docx', '');
           if (config && config.templates) {
             const templateConfig = config.templates.find(t => t.filename === fileName);
-            if (templateConfig && templateConfig.name) {
-              displayName = templateConfig.name;
-            }
+            if (templateConfig && templateConfig.name) {displayName = templateConfig.name;}
           }
-          return {
-            name: fileName,
-            displayName: displayName,
-            icon: '📄'
-          };
+          return {name: fileName, displayName: displayName, icon: '📄'};
         });
       } else {
         this.files = [];
@@ -256,9 +235,7 @@ class MainApp {
   async loadFormForFile(fileName) {
     try {
       this.showFormLoading();
-      const templatesRoot = window.ipcRenderer ? 
-        await window.ipcRenderer.invoke("get-templates-root") : 
-        'templates';
+      const templatesRoot = window.ipcRenderer ? await window.ipcRenderer.invoke("get-templates-root") : 'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
       const folderPath = `${templatesRoot}\\${selectedTemplate.path.replace(/\//g, '\\')}`;
@@ -292,9 +269,7 @@ class MainApp {
 
   findMatchingTemplate(placeholders, templates, fileName) {
     for (const template of templates) {
-      if (template.filename === fileName) {
-        return template;
-      }
+      if (template.filename === fileName) {return template;}
     }
     return null;
   }
@@ -388,12 +363,7 @@ class MainApp {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
         this.hideLoading();
-        await window.previewHandler.showPreview(
-          selectedTemplate.path,
-          this.selectedFile,
-          formData,
-          { phMapping, visibleSubgroups }
-        );
+        await window.previewHandler.showPreview(selectedTemplate.path, this.selectedFile, formData, { phMapping, visibleSubgroups });
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
         this.showSuccess('Văn bản đã được tạo thành công! (Demo)');

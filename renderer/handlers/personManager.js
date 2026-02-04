@@ -39,16 +39,12 @@
       if (listContainer) {
         this.addDelegatedListener(listContainer, '.person-edit-btn', 'click', function(e) {
           const personId = this.getAttribute('data-person-id');
-          if (personId) {
-            window.personManager.handleEditPerson(personId);
-          }
+          if (personId) {window.personManager.handleEditPerson(personId);}
         });
 
         this.addDelegatedListener(listContainer, '.person-delete-btn', 'click', function(e) {
           const personId = this.getAttribute('data-person-id');
-          if (personId) {
-            window.personManager.handleDeletePerson(personId);
-          }
+          if (personId) {window.personManager.handleDeletePerson(personId);}
         });
 
         this.addDelegatedListener(listContainer, '.person-form-cancel', 'click', () => {
@@ -138,9 +134,7 @@
     cancelEdit() {
       this.currentEditId = null;
       const formContainer = window.stateManager.querySelector('.person-form-container');
-      if (formContainer) {
-        formContainer.remove();
-      }
+      if (formContainer) {formContainer.remove();}
     }
 
     async saveEdit() {
@@ -185,10 +179,12 @@
         showError('Không thể xóa. Vui lòng thử lại.');
       }
     }
+
     handleAddPerson() {
       this.currentEditId = null; 
       this.showAddForm();
     }
+
     showAddForm() {
       const container = this.querySelector('#personListContainer');
       if (!container) return;
@@ -196,6 +192,7 @@
       container.insertAdjacentHTML('afterbegin', formHtml);
       container.scrollTop = 0;
     }
+
     cancelAdd() {
       const formContainer = window.stateManager.querySelector('.person-form-container');
       if (formContainer) {
@@ -221,7 +218,5 @@
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.personManager = new PersonManager();
-  }
+  if (typeof window !== 'undefined') {window.personManager = new PersonManager();}
 })();

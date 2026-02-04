@@ -272,10 +272,8 @@
       const cancelBtn = document.getElementById('cancelCreateProfile');
       const confirmBtn = document.getElementById('confirmCreateProfile');
       setTimeout(() => input.select(), 100);
-      const closeModal = () => {
-        modalContainer.remove();
-      };
-
+      
+      const closeModal = () => {modalContainer.remove();};
       const createProfile = () => {
         try {
           const inputValue = input.value.trim();
@@ -356,7 +354,6 @@
             });
           }
         }
-
         window.dispatchEvent(new CustomEvent('profile-changed', {detail: { profileId: window.profileManager.getSelectedProfileId() }}));
       } catch (error) {
         showError('Lỗi khi refresh hệ thống');
@@ -380,7 +377,6 @@
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
-
           showSuccess(`Đã xóa "Bộ hồ sơ ${profileId}"`);
         } else {
           showError("Không thể xóa hồ sơ này");
@@ -391,9 +387,7 @@
     }
   }
 
-  if (typeof window !== "undefined") {
-    window.profileManagerUI = new ProfileManagerUI();
-  }
+  if (typeof window !== "undefined") {window.profileManagerUI = new ProfileManagerUI();}
 })();
 
 function updateProfileIndicator() {
@@ -418,9 +412,7 @@ function updateProfileIndicator() {
 }
 
 function openProfileManagement() {
-  if (window.managementPage) {
-    window.managementPage.openProfileManagement();
-  }
+  if (window.managementPage) {window.managementPage.openProfileManagement();}
 }
 
 if (typeof window !== "undefined") {

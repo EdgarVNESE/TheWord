@@ -12,6 +12,19 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "y-quy-n-chung-2-b-a",
+      "filename": "Ủy quyền chung 2 bìa .docx",
+      "name": "Ủy quyền chung 2 bìa",
+      "description": "",
+      "groups": ["BUQ","LAND","BNUQ","PAGE"],
+      "placeholders": {
+        "BUQ": ["MEN1","MEN2"],
+        "LAND": ["INFO","INFO2"],
+        "BNUQ": ["MEN11"],
+        "PAGE": ["HOME"]
+      }
     }
   ],
   "groups": [
@@ -69,7 +82,7 @@
       "description": "Thông tin xác nhận",
       "applicableTo": ["PAGE"],
       "fields": [
-       {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},
+        {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},
         {"name":"GenderPG","label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":".........."},
         {"name":"NamePG","label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":".............................................."},
         {"name":"HN_SO","label":"Số","type":"text","dotPlaceholder":"...................."},

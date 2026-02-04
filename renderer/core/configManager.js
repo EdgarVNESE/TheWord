@@ -369,13 +369,9 @@
         if (!config) {throw new Error('Config not found');}
         const updatedConfig = await updateFn(config);
 
-        if (!updatedConfig || typeof updatedConfig !== 'object') {
-          throw new Error('Update function must return a valid config object');
-        }
+        if (!updatedConfig || typeof updatedConfig !== 'object') {throw new Error('Update function must return a valid config object');}
         const validation = this.validateConfig(updatedConfig);
-        if (!validation.valid) {
-          throw new Error(`Invalid config structure: ${validation.errors.join(', ')}`);
-        }
+        if (!validation.valid) {throw new Error(`Invalid config structure: ${validation.errors.join(', ')}`);}
         await this.writeConfig(folderPath, updatedConfig);
         return { success: true, backupPath };
       } catch (error) {

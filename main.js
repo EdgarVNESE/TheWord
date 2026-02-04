@@ -62,7 +62,6 @@ function ensureTemplatesDir() {
     } else {
       mergeTemplates(resourceTemplatesDir, templatesDir);
     }
-    
     try {
       deleteFolderRecursive(resourceTemplatesDir);
     } catch (err) {
@@ -85,17 +84,13 @@ function mergeTemplates(sourceDir, targetDir) {
     } else {
       const sourceConfigPath = path.join(sourceFolderPath, 'config.json');
       const targetConfigPath = path.join(targetFolderPath, 'config.json');
-      
       if (fs.existsSync(sourceConfigPath)) {mergeConfigJson(sourceConfigPath, targetConfigPath);}
-      
       const sourceFiles = fs.readdirSync(sourceFolderPath);
       for (const file of sourceFiles) {
         if (file.endsWith('.docx')) {
           const sourceFilePath = path.join(sourceFolderPath, file);
           const targetFilePath = path.join(targetFolderPath, file);
-          if (!fs.existsSync(targetFilePath)) {
-            fs.copyFileSync(sourceFilePath, targetFilePath);
-          }
+          if (!fs.existsSync(targetFilePath)) {fs.copyFileSync(sourceFilePath, targetFilePath);}
         }
       }
     }
@@ -113,7 +108,6 @@ function mergeConfigJson(sourcePath, targetPath) {
     
     const oldConfig = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
     const mergedConfig = deepMergeConfig(oldConfig, newConfig);
-    
     fs.writeFileSync(targetPath, formatConfig(mergedConfig), 'utf8');
   } catch (err) {
     console.error(`Không thể merge config ${sourcePath}:`, err);
@@ -126,20 +120,12 @@ function formatConfig(obj, indent = 0) {
   
   if (Array.isArray(obj)) {
     if (obj.length === 0) return '[]';
-    
-    const isPrimitiveArray = obj.every(item => 
-      typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null
-    );
-    
+    const isPrimitiveArray = obj.every(item => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || item === null);
     if (isPrimitiveArray) {return JSON.stringify(obj);}
-    
     const isCompactArray = obj.every(item => {
       if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
       const values = Object.values(item);
-      const hasNestedStructure = values.some(v => 
-        (typeof v === 'object' && v !== null && !Array.isArray(v)) ||
-        (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object')
-      );
+      const hasNestedStructure = values.some(v => (typeof v === 'object' && v !== null && !Array.isArray(v)) ||(Array.isArray(v) && v.length > 0 && typeof v[0] === 'object'));
       return !hasNestedStructure;
     });
     
@@ -153,13 +139,11 @@ function formatConfig(obj, indent = 0) {
   } else if (typeof obj === 'object' && obj !== null) {
     const keys = Object.keys(obj);
     if (keys.length === 0) return '{}';
-    
     const items = keys.map(key => {
       const value = obj[key];
       const formattedValue = formatConfig(value, indent + 1);
       return `${nextSpaces}"${key}": ${formattedValue}`;
     }).join(',\n');
-    
     return '{\n' + items + '\n' + spaces + '}';
   } else {
     return JSON.stringify(obj);
@@ -197,9 +181,7 @@ function mergeArrays(oldArr, newArr) {
       });
       
       for (const newItem of newArr) {
-        if (!oldMap.has(newItem[idKey])) {
-          result.push(newItem);
-        }
+        if (!oldMap.has(newItem[idKey])) {result.push(newItem);}
       }
       return result;
     }
@@ -261,19 +243,12 @@ function createWindow() {
     frame: true,
     show: false,
     titleBarStyle: 'default',
-    webPreferences: { 
-      nodeIntegration: true, 
-      contextIsolation: false 
-    },
+    webPreferences: { nodeIntegration: true, contextIsolation: false},
   });
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-  });
+  mainWindow.once('ready-to-show', () => {mainWindow.show();});
   mainWindow.loadFile("index.html");
   mainWindow.webContents.session.webSecurity = false;
-  mainWindow.on('closed', () => {
-    mainWindow = null;
-  });
+  mainWindow.on('closed', () => {mainWindow = null;});
 }
 
 app.whenReady().then(() => {
@@ -305,7 +280,6 @@ ipcMain.handle("load-placeholders", async (event, fileNames) => {
 });
 
 ipcMain.handle("get-templates-root", async () => {return path.dirname(getTemplatesDir());});
-
 ipcMain.handle("get-templates", async () => {
   try {
     const templatesDir = ensureTemplatesDir();
@@ -328,9 +302,7 @@ ipcMain.handle("get-templates", async () => {
 ipcMain.handle("load-addresses", async () => {
   try {
     const addressPath = path.join(__dirname, "data", "address.json");
-    if (!fs.existsSync(addressPath)) {
-      return [];
-    }
+    if (!fs.existsSync(addressPath)) {return [];}
     const data = fs.readFileSync(addressPath, "utf8");
     return JSON.parse(data);
   } catch (err) {
@@ -397,9 +369,7 @@ ipcMain.handle("open-template-file", async (event, fileName) => {
   try {
     const templatesDir = getTemplatesDir();
     const filePath = path.join(templatesDir, fileName);
-    if (!fs.existsSync(filePath)) {
-      throw new Error('File không tồn tại');
-    }
+    if (!fs.existsSync(filePath)) {throw new Error('File không tồn tại');}
     await shell.openPath(filePath);
     return true;
   } catch (error) {
@@ -417,10 +387,7 @@ ipcMain.handle("export-word", async (event, { folderName, data, exportType }) =>
     const files = fs.readdirSync(folderPath).filter(f => f.endsWith(".docx"));
     for (const file of files) {
       const inputPath = path.join(folderPath, file);
-      const outputPath = path.join(
-        tempDir,
-        `${path.parse(file).name}_filled.docx`
-      );
+      const outputPath = path.join(tempDir,`${path.parse(file).name}_filled.docx`);
       await generateDocx(inputPath, data, outputPath);
       generatedPaths.push(outputPath);
     }
@@ -437,10 +404,7 @@ ipcMain.handle("export-word", async (event, { folderName, data, exportType }) =>
       generatedPaths.forEach((p) => fs.unlinkSync(p));
       return filePath;
     } else {
-      const { filePaths } = await dialog.showOpenDialog({
-        title: "Chọn thư mục lưu file Word",
-        properties: ["openDirectory"],
-      });
+      const { filePaths } = await dialog.showOpenDialog({title: "Chọn thư mục lưu file Word", properties: ["openDirectory"],});
       if (!filePaths || !filePaths[0]) return null;
       const saveDir = filePaths[0];
       for (const file of generatedPaths) {
@@ -535,10 +499,7 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     global.lastOutputFolder = outputFolder;
     const outputFileName = fileName; 
     const outputPath = path.join(outputFolder, outputFileName);
-    const generateOptions = options ? {
-      phMapping: options.phMapping || {},
-      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()
-    } : {};
+    const generateOptions = options ? {phMapping: options.phMapping || {}, visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()} : {};
     await generateDocx(filePath, formData, outputPath, generateOptions);
     if (!fs.existsSync(outputPath)) {throw new Error('Tạo văn bản thất bại');}
     return {
@@ -589,7 +550,6 @@ ipcMain.handle("read-local-storage", async (event) => {
     const localStorageDir = path.dirname(localStoragePath);
     
     if (!fs.existsSync(localStorageDir)) {fs.mkdirSync(localStorageDir, { recursive: true });}
-    
     if (fs.existsSync(localStoragePath)) {
       const data = fs.readFileSync(localStoragePath, 'utf8');
       return { success: true, data: JSON.parse(data) };
@@ -760,7 +720,6 @@ function getStorageFilePath() {
 ipcMain.handle("storage-read", async (event, storageType) => {
   try {
     const filePath = getStorageFilePath();
-    
     if (!fs.existsSync(filePath)) {return { success: true, data: {} };}
     const fileContent = fs.readFileSync(filePath, 'utf8');
     const data = JSON.parse(fileContent);
@@ -797,7 +756,6 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {return { success: false, error: 'Cancelled' };}
-
     const rawData = fs.readFileSync(filePath, 'utf8');
     const jsonData = JSON.parse(rawData);
     const encryptedData = encryptData(jsonData);
@@ -823,9 +781,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
     return { success: true };
   } catch (error) {
-    if (error.message.includes('decipher') || error.message.includes('decrypt')) {
-      return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };
-    }
+    if (error.message.includes('decipher') || error.message.includes('decrypt')) {return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };}
     return { success: false, error: error.message };
   }
 });
@@ -854,7 +810,6 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
       const files = fs.readdirSync(tempDir);
       if (files.length === 0) {fs.rmdirSync(tempDir);}
     }
-    
     return true;
   } catch (error) {
     return false;
@@ -878,20 +833,14 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const filePath = path.join(fullFolderPath, fileName);
     
     if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
-
     const previewDir = path.join(os.tmpdir(), 'theword_preview');
     if (!fs.existsSync(previewDir)) {fs.mkdirSync(previewDir, { recursive: true });}
-
     const timestamp = Date.now();
     const previewFileName = `preview_${timestamp}_${fileName}`;
     const previewPath = path.join(previewDir, previewFileName);
-    const generateOptions = options ? {
-      phMapping: options.phMapping || {},
-      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()
-    } : {};
+    const generateOptions = options ? {phMapping: options.phMapping || {}, visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()} : {};
 
     await generateDocx(filePath, formData, previewPath, generateOptions);
-
     if (!fs.existsSync(previewPath)) {throw new Error('Tạo preview thất bại');}
     const result = await mammoth.convertToHtml({ path: previewPath });
     const html = result.value;

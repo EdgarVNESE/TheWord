@@ -9,17 +9,13 @@ class PreviewHandler {
     try {
       const result = await window.ipcRenderer.invoke("generate-preview", {folderPath, fileName, formData, options});
 
-      if (!result.success) {
-        throw new Error(result.error || 'Không thể tạo preview');
-      }
+      if (!result.success) {throw new Error(result.error || 'Không thể tạo preview');}
 
       this.previewPath = result.previewPath;
       this.currentData = { folderPath, fileName, formData, options };
       this.openPreviewModal(result);
     } catch (error) {
-      if (window.showError) {
-        window.showError('Không thể tạo preview: ' + error.message);
-      }
+      if (window.showError) {window.showError('Không thể tạo preview: ' + error.message);}
       throw error;
     }
   }
@@ -37,10 +33,7 @@ class PreviewHandler {
 
     if (fileNameEl) fileNameEl.textContent = previewData.fileName || 'Văn bản';
     if (fileSizeEl) fileSizeEl.textContent = this.formatFileSize(previewData.fileSize || 0);
-    
-    if (previewContentEl && previewData.html) {
-      previewContentEl.innerHTML = previewData.html;
-    }
+    if (previewContentEl && previewData.html) {previewContentEl.innerHTML = previewData.html;}
     modal.style.display = 'flex';
   }
 
@@ -81,35 +74,26 @@ class PreviewHandler {
         </div>
       </div>
     `;
-
     document.body.insertAdjacentHTML('beforeend', modalHTML);
   }
 
   async openPreviewFile() {
     if (!this.previewPath) {
-      if (window.showError) {
-        window.showError('Không tìm thấy file preview');
-      }
+      if (window.showError) {window.showError('Không tìm thấy file preview');}
       return;
     }
 
     try {
       const result = await window.ipcRenderer.invoke("open-file-path", this.previewPath);
-      if (!result.success) {
-        throw new Error(result.error || 'Không thể mở file');
-      }
+      if (!result.success) {throw new Error(result.error || 'Không thể mở file');}
     } catch (error) {
-      if (window.showError) {
-        window.showError('Không thể mở file preview: ' + error.message);
-      }
+      if (window.showError) {window.showError('Không thể mở file preview: ' + error.message);}
     }
   }
 
   async confirmExport() {
     if (!this.currentData) {
-      if (window.showError) {
-        window.showError('Không có dữ liệu để xuất');
-      }
+      if (window.showError) {window.showError('Không có dữ liệu để xuất');}
       return;
     }
 
@@ -123,7 +107,6 @@ class PreviewHandler {
     try {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
-
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
 
       const result = await window.ipcRenderer.invoke("export-single-document", {
@@ -134,12 +117,10 @@ class PreviewHandler {
       });
 
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
-
       if (result.success) {
         if (window.saveStorage && typeof window.saveStorage === 'function') {
           await window.saveStorage();
         }
-
         if (window.sessionStorageManager && window.mainAppInstance) {
           const saved = window.sessionStorageManager.saveFormData(
             exportData.fileName,
@@ -171,9 +152,7 @@ class PreviewHandler {
         errorMessage = 'Thao tác không được phép. Vui lòng chạy với quyền Administrator.';
       }
 
-      if (window.mainAppInstance) {
-        window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);
-      }
+      if (window.mainAppInstance) {window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);}
     } finally {
       await this.cleanupPreview();
     }
@@ -181,9 +160,7 @@ class PreviewHandler {
 
   async closePreview() {
     const modal = document.getElementById('previewModal');
-    if (modal) {
-      modal.style.display = 'none';
-    }
+    if (modal) {modal.style.display = 'none';}
     await this.cleanupPreview();
   }
 

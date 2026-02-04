@@ -1,7 +1,5 @@
 class StorageManagerUI {
-  constructor() {
-    this.modal = null;
-  }
+  constructor() {this.modal = null;}
 
   async init() {
     this.createModal();
@@ -57,17 +55,12 @@ class StorageManagerUI {
         </div>
       </div>
     `;
-
     document.body.insertAdjacentHTML('beforeend', modalHTML);
     this.modal = document.getElementById('storageManagerModal');
   }
 
   attachEventListeners() {
-    this.modal.addEventListener('click', (e) => {
-      if (e.target === this.modal) {
-        this.close();
-      }
-    });
+    this.modal.addEventListener('click', (e) => {if (e.target === this.modal) {this.close();}});
   }
 
   async show() {this.modal.style.display = 'flex';}
@@ -117,18 +110,14 @@ class StorageManagerUI {
   mergeStorageData(currentData, importedData) {
     const merged = { ...currentData };
     if (importedData.theword_profiles) {
-      if (!merged.theword_profiles) {
-        merged.theword_profiles = {};
-      }
+      if (!merged.theword_profiles) {merged.theword_profiles = {};}
       merged.theword_profiles = {
         ...merged.theword_profiles,
         ...importedData.theword_profiles
       };
     }
     if (importedData.theword_profiles_metadata) {
-      if (!merged.theword_profiles_metadata) {
-        merged.theword_profiles_metadata = {};
-      }
+      if (!merged.theword_profiles_metadata) {merged.theword_profiles_metadata = {};}
       merged.theword_profiles_metadata = {
         ...merged.theword_profiles_metadata,
         ...importedData.theword_profiles_metadata
