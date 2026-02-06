@@ -1,5 +1,3 @@
-// Land Price UI - Giao diện quản lý bảng giá đất
-
 class LandPriceUI {
   constructor() {
     this.currentEditId = null;
@@ -8,7 +6,7 @@ class LandPriceUI {
     this.filterCommune = '';
     this.landTypes = {};
     this.currentPage = 1;
-    this.itemsPerPage = 8;
+    this.itemsPerPage = 10;
   }
 
   async loadLandTypes() {
@@ -27,7 +25,10 @@ class LandPriceUI {
       return;
     }
 
-    await this.loadLandTypes();
+    if (Object.keys(this.landTypes).length === 0) {
+      await this.loadLandTypes();
+    }
+    
     await window.landPriceManager.loadFromStorage();
     this.render();
   }
@@ -63,37 +64,37 @@ class LandPriceUI {
       .join('');
 
     modal.innerHTML = `
-      <div class="land-price-overlay" onclick="window.landPriceUI.close()"></div>
+      <div class="land-price-overlay" onclick="window.landPriceUI.hide()"></div>
       <div class="land-price-container">
         <div class="land-price-header">
-          <h2 style="font-size: 1.3em;">📊 Giá đất</h2>
-          <button class="land-price-close" onclick="window.landPriceUI.close()">&times;</button>
+          <h2 style="font-size: 1.1em;">📊 Giá đất</h2>
+          <button class="land-price-close" onclick="window.landPriceUI.close()" title="Đóng và reset">&times;</button>
         </div>
         
         <div class="land-price-toolbar">
           <div class="filter-row">
             <div class="filter-group">
-              <label style="font-size: 0.9em;">Loại đất:</label>
+              <label style="font-size: 0.85em;">Loại đất:</label>
               <div class="searchable-select-wrapper" style="position: relative;">
                 <input 
                   type="text" 
                   id="landTypeSearchInput" 
                   placeholder="Tìm loại đất..." 
-                  style="font-size: 0.9em; padding: 6px 10px; border: 2px solid var(--border-primary); border-radius: 6px; min-width: 200px; background: var(--bg-secondary); color: var(--text-primary);"
+                  style="font-size: 0.85em; padding: 4px 8px; border: 2px solid var(--border-primary); border-radius: 6px; min-width: 150px; background: var(--bg-secondary); color: var(--text-primary);"
                   autocomplete="off"
                 />
                 <input type="hidden" id="landTypeFilter" value="${this.filterLandType}" />
                 <div id="landTypeDropdown" class="searchable-dropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-secondary); border: 2px solid var(--accent-blue); border-radius: 6px; max-height: 300px; overflow-y: auto; z-index: 1000; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
                   ${Object.entries(this.landTypes).map(([code, name]) => 
-                    `<div class="dropdown-item" data-value="${code}" style="padding: 8px 12px; cursor: pointer; font-size: 0.9em; border-bottom: 1px solid var(--border-primary); transition: all 0.2s;">${code} - ${name}</div>`
+                    `<div class="dropdown-item" data-value="${code}" style="padding: 6px 10px; cursor: pointer; font-size: 0.85em; border-bottom: 1px solid var(--border-primary); transition: all 0.2s;">${code} - ${name}</div>`
                   ).join('')}
                 </div>
               </div>
             </div>
             ${this.filterLandType ? `
             <div class="filter-group">
-              <label style="font-size: 0.9em;">Xã:</label>
-              <select id="communeFilter" onchange="window.landPriceUI.handleCommuneChange()" style="font-size: 0.9em;">
+              <label style="font-size: 0.85em;">Xã:</label>
+              <select id="communeFilter" onchange="window.landPriceUI.handleCommuneChange()" style="font-size: 0.85em;">
                 <option value="">-- Tất cả xã --</option>
                 ${communeFilterOptions}
               </select>
@@ -101,11 +102,11 @@ class LandPriceUI {
             ` : ''}
           </div>
           <div class="action-row">
-            <input type="text" id="landPriceSearch" placeholder="Tìm kiếm..." style="font-size: 0.9em;" />
-            <button class="btn-search" onclick="window.landPriceUI.handleSearch()" style="font-size: 0.9em;">🔍</button>
-            <button class="btn-import" onclick="window.landPriceUI.importData()" style="font-size: 0.9em;">📥 Nhập</button>
-            <button class="btn-export" onclick="window.landPriceUI.exportData()" style="font-size: 0.9em;">📤 Xuất</button>
-            <button class="btn-add" onclick="window.landPriceUI.openAddForm()" ${!this.filterLandType ? 'disabled' : ''} style="font-size: 0.9em;">➕ Thêm</button>
+            <input type="text" id="landPriceSearch" placeholder="Tìm kiếm..." style="font-size: 0.85em;" />
+            <button class="btn-search" onclick="window.landPriceUI.handleSearch()" style="font-size: 0.85em;">🔍</button>
+            <button class="btn-import" onclick="window.landPriceUI.importData()" style="font-size: 0.85em;">📥 Nhập</button>
+            <button class="btn-export" onclick="window.landPriceUI.exportData()" style="font-size: 0.85em;">📤 Xuất</button>
+            <button class="btn-add" onclick="window.landPriceUI.openAddForm()" ${!this.filterLandType ? 'disabled' : ''} style="font-size: 0.85em;">➕ Thêm</button>
           </div>
         </div>
 
@@ -116,7 +117,7 @@ class LandPriceUI {
       </div>
     `;
 
-    modal.style.display = 'flex';
+    modal.style.display = 'block';
     
     this.setupSearchableDropdown();
     
@@ -245,7 +246,6 @@ class LandPriceUI {
     const endIndex = startIndex + this.itemsPerPage;
     const paginatedData = landPrices.slice(startIndex, endIndex);
     
-    // Check each column separately - ignore "-" as empty value
     const hasRoadFrom = landPrices.some(lp => {
       const value = lp.roadFrom?.trim();
       return value && value !== '-';
@@ -256,7 +256,7 @@ class LandPriceUI {
     });
     
     listContainer.innerHTML = `
-      <table class="land-price-table" style="font-size: 0.9em;">
+      <table class="land-price-table" style="font-size: 0.85em;">
         <thead>
           <tr>
             <th>STT</th>
@@ -569,6 +569,13 @@ class LandPriceUI {
     this.currentEditId = null;
   }
 
+  hide() {
+    const modal = document.getElementById('landPriceModal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+  }
+
   close() {
     const modal = document.getElementById('landPriceModal');
     if (modal) {
@@ -580,14 +587,11 @@ class LandPriceUI {
     this.currentPage = 1;
   }
 
-  // Export data to JSON file
   async exportData() {
     try {
       const allData = window.landPriceManager.getAllLandPrices();
       const dataStr = JSON.stringify(allData, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
-      
-      // Create download link
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -603,7 +607,6 @@ class LandPriceUI {
     }
   }
 
-  // Import data from JSON file
   async importData() {
     try {
       const input = document.createElement('input');
@@ -624,33 +627,25 @@ class LandPriceUI {
               return;
             }
             
-            // Get current data
             const currentData = window.landPriceManager.getAllLandPrices();
-            
-            // Create a map of existing IDs
             const existingIds = new Set(currentData.map(item => item.id));
-            
-            // Merge data - keep existing, add new ones
             const mergedData = [...currentData];
             let addedCount = 0;
             let updatedCount = 0;
             
             for (const item of importedData) {
               if (existingIds.has(item.id)) {
-                // Update existing item
                 const index = mergedData.findIndex(d => d.id === item.id);
                 if (index !== -1) {
                   mergedData[index] = item;
                   updatedCount++;
                 }
               } else {
-                // Add new item
                 mergedData.push(item);
                 addedCount++;
               }
             }
             
-            // Save merged data
             window.landPriceManager.landPrices = mergedData;
             await window.landPriceManager.saveToStorage();
             

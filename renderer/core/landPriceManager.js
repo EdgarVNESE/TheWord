@@ -1,12 +1,8 @@
-// Land Price Manager - Quản lý bảng giá đất
-// Lưu trữ tại AppData\Roaming\TheWord\storage\land_prices.json
-
 class LandPriceManager {
   constructor() {
     this.landPrices = [];
   }
 
-  // Khởi tạo và load dữ liệu
   async init() {
     try {
       await this.loadFromStorage();
@@ -17,7 +13,6 @@ class LandPriceManager {
     }
   }
 
-  // Load dữ liệu từ storage
   async loadFromStorage() {
     try {
       if (window.ipcRenderer) {
@@ -32,7 +27,6 @@ class LandPriceManager {
     }
   }
 
-  // Lưu dữ liệu vào storage
   async saveToStorage() {
     try {
       if (window.ipcRenderer) {
@@ -46,21 +40,20 @@ class LandPriceManager {
     }
   }
 
-  // Thêm bảng giá đất mới
   async addLandPrice(landPriceData) {
     try {
       const newLandPrice = {
         id: this.generateId(),
         stt: landPriceData.stt || '',
-        landType: landPriceData.landType || '', // Loại đất
-        commune: landPriceData.commune || '', // Xã/Phường (đơn vị hành chính chính)
-        subUnit: landPriceData.subUnit || '', // Đơn vị nhỏ hơn (đoạn đường, khu vực...) - optional
-        vt1: landPriceData.vt1 || '', // Giá VT1
-        vt2: landPriceData.vt2 || '', // Giá VT2
-        vt3: landPriceData.vt3 || '', // Giá VT3
-        vt4: landPriceData.vt4 || '', // Giá VT4
-        roadFrom: landPriceData.roadFrom || '', // Đoạn đường từ
-        roadTo: landPriceData.roadTo || '' // Đoạn đường đến
+        landType: landPriceData.landType || '', 
+        commune: landPriceData.commune || '', 
+        subUnit: landPriceData.subUnit || '', 
+        vt1: landPriceData.vt1 || '',
+        vt2: landPriceData.vt2 || '', 
+        vt3: landPriceData.vt3 || '', 
+        vt4: landPriceData.vt4 || '', 
+        roadFrom: landPriceData.roadFrom || '', 
+        roadTo: landPriceData.roadTo || ''
       };
 
       this.landPrices.push(newLandPrice);
@@ -72,7 +65,6 @@ class LandPriceManager {
     }
   }
 
-  // Cập nhật bảng giá đất
   async updateLandPrice(id, updates) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
@@ -93,7 +85,6 @@ class LandPriceManager {
     }
   }
 
-  // Xóa bảng giá đất
   async deleteLandPrice(id) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
@@ -110,17 +101,14 @@ class LandPriceManager {
     }
   }
 
-  // Lấy tất cả bảng giá đất
   getAllLandPrices() {
     return [...this.landPrices];
   }
 
-  // Lấy bảng giá đất theo ID
   getLandPriceById(id) {
     return this.landPrices.find(lp => lp.id === id);
   }
 
-  // Tìm kiếm theo từ khóa
   search(keyword) {
     const lowerKeyword = keyword.toLowerCase();
     return this.landPrices.filter(lp => {
@@ -130,17 +118,15 @@ class LandPriceManager {
     });
   }
 
-  // Lấy giá đất theo xã và loại đất
   getPriceByCommune(commune, landType, position = 'vt1') {
     const result = this.landPrices.find(lp => 
       lp.commune.toLowerCase() === commune.toLowerCase() &&
       lp.landType.toLowerCase() === landType.toLowerCase() &&
-      !lp.subUnit // Chỉ lấy giá của Xã, không có đơn vị nhỏ hơn
+      !lp.subUnit
     );
     return result ? result[position] || '' : '';
   }
 
-  // Lấy giá đất theo xã, đơn vị nhỏ hơn và loại đất
   getPriceBySubUnit(commune, subUnit, landType, position = 'vt1') {
     const result = this.landPrices.find(lp => 
       lp.commune.toLowerCase() === commune.toLowerCase() &&
@@ -150,39 +136,32 @@ class LandPriceManager {
     return result ? result[position] || '' : '';
   }
 
-  // Lấy tất cả đơn vị (Xã + đơn vị nhỏ hơn) của 1 loại đất
   getUnitsByLandType(landType) {
     return this.landPrices.filter(lp => 
       lp.landType.toLowerCase() === landType.toLowerCase()
     );
   }
 
-  // Lấy tất cả đơn vị nhỏ hơn của 1 Xã và loại đất
   getSubUnitsByCommune(commune, landType) {
     return this.landPrices.filter(lp => 
       lp.commune.toLowerCase() === commune.toLowerCase() &&
       lp.landType.toLowerCase() === landType.toLowerCase() &&
-      lp.subUnit // Chỉ lấy các đơn vị nhỏ hơn
+      lp.subUnit
     );
   }
 
-  // Lấy danh sách các xã theo loại đất (unique)
   getCommunesByLandType(landType) {
     const communes = this.landPrices
       .filter(lp => lp.landType === landType)
       .map(lp => lp.commune)
-      .filter(commune => commune); // Remove empty values
-    
-    // Return unique communes
+      .filter(commune => commune);
     return [...new Set(communes)];
   }
 
-  // Generate unique ID
   generateId() {
     return `lp_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
-  // Import từ CSV
   async importFromCSV(csvData) {
     try {
       const lines = csvData.split('\n');
@@ -208,7 +187,6 @@ class LandPriceManager {
     }
   }
 
-  // Export ra CSV
   exportToCSV() {
     const headers = ['STT', 'Loại đất', 'Tên đơn vị hành chính', 'Đoạn đường Từ', 'Đoạn đường Đến', 'VT1', 'VT2', 'VT3', 'VT4'];
     const rows = this.landPrices.map(lp => [
@@ -228,7 +206,6 @@ class LandPriceManager {
   }
 }
 
-// Khởi tạo global instance
 if (typeof window !== 'undefined') {
   window.landPriceManager = new LandPriceManager();
 }
