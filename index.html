@@ -17,6 +17,9 @@
                         </button>
                     <div class="panel-status">
                         <div id="activeProfileIndicator" class="profile-indicator" style="display: none;"></div>
+                        <button id="landPriceBtn" class="land-price-btn" title="Quản lý bảng giá đất">
+                            📊
+                        </button>
                         <button id="helpBtn" class="help-btn" title="Hướng dẫn sử dụng">
                             <span>❓</span>
                         </button>
@@ -135,6 +138,7 @@
     <script src="renderer/core/storageInit.js"></script>
     <script src="renderer/core/profileManager.js"></script>
     <script src="renderer/core/stateManager.js"></script>
+    <script src="renderer/core/landPriceManager.js"></script>
     <script src="renderer/core/notificationManager.js"></script>
     <script src="renderer/core/utils.js"></script>
     <script src="renderer/core/baseModal.js"></script>
@@ -164,6 +168,7 @@
     <script src="renderer/handlers/keyboardShortcuts.js"></script>
     <script src="renderer/handlers/ocrScanner.js"></script>
     <script src="renderer/handlers/previewHandler.js"></script>
+    <script src="renderer/handlers/landPriceUI.js"></script>
 
     <script src="renderer/core/formHelpers.js"></script>
 
@@ -221,6 +226,18 @@
                     if (window.managementPage) {await window.managementPage.init();}
                 });
             }
+            
+            // Khởi tạo và setup nút quản lý bảng giá đất
+            if (window.landPriceManager) {
+                await window.landPriceManager.init();
+            }
+            const landPriceBtn = document.getElementById('landPriceBtn');
+            if (landPriceBtn) {
+                landPriceBtn.addEventListener('click', () => {
+                    if (window.landPriceUI) {window.landPriceUI.open();}
+                });
+            }
+            
             if (window.setupKeyboardShortcuts) {window.setupKeyboardShortcuts();}
             const scanCCCDBtn = document.getElementById('scanCCCDBtn');
             if (scanCCCDBtn) {

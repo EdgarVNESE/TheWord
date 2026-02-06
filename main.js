@@ -873,6 +873,52 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
   }
 });
 
+// Land Price Storage Handlers
+function getLandPriceStoragePath() {
+  if (app.isPackaged) {
+    // Production: AppData\Local\TheWord\user-data\land_prices.json
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    if (!fs.existsSync(userDataDir)) {
+      fs.mkdirSync(userDataDir, { recursive: true });
+    }
+    return path.join(userDataDir, 'land_prices.json');
+  } else {
+    // Development: renderer/config/land_prices.json
+    const configDir = path.join(__dirname, 'renderer', 'config');
+    if (!fs.existsSync(configDir)) {
+      fs.mkdirSync(configDir, { recursive: true });
+    }
+    return path.join(configDir, 'land_prices.json');
+  }
+}
+
+ipcMain.handle("land-price-read", async () => {
+  try {
+    const filePath = getLandPriceStoragePath();
+    if (!fs.existsSync(filePath)) {
+      return { success: true, data: [] };
+    }
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(fileContent);
+    return { success: true, data: data };
+  } catch (error) {
+    console.error('[Land Price] Read error:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("land-price-write", async (event, data) => {
+  try {
+    const filePath = getLandPriceStoragePath();
+    const jsonString = JSON.stringify(data, null, 2);
+    fs.writeFileSync(filePath, jsonString, 'utf8');
+    return { success: true };
+  } catch (error) {
+    console.error('[Land Price] Write error:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 app.on('will-quit', async () => {
   await ocrService.terminate();
   try {
