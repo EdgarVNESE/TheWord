@@ -205,6 +205,22 @@ function ensureLocalStorage() {
   return localStoragePath;
 }
 
+function ensureLandPriceStorage() {
+  const landPricePath = getLandPriceStoragePath();
+  const landPriceDir = path.dirname(landPricePath);
+  
+  if (!fs.existsSync(landPriceDir)) {fs.mkdirSync(landPriceDir, { recursive: true });}
+  if (!fs.existsSync(landPricePath)) {
+    const defaultPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+    if (fs.existsSync(defaultPath)) {
+      fs.copyFileSync(defaultPath, landPricePath);
+    } else {
+      fs.writeFileSync(landPricePath, JSON.stringify([], null, 2), 'utf8');
+    }
+  }
+  return landPricePath;
+}
+
 function copyFolderRecursive(source, target) {
   if (!fs.existsSync(target)) {fs.mkdirSync(target, { recursive: true });}
   const files = fs.readdirSync(source);
@@ -254,6 +270,7 @@ function createWindow() {
 app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureLocalStorage();
+  ensureLandPriceStorage();
   createWindow();
 });
 
@@ -873,28 +890,24 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
   }
 });
 
-// Land Price Storage Handlers
 function getLandPriceStoragePath() {
   if (app.isPackaged) {
-    // Production: AppData\Local\TheWord\user-data\land_prices.json
     const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    if (!fs.existsSync(userDataDir)) {
-      fs.mkdirSync(userDataDir, { recursive: true });
-    }
     return path.join(userDataDir, 'land_prices.json');
   } else {
-    // Development: renderer/config/land_prices.json
-    const configDir = path.join(__dirname, 'renderer', 'config');
-    if (!fs.existsSync(configDir)) {
-      fs.mkdirSync(configDir, { recursive: true });
-    }
-    return path.join(configDir, 'land_prices.json');
+    return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
   }
 }
 
 ipcMain.handle("land-price-read", async () => {
   try {
     const filePath = getLandPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    
+    if (!fs.existsSync(fileDir)) {
+      fs.mkdirSync(fileDir, { recursive: true });
+    }
+    
     if (!fs.existsSync(filePath)) {
       return { success: true, data: [] };
     }
@@ -910,6 +923,11 @@ ipcMain.handle("land-price-read", async () => {
 ipcMain.handle("land-price-write", async (event, data) => {
   try {
     const filePath = getLandPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {
+      fs.mkdirSync(fileDir, { recursive: true });
+    }
+    
     const jsonString = JSON.stringify(data, null, 2);
     fs.writeFileSync(filePath, jsonString, 'utf8');
     return { success: true };
