@@ -235,9 +235,22 @@ class LandPriceUI {
     }
 
     landPrices.sort((a, b) => {
-      const sttA = parseInt(a.stt) || 0;
-      const sttB = parseInt(b.stt) || 0;
-      return sttA - sttB;
+      const sttA = a.stt || '';
+      const sttB = b.stt || '';
+      
+      // Split by dot to compare each part
+      const partsA = sttA.split('.').map(p => parseInt(p) || 0);
+      const partsB = sttB.split('.').map(p => parseInt(p) || 0);
+      
+      // Compare each part
+      for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+        const numA = partsA[i] || 0;
+        const numB = partsB[i] || 0;
+        if (numA !== numB) {
+          return numA - numB;
+        }
+      }
+      return 0;
     });
 
     const totalItems = landPrices.length;
@@ -246,14 +259,17 @@ class LandPriceUI {
     const endIndex = startIndex + this.itemsPerPage;
     const paginatedData = landPrices.slice(startIndex, endIndex);
     
-    const hasRoadFrom = landPrices.some(lp => {
+    // Check if current page has road data
+    const hasAnyRoadFrom = paginatedData.some(lp => {
       const value = lp.roadFrom?.trim();
-      return value && value !== '-';
+      return value && value !== '-' && value !== '';
     });
-    const hasRoadTo = landPrices.some(lp => {
+    const hasAnyRoadTo = paginatedData.some(lp => {
       const value = lp.roadTo?.trim();
-      return value && value !== '-';
+      return value && value !== '-' && value !== '';
     });
+    
+    const roadColumnsCount = (hasAnyRoadFrom ? 1 : 0) + (hasAnyRoadTo ? 1 : 0);
     
     listContainer.innerHTML = `
       <table class="land-price-table" style="font-size: 0.85em;">
@@ -261,36 +277,62 @@ class LandPriceUI {
           <tr>
             <th>STT</th>
             <th>Đơn vị hành chính</th>
-            ${hasRoadFrom ? '<th>Đoạn đường Từ</th>' : ''}
-            ${hasRoadTo ? '<th>Đoạn đường Đến</th>' : ''}
+            ${hasAnyRoadFrom ? '<th>Đoạn đường Từ</th>' : ''}
+            ${hasAnyRoadTo ? '<th>Đoạn đường Đến</th>' : ''}
             <th>VT1</th>
             <th>VT2</th>
             <th>VT3</th>
             <th>VT4</th>
-            <th>Thao tác</th>
+            <th>Edit</th>
           </tr>
         </thead>
         <tbody>
           ${paginatedData.map(lp => {
             const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
-            return `
-            <tr>
-              <td>${lp.stt || ''}</td>
-              <td>${displayUnit || ''}</td>
-              ${hasRoadFrom ? `<td>${lp.roadFrom || '-'}</td>` : ''}
-              ${hasRoadTo ? `<td>${lp.roadTo || '-'}</td>` : ''}
-              <td>${lp.vt1 || ''}</td>
-              <td>${lp.vt2 || ''}</td>
-              <td>${lp.vt3 || ''}</td>
-              <td>${lp.vt4 || ''}</td>
-              <td class="action-cell">
-                <div>
-                  <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Sửa">✏️</button>
-                  <button class="btn-delete" onclick="window.landPriceUI.deleteLandPrice('${lp.id}')" title="Xóa">🗑️</button>
-                </div>
-              </td>
-            </tr>
-          `;
+            
+            // Check if this row has road data
+            const roadFromValue = lp.roadFrom?.trim();
+            const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
+            const roadToValue = lp.roadTo?.trim();
+            const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
+            
+            // If both road columns are empty, merge the unit cell
+            if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
+              return `
+              <tr>
+                <td>${lp.stt || ''}</td>
+                <td colspan="${1 + roadColumnsCount}">${displayUnit || ''}</td>
+                <td>${lp.vt1 || ''}</td>
+                <td>${lp.vt2 || ''}</td>
+                <td>${lp.vt3 || ''}</td>
+                <td>${lp.vt4 || ''}</td>
+                <td class="action-cell">
+                  <div>
+                    <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+            } else {
+              // Show all columns, leave empty if no data
+              return `
+              <tr>
+                <td>${lp.stt || ''}</td>
+                <td>${displayUnit || ''}</td>
+                ${hasAnyRoadFrom ? `<td>${hasRoadFromValue ? lp.roadFrom : ''}</td>` : ''}
+                ${hasAnyRoadTo ? `<td>${hasRoadToValue ? lp.roadTo : ''}</td>` : ''}
+                <td>${lp.vt1 || ''}</td>
+                <td>${lp.vt2 || ''}</td>
+                <td>${lp.vt3 || ''}</td>
+                <td>${lp.vt4 || ''}</td>
+                <td class="action-cell">
+                  <div>
+                    <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+            }
           }).join('')}
         </tbody>
       </table>
@@ -457,6 +499,7 @@ class LandPriceUI {
 
             <div class="form-actions">
               <button type="button" class="btn-cancel" onclick="window.landPriceUI.closeForm()" style="font-size: 0.9em;">Hủy</button>
+              ${isEdit ? `<button type="button" class="btn-delete" onclick="window.landPriceUI.deleteLandPrice('${data.id}')" style="font-size: 0.9em;">🗑️ Xóa</button>` : ''}
               <button type="submit" class="btn-save" style="font-size: 0.9em;">${isEdit ? 'Cập nhật' : 'Thêm mới'}</button>
             </div>
           </form>

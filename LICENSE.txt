@@ -1,6 +1,6 @@
 ISC License
 
-Copyright (c) 2025 LuuTung0102
+Copyright (c) 2026 LuuTung0102
 
 Permission to use, copy, modify, and/or distribute this software for any
 purpose with or without fee is hereby granted, provided that the above

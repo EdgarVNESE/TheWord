@@ -8183,6 +8183,7 @@ body.dark-mode .btn-confirm-export:hover {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  table-layout: fixed;
 }
 
 .land-price-table th,
@@ -8195,39 +8196,15 @@ body.dark-mode .btn-confirm-export:hover {
   border-right: none;
 }
 
-/* Column widths */
+/* Fixed columns - always same width */
+/* STT column */
 .land-price-table th:nth-child(1),
 .land-price-table td:nth-child(1) {
   width: 40px;
   text-align: center;
 }
 
-.land-price-table th:nth-child(2) {
-  min-width: 120px;
-  max-width: 180px;
-  text-align: center;
-}
-
-.land-price-table td:nth-child(2) {
-  min-width: 120px;
-  max-width: 180px;
-}
-
-/* Road segment columns when present */
-.land-price-table th:nth-child(3):not(:nth-last-child(6)),
-.land-price-table th:nth-child(4):not(:nth-last-child(5)) {
-  min-width: 130px;
-  max-width: 220px;
-  text-align: center;
-}
-
-.land-price-table td:nth-child(3):not(:nth-last-child(6)),
-.land-price-table td:nth-child(4):not(:nth-last-child(5)) {
-  min-width: 130px;
-  max-width: 220px;
-}
-
-/* VT columns - equal width */
+/* VT columns - reduced width */
 .land-price-table th:nth-last-child(5),
 .land-price-table td:nth-last-child(5),
 .land-price-table th:nth-last-child(4),
@@ -8236,16 +8213,28 @@ body.dark-mode .btn-confirm-export:hover {
 .land-price-table td:nth-last-child(3),
 .land-price-table th:nth-last-child(2),
 .land-price-table td:nth-last-child(2) {
-  width: 70px;
+  width: 50px;
   text-align: center;
 }
 
-/* Action column */
+/* Action column - fixed width */
 .land-price-table th:last-child,
 .land-price-table td:last-child {
-  width: 80px;
+  width: 60px;
   text-align: center;
   vertical-align: middle !important;
+}
+
+/* Flexible columns - share remaining space */
+/* Đơn vị hành chính - center header only */
+.land-price-table th:nth-child(2) {
+  text-align: center;
+}
+
+/* Road segment columns - center header only */
+.land-price-table th:nth-child(3):not(:nth-last-child(6)),
+.land-price-table th:nth-child(4):not(:nth-last-child(5)) {
+  text-align: center;
 }
 
 .land-price-table thead {
@@ -8261,7 +8250,7 @@ body.dark-mode .btn-confirm-export:hover {
   font-weight: 600;
   color: var(--text-primary);
   border-bottom: 2px solid var(--border-primary);
-  font-size: 10px;
+  font-size: 11px;
   background: linear-gradient(to bottom, var(--bg-tertiary), var(--bg-secondary));
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -8271,11 +8260,11 @@ body.dark-mode .btn-confirm-export:hover {
   padding: 4px 4px;
   border-bottom: 1px solid var(--border-primary);
   color: var(--text-primary);
-  font-size: 11px;
+  font-size: 13px;
   vertical-align: middle;
   word-wrap: break-word;
   overflow-wrap: break-word;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
 .land-price-table td.action-cell {
@@ -8298,12 +8287,12 @@ body.dark-mode .btn-confirm-export:hover {
 .action-cell {
   text-align: center;
   vertical-align: middle !important;
-  padding: 4px 4px !important;
+  padding: 3px 2px !important;
 }
 
 .action-cell > div {
   display: inline-flex;
-  gap: 3px;
+  gap: 2px;
   justify-content: center;
   align-items: center;
   vertical-align: middle;
@@ -8311,17 +8300,17 @@ body.dark-mode .btn-confirm-export:hover {
 
 .btn-edit,
 .btn-delete {
-  padding: 3px 6px;
+  padding: 4px 6px;
   border: none;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 14px;
   transition: all 0.2s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
+  min-width: 26px;
+  height: 26px;
   flex-shrink: 0;
   vertical-align: middle;
 }
@@ -8555,27 +8544,27 @@ body.dark-mode .land-price-table thead {
 .pagination-controls {
   display: flex;
   justify-content: center;
-  padding: 15px 0;
-  margin-top: 10px;
+  padding: 10px 0;
+  margin-top: 8px;
 }
 
 .pagination {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
 }
 
 .pagination-btn {
-  padding: 6px 12px;
+  padding: 4px 8px;
   border: 2px solid var(--border-primary);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 500;
   transition: all 0.2s;
-  min-width: 36px;
+  min-width: 28px;
 }
 
 .pagination-btn:hover:not(:disabled) {
@@ -8597,9 +8586,9 @@ body.dark-mode .land-price-table thead {
 }
 
 .pagination-ellipsis {
-  padding: 0 6px;
+  padding: 0 4px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 11px;
 }
 
 /* Searchable Dropdown Styles */
