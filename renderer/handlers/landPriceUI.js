@@ -627,29 +627,10 @@ class LandPriceUI {
               return;
             }
             
-            const currentData = window.landPriceManager.getAllLandPrices();
-            const existingIds = new Set(currentData.map(item => item.id));
-            const mergedData = [...currentData];
-            let addedCount = 0;
-            let updatedCount = 0;
-            
-            for (const item of importedData) {
-              if (existingIds.has(item.id)) {
-                const index = mergedData.findIndex(d => d.id === item.id);
-                if (index !== -1) {
-                  mergedData[index] = item;
-                  updatedCount++;
-                }
-              } else {
-                mergedData.push(item);
-                addedCount++;
-              }
-            }
-            
-            window.landPriceManager.landPrices = mergedData;
+            window.landPriceManager.landPrices = importedData;
             await window.landPriceManager.saveToStorage();
             
-            showSuccess(`Nhập dữ liệu thành công! Thêm mới: ${addedCount}, Cập nhật: ${updatedCount}`);
+            showSuccess(`Nhập dữ liệu thành công!`);
             this.renderList();
           } catch (error) {
             showError('Lỗi khi đọc file: ' + error.message);
