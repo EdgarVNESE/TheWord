@@ -141,12 +141,21 @@ class LandPriceUI {
     
     if (!searchInput || !dropdown) return;
 
+    let isFirstInput = true;
+
     searchInput.addEventListener('focus', () => {
       dropdown.style.display = 'block';
       this.filterDropdownItems('');
+      isFirstInput = true;
     });
 
     searchInput.addEventListener('input', (e) => {
+      if (isFirstInput) {
+        searchInput.value = e.data || '';
+        hiddenInput.value = '';
+        isFirstInput = false;
+      }
+      
       const searchTerm = e.target.value.toLowerCase();
       this.filterDropdownItems(searchTerm);
       dropdown.style.display = 'block';
@@ -237,12 +246,9 @@ class LandPriceUI {
     landPrices.sort((a, b) => {
       const sttA = a.stt || '';
       const sttB = b.stt || '';
-      
-      // Split by dot to compare each part
       const partsA = sttA.split('.').map(p => parseInt(p) || 0);
       const partsB = sttB.split('.').map(p => parseInt(p) || 0);
       
-      // Compare each part
       for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
         const numA = partsA[i] || 0;
         const numB = partsB[i] || 0;
@@ -258,8 +264,6 @@ class LandPriceUI {
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;
     const endIndex = startIndex + this.itemsPerPage;
     const paginatedData = landPrices.slice(startIndex, endIndex);
-    
-    // Check if current page has road data
     const hasAnyRoadFrom = paginatedData.some(lp => {
       const value = lp.roadFrom?.trim();
       return value && value !== '-' && value !== '';
@@ -289,14 +293,11 @@ class LandPriceUI {
         <tbody>
           ${paginatedData.map(lp => {
             const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
-            
-            // Check if this row has road data
             const roadFromValue = lp.roadFrom?.trim();
             const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
             const roadToValue = lp.roadTo?.trim();
             const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
-            
-            // If both road columns are empty, merge the unit cell
+
             if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
               return `
               <tr>
@@ -314,7 +315,6 @@ class LandPriceUI {
               </tr>
             `;
             } else {
-              // Show all columns, leave empty if no data
               return `
               <tr>
                 <td>${lp.stt || ''}</td>
@@ -593,6 +593,7 @@ class LandPriceUI {
     try {
       await window.landPriceManager.deleteLandPrice(id);
       showSuccess('Xóa bảng giá đất thành công');
+      this.closeForm();
       this.renderList();
     } catch (error) {
       showError('Lỗi: ' + error.message);

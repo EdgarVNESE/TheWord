@@ -33,12 +33,14 @@ try {
     }
   }
 }
+
 if (!nsisFound) {
   console.error('❌ Không tìm thấy NSIS!');
   console.error('Vui lòng tải và cài đặt NSIS từ: https://nsis.sourceforge.io/Download');
   console.error('Hoặc thêm NSIS vào PATH.\n');
   process.exit(1);
 }
+
 console.log('🎨 Bước 3: Kiểm tra file ảnh...');
 const installerDir = path.join(__dirname, 'installer');
 const wizardBmp = path.join(installerDir, 'wizard.bmp');

@@ -39,17 +39,6 @@
     "roadTo": "Ngã ba đường đi thôn Ninh Thanh"
   },
   {
-    "id": "lp_1770256906491_bmvawjkub",
-    "stt": "48",
-    "landType": "NHK",
-    "commune": "Xã Ea Kar",
-    "subUnit": "",
-    "vt1": "46",
-    "vt2": "38",
-    "vt3": "30",
-    "vt4": ""
-  },
-  {
     "id": "lp_1770257028995_s00p8ks3j",
     "stt": "3.1",
     "landType": "ONT",
@@ -74,58 +63,6 @@
     "vt4": "330",
     "roadFrom": "Ngã ba Nông trường 716",
     "roadTo": "Hết ranh giới thửa đất nhà ông Chuyển"
-  },
-  {
-    "id": "lp_1770258951757_3vb1f3bkn",
-    "stt": "49",
-    "landType": "NHK",
-    "commune": "Xã Ea Ô",
-    "subUnit": "",
-    "vt1": "34",
-    "vt2": "32",
-    "vt3": "30",
-    "vt4": "",
-    "roadFrom": "",
-    "roadTo": ""
-  },
-  {
-    "id": "lp_1770258987575_7q4o7ht70",
-    "stt": "50",
-    "landType": "NHK",
-    "commune": "Xã Ea Knốp",
-    "subUnit": "",
-    "vt1": "50",
-    "vt2": "39",
-    "vt3": "30",
-    "vt4": "",
-    "roadFrom": "",
-    "roadTo": ""
-  },
-  {
-    "id": "lp_1770259012502_hj6qos0nk",
-    "stt": "51",
-    "landType": "NHK",
-    "commune": "Xã Cư Yang",
-    "subUnit": "",
-    "vt1": "35",
-    "vt2": "32",
-    "vt3": "17",
-    "vt4": "",
-    "roadFrom": "",
-    "roadTo": ""
-  },
-  {
-    "id": "lp_1770259038392_c28fr9m4n",
-    "stt": "52",
-    "landType": "NHK",
-    "commune": "Xã Ea Păl",
-    "subUnit": "",
-    "vt1": "40",
-    "vt2": "30",
-    "vt3": "20",
-    "vt4": "",
-    "roadFrom": "",
-    "roadTo": ""
   },
   {
     "id": "lp_1770260384182_wfv82kqek",
