@@ -102,7 +102,7 @@ class LandPriceUI {
             ` : ''}
           </div>
           <div class="action-row">
-            <input type="text" id="landPriceSearch" placeholder="Tìm kiếm..." style="font-size: 0.85em;" />
+            <input type="text" id="landPriceSearch" placeholder="Tìm kiếm..." style="font-size: 0.85em;" onkeypress="if(event.key === 'Enter') window.landPriceUI.handleSearch()" />
             <button class="btn-search" onclick="window.landPriceUI.handleSearch()" style="font-size: 0.85em;">🔍</button>
             <button class="btn-import" onclick="window.landPriceUI.importData()" style="font-size: 0.85em;">📥 Nhập</button>
             <button class="btn-export" onclick="window.landPriceUI.exportData()" style="font-size: 0.85em;">📤 Xuất</button>
@@ -498,8 +498,10 @@ class LandPriceUI {
             </div>
 
             <div class="form-actions">
-              <button type="button" class="btn-cancel" onclick="window.landPriceUI.closeForm()" style="font-size: 0.9em;">Hủy</button>
-              ${isEdit ? `<button type="button" class="btn-delete" onclick="window.landPriceUI.deleteLandPrice('${data.id}')" style="font-size: 0.9em;">🗑️ Xóa</button>` : ''}
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn-cancel" onclick="window.landPriceUI.closeForm()" style="font-size: 0.9em;">Hủy</button>
+                ${isEdit ? `<button type="button" class="btn-xoa" onclick="window.landPriceUI.deleteLandPrice('${data.id}')" style="font-size: 0.9em;">🗑️ Xóa</button>` : ''}
+              </div>
               <button type="submit" class="btn-save" style="font-size: 0.9em;">${isEdit ? 'Cập nhật' : 'Thêm mới'}</button>
             </div>
           </form>

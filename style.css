@@ -8260,7 +8260,7 @@ body.dark-mode .btn-confirm-export:hover {
   padding: 4px 4px;
   border-bottom: 1px solid var(--border-primary);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12px;
   vertical-align: middle;
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -8464,16 +8464,18 @@ body.dark-mode .btn-confirm-export:hover {
 .form-actions {
   display: flex;
   gap: 8px;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: 15px;
   padding-top: 15px;
   border-top: 1px solid var(--border-primary);
 }
 
 .btn-cancel,
-.btn-save {
+.btn-save,
+.btn-xoa {
   padding: 8px 20px;
-  border: none;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -8482,9 +8484,7 @@ body.dark-mode .btn-confirm-export:hover {
 }
 
 .btn-cancel {
-  background: var(--bg-tertiary);
   color: var(--text-primary);
-  border: 2px solid var(--border-primary);
 }
 
 .btn-cancel:hover {
@@ -8492,9 +8492,19 @@ body.dark-mode .btn-confirm-export:hover {
   transform: translateY(-1px);
 }
 
+.btn-xoa {
+  color: #dc2626;
+}
+
+.btn-xoa:hover {
+  background: var(--border-secondary);
+  transform: translateY(-1px);
+}
+
 .btn-save {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
+  border-color: transparent;
   box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
 }
 
