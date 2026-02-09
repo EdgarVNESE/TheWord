@@ -68,7 +68,10 @@ class LandPriceUI {
       <div class="land-price-container">
         <div class="land-price-header">
           <h2 style="font-size: 1.1em;">📊 Giá đất</h2>
-          <button class="land-price-close" onclick="window.landPriceUI.close()" title="Đóng và reset">&times;</button>
+          <div style="display: flex; gap: 4px;">
+            <button class="land-price-minimize" onclick="window.landPriceUI.hide()" title="Ẩn bảng giá">−</button>
+            <button class="land-price-close" onclick="window.landPriceUI.close()" title="Đóng và reset">&times;</button>
+          </div>
         </div>
         
         <div class="land-price-toolbar">

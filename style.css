@@ -7880,7 +7880,26 @@ body.dark-mode .btn-confirm-export:hover {
 }
 
 .land-price-minimize {
-  display: none;
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.land-price-minimize:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .land-price-header {
