@@ -155,7 +155,6 @@
               } else {
                 field.value = '';
               }
-
               if (field._flatpickr) {field._flatpickr.clear();}
             });
 
@@ -182,11 +181,10 @@
     try {
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
-        
-      setTimeout(() => {
-        const createBtn = document.getElementById('createProfileBtn');
-        if (createBtn) {createBtn.click();}}, 300);
-      } else {
+        setTimeout(() => {
+          const createBtn = document.getElementById('createProfileBtn');
+          if (createBtn) {createBtn.click();}}, 300);
+        } else {
         showError('Không thể mở quản lý profile');
       }
     } catch (error) {
