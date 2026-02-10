@@ -5,18 +5,9 @@ const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 
 const middleNames = ['Văn', 'Thị', 'Hữu', 'Đức', 'Minh', 'Anh', 'Thanh', 'Quang', 'Hồng', 'Kim'];
 const lastNames = ['Nga', 'Hiền', 'Chung', 'Diệp', 'Giang', 'Hòa', 'Kiên', 'Liên', 'Phong', 'Quốc', 'Siêu', 'Tùng', 'Vũ', 'Yến', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function randomItem(array) {
-  return array[randomInt(0, array.length - 1)];
-}
-
-function padZero(num) {
-  return String(num).padStart(2, '0');
-}
-
+function randomInt(min, max) {return Math.floor(Math.random() * (max - min + 1)) + min;}
+function randomItem(array) {return array[randomInt(0, array.length - 1)];}
+function padZero(num) {return String(num).padStart(2, '0');}
 function generateDate(yearMin, yearMax) {
   const day = padZero(randomInt(1, 28));
   const month = padZero(randomInt(1, 12));
@@ -24,13 +15,9 @@ function generateDate(yearMin, yearMax) {
   return `${day}/${month}/${year}`;
 }
 
-function generateCCCD() {
-  return `${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}`;
-}
+function generateCCCD() {return `${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}`;}
 
-function generatePhone() {
-  return `0${randomInt(90, 99)}.${randomInt(100, 999)}.${randomInt(1000, 9999)}`;
-}
+function generatePhone() {return `0${randomInt(90, 99)}.${randomInt(100, 999)}.${randomInt(1000, 9999)}`;}
 
 function generateName() {
   const firstName = randomItem(firstNames);

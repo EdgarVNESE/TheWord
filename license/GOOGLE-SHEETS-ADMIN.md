@@ -256,10 +256,6 @@ Lần sau trả về: `pending` (đã tồn tại)
 2. Chọn số thứ tự (VD: 2)
 3. Copy key được tạo (VD: `AAAA-BBBB-CCCC-DDDD`)
 
-### Test Check (User nhập key):
-```
-https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec?action=check&machine_id=TEST123&key=AAAA-BBBB-CCCC-DDDD
-```
 
 Phải trả về: `1` ✅ (cho phép cài)
 
