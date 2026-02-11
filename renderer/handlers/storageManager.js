@@ -123,6 +123,7 @@ class StorageManagerUI {
         ...importedData.theword_profiles_metadata
       };
     }
+    
     for (const key in importedData) {
       if (key !== 'theword_profiles' && key !== 'theword_profiles_metadata') {
         merged[key] = importedData[key];

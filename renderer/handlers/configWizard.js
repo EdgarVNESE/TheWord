@@ -21,9 +21,7 @@
 
     async open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig) {
       this.fileName = fileName;
-      if (!templateEntry || typeof templateEntry !== 'object') {
-        throw new Error('Template entry must be a valid object');
-      }
+      if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Template entry must be a valid object');}
       
       this.templateEntry = JSON.parse(JSON.stringify(templateEntry));
       this.autoCreatedSubgroups = autoCreatedSubgroups || [];
@@ -89,10 +87,8 @@
     setupCustomEventListeners() {
       const saveBtn = this.querySelector('#saveBtn');
       if (saveBtn) {this.addEventListener(saveBtn, 'click', () => this.handleSave());}
-
       const cancelBtn = this.querySelector('#cancelBtn');
       if (cancelBtn) {this.addEventListener(cancelBtn, 'click', () => this.handleCancel());}
-
       const groupsList = this.querySelector('#groupsList');
       if (groupsList) {
         this.addDelegatedListener(groupsList, '.group-checkbox', 'change', function() {
@@ -116,15 +112,11 @@
     renderAutoCreatedSubgroups() {
       const container = this.querySelector('#autoCreatedSubgroupsList');
       if (!container) return;
-      
       const subgroupsMap = new Map();
-      
       if (this.templateEntry._metadata?.placeholderToSubgroup) {
         for (const [placeholder, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
           const sgId = info.subgroup;
-          if (!subgroupsMap.has(sgId)) {
-            subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: info.group });
-          }
+          if (!subgroupsMap.has(sgId)) {subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: info.group });}
           subgroupsMap.get(sgId).count++;
         }
       }
@@ -156,14 +148,11 @@
     renderGroupsList() {
       const container = this.querySelector('#groupsList');
       if (!container) return;
-
       const availableGroups = this._getAvailableGroups();
       const selectedGroups = this.templateEntry.groups || [];
-
       if (availableGroups.length === 0) { container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
         return;
       }
-
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
       const html = availableGroups.map(group => {
       const isSelected = selectedGroups.includes(group.id);
@@ -236,10 +225,7 @@
     }
 
     handleSubgroupVisibilityToggle(groupId, subgroupId, isVisible) {
-      const label = this.querySelector(
-        `.subgroup-visibility-toggle[data-group-id="${groupId}"][data-subgroup-id="${subgroupId}"]`
-      )?.parentElement?.querySelector('span');
-      
+      const label = this.querySelector(`.subgroup-visibility-toggle[data-group-id="${groupId}"][data-subgroup-id="${subgroupId}"]`)?.parentElement?.querySelector('span');
       if (label) {label.textContent = isVisible ? 'Hiển thị' : 'Ẩn';}
     }
 
@@ -260,9 +246,7 @@
       if (this.templateEntry.groups && this.templateEntry.placeholders) {
         this.templateEntry.groups.forEach(groupId => {
           const groupSubgroups = this.templateEntry.placeholders[groupId];
-          if (!groupSubgroups || groupSubgroups.length === 0) {
-            errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);
-          }
+          if (!groupSubgroups || groupSubgroups.length === 0) {errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);}
         });
       }
 
@@ -280,9 +264,7 @@
         this.templateEntry.groups.forEach(groupId => {
           const subgroups = this._getSubgroupsForGroup(groupId);
           subgroups.forEach(subgroup => {
-            const checkbox = this.querySelector(
-              `.subgroup-visibility-toggle[data-group-id="${groupId}"][data-subgroup-id="${subgroup.id}"]`
-            );
+            const checkbox = this.querySelector(`.subgroup-visibility-toggle[data-group-id="${groupId}"][data-subgroup-id="${subgroup.id}"]`);
             if (checkbox) {
               if (!visibilityStates[groupId]) {visibilityStates[groupId] = {};}
               visibilityStates[groupId][subgroup.id] = checkbox.checked;
@@ -319,10 +301,7 @@
         this.templateEntry.groups.forEach(groupId => {
           const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
           assignedSubgroupIds.forEach(subgroupId => {
-            const subgroupInfo = this.autoCreatedSubgroups?.find(sg => 
-              (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId
-            );
-            
+            const subgroupInfo = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
             if (subgroupInfo) {
               if (!subgroupMetadata[groupId]) {subgroupMetadata[groupId] = {};}
               subgroupMetadata[groupId][subgroupId] = {
@@ -338,10 +317,8 @@
 
         this.templateEntry.groups.forEach(groupId => {
           const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
-          
           if (assignedSubgroupIds.length === 0) {return;}
           const fieldMapping = this._checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig);
-          
           if (fieldMapping) {updatedFieldMappings.push(fieldMapping);}
           if (!this._isOriginalGroup(groupId)) {
             const groupInfo = existingConfig?.groups?.find(g => g.id === groupId);
@@ -398,7 +375,6 @@
         const groupId = this.getAttribute('data-group-id');
         const dropdown = groupsList.querySelector(`.subgroup-dropdown[data-group-id="${groupId}"]`);
         const subgroupId = dropdown?.value;
-        
         if (subgroupId) {window.configWizard.handleAddSubgroupToGroup(groupId, subgroupId);}
       });
 
@@ -438,7 +414,6 @@
 
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
-      
       if (this.templateEntry._metadata?.placeholderToSubgroup) {
         for (const [placeholder, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
           if (info.group === groupId) {
@@ -468,7 +443,6 @@
 
     _getSubgroupInfo(groupId, subgroupId) {
       const autoCreated = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
-      
       if (autoCreated) {
         return {
           label: autoCreated.label || 'Thông tin',
@@ -478,7 +452,6 @@
 
       const fieldMapping = this.existingConfig?.fieldMappings?.find(fm => fm.group === groupId);
       const subgroup = fieldMapping?.subgroups?.find(sg => sg.id === subgroupId);
-      
       if (subgroup) {
         return {
           label: subgroup.label || 'Thông tin',
@@ -547,9 +520,7 @@
       
       if (subgroup) {
         subgroup.visible = !subgroup.visible;
-        const button = this.querySelector(
-          `.subgroup-visibility-btn[data-group-id="${groupId}"][data-subgroup-id="${subgroupId}"]`
-        );
+        const button = this.querySelector(`.subgroup-visibility-btn[data-group-id="${groupId}"][data-subgroup-id="${subgroupId}"]`);
         
         if (button) {
           button.textContent = subgroup.visible ? '👁️' : '🙈';
@@ -629,15 +600,11 @@
 
     _checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig) {
       if (!groupId || !assignedSubgroupIds || assignedSubgroupIds.length === 0) {return null;}
-
       const existingMapping = existingConfig?.fieldMappings?.find(fm => fm.group === groupId);
-      
       if (existingMapping) {
         const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
         const newSubgroupIds = assignedSubgroupIds.filter(sgId => !existingSubgroupIds.includes(sgId));
-        
         if (newSubgroupIds.length === 0) {return null;}
-        
         return this._createUpdatedFieldMapping(groupId, existingMapping, newSubgroupIds, subgroupMetadata);
       } else {
         return this._createNewFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata);

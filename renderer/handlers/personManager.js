@@ -31,9 +31,7 @@
 
     setupCustomEventListeners() {
       const addBtn = this.querySelector('.person-add-btn');
-      if (addBtn) {
-        this.addEventListener(addBtn, 'click', () => this.handleAddPerson());
-      }
+      if (addBtn) {this.addEventListener(addBtn, 'click', () => this.handleAddPerson());}
 
       const listContainer = this.querySelector('#personListContainer');
       if (listContainer) {
@@ -195,9 +193,7 @@
 
     cancelAdd() {
       const formContainer = window.stateManager.querySelector('.person-form-container');
-      if (formContainer) {
-        formContainer.remove();
-      }
+      if (formContainer) {formContainer.remove();}
     }
 
     async saveAdd() {

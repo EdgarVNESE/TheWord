@@ -77,10 +77,7 @@
 
       const profileContainer = this.querySelector("#profileListContainer");
       if (profileContainer) {
-        this.addDelegatedListener(
-          profileContainer,
-          ".profile-select-btn",
-          "click",
+        this.addDelegatedListener(profileContainer, ".profile-select-btn", "click",
           function () {
             const profileId = this.getAttribute("data-profile-id");
             if (profileId) {
@@ -89,10 +86,7 @@
           }
         );
 
-        this.addDelegatedListener(
-          profileContainer,
-          ".profile-delete-btn",
-          "click",
+        this.addDelegatedListener(profileContainer, ".profile-delete-btn", "click",
           function () {
             const profileId = this.getAttribute("data-profile-id");
             if (profileId) {

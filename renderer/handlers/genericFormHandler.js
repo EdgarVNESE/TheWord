@@ -513,10 +513,8 @@ function setupReuseDataListeners() {
     const handler = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      
       const dropdownId = trigger.getAttribute('data-dropdown-id');
       const menu = document.getElementById(dropdownId);
-      
       if (!menu) return;
       document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {if (m.id !== dropdownId) {m.style.display = 'none';}});
       const isVisible = menu.style.display === 'block';
