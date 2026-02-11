@@ -26,13 +26,9 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       isMatch = subgroupId === expectedId;
     } else {
       if (targetSuffix) {
-        isMatch = subgroupId === `MEN${targetSuffix}` || 
-                  subgroupId === `INFO${targetSuffix}` || 
-                  subgroupId === `HOME${targetSuffix}`;
+        isMatch = subgroupId === `MEN${targetSuffix}` || subgroupId === `INFO${targetSuffix}` || subgroupId === `HOME${targetSuffix}`;
       } else {
-        isMatch = subgroupId === 'MEN' || 
-                  subgroupId === 'INFO' || 
-                  subgroupId === 'HOME';
+        isMatch = subgroupId === 'MEN' || subgroupId === 'INFO' || subgroupId === 'HOME';
       }
     }
     
@@ -66,9 +62,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   
     if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
       field.value = '';
-      if (field._flatpickr) {
-        field._flatpickr.clear();
-      }
+      if (field._flatpickr) {field._flatpickr.clear();}
     } else if (field.tagName === 'SELECT') {
       field.selectedIndex = 0;
     }
@@ -108,10 +102,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     
     const fieldInput = document.querySelector(`[data-ph="${fieldName}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
-    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {
-      return;
-    }
-    
+    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {return;}
     const element = document.querySelector(`[data-ph="${placeholder}"]`);
     
     if (element) {

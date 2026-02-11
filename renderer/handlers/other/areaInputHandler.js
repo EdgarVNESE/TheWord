@@ -15,9 +15,7 @@
     input.addEventListener('change', (e) => {
       if (!e.isTrusted) {
         programmaticChange = true;
-        setTimeout(() => {
-          programmaticChange = false;
-        }, 500);
+        setTimeout(() => {programmaticChange = false;}, 500);
       }
     });
    
@@ -219,9 +217,7 @@
     document.querySelectorAll('[data-ph]').forEach(field => {
       const ph = field.getAttribute('data-ph');
       const value = field.value;
-      if (ph && value) {
-        data[ph] = value;
-      }
+      if (ph && value) {data[ph] = value;}
     });
     return data;
   }
@@ -257,9 +253,7 @@
   
   function initAreaInputs() {
     const areaInputs = document.querySelectorAll('[data-type="area-input"]');
-    areaInputs.forEach(input => {
-      setupAreaInput(input);
-    });
+    areaInputs.forEach(input => {setupAreaInput(input);});
   }
   
 
@@ -270,11 +264,9 @@
       
       const dropdown = container.querySelector('.area-suggestions-dropdown');
       if (!dropdown) return;
-      
       const ph = input.getAttribute('data-ph');
       const match = ph ? ph.match(/^SV(\d*)$/) : null;
       const suffix = match ? match[1] : '';
-      
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       

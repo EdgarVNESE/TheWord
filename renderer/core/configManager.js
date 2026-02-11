@@ -151,6 +151,7 @@
           errors.push('fieldSchemas must be a plain object');
         }
       }
+      
       if (config.fieldMappings) {
         if (!Array.isArray(config.fieldMappings)) {
           errors.push('fieldMappings must be an array');
@@ -365,10 +366,10 @@
         try {
           backupPath = await this.createBackup(folderPath);
         } catch (backupError) {}
+
         const config = await this.readConfig(folderPath);
         if (!config) {throw new Error('Config not found');}
         const updatedConfig = await updateFn(config);
-
         if (!updatedConfig || typeof updatedConfig !== 'object') {throw new Error('Update function must return a valid config object');}
         const validation = this.validateConfig(updatedConfig);
         if (!validation.valid) {throw new Error(`Invalid config structure: ${validation.errors.join(', ')}`);}

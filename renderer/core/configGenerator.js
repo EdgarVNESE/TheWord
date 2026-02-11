@@ -131,6 +131,7 @@
       existingSuffixes.sort((a, b) => parseInt(a) - parseInt(b));
       return fieldMapping;
     }
+
     _generateSubgroupFromPattern(group, suffix, templateSubgroup) {
       return {
         id: `MEN${suffix}`,
@@ -165,6 +166,7 @@
         }
       };
     }
+    
     _getDefaultFieldMappings() {return [];}
 }
   if (typeof module !== 'undefined' && module.exports) {module.exports = ConfigGenerator;}
