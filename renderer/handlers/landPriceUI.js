@@ -273,6 +273,23 @@ class LandPriceUI {
     
     const roadColumnsCount = (hasAnyRoadFrom ? 1 : 0) + (hasAnyRoadTo ? 1 : 0);
     
+    const groupedData = [];
+    let currentGroup = null;
+    
+    paginatedData.forEach(lp => {
+      const stt = lp.stt || '';
+      const mainStt = stt.split('.')[0];
+      
+      if (!currentGroup || currentGroup.mainStt !== mainStt) {
+        currentGroup = {
+          mainStt: mainStt,
+          items: []
+        };
+        groupedData.push(currentGroup);
+      }
+      currentGroup.items.push(lp);
+    });
+    
     listContainer.innerHTML = `
       <table class="land-price-table" style="font-size: 0.85em;">
         <thead>
@@ -289,48 +306,54 @@ class LandPriceUI {
           </tr>
         </thead>
         <tbody>
-          ${paginatedData.map(lp => {
-            const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
-            const roadFromValue = lp.roadFrom?.trim();
-            const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
-            const roadToValue = lp.roadTo?.trim();
-            const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
+          ${groupedData.map(group => {
+            return group.items.map((lp, index) => {
+              const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
+              const roadFromValue = lp.roadFrom?.trim();
+              const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
+              const roadToValue = lp.roadTo?.trim();
+              const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
+              
+              const sttCell = index === 0 && group.items.length > 1 
+                ? `<td rowspan="${group.items.length}" style="vertical-align: middle; font-weight: 600;">${group.mainStt}</td>`
+                : (group.items.length === 1 ? `<td>${lp.stt || ''}</td>` : '');
 
-            if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
-              return `
-              <tr>
-                <td>${lp.stt || ''}</td>
-                <td colspan="${1 + roadColumnsCount}">${displayUnit || ''}</td>
-                <td>${lp.vt1 || ''}</td>
-                <td>${lp.vt2 || ''}</td>
-                <td>${lp.vt3 || ''}</td>
-                <td>${lp.vt4 || ''}</td>
-                <td class="action-cell">
-                  <div>
-                    <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
-                  </div>
-                </td>
-              </tr>
-            `;
-            } else {
-              return `
-              <tr>
-                <td>${lp.stt || ''}</td>
-                <td>${displayUnit || ''}</td>
-                ${hasAnyRoadFrom ? `<td>${hasRoadFromValue ? lp.roadFrom : ''}</td>` : ''}
-                ${hasAnyRoadTo ? `<td>${hasRoadToValue ? lp.roadTo : ''}</td>` : ''}
-                <td>${lp.vt1 || ''}</td>
-                <td>${lp.vt2 || ''}</td>
-                <td>${lp.vt3 || ''}</td>
-                <td>${lp.vt4 || ''}</td>
-                <td class="action-cell">
-                  <div>
-                    <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
-                  </div>
-                </td>
-              </tr>
-            `;
-            }
+              if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
+                return `
+                <tr>
+                  ${sttCell}
+                  <td colspan="${1 + roadColumnsCount}" style="text-align: left;">${displayUnit || ''}</td>
+                  <td>${lp.vt1 || ''}</td>
+                  <td>${lp.vt2 || ''}</td>
+                  <td>${lp.vt3 || ''}</td>
+                  <td>${lp.vt4 || ''}</td>
+                  <td class="action-cell">
+                    <div>
+                      <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+              } else {
+                return `
+                <tr>
+                  ${sttCell}
+                  <td style="text-align: left;">${displayUnit || ''}</td>
+                  ${hasAnyRoadFrom ? `<td style="text-align: left;">${hasRoadFromValue ? lp.roadFrom : ''}</td>` : ''}
+                  ${hasAnyRoadTo ? `<td style="text-align: left;">${hasRoadToValue ? lp.roadTo : ''}</td>` : ''}
+                  <td>${lp.vt1 || ''}</td>
+                  <td>${lp.vt2 || ''}</td>
+                  <td>${lp.vt3 || ''}</td>
+                  <td>${lp.vt4 || ''}</td>
+                  <td class="action-cell">
+                    <div>
+                      <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+              }
+            }).join('');
           }).join('')}
         </tbody>
       </table>
