@@ -68,8 +68,7 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
         if (!allPlaceholders.has(fieldName)) {continue;}
         const fieldValue = formData[fieldName];
-        const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || 
-                       (Array.isArray(fieldValue) && fieldValue.length === 0);
+        const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || (Array.isArray(fieldValue) && fieldValue.length === 0);
         if (isEmpty) {
           errors.push({
             subgroupLabel: subgroupLabel || subgroupId,
@@ -119,9 +118,7 @@ function highlightErrorFields(errors) {
       const allAddressGroups = document.querySelectorAll('.address-group');
       allAddressGroups.forEach(group => {
         const provinceInput = group.querySelector('input[data-level="province"]');
-        if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {
-          highlightAddressGroup(group);
-        }
+        if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {highlightAddressGroup(group);}
       });
       return;
     } 
@@ -160,7 +157,6 @@ function highlightHTSDField(htsdContainer) {
       btn.style.color = '';
       btn.classList.remove('validation-error');
     });
-    
     toggleButtons.forEach(btn => {btn.removeEventListener('click', removeGroupErrorStyle);});
   };
   toggleButtons.forEach(btn => {
@@ -214,9 +210,7 @@ function showValidationNotification(errors) {
         message += `• ${error.fieldLabel}\n`;
       }
     });
-    if (index < Object.keys(errorsBySubgroup).length - 1) {
-      message += `\n`;
-    }
+    if (index < Object.keys(errorsBySubgroup).length - 1) {message += `\n`;}
   });
   window.showError(message, 5000); 
 }
@@ -236,14 +230,12 @@ function scrollToFirstError(errors) {
       }
       setTimeout(() => {
         htsdContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => {
-          const firstToggle = htsdContainer.querySelector('.htsd-toggle-btn');
-          if (firstToggle) firstToggle.focus();
-        }, 300);
+        setTimeout(() => {const firstToggle = htsdContainer.querySelector('.htsd-toggle-btn'); if (firstToggle) firstToggle.focus();}, 300);
       }, 100);
     }
     return;
   }
+
   let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
   if (!inputElement && fieldName.includes('Address')) {
     const allAddressGroups = document.querySelectorAll('.address-group');
@@ -252,6 +244,7 @@ function scrollToFirstError(errors) {
       if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {inputElement = provinceInput; break;}
     }
   }
+
   if (inputElement) {
     const section = inputElement.closest('.form-section');
     if (section) {
@@ -260,9 +253,7 @@ function scrollToFirstError(errors) {
       switchToTab(groupKey);
     }    
     setTimeout(() => {
-      inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => { inputElement.focus();}, 300);
-    }, 100);
+      inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { inputElement.focus();}, 300);}, 100);
   }
 }
 
@@ -287,9 +278,7 @@ function validateField(fieldName, value) {
       for (const suffix of suffixes) {
         const fullFieldName = suffix ? `${field.name}${suffix}` : field.name;        
         if (fullFieldName === fieldName) {
-          if (field.required && (!value || value.toString().trim() === '')) {
-            return false;
-          }
+          if (field.required && (!value || value.toString().trim() === '')) {return false;}
           return true;
         }
       }

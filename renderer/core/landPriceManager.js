@@ -88,10 +88,7 @@ class LandPriceManager {
   async deleteLandPrice(id) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
-      if (index === -1) {
-        throw new Error('Land price not found');
-      }
-
+      if (index === -1) {throw new Error('Land price not found');}
       this.landPrices.splice(index, 1);
       await this.saveToStorage();
       return true;
@@ -101,28 +98,18 @@ class LandPriceManager {
     }
   }
 
-  getAllLandPrices() {
-    return [...this.landPrices];
-  }
-
-  getLandPriceById(id) {
-    return this.landPrices.find(lp => lp.id === id);
-  }
-
+  getAllLandPrices() {return [...this.landPrices];}
+  getLandPriceById(id) {return this.landPrices.find(lp => lp.id === id);}
   search(keyword) {
     const lowerKeyword = keyword.toLowerCase();
     return this.landPrices.filter(lp => {
-      return lp.commune.toLowerCase().includes(lowerKeyword) ||
-             (lp.subUnit && lp.subUnit.toLowerCase().includes(lowerKeyword)) ||
-             lp.stt.toLowerCase().includes(lowerKeyword);
+      return lp.commune.toLowerCase().includes(lowerKeyword) || (lp.subUnit && lp.subUnit.toLowerCase().includes(lowerKeyword)) || lp.stt.toLowerCase().includes(lowerKeyword);
     });
   }
 
   getPriceByCommune(commune, landType, position = 'vt1') {
     const result = this.landPrices.find(lp => 
-      lp.commune.toLowerCase() === commune.toLowerCase() &&
-      lp.landType.toLowerCase() === landType.toLowerCase() &&
-      !lp.subUnit
+      lp.commune.toLowerCase() === commune.toLowerCase() && lp.landType.toLowerCase() === landType.toLowerCase() && !lp.subUnit
     );
     return result ? result[position] || '' : '';
   }
@@ -137,9 +124,7 @@ class LandPriceManager {
   }
 
   getUnitsByLandType(landType) {
-    return this.landPrices.filter(lp => 
-      lp.landType.toLowerCase() === landType.toLowerCase()
-    );
+    return this.landPrices.filter(lp => lp.landType.toLowerCase() === landType.toLowerCase());
   }
 
   getSubUnitsByCommune(commune, landType) {
@@ -166,17 +151,11 @@ class LandPriceManager {
     try {
       const lines = csvData.split('\n');
       const headers = lines[0].split(',').map(h => h.trim());
-      
       for (let i = 1; i < lines.length; i++) {
         if (!lines[i].trim()) continue;
-        
         const values = lines[i].split(',').map(v => v.trim());
         const landPriceData = {};
-        
-        headers.forEach((header, index) => {
-          landPriceData[header] = values[index] || '';
-        });
-        
+        headers.forEach((header, index) => {landPriceData[header] = values[index] || '';});
         await this.addLandPrice(landPriceData);
       }
       
@@ -189,18 +168,7 @@ class LandPriceManager {
 
   exportToCSV() {
     const headers = ['STT', 'Loại đất', 'Tên đơn vị hành chính', 'Đoạn đường Từ', 'Đoạn đường Đến', 'VT1', 'VT2', 'VT3', 'VT4'];
-    const rows = this.landPrices.map(lp => [
-      lp.stt,
-      lp.landType,
-      lp.location,
-      lp.roadFrom,
-      lp.roadTo,
-      lp.vt1,
-      lp.vt2,
-      lp.vt3,
-      lp.vt4
-    ]);
-    
+    const rows = this.landPrices.map(lp => [lp.stt, lp.landType, lp.location, lp.roadFrom, lp.roadTo, lp.vt1, lp.vt2, lp.vt3, lp.vt4]);
     const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
     return csv;
   }

@@ -945,15 +945,11 @@ function setupLandTypeDetailInput(container, inputId) {
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  typeInput.addEventListener('input', (e) => {
-    dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
-  });
-  typeInput.addEventListener('focus', () => {
-    dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
-  });
-  typeInput.addEventListener('keydown', (e) => {
-    dropdownHelper.handleKeydown(e, locationInput);
-  });
+  
+  typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
+  typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
+  typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, locationInput);});
+
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -965,24 +961,28 @@ function setupLandTypeDetailInput(container, inputId) {
       setTimeout(() => locationInput.focus(), 50);
     }
   });
+
   locationInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       areaInput.focus();
     }
   });
+
   areaInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
     const parts = value.split('.');
     if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
     e.target.value = value;
   });
+
   areaInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       addBtn.click();
     }
   });
+
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
     const location = locationInput.value.trim();
@@ -1001,6 +1001,7 @@ function setupLandTypeDetailInput(container, inputId) {
     hideExtraInputs();
     dropdown.style.display = 'none';
   });
+
   const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
   document.addEventListener('click', handleClickOutside);
   const hiddenInput = document.getElementById(inputId);
@@ -1112,15 +1113,19 @@ function setupLandTypeSizeInput(container, inputId) {
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
+
   typeInput.addEventListener('input', (e) => {
     dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
   });
+
   typeInput.addEventListener('focus', () => {
     dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
   });
+
   typeInput.addEventListener('keydown', (e) => {
     dropdownHelper.handleKeydown(e, areaInput);
   });
+
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1132,18 +1137,21 @@ function setupLandTypeSizeInput(container, inputId) {
       setTimeout(() => areaInput.focus(), 50);
     }
   });
+
   areaInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
     const parts = value.split('.');
     if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
     e.target.value = value;
   });
+
   areaInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       addBtn.click();
     }
   });
+
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
     const area = areaInput.value.trim();
@@ -1161,6 +1169,7 @@ function setupLandTypeSizeInput(container, inputId) {
     hideExtraInputs();
     dropdown.style.display = 'none';
   });
+
   const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
   document.addEventListener('click', handleClickOutside);
   const hiddenInput = document.getElementById(inputId);
@@ -1196,29 +1205,36 @@ function reSetupAllInputs() {
   setupDatetimeInputs();
   setupAddressSelects();
   setupTabNavigation();
+
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {
     input.removeAttribute('maxlength');
     setupCCCDInput(input);
   });
+
   document.querySelectorAll('input[data-ph*="SDT"], input[data-ph*="Phone"]').forEach(input => {
     setupPhoneInput(input);
   });
+
   document.querySelectorAll('input[data-ph*="MST"]').forEach(input => {
     input.removeAttribute('maxlength');
     setupMSTInput(input);
   });
+
   document.querySelectorAll('input[data-ph*="Email"], input[data-ph*="EMAIL"]').forEach(input => {
     setupEmailInput(input);
   });
+
   document.querySelectorAll('input[data-ph*="Name"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph && ph.includes('NamePG')) return;
     setupNameInput(input);
   });
+
   document.querySelectorAll('input[data-ph^="Money"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph?.match(/^Money\d*$/)) setupMoneyInput(input);
   });
+
   document.querySelectorAll('input[data-type="compass"]').forEach(input => {
     setupCompassInput(input);
   });
