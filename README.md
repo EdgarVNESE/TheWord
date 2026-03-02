@@ -1,13 +1,115 @@
 # 📄 TheWord - Hệ Thống Tự Động Hóa Tạo Văn Bản
+
 ## 📋 Mục Lục
 - [Tổng Quan](#-tổng-quan)
 - [Tính Năng Chính](#-tính-năng-chính)
-- [Tính Năng Mới](#-tính-năng-mới-v67)
+- [Tính Năng Mới v6.9](#-tính-năng-mới-v69)
+- [Tính Năng Mới v6.8](#-tính-năng-mới-v68)
+- [Tính Năng Mới v6.7](#-tính-năng-mới-v67)
 - [Cài Đặt](#-cài-đặt)
 - [Hướng Dẫn Sử Dụng](#-hướng-dẫn-sử-dụng)
 - [Kiến Trúc Hệ Thống](#-kiến-trúc-hệ-thống)
 - [Công Nghệ](#-công-nghệ)
+
 ---
+
+## 🆕 Tính Năng Mới (v6.9)
+
+### 1. Placeholder Config Wizard - Tự động cấu hình Placeholder mới 🔍
+
+**Vấn đề giải quyết:** Khi upload file Word mới có placeholder chưa tồn tại trong hệ thống, phải chỉnh sửa config.json thủ công rất mất thời gian và dễ sai
+
+**Tính năng:**
+- **Tự động phát hiện placeholder mới**: Quét toàn bộ file Word và so sánh với config hiện tại
+- **Wizard cấu hình trực quan**: Modal giao diện đẹp để cấu hình từng placeholder
+- **Validation mạnh mẽ**: Kiểm tra đầy đủ thông tin trước khi lưu
+- **Tự động cập nhật config**: Thêm placeholder mới vào config.json tự động
+- **Không cho phép lưu nếu thiếu thông tin**: Đảm bảo config luôn đầy đủ
+
+**Quy trình sử dụng:**
+```
+1. Upload file Word mới vào hệ thống
+   ↓
+2. Hệ thống tự động quét và phát hiện placeholder
+   ↓
+3. Nếu có placeholder mới → Hiển thị Wizard cấu hình
+   ↓
+4. Người dùng nhập thông tin cho từng placeholder:
+   - Label (Tên hiển thị): VD: "Họ và tên", "CCCD"
+   - Type (Kiểu dữ liệu): text, number, date, select, address-select, v.v.
+   - Schema (Nhóm): PersonalInfo, LandInfo, PageInfo
+   - Required (Bắt buộc): Checkbox tick/untick
+   - Placeholder (Text gợi ý): Tùy chọn, VD: "Nhập họ và tên..."
+   ↓
+5. Click "Lưu" → Hệ thống tự động cập nhật config.json
+   ↓
+6. Tiếp tục với wizard cấu hình template thông thường
+```
+
+**Thông tin cần cấu hình:**
+
+| Trường | Mô tả | Bắt buộc | Ví dụ |
+|--------|-------|----------|-------|
+| **Label** | Tên hiển thị trên form | ✅ | "Họ và tên", "Số CCCD" |
+| **Type** | Kiểu dữ liệu | ✅ | text, number, date, select, address-select, currency, compass, area-input, land_type, htsd_custom |
+| **Schema** | Nhóm thuộc về | ✅ | PersonalInfo, LandInfo, PageInfo |
+| **Required** | Bắt buộc nhập | ✅ (Mặc định: checked) | Tick = bắt buộc, Untick = không bắt buộc |
+| **Placeholder** | Text gợi ý | ❌ (Tùy chọn) | "Nhập họ và tên...", "VD: 001234567890" |
+
+**Lợi ích:**
+- ⚡ Tiết kiệm thời gian: Không cần chỉnh sửa JSON thủ công
+- ✅ Giảm lỗi: Validation đảm bảo config luôn đúng
+- 🎨 Trực quan: Giao diện đẹp, dễ sử dụng
+- 🔒 An toàn: Không cho phép lưu nếu thiếu thông tin
+- 📝 Linh hoạt: Hỗ trợ đầy đủ 14 kiểu dữ liệu
+
+### 2. Bảng Giá Đất - Quản lý và Tính toán Tự động 📊
+
+**Vấn đề giải quyết:** Cần tra cứu và tính toán giá đất theo loại đất và địa chỉ, thủ công mất thời gian và dễ sai
+
+**Tính năng:**
+- **Quản lý bảng giá**: CRUD đầy đủ cho bảng giá đất
+- **Tìm kiếm thông minh**: Tìm theo địa chỉ, loại đất, giá
+- **Tính toán tự động**: Tự động tính giá dựa trên diện tích và đơn giá
+- **Import/Export**: Backup và restore dữ liệu bảng giá
+- **Validation**: Kiểm tra dữ liệu đầu vào chặt chẽ
+
+**Cách sử dụng:**
+```
+1. Click nút "📊" ở header (bên cạnh nút Help)
+2. Modal "Quản lý Bảng giá đất" hiện ra
+3. Thêm/Sửa/Xóa bảng giá
+4. Tìm kiếm theo địa chỉ, loại đất, giá
+5. Tính toán tự động: Diện tích × Đơn giá = Tổng giá
+6. Export/Import để backup dữ liệu
+```
+
+**Lợi ích:**
+- 📊 Quản lý tập trung: Tất cả bảng giá ở một nơi
+- ⚡ Tính toán nhanh: Tự động tính giá, không cần máy tính
+- 🔍 Tìm kiếm dễ dàng: Nhiều tiêu chí tìm kiếm
+- 💾 Backup an toàn: Export/Import dễ dàng
+
+### 3. Tự động thêm "m²" cho Area Fields 📏
+
+**Vấn đề giải quyết:** Trước đây chỉ hardcode một số field như S, SV, DT để tự động thêm "m²", không linh hoạt
+
+**Tính năng:**
+- **Type-based detection**: Dựa vào type của field thay vì tên field
+- **Auto-append m²**: Tự động thêm "m²" khi xuất Word
+- **Flexible**: Bất kỳ field nào có type `compass` hoặc `area-input` đều được xử lý
+- **Backward compatible**: Vẫn hỗ trợ regex pattern cũ (S, SV, DT)
+
+**Ví dụ:**
+```javascript
+// Config: { "name": "NewArea", "type": "compass" }
+// Input: { NewArea: "100" }
+// Output trong Word: { NewArea: "100m²" }
+```
+
+---
+
+## 🆕 Tính Năng Mới (v6.8)
 ## 🎯 Tổng Quan
 **TheWord** là hệ thống quản lý và tự động hóa văn bản pháp lý dựa trên Electron. Không chỉ đơn thuần xuất văn bản nhanh, TheWord còn cung cấp giải pháp toàn diện cho việc:
 
