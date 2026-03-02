@@ -248,8 +248,8 @@ Lần sau trả về: `pending` (đã tồn tại)
 1. Vào sheet **Activations**
 2. Phải thấy row mới:
 
-|     A     |         B         |      C      |     D     |     E     |
-|  TEST123  |                   |  2026-01-14 |  pending  |           |
+|     A     |         B         |        C        |       D       |       E       |
+|  TEST123  |                   |    2026-01-14   |    pending    |               |
 
 ### Test Active:
 1. Click menu **🔐 TheWord** → **✅ Active Machine**

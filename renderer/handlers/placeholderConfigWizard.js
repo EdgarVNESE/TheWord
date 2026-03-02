@@ -7,7 +7,7 @@
       super({
         modalId: 'placeholderConfigWizardModal',
         modalClass: 'placeholder-config-wizard-modal',
-        title: '🔍 Cấu hình Placeholder mới'
+        title: '🔍 Cấu hình Placeholder'
       });
       
       this.newPlaceholders = [];
@@ -49,8 +49,7 @@
         <div class="placeholder-config-wizard-content">
           <div class="placeholder-config-info-wrapper">
             <p class="placeholder-config-info">
-              ℹ️ Phát hiện <strong>${this.newPlaceholders.length}</strong> placeholder mới chưa có trong hệ thống.
-              Vui lòng cấu hình thông tin cho từng placeholder.
+              ℹ️ Phát hiện <strong>${this.newPlaceholders.length}</strong> placeholder mới. Vui lòng cấu hình thông tin.
             </p>
           </div>
 
@@ -60,7 +59,7 @@
 
           <div class="placeholder-config-actions">
             <button id="cancelBtn" class="placeholder-config-btn placeholder-config-btn-cancel">❌ Hủy</button>
-            <button id="saveBtn" class="placeholder-config-btn placeholder-config-btn-save">✅ Lưu cấu hình</button>
+            <button id="saveBtn" class="placeholder-config-btn placeholder-config-btn-save">✅ Lưu</button>
           </div>
         </div>
       `;
