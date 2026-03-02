@@ -122,10 +122,7 @@
     <script src="node_modules/flatpickr/dist/l10n/vn.js"></script>
     
     <script>
-        fetch('renderer/config/address.json')
-            .then(response => response.json())
-            .then(data => {window.addressData = data;})
-            .catch(error => {});
+        fetch('renderer/config/address.json').then(response => response.json()).then(data => {window.addressData = data;}).catch(error => {});
     </script>
     <script src="renderer/core/electron-imports.js"></script>
     <script src="renderer/core/darkMode.js"></script>
@@ -197,9 +194,8 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
-            if (window.fileStorage?.session) {
-                await window.fileStorage.session.init();
-            }
+            if (window.fileStorage?.session) {await window.fileStorage.session.init();}
+
             if (window.profileManager) {
                 const profiles = window.profileManager.getAllProfiles();
                 if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
@@ -227,9 +223,7 @@
                 });
             }
             
-            if (window.landPriceManager) {
-                await window.landPriceManager.init();
-            }
+            if (window.landPriceManager) {await window.landPriceManager.init();}
             const landPriceBtn = document.getElementById('landPriceBtn');
             if (landPriceBtn) {
                 landPriceBtn.addEventListener('click', () => {
@@ -240,9 +234,7 @@
             if (window.setupKeyboardShortcuts) {window.setupKeyboardShortcuts();}
             const scanCCCDBtn = document.getElementById('scanCCCDBtn');
             if (scanCCCDBtn) {
-                scanCCCDBtn.addEventListener('click', () => {
-                    if (window.openOCRScanner) {window.openOCRScanner();}
-                });
+                scanCCCDBtn.addEventListener('click', () => { if (window.openOCRScanner) {window.openOCRScanner();}});
             }
             const helpBtn = document.getElementById('helpBtn');
             if (helpBtn) {helpBtn.addEventListener('click', openHelpModal);}

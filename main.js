@@ -911,6 +911,7 @@ ipcMain.handle("land-price-read", async () => {
     if (!fs.existsSync(filePath)) {
       return { success: true, data: [] };
     }
+
     const fileContent = fs.readFileSync(filePath, 'utf8');
     const data = JSON.parse(fileContent);
     return { success: true, data: data };
@@ -949,6 +950,5 @@ app.on('will-quit', async () => {
         } catch (err) {}
       }
     });
-  } catch (err) {
-  }
+  } catch (err) {}
 });
