@@ -20,11 +20,8 @@ function sanitizeStringValue(value) {
 
 function processAreaFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
-    // Kiểm tra type từ phMapping trước
     const fieldInfo = phMapping[key];
     const isAreaType = fieldInfo && (fieldInfo.type === 'compass' || fieldInfo.type === 'area-input');
-    
-    // Fallback: Kiểm tra theo tên field (để tương thích ngược)
     const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                        key.match(/^SV(\d*)$/) || 
                        key.match(/^DT(_[A-Z]+)?(\d*)$/);
