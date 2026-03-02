@@ -310,6 +310,26 @@
           return;
         }
 
+        const detector = new window.PlaceholderDetector();
+        const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, existingConfig);
+        
+        if (detectionResult.hasNewPlaceholders) {
+          const placeholderConfigWizard = window.placeholderConfigWizard;
+          const placeholderConfigs = await placeholderConfigWizard.open(
+            detectionResult.newPlaceholders,
+            existingConfig
+          );
+
+          if (!placeholderConfigs) {
+            showInfo('Đã hủy cấu hình placeholder mới');
+            return;
+          }
+
+          existingConfig = detector.updateConfigWithNewPlaceholders(existingConfig, placeholderConfigs);
+          await configManager.writeConfig(folderPath, existingConfig);
+          showSuccess(`Đã cấu hình ${detectionResult.newPlaceholders.length} placeholder mới!`);
+        }
+
         const existingTemplate = existingConfig.templates?.find(t => t.filename === fileName);
         if (existingTemplate) {
           const shouldContinue = await new Promise((resolve) => {

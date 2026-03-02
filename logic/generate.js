@@ -18,12 +18,18 @@ function sanitizeStringValue(value) {
   return result;
 }
 
-function processAreaFields(dataObj) {
+function processAreaFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
+    // Kiểm tra type từ phMapping trước
+    const fieldInfo = phMapping[key];
+    const isAreaType = fieldInfo && (fieldInfo.type === 'compass' || fieldInfo.type === 'area-input');
+    
+    // Fallback: Kiểm tra theo tên field (để tương thích ngược)
     const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
                        key.match(/^SV(\d*)$/) || 
                        key.match(/^DT(_[A-Z]+)?(\d*)$/);
-    if (isAreaField && dataObj[key] && typeof dataObj[key] === 'string') {
+    
+    if ((isAreaType || isAreaField) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
         dataObj[key] = `${value}m²`;
@@ -322,10 +328,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data);
     sanitizeDataStrings(data);
-    processAreaFields(data);
+    processAreaFields(data, options.phMapping);
     processHTSDFields(fullData);
     sanitizeDataStrings(fullData);
-    processAreaFields(fullData);
+    processAreaFields(fullData, options.phMapping);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
     try {

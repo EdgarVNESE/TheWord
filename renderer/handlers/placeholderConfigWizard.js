@@ -1,0 +1,313 @@
+(function() {
+  const BaseModal = window.BaseModal;
+  if (!BaseModal) {return;}
+
+  class PlaceholderConfigWizard extends BaseModal {
+    constructor() {
+      super({
+        modalId: 'placeholderConfigWizardModal',
+        modalClass: 'placeholder-config-wizard-modal',
+        title: '🔍 Cấu hình Placeholder mới'
+      });
+      
+      this.newPlaceholders = [];
+      this.existingConfig = null;
+      this.placeholderConfigs = new Map();
+      this.resolveCallback = null;
+      this.rejectCallback = null;
+    }
+
+    async open(newPlaceholders, existingConfig) {
+      this.newPlaceholders = newPlaceholders || [];
+      this.existingConfig = existingConfig;
+      this.placeholderConfigs.clear();
+    
+      this.newPlaceholders.forEach(ph => {
+        this.placeholderConfigs.set(ph, {
+          label: '',
+          placeholder: '',
+          type: '',
+          schema: '',
+          required: true
+        });
+      });
+
+      return new Promise((resolve, reject) => {
+        this.resolveCallback = resolve;
+        this.rejectCallback = reject;
+        this.init(() => {
+          if (this.resolveCallback) {
+            this.resolveCallback(null);
+            this.resolveCallback = null;
+          }
+        });
+      });
+    }
+
+    getModalBodyHTML() {
+      return `
+        <div class="placeholder-config-wizard-content">
+          <div class="placeholder-config-info-wrapper">
+            <p class="placeholder-config-info">
+              ℹ️ Phát hiện <strong>${this.newPlaceholders.length}</strong> placeholder mới chưa có trong hệ thống.
+              Vui lòng cấu hình thông tin cho từng placeholder.
+            </p>
+          </div>
+
+          <div class="placeholder-config-list" id="placeholderConfigList">
+            ${this._renderPlaceholderList()}
+          </div>
+
+          <div class="placeholder-config-actions">
+            <button id="cancelBtn" class="placeholder-config-btn placeholder-config-btn-cancel">❌ Hủy</button>
+            <button id="saveBtn" class="placeholder-config-btn placeholder-config-btn-save">✅ Lưu cấu hình</button>
+          </div>
+        </div>
+      `;
+    }
+
+    _renderPlaceholderList() {
+      return this.newPlaceholders.map((placeholder, index) => {
+        const config = this.placeholderConfigs.get(placeholder);
+        return `
+          <div class="placeholder-config-item" data-placeholder="${placeholder}">
+            <div class="placeholder-config-item-header">
+              <span class="placeholder-badge">{{${placeholder}}}</span>
+              <span class="placeholder-index">#${index + 1}</span>
+            </div>
+            <div class="placeholder-config-item-body">
+              <div class="placeholder-config-field">
+                <label>Tên hiển thị:</label>
+                <input 
+                  type="text" 
+                  class="placeholder-config-input" 
+                  data-placeholder="${placeholder}"
+                  data-field="label"
+                  value="${config.label}"
+                  placeholder="VD: Họ và tên, CCCD..."
+                />
+              </div>
+
+              <div class="placeholder-config-field">
+                <label>Kiểu dữ liệu:</label>
+                <select 
+                  class="placeholder-config-select" 
+                  data-placeholder="${placeholder}"
+                  data-field="type"
+                >
+                  <option value="">-- Chọn --</option>
+                  ${this._getDataTypeOptions()}
+                </select>
+              </div>
+
+              <div class="placeholder-config-field">
+                <label>Schema (Nhóm):</label>
+                <select 
+                  class="placeholder-config-select" 
+                  data-placeholder="${placeholder}"
+                  data-field="schema"
+                >
+                  <option value="">--Chọn--</option>
+                  ${this._getSchemaOptions()}
+                </select>
+              </div>
+
+              <div class="placeholder-config-field placeholder-config-checkbox-field">
+                <label class="placeholder-config-checkbox-label">
+                  <input 
+                    type="checkbox" 
+                    class="placeholder-config-checkbox" 
+                    data-placeholder="${placeholder}"
+                    data-field="required"
+                    ${config.required ? 'checked' : ''}
+                  />
+                  <span>Bắt buộc</span>
+                </label>
+              </div>
+              
+              <div class="placeholder-config-field full-width">
+                <label>Placeholder (Tùy chọn):</label>
+                <input 
+                  type="text" 
+                  class="placeholder-config-input" 
+                  data-placeholder="${placeholder}"
+                  data-field="placeholder"
+                  value="${config.placeholder || ''}"
+                  placeholder="VD: Nhập họ và tên,..."
+                />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    _getDataTypeOptions() {
+      const dataTypes = [
+        { value: 'text', label: 'text - Văn bản' },
+        { value: 'number', label: 'number - Số' },
+        { value: 'date', label: 'date - Ngày tháng' },
+        { value: 'datetime', label: 'datetime - Ngày giờ' },
+        { value: 'select', label: 'select - Lựa chọn' },
+        { value: 'textarea', label: 'textarea - Văn bản dài' },
+        { value: 'address-select', label: 'address-select - Địa chỉ' },
+        { value: 'currency', label: 'currency - Tiền tệ' },
+        { value: 'compass', label: 'compass - Diện tích (m²)' },
+        { value: 'area-input', label: 'area-input - Diện tích đất trồng' },
+        { value: 'land_type', label: 'land_type - Loại đất' },
+        { value: 'land_type_size', label: 'land_type_size - Loại đất có diện tích' },
+        { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' },
+        { value: 'htsd_custom', label: 'htsd_custom - Hình thức sử dụng' }
+      ];
+      
+      return dataTypes.map(dt => 
+        `<option value="${dt.value}">${dt.label}</option>`
+      ).join('');
+    }
+
+    _getSchemaOptions() {
+      const schemas = [
+        { value: 'PersonalInfo', label: 'PersonalInfo - Thông tin cá nhân' },
+        { value: 'LandInfo', label: 'LandInfo - Thông tin đất đai' },
+        { value: 'PageInfo', label: 'PageInfo - Thông tin trang' }
+      ];
+      
+      return schemas.map(s => 
+        `<option value="${s.value}">${s.label}</option>`
+      ).join('');
+    }
+
+    async onInit() {
+      this.renderForm();
+    }
+
+    setupCustomEventListeners() {
+      const saveBtn = this.querySelector('#saveBtn');
+      if (saveBtn) {
+        this.addEventListener(saveBtn, 'click', () => this.handleSave());
+      }
+
+      const cancelBtn = this.querySelector('#cancelBtn');
+      if (cancelBtn) {
+        this.addEventListener(cancelBtn, 'click', () => this.handleCancel());
+      }
+
+      const configList = this.querySelector('#placeholderConfigList');
+      if (configList) {
+        this.addDelegatedListener(configList, '.placeholder-config-input', 'input', function() {
+          const placeholder = this.getAttribute('data-placeholder');
+          const field = this.getAttribute('data-field');
+          const value = this.value;
+          window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
+        });
+
+        this.addDelegatedListener(configList, '.placeholder-config-select', 'change', function() {
+          const placeholder = this.getAttribute('data-placeholder');
+          const field = this.getAttribute('data-field');
+          const value = this.value;
+          window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
+        });
+
+        this.addDelegatedListener(configList, '.placeholder-config-checkbox', 'change', function() {
+          const placeholder = this.getAttribute('data-placeholder');
+          const field = this.getAttribute('data-field');
+          const value = this.checked;
+          window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
+        });
+      }
+    }
+
+    renderForm() {
+      const container = this.querySelector('#placeholderConfigList');
+      if (container) {
+        container.innerHTML = this._renderPlaceholderList();
+      }
+    }
+
+    updatePlaceholderConfig(placeholder, field, value) {
+      const config = this.placeholderConfigs.get(placeholder);
+      if (config) {
+        config[field] = value;
+      }
+    }
+
+    validateForm() {
+      const errors = [];
+      
+      for (const [placeholder, config] of this.placeholderConfigs.entries()) {
+        if (!config.label || config.label.trim() === '') {
+          errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);
+        }
+        
+        if (!config.type) {
+          errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);
+        }
+        
+        if (!config.schema) {
+          errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);
+        }
+      }
+      
+      return {
+        valid: errors.length === 0,
+        errors
+      };
+    }
+
+    async handleSave() {
+      try {
+        const validation = this.validateForm();
+        
+        if (!validation.valid) {
+          this._showErrorMessage('❌ Lỗi xác thực', validation.errors);
+          return;
+        }
+
+        const result = {};
+        for (const [placeholder, config] of this.placeholderConfigs.entries()) {
+          result[placeholder] = config;
+        }
+
+        if (this.resolveCallback) {
+          this.resolveCallback(result);
+          this.resolveCallback = null;
+        }
+        
+        this.hide();
+      } catch (error) {
+        this._showErrorMessage('❌ Lỗi không mong đợi', [error.message || 'Đã xảy ra lỗi khi lưu cấu hình']);
+      }
+    }
+
+    handleCancel() {
+      if (this.resolveCallback) {
+        this.resolveCallback(null);
+        this.resolveCallback = null;
+      }
+      this.hide();
+    }
+
+    onCleanup() {
+      this.newPlaceholders = [];
+      this.existingConfig = null;
+      this.placeholderConfigs.clear();
+      
+      if (this.resolveCallback) {
+        this.resolveCallback(null);
+        this.resolveCallback = null;
+      }
+      this.rejectCallback = null;
+    }
+
+    _showErrorMessage(title, errors) {
+      const errorList = Array.isArray(errors) ? errors : [errors];
+      const message = `${title}\n\n${errorList.map((err, i) => `${i + 1}. ${err}`).join('\n')}`;
+      showError(message);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.PlaceholderConfigWizard = PlaceholderConfigWizard;
+    window.placeholderConfigWizard = new PlaceholderConfigWizard();
+  }
+})();
