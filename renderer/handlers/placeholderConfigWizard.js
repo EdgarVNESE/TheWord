@@ -147,7 +147,6 @@
         { value: 'number', label: 'number - Số' },
         { value: 'date', label: 'date - Ngày tháng' },
         { value: 'datetime', label: 'datetime - Ngày giờ' },
-        { value: 'select', label: 'select - Lựa chọn' },
         { value: 'textarea', label: 'textarea - Văn bản dài' },
         { value: 'address-select', label: 'address-select - Địa chỉ' },
         { value: 'currency', label: 'currency - Tiền tệ' },
@@ -155,8 +154,7 @@
         { value: 'area-input', label: 'area-input - Diện tích đất trồng' },
         { value: 'land_type', label: 'land_type - Loại đất' },
         { value: 'land_type_size', label: 'land_type_size - Loại đất có diện tích' },
-        { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' },
-        { value: 'htsd_custom', label: 'htsd_custom - Hình thức sử dụng' }
+        { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' }
       ];
       
       return dataTypes.map(dt => 
