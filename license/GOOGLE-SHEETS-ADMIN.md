@@ -17,10 +17,10 @@
 
 ### Sheet "Activations" - Cột như sau:
 
-|       A         |           B         |         C        |      D     |     E     |
-| **Machine ID**  | **Activation Key**  | **Created Date** | **Status** | **Notes** |
-|   ABC123DEF456  |                     |    2026-01-14    |   pending  |           |
-|   XYZ789GHI012  | BBBB-CCCC-DDDD-EEEE |    2026-01-14    |   active   | Đã active |
+|         A          |           B           |          C         |       D      |      E      |
+|   **Machine ID**   |  **Activation Key**   |  **Created Date**  |  **Status**  |  **Notes**  |
+|    ABC123DEF456    |                       |     2026-01-14     |    pending   |             |
+|    XYZ789GHI012    |  BBBB-CCCC-DDDD-EEEE  |     2026-01-14     |    active    |  Đã active  |
 
 **Lưu ý:**
 - Row 1 là header (in đậm)
@@ -152,8 +152,8 @@ function showActiveDialog() {
   }
   
   const key = generateKey();
-  sheet.getRange(rowNum, 2).setValue(key); // Column B - Key
-  sheet.getRange(rowNum, 4).setValue('active'); // Column D - Status
+  sheet.getRange(rowNum, 2).setValue(key);
+  sheet.getRange(rowNum, 4).setValue('active');
   
   ui.alert(
     '✅ Thành công!',
@@ -248,8 +248,8 @@ Lần sau trả về: `pending` (đã tồn tại)
 1. Vào sheet **Activations**
 2. Phải thấy row mới:
 
-|     A     |         B         |        C        |       D       |       E       |
-|  TEST123  |                   |    2026-01-14   |    pending    |               |
+|      A      |         B         |         C         |        D        |        E        |
+|   TEST123   |                   |     2026-01-14    |     pending     |                 |
 
 ### Test Active:
 1. Click menu **🔐 TheWord** → **✅ Active Machine**
@@ -347,9 +347,9 @@ function sendEmailNotification(customerName, machineId, key) {
 ### 2. Expiry Date
 Thêm cột **Expiry Date** vào sheet, check trong `doGet()`:
 ```javascript
-const expiryDate = new Date(row[5]); // Column F
+const expiryDate = new Date(row[5]);
 if (expiryDate < new Date()) {
-  return ContentService.createTextOutput('0'); // Expired
+  return ContentService.createTextOutput('0');
 }
 ```
 
