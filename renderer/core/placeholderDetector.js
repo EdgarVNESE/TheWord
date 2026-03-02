@@ -12,14 +12,17 @@
       const existingPlaceholderNames = this._extractExistingPlaceholderNames(existingConfig);
       const newPlaceholders = [];
       const existingPlaceholders = [];
+      const seenBaseNames = new Set();
 
       filePlaceholders.forEach(placeholder => {
         const baseName = this._extractBaseName(placeholder);
         
         if (existingPlaceholderNames.has(baseName)) {
           existingPlaceholders.push(placeholder);
-        } else {
-          newPlaceholders.push(placeholder);
+        } else if (!seenBaseNames.has(baseName)) {
+          // Chỉ thêm baseName một lần duy nhất
+          newPlaceholders.push(baseName);
+          seenBaseNames.add(baseName);
         }
       });
 
@@ -67,6 +70,10 @@
 
       if (config.placeholder && config.placeholder.trim() !== '') {
         fieldDef.placeholder = config.placeholder;
+      }
+
+      if (config.useDotPlaceholder) {
+        fieldDef.dotPlaceholder = '........................';
       }
 
       if (!fieldDef.placeholder) {

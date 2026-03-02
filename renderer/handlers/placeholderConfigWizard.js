@@ -28,7 +28,8 @@
           placeholder: '',
           type: '',
           schema: '',
-          required: true
+          required: true,
+          useDotPlaceholder: false
         });
       });
 
@@ -111,6 +112,18 @@
                 </select>
               </div>
 
+              <div class="placeholder-config-field">
+                <label>Placeholder (Tùy chọn):</label>
+                <input 
+                  type="text" 
+                  class="placeholder-config-input" 
+                  data-placeholder="${placeholder}"
+                  data-field="placeholder"
+                  value="${config.placeholder || ''}"
+                  placeholder="VD: Nhập họ và tên,..."
+                />
+              </div>
+              
               <div class="placeholder-config-field placeholder-config-checkbox-field">
                 <label class="placeholder-config-checkbox-label">
                   <input 
@@ -123,17 +136,18 @@
                   <span>Bắt buộc</span>
                 </label>
               </div>
-              
-              <div class="placeholder-config-field full-width">
-                <label>Placeholder (Tùy chọn):</label>
-                <input 
-                  type="text" 
-                  class="placeholder-config-input" 
-                  data-placeholder="${placeholder}"
-                  data-field="placeholder"
-                  value="${config.placeholder || ''}"
-                  placeholder="VD: Nhập họ và tên,..."
-                />
+
+              <div class="placeholder-config-field placeholder-config-checkbox-field">
+                <label class="placeholder-config-checkbox-label">
+                  <input 
+                    type="checkbox" 
+                    class="placeholder-config-checkbox" 
+                    data-placeholder="${placeholder}"
+                    data-field="useDotPlaceholder"
+                    ${config.useDotPlaceholder ? 'checked' : ''}
+                  />
+                  <span>Dấu chấm khi trống</span>
+                </label>
               </div>
             </div>
           </div>
