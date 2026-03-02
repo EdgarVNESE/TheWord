@@ -171,9 +171,7 @@
         { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' }
       ];
       
-      return dataTypes.map(dt => 
-        `<option value="${dt.value}">${dt.label}</option>`
-      ).join('');
+      return dataTypes.map(dt => `<option value="${dt.value}">${dt.label}</option>`).join('');
     }
 
     _getSchemaOptions() {
@@ -183,9 +181,7 @@
         { value: 'PageInfo', label: 'PageInfo - Thông tin trang' }
       ];
       
-      return schemas.map(s => 
-        `<option value="${s.value}">${s.label}</option>`
-      ).join('');
+      return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
     }
 
     async onInit() {

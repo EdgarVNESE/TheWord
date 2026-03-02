@@ -80,9 +80,7 @@
       if (folderContainer) {
         this.addDelegatedListener(folderContainer, '.folder-list-item', 'click', function(e) {
           const folderName = this.getAttribute('data-folder-name');
-          if (folderName) {
-            window.fileManager.selectFolder(folderName);
-          }
+          if (folderName) {window.fileManager.selectFolder(folderName);}
         });
       }
 
@@ -144,7 +142,6 @@
       
       const addBtn = document.getElementById('addFileBtn');
       if (addBtn) addBtn.disabled = false;
-
       const headerName = document.getElementById('currentFolderName');
       if (headerName) headerName.textContent = folder.name;
     }
@@ -183,7 +180,7 @@
             </div>
             <div class="file-item-actions">
               <button class="file-item-btn file-open-btn" data-file-name="${fileName}" title="Mở file">
-                👁️
+                📖
               </button>
               <button class="file-item-btn file-delete-btn" data-file-name="${fileName}" title="Xóa file">
                 🗑️
@@ -256,8 +253,7 @@
 
       try {
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const filePath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}\\${fileName}`;
-        
+        const filePath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}\\${fileName}`;     
         await window.ipcRenderer.invoke('open-file-path', filePath);
       } catch (error) {
         showError('Không thể mở file');
@@ -282,10 +278,7 @@
           showConfirm(
             `Cảnh báo: File không có placeholder\n\nFile "${fileName}" không chứa placeholder nào.\n\nBạn có muốn tiếp tục tạo cấu hình không?`,
             () => {},
-            () => {
-              showInfo('Đã hủy thêm file');
-              return;
-            }
+            () => {showInfo('Đã hủy thêm file'); return;}
           );
           return;
         }
@@ -354,9 +347,7 @@
         }
       
         const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
-
         if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
-
         const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
         const wizard = window.configWizard;
         const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig);
@@ -367,7 +358,6 @@
           let targetFilePath = null;
           try {
             const targetFolder = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-            
             let finalFileName = null;
             try {
               finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: fileName});

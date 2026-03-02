@@ -59,9 +59,7 @@ class LandPriceUI {
     }
 
     const communes = this.filterLandType ? window.landPriceManager.getCommunesByLandType(this.filterLandType) : [];
-    const communeFilterOptions = communes
-      .map(commune => `<option value="${commune}">${commune}</option>`)
-      .join('');
+    const communeFilterOptions = communes.map(commune => `<option value="${commune}">${commune}</option>`).join('');
 
     modal.innerHTML = `
       <div class="land-price-overlay" onclick="window.landPriceUI.hide()"></div>
@@ -143,7 +141,6 @@ class LandPriceUI {
     const hiddenInput = document.getElementById('landTypeFilter');
     
     if (!searchInput || !dropdown) return;
-
     let isFirstInput = true;
 
     searchInput.addEventListener('focus', () => {
@@ -201,9 +198,7 @@ class LandPriceUI {
   renderList() {
     const listContainer = document.getElementById('landPriceList');
     if (!listContainer) return;
-
     let landPrices = window.landPriceManager.getAllLandPrices();
-    
     if (!this.filterLandType) {
       listContainer.innerHTML = `
         <div class="empty-state">
@@ -364,11 +359,8 @@ class LandPriceUI {
     `;
 
     for (let i = 1; i <= totalPages; i++) {
-      if (
-        i === 1 || 
-        i === totalPages || 
-        (i >= this.currentPage - 1 && i <= this.currentPage + 1)
-      ) {
+      if (i === 1 || i === totalPages || (i >= this.currentPage - 1 && i <= this.currentPage + 1)) 
+        {
         paginationHTML += `
           <button 
             class="pagination-btn ${i === this.currentPage ? 'active' : ''}" 
@@ -422,9 +414,7 @@ class LandPriceUI {
     const selectedLandType = data?.landType || this.filterLandType;
     const landTypeName = this.landTypes[selectedLandType] || selectedLandType;
     const communes = window.landPriceManager.getCommunesByLandType(selectedLandType);
-    const communeOptions = communes.map(commune => 
-      `<option value="${commune}" ${data?.commune === commune ? 'selected' : ''}>${commune}</option>`
-    ).join('');
+    const communeOptions = communes.map(commune => `<option value="${commune}" ${data?.commune === commune ? 'selected' : ''}>${commune}</option>`).join('');
 
     const formHTML = `
       <div class="land-price-form-overlay" onclick="window.landPriceUI.closeForm()"></div>
@@ -588,10 +578,7 @@ class LandPriceUI {
   async deleteLandPrice(id) {
     const landPrice = window.landPriceManager.getLandPriceById(id);
     if (!landPrice) return;
-
-    if (!confirm(`Bạn có chắc muốn xóa bảng giá đất này?`)) {
-      return;
-    }
+    if (!confirm(`Bạn có chắc muốn xóa bảng giá đất này?`)) {return;}
 
     try {
       await window.landPriceManager.deleteLandPrice(id);

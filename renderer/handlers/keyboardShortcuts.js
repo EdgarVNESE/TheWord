@@ -90,10 +90,7 @@
       const filteredData = {};
       Object.keys(groupedData).forEach(suffix => {
         const groupFields = groupedData[suffix];
-        
-        const hasNonGenderInGroup = Object.values(groupFields).some(field => {
-          return !genderFields.includes(field.fieldName);
-        });
+        const hasNonGenderInGroup = Object.values(groupFields).some(field => {return !genderFields.includes(field.fieldName);});
         
         Object.keys(groupFields).forEach(key => {
           const { value, fieldName } = groupFields[key];

@@ -156,4 +156,3 @@ if (typeof window !== 'undefined') {
     window.storageManagerUI.init();
   }
 }
-

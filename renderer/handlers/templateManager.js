@@ -188,15 +188,6 @@ function setupTemplatePopovers() {
   });
 }
 
-window.setupTemplatePopovers = setupTemplatePopovers;
-window.loadTemplates = loadTemplates;
-window.renderLeftTable = renderLeftTable;
-window.renderRightTable = renderRightTable;
-window.updateForm = updateForm;
-window.setupSearch = setupSearch;
-window.getSelectedTemplates = () => selectedTemplates;
-window.getAllTemplates = () => allTemplates;
-
 function updateTemplateCounts() {
   try {
     const rightBtn = window.stateManager.getElement('btnOpenRight');
@@ -208,4 +199,12 @@ function updateTemplateCounts() {
   } catch (e) {}
 }
 
+window.setupTemplatePopovers = setupTemplatePopovers;
+window.loadTemplates = loadTemplates;
+window.renderLeftTable = renderLeftTable;
+window.renderRightTable = renderRightTable;
+window.updateForm = updateForm;
+window.setupSearch = setupSearch;
+window.getSelectedTemplates = () => selectedTemplates;
+window.getAllTemplates = () => allTemplates;
 window.updateTemplateCounts = updateTemplateCounts;

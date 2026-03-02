@@ -99,9 +99,7 @@ class MainApp {
   }
 
   getFolderIcon(folderConfig) {
-    if (folderConfig.icon) {
-      return folderConfig.icon;
-    }
+    if (folderConfig.icon) {return folderConfig.icon;}
     return '📁';
   }
 

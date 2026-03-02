@@ -116,9 +116,7 @@ class PreviewHandler {
 
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
-        if (window.saveStorage && typeof window.saveStorage === 'function') {
-          await window.saveStorage();
-        }
+        if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         if (window.sessionStorageManager && window.mainAppInstance) {
           const saved = window.sessionStorageManager.saveFormData(
             exportData.fileName,

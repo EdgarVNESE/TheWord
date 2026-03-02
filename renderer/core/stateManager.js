@@ -86,7 +86,5 @@ class StateManager {
 }
 
 const stateManager = new StateManager();
-
 if (typeof window !== 'undefined') {window.stateManager = stateManager;}
-
 if (typeof module !== 'undefined' && module.exports) {module.exports = stateManager;}

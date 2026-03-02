@@ -182,12 +182,14 @@
         errors.push('Template must be an object');
         return errors;
       }
+
       const requiredFields = ['id', 'filename', 'name', 'groups', 'placeholders'];
       requiredFields.forEach(field => {
         if (!(field in template)) {
           errors.push(`Missing required field: ${field}`);
         }
       });
+
       if (template.id !== undefined) {
         if (typeof template.id !== 'string') {
           errors.push('id must be a string');
@@ -195,6 +197,7 @@
           errors.push('id cannot be empty');
         }
       }
+
       if (template.filename !== undefined) {
         if (typeof template.filename !== 'string') {
           errors.push('filename must be a string');
@@ -204,6 +207,7 @@
           errors.push('filename must end with .docx');
         }
       }
+
       if (template.name !== undefined) {
         if (typeof template.name !== 'string') {
           errors.push('name must be a string');
@@ -211,6 +215,7 @@
           errors.push('name cannot be empty');
         }
       }
+
       if (template.groups !== undefined) {
         if (!Array.isArray(template.groups)) {
           errors.push('groups must be an array');
@@ -224,6 +229,7 @@
           });
         }
       }
+      
       if (template.placeholders !== undefined) {
         if (typeof template.placeholders !== 'object' || Array.isArray(template.placeholders)) {
           errors.push('placeholders must be a plain object');

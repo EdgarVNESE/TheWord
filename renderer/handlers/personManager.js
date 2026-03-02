@@ -20,7 +20,7 @@
           </button>
         </div>
         <div id="personListContainer" class="person-list-container">
-          <!-- Person list will be rendered here -->
+          <!-- Danh sách NV sẽ được hiển thị tại đây -->
         </div>
       `;
     }

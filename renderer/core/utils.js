@@ -10,10 +10,7 @@ let landTypeMap = {};
 
 function expandLandType(raw) {
   if (!raw) return "";
-  return raw
-    .split("+")
-    .map((s) => s.trim())
-    .filter(Boolean)
+  return raw.split("+").map((s) => s.trim()).filter(Boolean)
     .map((code) => {
       const c = code.toUpperCase();
       return landTypeMap[c] || code;
@@ -112,9 +109,7 @@ function numberToVietnameseWords(number) {
     number = Math.floor(number / 1000);
     i++;
   }
-  return (result.join(" ").replace(/ +/g, " ").trim() + " đồng chẵn")
-    .replace(/ +/g, " ")
-    .trim();
+  return (result.join(" ").replace(/ +/g, " ").trim() + " đồng chẵn").replace(/ +/g, " ").trim();
 }
 
 function numberToAreaWords(number) {
@@ -201,9 +196,7 @@ function numberToAreaWordsInteger(number) {
 
 function toTitleCase(str) {
   if (!str || typeof str !== 'string') return str;
-  return str
-    .toLowerCase()
-    .split(' ')
+  return str.toLowerCase().split(' ')
     .map(word => {
       if (word.length === 0) return word;
       return word.charAt(0).toUpperCase() + word.slice(1);

@@ -349,6 +349,7 @@
     observer.observe(document.body, {childList: true, subtree: true});
     return observer;
   }
+  
   if (typeof window !== 'undefined') {
     window.dataSuggestion = {findSimilarByName, findSimilarByQSH, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
     if (document.readyState === 'loading') {

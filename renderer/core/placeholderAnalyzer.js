@@ -45,9 +45,7 @@
       const baseName = match[1];
       const suffix = match[2];
       if (suffix) {
-        if (!withSuffix.has(baseName)) {
-          withSuffix.set(baseName, []);
-        }
+        if (!withSuffix.has(baseName)) {withSuffix.set(baseName, []);}
         withSuffix.get(baseName).push(suffix);
       } else {
         withoutSuffix.push(placeholder);
@@ -62,24 +60,16 @@
     for (const placeholder of placeholders) {
       const match = placeholder.match(pattern);
       if (!match) {
-        if (!grouped['Other']) {
-          grouped['Other'] = {};
-        }
-        if (!grouped['Other']['default']) {
-          grouped['Other']['default'] = [];
-        }
+        if (!grouped['Other']) {grouped['Other'] = {};}
+        if (!grouped['Other']['default']) {grouped['Other']['default'] = [];}
         grouped['Other']['default'].push(placeholder);
         continue;
       }
       const baseName = match[1];
       const suffix = match[2] || 'default';
       const groupKey = baseName;
-      if (!grouped[groupKey]) {
-        grouped[groupKey] = {};
-      }
-      if (!grouped[groupKey][suffix]) {
-        grouped[groupKey][suffix] = [];
-      }
+      if (!grouped[groupKey]) {grouped[groupKey] = {};}
+      if (!grouped[groupKey][suffix]) {grouped[groupKey][suffix] = [];}
       grouped[groupKey][suffix].push(placeholder);
     }
     return grouped;

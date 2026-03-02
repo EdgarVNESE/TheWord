@@ -59,9 +59,7 @@ async function recognizeImage(imageBuffer) {
     await initWorker();
     const { data } = await Promise.race([
       worker.recognize(processedBuffer),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OCR timeout (60s)')), 60000)
-      )
+      new Promise((_, reject) => setTimeout(() => reject(new Error('OCR timeout (60s)')), 60000))
     ]);
     const result = parseAllFields(data.text);
     result.success = true;
@@ -151,10 +149,7 @@ function parseAllFields(text) {
   }
   
   if (addressParts.length > 0) {
-    data.address = addressParts.join(', ')
-      .replace(/[\/⁄]/g, ',')
-      .replace(/\s+/g, ' ')
-      .trim();
+    data.address = addressParts.join(', ').replace(/[\/⁄]/g, ',').replace(/\s+/g, ' ').trim();
   }
   
   const dateMatches = [...text.matchAll(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/g)];

@@ -543,6 +543,7 @@
       }
       this.rejectCallback = null;
     }
+    
     _getAllPlaceholders() {
       const placeholders = [];
       if (this.templateEntry && this.templateEntry.placeholders) {

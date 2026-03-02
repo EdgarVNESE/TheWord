@@ -15,9 +15,7 @@
             const data = result.data;
             this.people = data.saved_people || [];
             if (data.label_config) {
-              Object.entries(data.label_config).forEach(([key, label]) => {
-                this.labels.set(key, label);
-              });
+              Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
               this.labelsLoaded = true;
             }
             this.isLoaded = true;
@@ -34,9 +32,7 @@
         const data = await response.json();
         this.people = data.saved_people || [];
         if (data.label_config) {
-          Object.entries(data.label_config).forEach(([key, label]) => {
-            this.labels.set(key, label);
-          });
+          Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
           this.labelsLoaded = true;
         }
         this.isLoaded = true;
@@ -51,9 +47,7 @@
       try {
         if (!window.ipcRenderer) {return false;}
         const labelConfig = {};
-        this.labels.forEach((value, key) => {
-          labelConfig[key] = value;
-        });
+        this.labels.forEach((value, key) => {labelConfig[key] = value;});
         const data = {
           label_config: labelConfig,
           saved_people: people
@@ -71,9 +65,7 @@
     }
 
     getPerson(id) {
-      if (!this.isLoaded) {
-        return null;
-      } 
+      if (!this.isLoaded) {return null;} 
       const person = this.people.find(p => p.id === id);
       return person || null;
     }
@@ -160,9 +152,7 @@
     };
     
     window.getPersonById = function(personId) {
-      if (!window.personDataService || !window.personDataService.isLoaded) {
-        return null;
-      }
+      if (!window.personDataService || !window.personDataService.isLoaded) {return null;}
       return window.personDataService.getPerson(personId);
     };
   }

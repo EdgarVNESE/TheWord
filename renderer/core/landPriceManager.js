@@ -130,8 +130,7 @@ class LandPriceManager {
   getSubUnitsByCommune(commune, landType) {
     return this.landPrices.filter(lp => 
       lp.commune.toLowerCase() === commune.toLowerCase() &&
-      lp.landType.toLowerCase() === landType.toLowerCase() &&
-      lp.subUnit
+      lp.landType.toLowerCase() === landType.toLowerCase() && lp.subUnit
     );
   }
 
@@ -174,10 +173,5 @@ class LandPriceManager {
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.landPriceManager = new LandPriceManager();
-}
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = LandPriceManager;
-}
+if (typeof window !== 'undefined') {window.landPriceManager = new LandPriceManager();}
+if (typeof module !== 'undefined' && module.exports) {module.exports = LandPriceManager;}

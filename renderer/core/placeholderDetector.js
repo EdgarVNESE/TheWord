@@ -20,7 +20,6 @@
         if (existingPlaceholderNames.has(baseName)) {
           existingPlaceholders.push(placeholder);
         } else if (!seenBaseNames.has(baseName)) {
-          // Chỉ thêm baseName một lần duy nhất
           newPlaceholders.push(baseName);
           seenBaseNames.add(baseName);
         }
@@ -37,9 +36,7 @@
     _extractExistingPlaceholderNames(existingConfig) {
       const placeholderNames = new Set();
 
-      if (!existingConfig || !existingConfig.fieldSchemas) {
-        return placeholderNames;
-      }
+      if (!existingConfig || !existingConfig.fieldSchemas) {return placeholderNames;}
 
       Object.values(existingConfig.fieldSchemas).forEach(schema => {
         if (schema.fields && Array.isArray(schema.fields)) {
@@ -54,9 +51,7 @@
       return placeholderNames;
     }
 
-    _extractBaseName(placeholder) {
-      return placeholder.replace(/\d+$/, '');
-    }
+    _extractBaseName(placeholder) {return placeholder.replace(/\d+$/, '');}
 
     createFieldDefinition(placeholder, config) {
       const baseName = this._extractBaseName(placeholder);
@@ -68,14 +63,8 @@
         required: config.required !== undefined ? config.required : true
       };
 
-      if (config.placeholder && config.placeholder.trim() !== '') {
-        fieldDef.placeholder = config.placeholder;
-      }
-
-      if (config.useDotPlaceholder) {
-        fieldDef.dotPlaceholder = '........................';
-      }
-
+      if (config.placeholder && config.placeholder.trim() !== '') {fieldDef.placeholder = config.placeholder;}
+      if (config.useDotPlaceholder) {fieldDef.dotPlaceholder = '........................';}
       if (!fieldDef.placeholder) {
         switch (config.type) {
           case 'text':
@@ -88,10 +77,7 @@
         }
       }
 
-      if (config.type === 'select') {
-        fieldDef.options = [];
-      }
-
+      if (config.type === 'select') {fieldDef.options = [];}
       return fieldDef;
     }
 
@@ -100,9 +86,7 @@
       const placeholdersBySchema = {};
       Object.entries(placeholderConfigs).forEach(([placeholder, config]) => {
         const schema = config.schema;
-        if (!placeholdersBySchema[schema]) {
-          placeholdersBySchema[schema] = [];
-        }
+        if (!placeholdersBySchema[schema]) {placeholdersBySchema[schema] = [];}
         placeholdersBySchema[schema].push({ placeholder, config });
       });
 
@@ -147,10 +131,6 @@
     }
   }
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = PlaceholderDetector;
-  }
-  if (typeof window !== 'undefined') {
-    window.PlaceholderDetector = PlaceholderDetector;
-  }
+  if (typeof module !== 'undefined' && module.exports) {module.exports = PlaceholderDetector;}
+  if (typeof window !== 'undefined') {window.PlaceholderDetector = PlaceholderDetector;}
 })();

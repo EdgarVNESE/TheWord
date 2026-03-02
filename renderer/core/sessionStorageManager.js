@@ -250,13 +250,8 @@
     else if (loai1Active && loai2Active) printMode = "both";
     
     const htsdValue = htsdInput.value.trim();
-    
     if (!loai1Active && !loai2Active && !htsdValue) return false;
-    
-    const htsdData = {
-      value: htsdValue || "",
-      printMode: printMode,
-    };
+    const htsdData =  {value: htsdValue || "", printMode: printMode,};
     
     const htsdFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
     targetData[htsdFieldName] = htsdData;

@@ -115,9 +115,7 @@
       }
 
       if (this.searchQuery) {
-        profileIds = profileIds.filter(id => 
-          id.includes(this.searchQuery) || 
-          `Bộ hồ sơ ${id}`.toLowerCase().includes(this.searchQuery.toLowerCase())
+        profileIds = profileIds.filter(id => id.includes(this.searchQuery) || `Bộ hồ sơ ${id}`.toLowerCase().includes(this.searchQuery.toLowerCase())
         );
       }
 
@@ -297,12 +295,8 @@
       closeBtn.addEventListener('click', closeModal);
       cancelBtn.addEventListener('click', closeModal);
       confirmBtn.addEventListener('click', createProfile);
-      input.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {createProfile();}
-      });
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {closeModal();}
-      });
+      input.addEventListener('keypress', (e) => {if (e.key === 'Enter') {createProfile();}});
+      overlay.addEventListener('click', (e) => {if (e.target === overlay) {closeModal();}});
     }
 
     getNextProfileNumber() {

@@ -55,9 +55,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   });
   
-  placeholders.forEach(ph => {
-    if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}
-  });
+  placeholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
@@ -76,9 +74,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   });
   
-  dependentFields.forEach(field => {
-    if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}
-  });
+  dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
   
@@ -353,8 +349,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
       const confirmed = await new Promise((resolve) => {
         showConfirm(
-          `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ l
-       sẽ bị xóa.`,
+          `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu sẽ bị xóa.`,
           () => resolve(true),
           () => resolve(false)
         );
@@ -848,10 +843,7 @@ function collectGenericFormData() {
         else if (loai2Active && !loai1Active) printMode = 'loai2';
         else if (loai1Active && loai2Active) printMode = 'both';
     
-        data[ph] = {
-          value: value || '',
-          printMode: printMode
-        };
+        data[ph] = { value: value || '', printMode: printMode};
         return;
       }
     }

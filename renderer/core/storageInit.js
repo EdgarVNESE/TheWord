@@ -44,7 +44,6 @@
     }
 
     window.fileStorage = {session: window.sessionFileStorage};
-    
     window.dispatchEvent(new CustomEvent('storage-ready'));
   } catch (error) {}
 })();

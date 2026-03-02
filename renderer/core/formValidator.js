@@ -286,11 +286,10 @@ function validateField(fieldName, value) {
   }
   return true; 
 }
+
 if (typeof window !== 'undefined') {
   window.validateForm = validateForm;
   window.validateFormData = validateFormData;
   window.validateField = validateField;
 }
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {validateForm, validateFormData, validateField};
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = {validateForm, validateFormData, validateField};}

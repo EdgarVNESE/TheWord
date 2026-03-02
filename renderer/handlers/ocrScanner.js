@@ -270,7 +270,6 @@
     if (targetSubgroup) {
       const subgroupDiv = document.querySelector(`[data-subgroup-id="${targetSubgroup}"]`);
       if (subgroupDiv) {
-
         const mapping = {
           'name': 'Name', 'gender': 'Gender', 'dob': 'Date',
           'cccd': 'CCCD', 'issuePlace': 'Noi_Cap', 'issueDate': 'Ngay_Cap', 'address': 'Address'
