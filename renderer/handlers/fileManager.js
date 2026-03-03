@@ -261,199 +261,211 @@
     }
 
     async showConfigWizard(fileName, tempFilePath) {
-      try {
-        if (!this.selectedFolder) {
-          showError('Không có folder nào được chọn');
-          return;
-        }
-
-        const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-        const filePath = tempFilePath;
-        if (!tempFilePath) {throw new Error('Temp file path is missing');}
-
-        const analyzer = new window.PlaceholderAnalyzer();
-        const analysis = await analyzer.analyzePlaceholders(filePath);
-        if (!analysis.placeholders || analysis.placeholders.length === 0) {
-          showConfirm(
-            `Cảnh báo: File không có placeholder\n\nFile "${fileName}" không chứa placeholder nào.\n\nBạn có muốn tiếp tục tạo cấu hình không?`,
-            () => {},
-            () => {showInfo('Đã hủy thêm file'); return;}
-          );
-          return;
-        }
-
-        const configManager = window.configManager;
-        let existingConfig = null;
-        
-        try {
-          existingConfig = await configManager.readConfig(folderPath);
-        } catch (error) {
-          showError(`Không tìm thấy config.json\n\nKhông tìm thấy file config.json trong folder "${this.selectedFolder.name}".\n\nVui lòng tạo config.json trước khi thêm file Word.\n\nChi tiết: ${error.message}`);
-          return;
-        }
-
-        if (!existingConfig) {
-          showError(`Config không hợp lệ\n\nFile config.json trong folder "${this.selectedFolder.name}" không hợp lệ hoặc rỗng.\n\nVui lòng kiểm tra lại file config.json.`);
-          return;
-        }
-
-        if (!existingConfig.groups || !Array.isArray(existingConfig.groups)) {
-          showError(`Config không đầy đủ\n\nFile config.json thiếu thông tin "groups".\n\nVui lòng kiểm tra lại cấu trúc file config.json.`);
-          return;
-        }
-
-        const detector = new window.PlaceholderDetector();
-        const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, existingConfig);
-        
-        if (detectionResult.hasNewPlaceholders) {
-          const placeholderConfigWizard = window.placeholderConfigWizard;
-          const placeholderConfigs = await placeholderConfigWizard.open(
-            detectionResult.newPlaceholders,
-            existingConfig
-          );
-
-          if (!placeholderConfigs) {
-            showInfo('Đã hủy cấu hình placeholder mới');
-            return;
-          }
-
-          existingConfig = detector.updateConfigWithNewPlaceholders(existingConfig, placeholderConfigs);
-          await configManager.writeConfig(folderPath, existingConfig);
-          showSuccess(`Đã cấu hình ${detectionResult.newPlaceholders.length} placeholder mới!`);
-        }
-
-        const existingTemplate = existingConfig.templates?.find(t => t.filename === fileName);
-        if (existingTemplate) {
-          const shouldContinue = await new Promise((resolve) => {
-            showConfirm(
-              `Cảnh báo: File đã tồn tại\n\nFile "${fileName}" đã có cấu hình trong config.json.\n\nBạn có muốn cập nhật cấu hình hiện tại không?`,
-              () => resolve(true),
-              () => resolve(false)
-            );
-          });
-          
-          if (!shouldContinue) {
-            showInfo('Đã giữ nguyên cấu hình cũ');
-            this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-            this.renderFileList();
-            return;
-          }
-        }
-
-        const generator = new window.ConfigGenerator();
-        if (!analysis || typeof analysis !== 'object') {
-          throw new Error('Invalid analysis result from PlaceholderAnalyzer');
-        }
-      
-        const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
-        if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
-        const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
-        const wizard = window.configWizard;
-        const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig);
-
-        if (result) {
-          const { templateEntry: updatedTemplateEntry, updatedFieldMappings, newGroups } = result;
-          let fileCopied = false;
-          let targetFilePath = null;
           try {
-            const targetFolder = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-            let finalFileName = null;
-            try {
-              finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: fileName});
-              fileCopied = true;
-              targetFilePath = `${targetFolder}\\${finalFileName}`;
-            } catch (copyError) {
-              throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
+            if (!this.selectedFolder) {
+              showError('Không có folder nào được chọn');
+              await this.cleanupTempFile(tempFilePath);
+              return;
             }
-            if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
-            const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
-            if (existingTemplateIndex !== -1) {
-              existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
-            } else {
-              existingConfig.templates.push(updatedTemplateEntry);
-            }
-            if (updatedFieldMappings && updatedFieldMappings.length > 0) {
-              for (const updatedMapping of updatedFieldMappings) {
-                const existingMappingIndex = existingConfig.fieldMappings.findIndex(fm => fm.group === updatedMapping.group);
 
-                if (existingMappingIndex !== -1) {
-                  const existingMapping = existingConfig.fieldMappings[existingMappingIndex];
-                  const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
-                  const newSubgroups = updatedMapping.subgroups.filter(sg => !existingSubgroupIds.includes(sg.id));
-                  if (newSubgroups.length > 0) {
-                    existingMapping.subgroups.push(...newSubgroups);
-                    if (updatedMapping.suffixes) {
-                      existingMapping.suffixes = updatedMapping.suffixes;
+            const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+            const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+            const filePath = tempFilePath;
+            if (!tempFilePath) {throw new Error('Temp file path is missing');}
+
+            const analyzer = new window.PlaceholderAnalyzer();
+            const analysis = await analyzer.analyzePlaceholders(filePath);
+            if (!analysis.placeholders || analysis.placeholders.length === 0) {
+              showConfirm(
+                `Cảnh báo: File không có placeholder\n\nFile "${fileName}" không chứa placeholder nào.\n\nBạn có muốn tiếp tục tạo cấu hình không?`,
+                () => {},
+                () => {showInfo('Đã hủy thêm file'); return;}
+              );
+              await this.cleanupTempFile(tempFilePath);
+              return;
+            }
+
+            const configManager = window.configManager;
+            let existingConfig = null;
+
+            try {
+              existingConfig = await configManager.readConfig(folderPath);
+            } catch (error) {
+              showError(`Không tìm thấy config.json\n\nKhông tìm thấy file config.json trong folder "${this.selectedFolder.name}".\n\nVui lòng tạo config.json trước khi thêm file Word.\n\nChi tiết: ${error.message}`);
+              await this.cleanupTempFile(tempFilePath);
+              return;
+            }
+
+            if (!existingConfig) {
+              showError(`Config không hợp lệ\n\nFile config.json trong folder "${this.selectedFolder.name}" không hợp lệ hoặc rỗng.\n\nVui lòng kiểm tra lại file config.json.`);
+              await this.cleanupTempFile(tempFilePath);
+              return;
+            }
+
+            if (!existingConfig.groups || !Array.isArray(existingConfig.groups)) {
+              showError(`Config không đầy đủ\n\nFile config.json thiếu thông tin "groups".\n\nVui lòng kiểm tra lại cấu trúc file config.json.`);
+              await this.cleanupTempFile(tempFilePath);
+              return;
+            }
+
+            const detector = new window.PlaceholderDetector();
+            const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, existingConfig);
+
+            if (detectionResult.hasNewPlaceholders) {
+              const placeholderConfigWizard = window.placeholderConfigWizard;
+              const placeholderConfigs = await placeholderConfigWizard.open(
+                detectionResult.newPlaceholders,
+                existingConfig
+              );
+
+              if (!placeholderConfigs) {
+                showInfo('Đã hủy cấu hình placeholder mới');
+                await this.cleanupTempFile(tempFilePath);
+                return;
+              }
+
+              existingConfig = detector.updateConfigWithNewPlaceholders(existingConfig, placeholderConfigs);
+              await configManager.writeConfig(folderPath, existingConfig);
+              showSuccess(`Đã cấu hình ${detectionResult.newPlaceholders.length} placeholder mới!`);
+            }
+
+            const existingTemplate = existingConfig.templates?.find(t => t.filename === fileName);
+            if (existingTemplate) {
+              const shouldContinue = await new Promise((resolve) => {
+                showConfirm(
+                  `Cảnh báo: File đã tồn tại\n\nFile "${fileName}" đã có cấu hình trong config.json.\n\nBạn có muốn cập nhật cấu hình hiện tại không?`,
+                  () => resolve(true),
+                  () => resolve(false)
+                );
+              });
+
+              if (!shouldContinue) {
+                showInfo('Đã giữ nguyên cấu hình cũ');
+                this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+                this.renderFileList();
+                await this.cleanupTempFile(tempFilePath);
+                return;
+              }
+            }
+
+            const generator = new window.ConfigGenerator();
+            if (!analysis || typeof analysis !== 'object') {
+              throw new Error('Invalid analysis result from PlaceholderAnalyzer');
+            }
+
+            const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
+            if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
+            const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
+            const wizard = window.configWizard;
+            const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig);
+
+            if (result) {
+              const { templateEntry: updatedTemplateEntry, updatedFieldMappings, newGroups } = result;
+              let fileCopied = false;
+              let targetFilePath = null;
+              try {
+                const targetFolder = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+                let finalFileName = null;
+                try {
+                  finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: fileName});
+                  fileCopied = true;
+                  targetFilePath = `${targetFolder}\\${finalFileName}`;
+                  await this.cleanupTempFile(tempFilePath);
+                } catch (copyError) {
+                  throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
+                }
+                if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
+                const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
+                if (existingTemplateIndex !== -1) {
+                  existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
+                } else {
+                  existingConfig.templates.push(updatedTemplateEntry);
+                }
+                if (updatedFieldMappings && updatedFieldMappings.length > 0) {
+                  for (const updatedMapping of updatedFieldMappings) {
+                    const existingMappingIndex = existingConfig.fieldMappings.findIndex(fm => fm.group === updatedMapping.group);
+
+                    if (existingMappingIndex !== -1) {
+                      const existingMapping = existingConfig.fieldMappings[existingMappingIndex];
+                      const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
+                      const newSubgroups = updatedMapping.subgroups.filter(sg => !existingSubgroupIds.includes(sg.id));
+                      if (newSubgroups.length > 0) {
+                        existingMapping.subgroups.push(...newSubgroups);
+                        if (updatedMapping.suffixes) {
+                          existingMapping.suffixes = updatedMapping.suffixes;
+                        }
+                      }
+                    } else {
+                      existingConfig.fieldMappings.push(updatedMapping);
                     }
                   }
-                } else {
-                  existingConfig.fieldMappings.push(updatedMapping);
                 }
-              }
-            }
 
-            if (newGroups && Object.keys(newGroups).length > 0) {
-              for (const [groupId, groupInfo] of Object.entries(newGroups)) {
-                const groupExists = existingConfig.groups.find(g => g.id === groupId);                
-                if (!groupExists) {existingConfig.groups.push(groupInfo);}
+                if (newGroups && Object.keys(newGroups).length > 0) {
+                  for (const [groupId, groupInfo] of Object.entries(newGroups)) {
+                    const groupExists = existingConfig.groups.find(g => g.id === groupId);                
+                    if (!groupExists) {existingConfig.groups.push(groupInfo);}
+                  }
+                }
+                await configManager.writeConfig(folderPath, existingConfig);
+                this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+                this.renderFileList();
+                window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
+                showSuccess(`File "${fileName}" đã được thêm và cấu hình thành công!`);
+              } catch (error) {
+                if (fileCopied && targetFilePath) {
+                  try {
+                    const fs = require('fs');
+                    if (fs.existsSync(targetFilePath)) {fs.unlinkSync(targetFilePath);}
+                  } catch (deleteError) {}
+                }
+                let errorMessage = '❌ Lỗi: Không thể lưu file\n\n';
+                if (error.message.includes('copy file')) {
+                  errorMessage += `Không thể copy file "${fileName}" vào folder.\n\n`;
+                  errorMessage += 'Nguyên nhân có thể:\n';
+                  errorMessage += '- File đang được mở bởi ứng dụng khác\n';
+                  errorMessage += '- Không có quyền ghi vào folder\n';
+                  errorMessage += '- Không đủ dung lượng đĩa\n\n';
+                } else if (error.message.includes('config')) {
+                  errorMessage += `Không thể lưu cấu hình vào config.json.\n\n`;
+                  errorMessage += 'File đã được rollback (xóa).\n\n';
+                } else {
+                  errorMessage += `${error.message}\n\n`;
+                }
+                errorMessage += 'Cấu hình không được lưu. Vui lòng thử lại.';
+                showError(errorMessage);
+                throw error;
               }
+            } else {
+              this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+              this.renderFileList();
+              showInfo(`Đã hủy thêm file "${fileName}"`);
+              await this.cleanupTempFile(tempFilePath);
             }
-            await configManager.writeConfig(folderPath, existingConfig);
-            this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-            this.renderFileList();
-            window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
-            showSuccess(`File "${fileName}" đã được thêm và cấu hình thành công!`);
-          } catch (error) {
-            if (fileCopied && targetFilePath) {
-              try {
-                const fs = require('fs');
-                if (fs.existsSync(targetFilePath)) {fs.unlinkSync(targetFilePath);}
-              } catch (deleteError) {}
-            }
-            let errorMessage = '❌ Lỗi: Không thể lưu file\n\n';
-            if (error.message.includes('copy file')) {
-              errorMessage += `Không thể copy file "${fileName}" vào folder.\n\n`;
-              errorMessage += 'Nguyên nhân có thể:\n';
-              errorMessage += '- File đang được mở bởi ứng dụng khác\n';
-              errorMessage += '- Không có quyền ghi vào folder\n';
-              errorMessage += '- Không đủ dung lượng đĩa\n\n';
-            } else if (error.message.includes('config')) {
-              errorMessage += `Không thể lưu cấu hình vào config.json.\n\n`;
-              errorMessage += 'File đã được rollback (xóa).\n\n';
+          } catch (error) { 
+            await this.cleanupTempFile(tempFilePath);
+            let errorMessage = '❌ Đã xảy ra lỗi\n\n';  
+            if (error.message.includes('config.json')) {
+              errorMessage += 'Lỗi liên quan đến file config.json.\n';
+              errorMessage += 'Vui lòng kiểm tra file config.json có tồn tại và hợp lệ.\n\n';
+            } else if (error.message.includes('placeholder')) {
+              errorMessage += 'Lỗi khi phân tích placeholders trong file Word.\n';
+              errorMessage += 'Vui lòng kiểm tra file Word có đúng định dạng.\n\n';
+            } else if (error.message.includes('temp')) {
+              errorMessage += 'Lỗi khi xử lý file tạm.\n';
+              errorMessage += 'Vui lòng thử lại.\n\n';
             } else {
               errorMessage += `${error.message}\n\n`;
             }
-            errorMessage += 'Cấu hình không được lưu. Vui lòng thử lại.';
+            errorMessage += 'Chi tiết lỗi đã được ghi vào console.';
             showError(errorMessage);
+            try {
+              this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+              this.renderFileList();
+            } catch (reloadError) {}
           }
-        } else {
-          this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-          this.renderFileList();
-          showInfo(`Đã hủy thêm file "${fileName}"`);
         }
-      } catch (error) { 
-        let errorMessage = '❌ Đã xảy ra lỗi\n\n';  
-        if (error.message.includes('config.json')) {
-          errorMessage += 'Lỗi liên quan đến file config.json.\n';
-          errorMessage += 'Vui lòng kiểm tra file config.json có tồn tại và hợp lệ.\n\n';
-        } else if (error.message.includes('placeholder')) {
-          errorMessage += 'Lỗi khi phân tích placeholders trong file Word.\n';
-          errorMessage += 'Vui lòng kiểm tra file Word có đúng định dạng.\n\n';
-        } else if (error.message.includes('temp')) {
-          errorMessage += 'Lỗi khi xử lý file tạm.\n';
-          errorMessage += 'Vui lòng thử lại.\n\n';
-        } else {
-          errorMessage += `${error.message}\n\n`;
-        }
-        errorMessage += 'Chi tiết lỗi đã được ghi vào console.';
-        showError(errorMessage);
-        try {
-          this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-          this.renderFileList();
-        } catch (reloadError) {}
-      }
-    }
+
 
     async handleDeleteFile(fileName) {
       if (!this.selectedFolder) {
@@ -500,6 +512,15 @@
         }));
       } catch (error) {
         showError(`Không thể xóa file: ${error.message || 'Lỗi không xác định'}`);
+      }
+    }
+
+    async cleanupTempFile(tempFilePath) {
+      if (!tempFilePath) return;
+      try {
+        await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
+      } catch (error) {
+        console.warn('Failed to cleanup temp file:', error);
       }
     }
   }

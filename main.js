@@ -249,6 +249,51 @@ function deleteFolderRecursive(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
+function cleanupTempFiles() {
+  try {
+    const tempDir = os.tmpdir();
+    const previewDir = path.join(tempDir, 'theword_preview');
+    
+    if (fs.existsSync(previewDir)) {
+      const files = fs.readdirSync(previewDir);
+      const now = Date.now();
+      const maxAge = 24 * 60 * 60 * 1000;
+      
+      for (const file of files) {
+        try {
+          const filePath = path.join(previewDir, file);
+          const stats = fs.statSync(filePath);
+          if (now - stats.mtimeMs > maxAge) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (err) {
+          console.warn(`Failed to delete temp file ${file}:`, err);
+        }
+      }
+    }
+    
+    const tempFiles = fs.readdirSync(tempDir);
+    const now = Date.now();
+    const maxAge = 24 * 60 * 60 * 1000;
+    
+    for (const file of tempFiles) {
+      if (file.endsWith('.docx')) {
+        try {
+          const filePath = path.join(tempDir, file);
+          const stats = fs.statSync(filePath);
+          if (now - stats.mtimeMs > maxAge) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (err) {
+          console.warn(`Failed to delete temp file ${file}:`, err);
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('Failed to cleanup temp files:', error);
+  }
+}
+
 let mainWindow = null;
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -267,10 +312,50 @@ function createWindow() {
   mainWindow.on('closed', () => {mainWindow = null;});
 }
 
+ipcMain.handle("land-price-read", async () => {
+  try {
+    const filePath = getLandPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    
+    if (!fs.existsSync(fileDir)) {
+      fs.mkdirSync(fileDir, { recursive: true });
+    }
+    
+    if (!fs.existsSync(filePath)) {
+      return { success: true, data: [] };
+    }
+
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(fileContent);
+    return { success: true, data: data };
+  } catch (error) {
+    console.error('[Land Price] Read error:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("land-price-write", async (event, data) => {
+  try {
+    const filePath = getLandPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {
+      fs.mkdirSync(fileDir, { recursive: true });
+    }
+    
+    const jsonString = JSON.stringify(data, null, 2);
+    fs.writeFileSync(filePath, jsonString, 'utf8');
+    return { success: true };
+  } catch (error) {
+    console.error('[Land Price] Write error:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureLocalStorage();
   ensureLandPriceStorage();
+  cleanupTempFiles();
   createWindow();
 });
 
@@ -349,6 +434,25 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
     return tempPath;
   } catch (error) {
     throw error;
+  }
+});
+
+ipcMain.handle("delete-temp-file", async (event, filePath) => {
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+    
+    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
+    if (fs.existsSync(tempDir)) {
+      const files = fs.readdirSync(tempDir);
+      if (files.length === 0) {
+        fs.rmdirSync(tempDir);
+      }
+    }
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 
@@ -819,20 +923,6 @@ ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
   }
 });
 
-ipcMain.handle("delete-temp-file", async (event, filePath) => {
-  try {
-    if (fs.existsSync(filePath)) {fs.unlinkSync(filePath);}
-    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
-    if (fs.existsSync(tempDir)) {
-      const files = fs.readdirSync(tempDir);
-      if (files.length === 0) {fs.rmdirSync(tempDir);}
-    }
-    return true;
-  } catch (error) {
-    return false;
-  }
-});
-
 ipcMain.handle("run-ocr", async (event, imagePath, side) => {
   try {
     const imageBuffer = fs.readFileSync(imagePath);
@@ -898,45 +988,6 @@ function getLandPriceStoragePath() {
     return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
   }
 }
-
-ipcMain.handle("land-price-read", async () => {
-  try {
-    const filePath = getLandPriceStoragePath();
-    const fileDir = path.dirname(filePath);
-    
-    if (!fs.existsSync(fileDir)) {
-      fs.mkdirSync(fileDir, { recursive: true });
-    }
-    
-    if (!fs.existsSync(filePath)) {
-      return { success: true, data: [] };
-    }
-
-    const fileContent = fs.readFileSync(filePath, 'utf8');
-    const data = JSON.parse(fileContent);
-    return { success: true, data: data };
-  } catch (error) {
-    console.error('[Land Price] Read error:', error);
-    return { success: false, error: error.message, data: [] };
-  }
-});
-
-ipcMain.handle("land-price-write", async (event, data) => {
-  try {
-    const filePath = getLandPriceStoragePath();
-    const fileDir = path.dirname(filePath);
-    if (!fs.existsSync(fileDir)) {
-      fs.mkdirSync(fileDir, { recursive: true });
-    }
-    
-    const jsonString = JSON.stringify(data, null, 2);
-    fs.writeFileSync(filePath, jsonString, 'utf8');
-    return { success: true };
-  } catch (error) {
-    console.error('[Land Price] Write error:', error);
-    return { success: false, error: error.message };
-  }
-});
 
 app.on('will-quit', async () => {
   await ocrService.terminate();
