@@ -10,9 +10,8 @@ const BASE_PLACEHOLDERS = {
     order: 2
   },
 
-  Relation: {
+  QH: {
     type: "select",
-    options: ["Con", "Vợ", "Chồng"],
     order: 3
   },
   
