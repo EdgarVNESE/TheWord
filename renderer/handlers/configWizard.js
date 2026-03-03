@@ -171,11 +171,13 @@
             ${isSelected ? `
               <div class="subgroup-management">
                 <div class="subgroup-add-section">
-                  <select class="subgroup-dropdown" data-group-id="${group.id}" ${availableSubgroups.length === 0 ? 'disabled' : ''}>
-                    <option value="">-- Chọn subgroup --</option>
-                    ${availableSubgroups.map(sg => `<option value="${sg.id}">${sg.id}</option>`).join('')}
-                  </select>
-                  <button class="subgroup-add-btn" data-group-id="${group.id}" ${availableSubgroups.length === 0 ? 'disabled' : ''}>➕</button>
+                  <div class="subgroup-buttons-grid">
+                    ${availableSubgroups.map(sg => `
+                      <button class="subgroup-quick-add-btn" data-group-id="${group.id}" data-subgroup-id="${sg.id}">
+                        ${sg.id}
+                      </button>
+                    `).join('')}
+                  </div>
                 </div>
                 ${assignedSubgroupIds.length > 0 ? `
                   <div class="subgroup-list">
@@ -187,8 +189,6 @@
                           <input type="text" class="subgroup-label-input" value="${info.label || 'Thông tin'}" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" style="display:none;"/>
                           <span class="subgroup-label-text">${info.label || 'Thông tin'}</span>
                           <div class="subgroup-actions">
-                            <button class="subgroup-action-btn subgroup-edit-btn" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" title="Sửa">✏️</button>
-                            <button class="subgroup-action-btn subgroup-visibility-btn" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" data-visible="${info.visible}" title="${info.visible ? 'Ẩn' : 'Hiện'}">${info.visible ? '👁️' : '🙈'}</button>
                             <button class="subgroup-action-btn subgroup-remove-btn" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" title="Xóa">🗑️</button>
                           </div>
                         </div>
@@ -371,23 +371,12 @@
       const groupsList = this.querySelector('#groupsList');
       if (!groupsList) return;
 
-      this.addDelegatedListener(groupsList, '.subgroup-add-btn', 'click', function() {
-        const groupId = this.getAttribute('data-group-id');
-        const dropdown = groupsList.querySelector(`.subgroup-dropdown[data-group-id="${groupId}"]`);
-        const subgroupId = dropdown?.value;
-        if (subgroupId) {window.configWizard.handleAddSubgroupToGroup(groupId, subgroupId);}
-      });
-
-      this.addDelegatedListener(groupsList, '.subgroup-edit-btn', 'click', function() {
+      this.addDelegatedListener(groupsList, '.subgroup-quick-add-btn', 'click', function() {
         const groupId = this.getAttribute('data-group-id');
         const subgroupId = this.getAttribute('data-subgroup-id');
-        window.configWizard.handleEditSubgroupLabel(groupId, subgroupId, this);
-      });
-
-      this.addDelegatedListener(groupsList, '.subgroup-visibility-btn', 'click', function() {
-        const groupId = this.getAttribute('data-group-id');
-        const subgroupId = this.getAttribute('data-subgroup-id');
-        window.configWizard.handleToggleSubgroupVisibility(groupId, subgroupId);
+        if (groupId && subgroupId) {
+          window.configWizard.handleAddSubgroupToGroup(groupId, subgroupId);
+        }
       });
 
       this.addDelegatedListener(groupsList, '.subgroup-remove-btn', 'click', function() {
@@ -430,9 +419,17 @@
         });
       }
       
+      const usedSubgroupsInOtherGroups = new Set();
+      Object.keys(this.templateEntry.placeholders || {}).forEach(otherGroupId => {
+        if (otherGroupId !== groupId) {
+          const otherGroupSubgroups = this.templateEntry.placeholders[otherGroupId] || [];
+          otherGroupSubgroups.forEach(sgId => usedSubgroupsInOtherGroups.add(sgId));
+        }
+      });
+      
       const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
       const availableSubgroups = Array.from(allSubgroupsSet)
-        .filter(sgId => !assignedSubgroupIds.includes(sgId))
+        .filter(sgId => !assignedSubgroupIds.includes(sgId) && !usedSubgroupsInOtherGroups.has(sgId))
         .map(sgId => ({
           id: sgId,
           label: this._getSubgroupInfo(groupId, sgId).label || 'Thông tin',

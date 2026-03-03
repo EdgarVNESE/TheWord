@@ -14,6 +14,22 @@
           if (result.success && result.data) {
             const data = result.data;
             this.people = data.saved_people || [];
+            
+            // Migration: Update old "Người X" names to "NV X" format
+            let hasUpdates = false;
+            this.people.forEach(person => {
+              const oldNameMatch = person.name.match(/Người (\d+)/);
+              if (oldNameMatch) {
+                person.name = `NV ${oldNameMatch[1]}`;
+                hasUpdates = true;
+              }
+            });
+            
+            // Save if we made updates
+            if (hasUpdates) {
+              await this.savePeople(this.people);
+            }
+            
             if (data.label_config) {
               Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
               this.labelsLoaded = true;
@@ -31,6 +47,19 @@
         
         const data = await response.json();
         this.people = data.saved_people || [];
+        
+        // Migration: Update old "Người X" names to "NV X" format
+        let hasUpdates = false;
+        this.people.forEach(person => {
+          const oldNameMatch = person.name.match(/Người (\d+)/);
+          if (oldNameMatch) {
+            person.name = `NV ${oldNameMatch[1]}`;
+            hasUpdates = true;
+          }
+        });
+        
+        // Note: Can't save updates when loading from static file
+        
         if (data.label_config) {
           Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
           this.labelsLoaded = true;
@@ -107,16 +136,16 @@
 
     generatePersonName() {
       if (this.people.length === 0) {
-        return 'Người 1';
+        return 'NV 1';
       }
       const numbers = this.people
         .map(p => {
-          const match = p.name.match(/Người (\d+)/);
+          const match = p.name.match(/NV (\d+)/);
           return match ? parseInt(match[1]) : 0;
         })
         .filter(n => n > 0);
       const maxNumber = Math.max(...numbers, 0);
-      return `Người ${maxNumber + 1}`;
+      return `NV ${maxNumber + 1}`;
     }
 
     validatePersonData(data) {

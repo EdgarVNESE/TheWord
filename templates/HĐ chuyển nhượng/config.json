@@ -119,7 +119,7 @@
       "group": "BCN",
       "schema": "PersonalInfo",
       "subgroups": [
-        {"id":"MEN1","label":"Thông tin cá nhân","visible":true},
+        {"id":"MEN1","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN2","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN3","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN4","label":"Thông tin cá nhân","visible":false},
@@ -128,16 +128,8 @@
         {"id":"MEN7","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN8","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN9","label":"Thông tin cá nhân","visible":false},
-        {"id":"MEN10","label":"Thông tin cá nhân","visible":false}
-      ],
-      "suffixes": ["1","2","3","4","5","6","7","8","9","10"],
-      "defaultGenders": ["Ông","Bà"]
-    },
-    {
-      "group": "BNCN",
-      "schema": "PersonalInfo",
-      "subgroups": [
-        {"id":"MEN11","label":"Thông tin cá nhân","visible":true},
+        {"id":"MEN10","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN11","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN12","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN13","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN14","label":"Thông tin cá nhân","visible":false},
@@ -148,7 +140,35 @@
         {"id":"MEN19","label":"Thông tin cá nhân","visible":false},
         {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
       ],
-      "suffixes": ["11","12","13","14","15","16","17","18","19","20"],
+      "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
+      "defaultGenders": ["Ông","Bà"]
+    },
+    {
+      "group": "BNCN",
+      "schema": "PersonalInfo",
+      "subgroups": [
+        {"id":"MEN1","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN2","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN3","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN4","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN5","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN6","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN7","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN8","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN9","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN10","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN11","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN12","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN13","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN14","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN15","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN16","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN17","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN18","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN19","label":"Thông tin cá nhân","visible":false},
+        {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
+      ],
+      "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
       "defaultGenders": ["Ông","Bà"]
     },
     {

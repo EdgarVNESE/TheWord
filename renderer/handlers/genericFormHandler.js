@@ -32,6 +32,36 @@ function fillFormWithMenData(...args){
 
 let idToPhGeneric = {};
 
+function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
+  const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
+  const subgroupToGroup = {};
+  Object.keys(templatePlaceholders).forEach(groupKey => {
+    const groupPlaceholders = templatePlaceholders[groupKey] || [];
+    groupPlaceholders.forEach(subgroupId => {
+      subgroupToGroup[subgroupId] = groupKey;
+    });
+  });
+  
+  const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders);
+  const correctedMapping = {};
+  
+  Object.keys(originalMapping).forEach(placeholder => {
+    const def = originalMapping[placeholder];
+    const subgroupId = def.subgroup;
+    
+    if (subgroupToGroup[subgroupId]) {
+      correctedMapping[placeholder] = {
+        ...def,
+        group: subgroupToGroup[subgroupId]
+      };
+    } else {
+      correctedMapping[placeholder] = def;
+    }
+  });
+  
+  return correctedMapping;
+}
+
 async function renderGenericForm(placeholders, config, folderPath) {
   if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
   
@@ -79,7 +109,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
   
   window.stateManager.setRenderParams({ placeholders: expandedPlaceholders, config, folderPath });
-  const phMapping = window.buildPlaceholderMapping(config, allPlaceholders);
+  
+  const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
   const groupLabels = window.getGroupLabels(config);
   const subgroupLabels = window.getSubgroupLabels(config);
   const grouped = {};
@@ -110,28 +141,55 @@ async function renderGenericForm(placeholders, config, folderPath) {
   if (!window.defaultVisibleSubgroups) {window.defaultVisibleSubgroups = new Set();}
   if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
     window.visibleSubgroups = new Set();
+    const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
+    
     if (config.fieldMappings) {
       config.fieldMappings.forEach(mapping => {
         if (mapping.subgroups && mapping.subgroups.length > 0) {
+          const groupPlaceholders = templatePlaceholders[mapping.group] || [];
+          
           mapping.subgroups.forEach((subgroup, index) => {
             const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
             const hasExplicitVisible = typeof subgroup === 'object' && subgroup.hasOwnProperty('visible');          
-            if (hasExplicitVisible) {
-              if (subgroup.visible === true) {
-                window.visibleSubgroups.add(subgroupId);
-                window.defaultVisibleSubgroups.add(subgroupId); 
+            
+            if (hasExplicitVisible && subgroup.visible === true) {
+              window.visibleSubgroups.add(subgroupId);
+              window.defaultVisibleSubgroups.add(subgroupId); 
+            } else if (!hasExplicitVisible || subgroup.visible === false) {
+              if (groupPlaceholders.length > 0 && groupPlaceholders.includes(subgroupId)) {
+                const menPlaceholders = groupPlaceholders.filter(ph => ph.startsWith('MEN'));
+                if (menPlaceholders.length > 0) {
+                  const sortedMen = menPlaceholders.sort((a, b) => {
+                    const numA = parseInt(a.replace('MEN', '')) || 0;
+                    const numB = parseInt(b.replace('MEN', '')) || 0;
+                    return numA - numB;
+                  });
+                  const firstMen = sortedMen[0];
+                  if (subgroupId === firstMen) {
+                    window.visibleSubgroups.add(subgroupId);
+                    window.defaultVisibleSubgroups.add(subgroupId);
+                  }
+                } else {
+                  const firstPlaceholderInTemplate = groupPlaceholders[0];
+                  if (subgroupId === firstPlaceholderInTemplate) {
+                    window.visibleSubgroups.add(subgroupId);
+                    window.defaultVisibleSubgroups.add(subgroupId);
+                  }
+                }
+              } else if (groupPlaceholders.length === 0) {
+                if (index === 0) {
+                  window.visibleSubgroups.add(subgroupId);
+                  window.defaultVisibleSubgroups.add(subgroupId); 
+                }
               }
-            } else {
-              if (index === 0) {
-                window.visibleSubgroups.add(subgroupId);
-                window.defaultVisibleSubgroups.add(subgroupId); 
-              } else {}
             }
           });
         }
       });
     }
   } else {}
+  
+  
   
   const taskbarHtml = `
     <div class="form-taskbar">
@@ -239,8 +297,13 @@ async function renderGenericForm(placeholders, config, folderPath) {
     } else {
       const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
       const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
+      const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
+      const groupPlaceholders = templatePlaceholders[groupKey] || [];
+      
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
+        if (groupPlaceholders.length > 0 && !groupPlaceholders.includes(subKey)) return;
+        
         const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
         groupDiv.appendChild(subgroupDiv);
       });

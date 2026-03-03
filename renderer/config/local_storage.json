@@ -11,7 +11,7 @@
   "saved_people": [
     {
       "id": "PERSON1",
-      "name": "Người 1",
+      "name": "NV 1",
       "data": {
         "Gender": "Ông",
         "Name": "BÙI VĂN HẢO",
@@ -24,7 +24,7 @@
     },
     {
       "id": "PERSON2",
-      "name": "Người 2",
+      "name": "NV 2",
       "data": {
         "Gender": "Bà",
         "Name": "TRẦN THỊ NGỌC DIỄM",
@@ -37,7 +37,7 @@
     },
     {
       "id": "PERSON3",
-      "name": "Người 3",
+      "name": "NV 3",
       "data": {
         "Gender": "Bà",
         "Name": "NGUYỄN THỊ THẢO",
