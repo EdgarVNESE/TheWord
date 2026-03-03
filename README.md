@@ -1557,7 +1557,117 @@ input.addEventListener('input', debounce(handleInput, 300));
 - Dùng SSD để I/O file nhanh hơn
 ---
 ## 📝 Lịch Sử Phiên Bản
-### v6.5 - OCR Scanner & UI Upgrades (Current)
+### v7.0 - Template Auto-Show Logic & Config Wizard Improvements (Current)
+
+#### 1. Template Auto-Show Logic cho MEN Subgroups 🎯
+**Vấn đề giải quyết:** Khi template có nhiều MEN subgroups (MEN1-MEN20), hệ thống không biết nên hiển thị MEN nào đầu tiên
+
+**Tính năng:**
+- **Template-aware placeholder mapping**: Tự động phân tích placeholders trong template để xác định MEN nào thuộc group nào
+- **Auto-show smallest MEN**: Tự động hiển thị MEN có số nhỏ nhất từ danh sách placeholders của template
+- **Smart group detection**: Phân biệt chính xác BCN và BNCN dựa trên template placeholders thay vì config
+- **Intelligent rendering**: Chỉ render các subgroups thực sự có trong template
+
+**Ví dụ hoạt động:**
+```
+Template "HĐ chuyển nhượng.docx":
+- BCN có placeholders: MEN2, MEN1 → Auto hiện MEN1 (nhỏ nhất)
+- BNCN có placeholders: MEN11, MEN12 → Auto hiện MEN11 (nhỏ nhất)
+- LAND có placeholders: INFO → Auto hiện INFO
+```
+
+**Lợi ích:**
+- Giao diện sạch sẽ, chỉ hiện những gì cần thiết
+- Tự động chọn MEN phù hợp với template
+- Giảm confusion khi có nhiều MEN options
+- Logic thông minh dựa trên nội dung template thực tế
+
+#### 2. Config Wizard UI Improvements 🎨
+**Vấn đề giải quyết:** Giao diện config wizard phức tạp, khó sử dụng với dropdown + button
+
+**Cải tiến:**
+- **Direct button interface**: Thay thế dropdown + add button bằng các button trực tiếp cho từng subgroup
+- **Compact button grid**: Layout gọn gàng với buttons được sắp xếp theo grid
+- **Smart availability**: Tự động ẩn subgroups đã được sử dụng trong groups khác
+- **Cleaner UI**: Loại bỏ message "Tất cả subgroups đã được thêm"
+- **One-click selection**: Click trực tiếp vào MEN1, MEN2, INFO... để thêm ngay
+
+**Trước và sau:**
+```
+Trước: [Dropdown MEN1-20] [+ Thêm] → Phức tạp, 2 bước
+Sau:  [MEN1] [MEN2] [MEN3] ... → Đơn giản, 1 click
+```
+
+**Lợi ích:**
+- UX tốt hơn, thao tác nhanh hơn
+- Giao diện trực quan, dễ hiểu
+- Giảm số bước thao tác từ 2 xuống 1
+- Tự động prevent conflicts giữa groups
+
+#### 3. Icon Management & Cleanup 🧹
+**Vấn đề giải quyết:** Có các icons không cần thiết gây rối giao diện
+
+**Thay đổi:**
+- **Removed edit icon (✏️)**: Loại bỏ nút edit khỏi config wizard subgroup items
+- **Removed visibility icon (👁️/🙈)**: Loại bỏ nút show/hide khỏi config wizard
+- **Preserved OCR functionality**: Giữ nguyên nút OCR (📷) trong main form
+- **Kept delete icon (🗑️)**: Vẫn giữ nút delete cho subgroup management
+
+**Lợi ích:**
+- Giao diện sạch sẽ hơn
+- Tập trung vào chức năng chính
+- Giảm confusion với quá nhiều buttons
+- OCR vẫn hoạt động bình thường
+
+#### 4. Template Configuration Fixes 🔧
+**Vấn đề giải quyết:** Template "Giấy Ủy Quyền" báo lỗi "chưa nhận được dữ liệu"
+
+**Sửa lỗi:**
+- **Removed localStorage source**: Loại bỏ `"source": "localStorage"` khỏi BNUQ group
+- **Updated suffix mapping**: Chỉ sử dụng MEN11 với suffix "11" để match template placeholders
+- **Fixed data flow**: Cho phép nhập form thay vì tìm trong localStorage
+
+**Kết quả:**
+- Template "Giấy Ủy Quyền" hoạt động bình thường
+- Không còn lỗi "chưa nhận được dữ liệu"
+- Form có thể nhập dữ liệu mới
+
+#### 5. Person Naming Convention Update 👥
+**Vấn đề giải quyết:** Tên người dùng "Người 1, Người 2" quá dài
+
+**Thay đổi:**
+- **New naming format**: Đổi từ "Người X" sang "NV X" (Nhân viên X)
+- **Auto migration**: Tự động convert tên cũ sang format mới khi load data
+- **Backward compatibility**: Vẫn đọc được data cũ và tự động update
+- **Consistent display**: Tất cả UI đều hiển thị format "NV X"
+
+**Ví dụ:**
+```
+Trước: "Người 1", "Người 2", "Người 3"
+Sau:   "NV 1", "NV 2", "NV 3"
+```
+
+**Lợi ích:**
+- Tên ngắn gọn hơn, tiết kiệm không gian UI
+- Dễ đọc và nhận diện
+- Migration tự động, không mất dữ liệu
+- Format chuyên nghiệp hơn
+
+#### 6. Code Quality & Architecture 🏗️
+**Cải tiến kỹ thuật:**
+- **Enhanced genericFormHandler.js**: Thêm `buildTemplateAwarePlaceholderMapping` function
+- **Improved template analysis**: Logic phân tích template placeholders chính xác hơn
+- **Better error handling**: Xử lý edge cases khi template không có placeholders
+- **Cleaner config wizard code**: Refactor UI generation logic
+- **Migration system**: Hệ thống migration tự động cho person names
+
+**Lợi ích:**
+- Code dễ maintain và extend
+- Performance tốt hơn
+- Ít bugs hơn
+- Dễ debug và troubleshoot
+
+### v6.5 - OCR Scanner & UI Upgrades
 - **OCR Scanner System**: Quét CCCD tự động với Tesseract.js + Vietnamese trained data
   - 100% offline với vie.traineddata
   - Dual-side scanning (mặt trước + mặt sau)
