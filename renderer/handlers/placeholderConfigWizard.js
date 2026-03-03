@@ -28,7 +28,7 @@
           placeholder: '',
           type: '',
           schema: '',
-          required: true,
+          required: false,
           useDotPlaceholder: false
         });
       });
@@ -101,7 +101,7 @@
               </div>
 
               <div class="placeholder-config-field">
-                <label>Schema (Nhóm):</label>
+                <label>Nhóm:</label>
                 <select 
                   class="placeholder-config-select" 
                   data-placeholder="${placeholder}"
@@ -113,7 +113,7 @@
               </div>
 
               <div class="placeholder-config-field">
-                <label>Placeholder (Tùy chọn):</label>
+                <label>Placeholder:</label>
                 <input 
                   type="text" 
                   class="placeholder-config-input" 
@@ -165,7 +165,6 @@
         { value: 'address-select', label: 'address-select - Địa chỉ' },
         { value: 'currency', label: 'currency - Tiền tệ' },
         { value: 'compass', label: 'compass - Diện tích (m²)' },
-        { value: 'area-input', label: 'area-input - Diện tích đất trồng' },
         { value: 'land_type', label: 'land_type - Loại đất' },
         { value: 'land_type_size', label: 'land_type_size - Loại đất có diện tích' },
         { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' }
@@ -219,6 +218,18 @@
           const placeholder = this.getAttribute('data-placeholder');
           const field = this.getAttribute('data-field');
           const value = this.checked;
+          
+          if (value && (field === 'required' || field === 'useDotPlaceholder')) {
+            const otherField = field === 'required' ? 'useDotPlaceholder' : 'required';
+            const otherCheckbox = configList.querySelector(
+              `.placeholder-config-checkbox[data-placeholder="${placeholder}"][data-field="${otherField}"]`
+            );
+            if (otherCheckbox && otherCheckbox.checked) {
+              otherCheckbox.checked = false;
+              window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, otherField, false);
+            }
+          }
+          
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
         });
       }

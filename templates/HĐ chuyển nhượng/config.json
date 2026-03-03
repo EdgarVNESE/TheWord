@@ -52,7 +52,9 @@
       "applicableTo": ["BCN","BNCN"],
       "fields": [
         {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
+        {"name":"Sex","label":"Giới tính","type":"text"},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
+        {"name":"NameT","label":"Họ và tên","type":"text","placeholder":"Họ và tên"},
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
         {"name":"Datetime","label":"Ngày sinh","type":"datetime","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},

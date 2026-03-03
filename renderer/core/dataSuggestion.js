@@ -286,10 +286,7 @@
   function debounce(func, wait) {
     let timeout;
     return function executedFunction(...args) {
-      const later = () => {
-        clearTimeout(timeout);
-        func(...args);
-      };
+      const later = () => {clearTimeout(timeout); func(...args);};
       clearTimeout(timeout);
       timeout = setTimeout(later, wait);
     };
@@ -349,7 +346,7 @@
     observer.observe(document.body, {childList: true, subtree: true});
     return observer;
   }
-  
+
   if (typeof window !== 'undefined') {
     window.dataSuggestion = {findSimilarByName, findSimilarByQSH, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
     if (document.readyState === 'loading') {
