@@ -88,9 +88,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           }
           
           if (fieldDef.label) {fieldConfig.label = fieldDef.label;}
-          
           if (baseFieldName === 'Gender' && defaultGenders && defaultGenders[subIndex]) {fieldConfig.defaultValue = defaultGenders[subIndex];}
-          
           if (placeholder.includes("Address")) {
             if (fieldConfig.type !== "address-select") {
               fieldConfig.type = "address-select";
@@ -115,12 +113,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       if (!actualPlaceholders.includes(namePlaceholder) && !mapping[namePlaceholder]) {
         const baseField = basePlaceholders['Name'] || {};
         mapping[namePlaceholder] = {
-          ...baseField,
-          type: 'text',
-          label: `Họ và tên ${number}`,
-          group: 'UNKNOWN',
-          subgroup: 'INFO',
-          required: false
+          ...baseField, type: 'text', label: `Họ và tên ${number}`, group: 'UNKNOWN', subgroup: 'INFO', required: false
         };
       }
     });
@@ -157,9 +150,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 const fieldConfig = {
                   ...baseField,
                   ...fieldDef,
-                  group: group,
-                  subgroup: subgroupId,
-                  subgroupLabel: subgroupLabel
+                  group: group, subgroup: subgroupId, subgroupLabel: subgroupLabel
                 };
                 
                 if (fieldDef.hasOwnProperty('required')) {
@@ -179,7 +170,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 }
                 
                 if (placeholder.includes("Address")) {fieldConfig.type = "address-select";}
-                
                 const validatedDotPlaceholder = validateDotPlaceholder(fieldDef, placeholder);
                 if (validatedDotPlaceholder !== undefined) {fieldConfig.dotPlaceholder = validatedDotPlaceholder;}
                 
@@ -197,8 +187,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         if (schemaField) {
           mapping[placeholder] = {
             ...schemaField,
-            group: 'UNKNOWN',
-            subgroup: 'INFO'
+            group: 'UNKNOWN', subgroup: 'INFO'
           };
           
           if (schemaField.hasOwnProperty('required')) {
@@ -221,9 +210,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                   
           mapping[placeholder] = {
             ...baseField,
-            label: autoLabel, 
-            group: 'UNKNOWN',
-            subgroup: 'INFO',
+            label: autoLabel, group: 'UNKNOWN', subgroup: 'INFO',
             required: baseField.hasOwnProperty('required') ? baseField.required : false
           };
             
@@ -252,10 +239,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               
               mapping[placeholder] = {
                 type: placeholder.includes("Address") ? "address-select" : "text",
-                label: autoLabel,
-                group: 'UNKNOWN',
-                subgroup: 'INFO',
-                required: false
+                label: autoLabel, group: 'UNKNOWN', subgroup: 'INFO', required: false
               };
             }
           }

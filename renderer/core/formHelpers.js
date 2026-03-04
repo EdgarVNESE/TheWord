@@ -101,9 +101,7 @@ function setupCCCDInput(el) {
 }
 
 function setupPhoneInput(el) {
-  const handleInput = (e) => {
-    e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
-  };
+  const handleInput = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);};
   const handleFocus = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
   const handleBlur = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
@@ -117,9 +115,7 @@ function setupPhoneInput(el) {
   el.addEventListener("blur", handleBlur);
   el.addEventListener("paste", (e) => {
     e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits(
-      (e.clipboardData || window.clipboardData).getData("text")
-    ).slice(0, 10);
+    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, 10);
     document.execCommand("insertText", false, text);
   });
 }
@@ -698,9 +694,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       villageInput.disabled = false;
       hideDropdown(provinceDropdown);
       wardInput.focus();
-      setTimeout(() => {
-        wardHandler();
-      }, 100);
+      setTimeout(() => {wardHandler();}, 100);
     });
   };
   provinceInput.addEventListener('input', (e) => {if (document.activeElement === e.target) provinceHandler();});

@@ -63,10 +63,10 @@ class PreviewHandler {
               ❌ Đóng
             </button>
             <button class="btn btn-preview" onclick="window.previewHandler.openPreviewFile()">
-              📂 Mở trong Word
+              📂 Xem trong Word
             </button>
             <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">
-              ✅ Xác nhận xuất file
+              ✅ Xác nhận
             </button>
           </div>
         </div>

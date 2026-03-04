@@ -10,6 +10,7 @@
       this.onCloseCallback = null;
       this.eventListeners = [];
     }
+
     async init(onCloseCallback) {
       this.onCloseCallback = onCloseCallback;
       if (!this.isInitialized) {
@@ -20,6 +21,7 @@
       await this.onInit();
       this.show();
     }
+
     async onInit() {}
     getModalBodyHTML() {return '<div>Override getModalBodyHTML() in subclass</div>';}
     createModal() {
@@ -41,6 +43,7 @@
       document.body.insertAdjacentHTML('beforeend', modalHtml);
       this.modal = document.getElementById(this.modalId);
     }
+
     setupEventListeners() {
       if (!this.modal) {return;}
       const baseClass = this.modalClass.replace(/-modal$/, '');
@@ -50,12 +53,15 @@
       } else {}
       this.setupCustomEventListeners();
     }
+
     setupCustomEventListeners() {}
+
     addEventListener(element, event, handler, options) {
       if (!element) return;
       element.addEventListener(event, handler, options);
       this.eventListeners.push({ element, event, handler, options });
     }
+
     addDelegatedListener(parentElement, selector, event, handler) {
       if (!parentElement) return;
       const delegatedHandler = (e) => {
@@ -64,12 +70,14 @@
       };
       this.addEventListener(parentElement, event, delegatedHandler);
     }
+
     show() {
       if (this.modal) {
         this.modal.style.display = 'block';
         logger.debug(`Modal ${this.modalId} shown`);
       }
     }
+
     hide() {
       if (this.modal) {
         this.modal.style.display = 'none';
@@ -80,6 +88,7 @@
         this.onCloseCallback();
       }
     }
+
     cleanup() {
       this.eventListeners.forEach(({ element, event, handler, options }) => {
         if (element) {element.removeEventListener(event, handler, options);}
@@ -87,19 +96,23 @@
       this.eventListeners = [];
       this.onCleanup();
     }
+
     destroy() {
       this.cleanup();
       if (this.modal && this.modal.parentNode) {this.modal.parentNode.removeChild(this.modal);}
       this.modal = null;
       this.isInitialized = false;
     }
+
     onCleanup() {}
+
     updateBody(html) {
       if (!this.modal) return;
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const body = this.modal.querySelector(`.${baseClass}-body`);
       if (body) {body.innerHTML = html;}
     }
+    
     querySelector(selector) {return this.modal ? this.modal.querySelector(selector) : null;}
     querySelectorAll(selector) {return this.modal ? this.modal.querySelectorAll(selector) : [];}
   }

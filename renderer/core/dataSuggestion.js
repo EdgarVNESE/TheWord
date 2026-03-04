@@ -141,10 +141,7 @@
     icon.dataset.resultCount = results.length;
     icon._suggestionResults = results;
     icon._targetInput = inputElement;
-    icon.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showSuggestionModal(inputElement, results);
-    }); 
+    icon.addEventListener('click', (e) => {e.stopPropagation(); showSuggestionModal(inputElement, results);}); 
     wrapper.appendChild(icon);
   }
 
@@ -180,6 +177,7 @@
         </div>
       </div>
     `;
+
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
@@ -198,6 +196,7 @@
       });
     });
   }
+  
   function renderSuggestionItem(result, index, matchField) {
     const data = result.data;
     const displayFields = matchField === 'Name' 
