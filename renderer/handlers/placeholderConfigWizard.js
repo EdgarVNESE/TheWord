@@ -183,9 +183,7 @@
       return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
     }
 
-    async onInit() {
-      this.renderForm();
-    }
+    async onInit() {this.renderForm();}
 
     setupCustomEventListeners() {
       const saveBtn = this.querySelector('#saveBtn');

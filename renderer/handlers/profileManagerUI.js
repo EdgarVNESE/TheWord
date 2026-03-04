@@ -56,23 +56,17 @@
     setupCustomEventListeners() {
       const createBtn = this.querySelector("#createProfileBtn");
       if (createBtn) {
-        this.addEventListener(createBtn, "click", () =>
-          this.handleCreateProfile()
-        );
+        this.addEventListener(createBtn, "click", () => this.handleCreateProfile());
       }
 
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
-        this.addEventListener(toggleBtn, "click", () =>
-          this.handleToggleShowAll()
-        );
+        this.addEventListener(toggleBtn, "click", () => this.handleToggleShowAll());
       }
 
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
-        this.addEventListener(searchInput, "input", (e) =>
-          this.handleSearch(e.target.value)
-        );
+        this.addEventListener(searchInput, "input", (e) => this.handleSearch(e.target.value));
       }
 
       const profileContainer = this.querySelector("#profileListContainer");
@@ -124,8 +118,7 @@
       }
 
       if (this.searchQuery) {
-        profileIds = profileIds.filter(id => id.includes(this.searchQuery) || `Bộ hồ sơ ${id}`.toLowerCase().includes(this.searchQuery.toLowerCase())
-        );
+        profileIds = profileIds.filter(id => id.includes(this.searchQuery) || `Bộ hồ sơ ${id}`.toLowerCase().includes(this.searchQuery.toLowerCase()));
       }
 
       if (this.searchQuery) {
@@ -391,17 +384,11 @@
         const profileData = window.profileManager.getProfileData(profileId);
         const metadata = window.profileManager.getProfileMetadata();
         
-        // Tạo cấu trúc dữ liệu tương thích với hệ thống import
         const exportData = {
-          theword_profiles: {
-            [profileId]: profileData
-          },
-          theword_profiles_metadata: {
-            [profileId]: metadata[profileId] || {}
-          }
+          theword_profiles: {[profileId]: profileData},
+          theword_profiles_metadata: {[profileId]: metadata[profileId] || {}}
         };
 
-        // Use the existing IPC export functionality
         const result = await window.ipcRenderer.invoke('profile-export', {
           profileId: profileId,
           exportData: exportData

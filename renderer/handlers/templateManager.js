@@ -183,9 +183,7 @@ function setupTemplatePopovers() {
     rightPop.style.display = willShow ? 'block' : 'none';
   });
 
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.template-popover') && !e.target.closest('.template-controls')) {hideAll();}
-  });
+  document.addEventListener('click', (e) => {if (!e.target.closest('.template-popover') && !e.target.closest('.template-controls')) {hideAll();}});
 }
 
 function updateTemplateCounts() {

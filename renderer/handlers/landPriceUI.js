@@ -25,10 +25,7 @@ class LandPriceUI {
       return;
     }
 
-    if (Object.keys(this.landTypes).length === 0) {
-      await this.loadLandTypes();
-    }
-    
+    if (Object.keys(this.landTypes).length === 0) {await this.loadLandTypes();}
     await window.landPriceManager.loadFromStorage();
     this.render();
   }
@@ -118,8 +115,7 @@ class LandPriceUI {
       </div>
     `;
 
-    modal.style.display = 'block';
-    
+    modal.style.display = 'block';  
     this.setupSearchableDropdown();
     
     if (this.filterLandType) {
@@ -127,6 +123,7 @@ class LandPriceUI {
       const searchInput = document.getElementById('landTypeSearchInput');
       if (searchInput) searchInput.value = `${this.filterLandType} - ${landTypeName}`;
     }
+
     if (this.filterCommune) {
       const communeSelect = document.getElementById('communeFilter');
       if (communeSelect) communeSelect.value = this.filterCommune;
@@ -213,10 +210,7 @@ class LandPriceUI {
 
     landPrices = landPrices.filter(lp => lp.landType === this.filterLandType);
 
-    if (this.filterCommune) {
-      landPrices = landPrices.filter(lp => lp.commune === this.filterCommune);
-    }
-
+    if (this.filterCommune) { landPrices = landPrices.filter(lp => lp.commune === this.filterCommune);}
     if (this.searchKeyword) {
       const lowerKeyword = this.searchKeyword.toLowerCase();
       landPrices = landPrices.filter(lp => {
@@ -250,9 +244,7 @@ class LandPriceUI {
       for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
         const numA = partsA[i] || 0;
         const numB = partsB[i] || 0;
-        if (numA !== numB) {
-          return numA - numB;
-        }
+        if (numA !== numB) { return numA - numB;}
       }
       return 0;
     });
