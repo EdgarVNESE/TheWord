@@ -154,9 +154,7 @@
               schemaToSuffixMap[mapping.schema][suffix] = subgroupId;
             }
             
-            if (!suffixToGroupMap[suffix]) {
-              suffixToGroupMap[suffix] = [];
-            }
+            if (!suffixToGroupMap[suffix]) {suffixToGroupMap[suffix] = [];}
             suffixToGroupMap[suffix].push({
               groupId: subgroupId,
               schema: mapping.schema,
@@ -167,9 +165,7 @@
         if (mapping.schema && config.fieldSchemas && config.fieldSchemas[mapping.schema]) {
           const schemaFields = config.fieldSchemas[mapping.schema].fields || [];
           schemaFields.forEach((field) => {
-            if (!fieldToGroupMap[field.name]) {
-              fieldToGroupMap[field.name] = [];
-            }
+            if (!fieldToGroupMap[field.name]) {fieldToGroupMap[field.name] = [];}
             fieldToGroupMap[field.name].push({
               schema: mapping.schema,
               suffixes: mapping.suffixes || [""],
@@ -491,13 +487,9 @@
               
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
-                
-                Object.keys(newData).forEach(key => {
-                  targetProfileData[sourceGroupKey][key] = newData[key];
-                });
+                Object.keys(newData).forEach(key => {targetProfileData[sourceGroupKey][key] = newData[key];});
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                
                 const saveResult = window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
               } else {}
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
@@ -524,12 +516,10 @@
         
         const newData = dataGroups[groupKey];
         const currentType = getGroupType(groupKey);
-        
         let foundMatch = false;
         
         for (const [existingGroupKey, existingGroupData] of Object.entries(allDataGroups)) {
           if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {continue;}
-          
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
           const comparisonResult = compareData(existingGroupData, newData, true);
@@ -539,7 +529,6 @@
             Object.keys(newData).forEach(key => {existingGroupData[key] = newData[key];});
             updateHTSDFields(groupKey, existingGroupData);
             syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData);
-            
             foundMatch = true;
             delete dataGroups[groupKey];
             break;
@@ -603,9 +592,7 @@
           sourceData = profileData?.[sourceGroup];
         }
         
-        if (sourceData) {
-          displayData = sourceData;
-        }
+        if (sourceData) {displayData = sourceData;}
       }
       
       const timestampMatch = groupKey.match(/^(.+)_(\d{8}_\d{6,9})$/);
