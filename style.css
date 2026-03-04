@@ -5015,6 +5015,17 @@ body.dark-mode .profile-name {
   border-color: #da190b;
 }
 
+.profile-export-btn {
+  background: #2196F3;
+  color: white;
+  border-color: #2196F3;
+}
+
+.profile-export-btn:hover:not(:disabled) {
+  background: #1976D2;
+  border-color: #1976D2;
+}
+
 .profile-item-badge {
   padding: 6px 12px;
   background: #2196F3;
@@ -5481,6 +5492,17 @@ body.dark-mode .profile-delete-btn {
 body.dark-mode .profile-delete-btn:hover:not(:disabled) {
   background: #b91c1c;
   border-color: #b91c1c;
+}
+
+body.dark-mode .profile-export-btn {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: white;
+}
+
+body.dark-mode .profile-export-btn:hover:not(:disabled) {
+  background: #2563eb;
+  border-color: #2563eb;
 }
 
 body.dark-mode .profile-item-badge {

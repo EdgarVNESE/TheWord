@@ -94,6 +94,15 @@
             }
           }
         );
+
+        this.addDelegatedListener(profileContainer, ".profile-export-btn", "click",
+          function () {
+            const profileId = this.getAttribute("data-profile-id");
+            if (profileId) {
+              window.profileManagerUI.handleExportProfile(profileId);
+            }
+          }
+        );
       }
     }
 
@@ -179,6 +188,9 @@
                   ✓ Chọn
                 </button>`
               }
+              <button class="profile-item-btn profile-export-btn" data-profile-id="${profileId}" title="Xuất hồ sơ">
+                📤
+              </button>
               <button class="profile-item-btn profile-delete-btn" data-profile-id="${profileId}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>
                 🗑️
               </button>
@@ -371,6 +383,44 @@
         }
       } catch (error) {
         showError(`Lỗi khi xóa hồ sơ: ${error.message}`);
+      }
+    }
+
+    async handleExportProfile(profileId) {
+      try {
+        const profileData = window.profileManager.getProfileData(profileId);
+        const metadata = window.profileManager.getProfileMetadata();
+        
+        // Tạo cấu trúc dữ liệu tương thích với hệ thống import
+        const exportData = {
+          theword_profiles: {
+            [profileId]: profileData
+          },
+          theword_profiles_metadata: {
+            [profileId]: metadata[profileId] || {}
+          }
+        };
+
+        // Use the existing IPC export functionality
+        const result = await window.ipcRenderer.invoke('profile-export', {
+          profileId: profileId,
+          exportData: exportData
+        });
+
+        if (result.success) {
+          window.notificationManager.show(
+            `Xuất hồ sơ thành công!\nFile: ${result.exportPath}`,
+            'success'
+          );
+        } else {
+          throw new Error(result.error || 'Export failed');
+        }
+      } catch (error) {
+        console.error('Export profile error:', error);
+        window.notificationManager.show(
+          `Lỗi khi xuất hồ sơ: ${error.message}`,
+          'error'
+        );
       }
     }
   }

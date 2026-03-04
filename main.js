@@ -887,6 +887,23 @@ ipcMain.handle("storage-export", async (event, storageType) => {
   }
 });
 
+ipcMain.handle("profile-export", async (event, { profileId, exportData }) => {
+  try {
+    const { filePath: savePath } = await dialog.showSaveDialog({
+      title: `Xuất hồ sơ ${profileId}`,
+      defaultPath: `ho_so_${profileId}_${new Date().toISOString().split('T')[0]}.twdata`,
+      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
+    });
+    if (!savePath) {return { success: false, error: 'Cancelled' };}
+    
+    const encryptedData = encryptData(exportData);
+    fs.writeFileSync(savePath, encryptedData, 'utf8');
+    return { success: true, exportPath: savePath };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("storage-import", async (event, storageType) => {
   try {
     const { filePaths } = await dialog.showOpenDialog({
