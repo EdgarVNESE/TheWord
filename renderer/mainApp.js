@@ -276,10 +276,10 @@ class MainApp {
     const allSubgroups = document.querySelectorAll('.form-subgroup');
     allSubgroups.forEach(subgroupDiv => {
       const subgroupId = subgroupDiv.getAttribute('data-subgroup-id');
-      const hasGender = subgroupDiv.querySelector('[data-ph^="Gender"]');
+      const hasGT = subgroupDiv.querySelector('[data-ph^="GT"]');
       const hasName = subgroupDiv.querySelector('[data-ph^="Name"]');
       const hasCCCD = subgroupDiv.querySelector('[data-ph^="CCCD"]');
-      if (hasGender && hasName && hasCCCD) {
+      if (hasGT && hasName && hasCCCD) {
         const existingBtn = subgroupDiv.querySelector('.scan-cccd-subgroup-btn');
         if (!existingBtn) {
           const header = subgroupDiv.querySelector('h4')?.parentElement;
@@ -307,8 +307,18 @@ class MainApp {
     try {
       const allowedGroups = new Set(matchedTemplate.groups || []);
       const filtered = JSON.parse(JSON.stringify(folderConfig));
-      if (Array.isArray(filtered.groups)) {filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));}
-      if (Array.isArray(filtered.fieldMappings)) { filtered.fieldMappings = filtered.fieldMappings.filter(m => allowedGroups.has(m.group));}
+      
+      if (Array.isArray(filtered.groups)) {
+        filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));
+      }
+      
+      if (Array.isArray(filtered.fieldMappings)) { 
+        filtered.fieldMappings = filtered.fieldMappings.filter(m => {
+          // Luôn giữ lại UNKNOWN group để xử lý các trường tự động tạo
+          return allowedGroups.has(m.group) || m.group === 'UNKNOWN';
+        });
+      }
+      
       return filtered;
     } catch (e) {
       return folderConfig;

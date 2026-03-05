@@ -271,7 +271,7 @@
       const subgroupDiv = document.querySelector(`[data-subgroup-id="${targetSubgroup}"]`);
       if (subgroupDiv) {
         const mapping = {
-          'name': 'Name', 'gender': 'Gender', 'dob': 'Date',
+          'name': 'Name', 'gender': 'GT', 'dob': 'Date',
           'cccd': 'CCCD', 'issuePlace': 'Noi_Cap', 'issueDate': 'Ngay_Cap', 'address': 'Address'
         };
 
@@ -330,7 +330,7 @@
     
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
-      'dob': ['Date', 'Ngay_Sinh'], 'gender': ['Gender'],
+      'dob': ['Date', 'Ngay_Sinh'], 'gender': ['GT'],
       'address': ['Address', 'Dia_Chi'], 'issueDate': ['Ngay_Cap'], 'issuePlace': ['Noi_Cap']
     };
 

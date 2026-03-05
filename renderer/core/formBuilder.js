@@ -28,7 +28,7 @@
     static buildPersonFormFields(mode = 'add', personData = {}) {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
-      const genderLabel = window.personDataService?.getLabel('Gender') || 'Giới tính';
+      const genderLabel = window.personDataService?.getLabel('GT') || 'Giới tính';
       const nameLabel = window.personDataService?.getLabel('Name') || 'Họ và tên';
       const dateLabel = window.personDataService?.getLabel('Date') || 'Ngày sinh';
       const cccdLabel = window.personDataService?.getLabel('CCCD') || 'Số CCCD';
@@ -38,9 +38,9 @@
       const fields = [
         {
           type: 'select',
-          id: `${prefix}Gender`,
+          id: `${prefix}GT`,
           label: genderLabel,
-          value: data.Gender || 'Ông',
+          value: data.GT || 'Ông',
           required: true,
           options: [
             { value: 'Ông', label: 'Ông' },
@@ -123,7 +123,7 @@
     static collectPersonFormData(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       return {
-        Gender: document.getElementById(`${prefix}Gender`)?.value || '',
+        GT: document.getElementById(`${prefix}GT`)?.value || '',
         Name: document.getElementById(`${prefix}Name`)?.value.trim() || '',
         Date: document.getElementById(`${prefix}Date`)?.value.trim() || '',
         CCCD: document.getElementById(`${prefix}CCCD`)?.value.trim() || '',

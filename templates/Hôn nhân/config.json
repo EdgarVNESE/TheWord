@@ -32,7 +32,7 @@
       "description": "Thông tin cá nhân",
       "applicableTo": ["TTHN"],
       "fields": [
-        {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
+        {"name":"GT","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","label":"Họ và tên","placeholder":"Họ và tên","type":"text","required":true},
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
         {"name":"Sex","label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
@@ -53,7 +53,7 @@
         {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},
         {"name":"GenderPG","label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":".........."},
         {"name":"NamePG","label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":".............................................."},
-        {"name":"HN_SO","label":"Số","type":"text","dotPlaceholder":"...................."},
+        {"name":"So","label":"Số","type":"text","dotPlaceholder":"...................."},
         {"name":"Noi_XN","label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
         {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
         {"name":"Ngay","label":"Ngày tháng năm","type":"date"},
@@ -90,7 +90,7 @@
         {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
       ],
       "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
-      "defaultGenders": ["Ông","Bà"]
+      "defaultGTs": ["Ông","Bà"]
     },
     {
       "group": "PAGE",

@@ -1,7 +1,11 @@
 const BASE_PLACEHOLDERS = {
-  Gender: {
+  GT: {
     type: "select",
     options: ["Ông", "Bà"],
+    order: 1
+  },
+
+  gt:{
     order: 1
   },
   

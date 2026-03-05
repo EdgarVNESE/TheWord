@@ -6,7 +6,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   
   let groupType = null;
   if (groupData) {
-    if (groupData.Name || groupData.CCCD || groupData.Gender) {
+    if (groupData.Name || groupData.CCCD || groupData.GT) {
       groupType = 'MEN';
     } else if (groupData.QSH || groupData.TDS || groupData.TBD) {
       groupType = 'INFO';

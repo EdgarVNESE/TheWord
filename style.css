@@ -1093,15 +1093,15 @@ body.dark-mode .form-subgroup h4 {
   overflow: visible;
 }
 
-select[data-ph="Gender"],
-select[data-ph^="Gender"],
-select[id*="Gender"] {
+select[data-ph="GT"],
+select[data-ph^="GT"],
+select[id*="GT"] {
   max-width: 110px;
 }
 
-.form-cell:has(select[data-ph="Gender"]),
-.form-cell:has(select[data-ph^="Gender"]),
-.form-cell:has(select[id*="Gender"]) {
+.form-cell:has(select[data-ph="GT"]),
+.form-cell:has(select[data-ph^="GT"]),
+.form-cell:has(select[id*="GT"]) {
   flex: 0 0 110px;
 }
 

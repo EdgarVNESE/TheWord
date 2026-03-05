@@ -51,7 +51,7 @@
       "description": "Thông tin cá nhân của các bên",
       "applicableTo": ["BCN","BNCN"],
       "fields": [
-        {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
+        {"name":"GT","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Sex","label":"Giới tính","type":"text"},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
         {"name":"NameT","label":"Họ và tên","type":"text","placeholder":"Họ và tên"},
@@ -141,7 +141,7 @@
         {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
       ],
       "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
-      "defaultGenders": ["Ông","Bà"]
+      "defaultGTs": ["Ông","Bà"]
     },
     {
       "group": "BNCN",
@@ -169,7 +169,7 @@
         {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
       ],
       "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
-      "defaultGenders": ["Ông","Bà"]
+      "defaultGTs": ["Ông","Bà"]
     },
     {
       "group": "LAND",

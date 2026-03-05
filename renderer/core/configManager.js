@@ -334,7 +334,7 @@
             applicableTo: ["BCN", "BNCN"],
             fields: [
               { name: "Name", label: "Họ và tên", type: "text", required: true },
-              { name: "Gender", label: "Giới tính", type: "select", required: true },
+              { name: "GT", label: "Giới tính", type: "select", required: true },
               { name: "Date", label: "Ngày sinh", type: "date", required: true },
               { name: "CCCD", label: "Số CCCD", type: "text", required: true },
               { name: "Address", label: "Địa chỉ", type: "text", required: true }

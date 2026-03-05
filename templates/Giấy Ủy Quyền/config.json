@@ -38,7 +38,7 @@
       "description": "Thông tin hai bên ủy quyền",
       "applicableTo": ["BUQ","BNUQ"],
       "fields": [
-        {"name":"Gender","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
+        {"name":"GT","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
         {"name":"Date","label":"Ngày sinh","type":"date","required":true},
         {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
@@ -112,7 +112,7 @@
         {"id":"MEN10","label":"Thông tin cá nhân","visible":false}
       ],
       "suffixes": ["1","2","3","4","5","6","7","8","9","10"],
-      "defaultGenders": ["Ông","Bà"]
+      "defaultGTs": ["Ông","Bà"]
     },
     {
       "group": "BNUQ",

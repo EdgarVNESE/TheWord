@@ -67,9 +67,9 @@
       }
 
       const formData = window.mainAppInstance.collectFormData();
-      const genderFields = ['Gender', 'GenderPG', 'Sex'];
+      const genderFields = ['GT', 'GenderPG', 'Sex'];
       const defaultValues = {
-        'Gender': ['Ông', 'Bà'],
+        'GT': ['Ông', 'Bà'],
         'GenderPG': ['ông', 'bà'],
         'Sex': ['Nam', 'Nữ']
       };
@@ -90,14 +90,14 @@
       const filteredData = {};
       Object.keys(groupedData).forEach(suffix => {
         const groupFields = groupedData[suffix];
-        const hasNonGenderInGroup = Object.values(groupFields).some(field => {return !genderFields.includes(field.fieldName);});
+        const hasNonGTInGroup = Object.values(groupFields).some(field => {return !genderFields.includes(field.fieldName);});
         
         Object.keys(groupFields).forEach(key => {
           const { value, fieldName } = groupFields[key];
           
           if (genderFields.includes(fieldName) && 
               defaultValues[fieldName] && 
-              defaultValues[fieldName].includes(value)) {if (!hasNonGenderInGroup) {return; }}
+              defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
           filteredData[key] = value;
         });
       });

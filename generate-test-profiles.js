@@ -59,7 +59,7 @@ function generateMenData() {
   const gender = Math.random() > 0.5 ? 'Nam' : 'Nữ';
   return {
     Sex: gender,
-    Gender: gender === 'Nam' ? 'Ông' : 'Bà',
+    GT: gender === 'Nam' ? 'Ông' : 'Bà',
     NameT: name.nameT,
     Name: name.name,
     Date: generateDate(1950, 2000),

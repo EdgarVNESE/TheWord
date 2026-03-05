@@ -142,7 +142,7 @@
 
     validatePersonData(data) {
       const errors = [];
-      const requiredFields = ['Name', 'Gender', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address'];
+      const requiredFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address'];
       requiredFields.forEach(field => {
         if (!data[field] || data[field].trim() === '') {
           const label = this.getLabel(field);

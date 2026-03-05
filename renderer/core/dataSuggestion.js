@@ -200,7 +200,7 @@
   function renderSuggestionItem(result, index, matchField) {
     const data = result.data;
     const displayFields = matchField === 'Name' 
-      ? ['Name', 'Gender', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
+      ? ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
       : ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD'];
     const fieldsHTML = displayFields
       .filter(field => data[field])
@@ -240,7 +240,7 @@
   function getFieldLabel(field) {
     const labels = {
       Name: 'Họ và tên',
-      Gender: 'Giới tính',
+      GT: 'Giới tính',
       Date: 'Ngày sinh',
       CCCD: 'Số CCCD',
       Noi_Cap: 'Nơi cấp',

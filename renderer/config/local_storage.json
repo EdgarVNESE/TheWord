@@ -1,7 +1,7 @@
 {
   "label_config": {
     "Name": "Họ và tên",
-    "Gender": "Giới tính",
+    "GT": "Giới tính",
     "Date": "Ngày sinh",
     "CCCD": "Số CMND/CCCD",
     "Noi_Cap": "Nơi cấp",
@@ -13,7 +13,7 @@
       "id": "PERSON1",
       "name": "NV 1",
       "data": {
-        "Gender": "Ông",
+        "GT": "Ông",
         "Name": "BÙI VĂN HẢO",
         "Date": "01/05/1985",
         "CCCD": "051.085.017.813",
@@ -26,7 +26,7 @@
       "id": "PERSON2",
       "name": "NV 2",
       "data": {
-        "Gender": "Bà",
+        "GT": "Bà",
         "Name": "TRẦN THỊ NGỌC DIỄM",
         "Date": "1992",
         "CCCD": "066.192.004.803",
@@ -39,7 +39,7 @@
       "id": "PERSON3",
       "name": "NV 3",
       "data": {
-        "Gender": "Bà",
+        "GT": "Bà",
         "Name": "NGUYỄN THỊ THẢO",
         "Date": "07/08/1993",
         "CCCD": "066.193.013.570",

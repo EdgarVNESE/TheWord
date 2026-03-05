@@ -67,6 +67,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   
   const expandedPlaceholders = [];
   const nameTToRemove = new Set();
+  const gtToRemove = new Set();
   
   placeholders.forEach(ph => {
     const nameTMatch = ph.match(/^NameT(\d+)$/);
@@ -81,6 +82,18 @@ async function renderGenericForm(placeholders, config, folderPath) {
           expandedPlaceholders.push(namePlaceholder);
         }
         nameTToRemove.add(ph);
+      }
+    }
+  });
+  
+  placeholders.forEach(ph => {
+    const gtMatch = ph.match(/^gt(\d*)$/);
+    if (gtMatch) {
+      const suffix = gtMatch[1];
+      const GTKey = suffix ? `GT${suffix}` : 'GT';
+      
+      if (!expandedPlaceholders.includes(GTKey)) {
+        expandedPlaceholders.push(GTKey);
       }
     }
   });
@@ -114,6 +127,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const groupLabels = window.getGroupLabels(config);
   const subgroupLabels = window.getSubgroupLabels(config);
   const grouped = {};
+  
   expandedPlaceholders.forEach(ph => {
     const def = phMapping[ph];
     if (!def) {return;}
@@ -744,12 +758,17 @@ function collectGenericFormData() {
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
           data[placeholder] = person.data[key];
-          if (key === 'Gender' && person.data[key]) {
+    
+          if ((key === 'GT' || key === 'Gender') && person.data[key]) {
             const sexPh = suffix ? `Sex${suffix}` : 'Sex';
-            if (person.data[key] === 'Ông') {
+            const gtPh = suffix ? `gt${suffix}` : 'gt';
+            
+            if (person.data[key] === 'Ông' || person.data[key] === 'ông') {
               data[sexPh] = 'Nam';
-            } else if (person.data[key] === 'Bà') {
+              data[gtPh] = 'ông';
+            } else if (person.data[key] === 'Bà' || person.data[key] === 'bà') {
               data[sexPh] = 'Nữ';
+              data[gtPh] = 'bà';
             }
           }
         });
@@ -923,12 +942,17 @@ function collectGenericFormData() {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
       value = digits;
     }
-    if (ph.includes('Gender') && value) {
-      const sexPh = ph.replace('Gender', 'Sex');
-      if (value === 'Ông') {
+    
+    if ((ph.includes('GT') || ph.includes('Gender')) && value) {
+      const sexPh = ph.replace('GT', 'Sex').replace('Gender', 'Sex');
+      const gtPh = ph.replace('GT', 'gt').replace('Gender', 'gt');
+      
+      if (value === 'Ông' || value === 'ông') {
         data[sexPh] = 'Nam';
-      } else if (value === 'Bà') {
+        data[gtPh] = 'ông';
+      } else if (value === 'Bà' || value === 'bà') {
         data[sexPh] = 'Nữ';
+        data[gtPh] = 'bà';
       }
     }
     if (value !== '') {data[ph] = value;}
@@ -989,6 +1013,20 @@ function collectGenericFormData() {
       data.Ngay_Full = `${diaChi}, ngày ${day} tháng ${month} năm ${year}`;
     }
   }
+  
+  Object.keys(data).forEach(key => {
+    if (key.startsWith('GT') && data[key]) {
+      const suffix = key.replace('GT', '');
+      const gtKey = `gt${suffix}`;
+      
+      if (data[key] === 'Ông') {
+        data[gtKey] = 'ông';
+      } else if (data[key] === 'Bà') {
+        data[gtKey] = 'bà';
+      }
+    }
+  });
+  
   return data;
 }
 

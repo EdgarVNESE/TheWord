@@ -146,7 +146,7 @@
           description: "Thông tin cá nhân",
           applicableTo: ["BCN", "BCT", "NCN", "BNCN"],
           fields: [
-            { name: "Gender", label: "Giới tính", type: "select", options: ["Ông", "Bà"], required: true },
+            { name: "GT", label: "Giới tính", type: "select", options: ["Ông", "Bà"], required: true },
             { name: "Name", label: "Họ và tên", type: "text", required: true },
             { name: "Date", label: "Ngày sinh", type: "date", required: true },
             { name: "CCCD", label: "CCCD", type: "number", required: true },

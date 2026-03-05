@@ -631,7 +631,7 @@
         schema: existingMapping.schema,
         subgroups: updatedSubgroups,
         suffixes: updatedSuffixes.length > 0 ? updatedSuffixes : existingMapping.suffixes,
-        defaultGenders: existingMapping.defaultGenders
+        defaultGTs: existingMapping.defaultGTs
       };
     }
 
@@ -663,7 +663,7 @@
         schema: schema,
         subgroups: subgroups,
         suffixes: suffixes.length > 0 ? suffixes : undefined,
-        defaultGenders: ['Ông', 'Bà']
+        defaultGTs: ['Ông', 'Bà']
       };
     }
   }
