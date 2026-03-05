@@ -252,32 +252,25 @@ function deleteFolderRecursive(folderPath) {
 function cleanupTempFiles() {
   try {
     const tempDir = os.tmpdir();
-    const previewDir = path.join(tempDir, 'theword_preview');
     
+    // Xóa thư mục theword_preview cũ nếu tồn tại
+    const previewDir = path.join(tempDir, 'theword_preview');
     if (fs.existsSync(previewDir)) {
-      const files = fs.readdirSync(previewDir);
-      const now = Date.now();
-      const maxAge = 24 * 60 * 60 * 1000;
-      
-      for (const file of files) {
-        try {
-          const filePath = path.join(previewDir, file);
-          const stats = fs.statSync(filePath);
-          if (now - stats.mtimeMs > maxAge) {
-            fs.unlinkSync(filePath);
-          }
-        } catch (err) {
-          console.warn(`Failed to delete temp file ${file}:`, err);
-        }
+      try {
+        deleteFolderRecursive(previewDir);
+        console.log('Đã xóa thư mục theword_preview cũ');
+      } catch (err) {
+        console.warn('Không thể xóa thư mục theword_preview:', err);
       }
     }
     
+    // Xóa các file preview tạm cũ (bắt đầu với preview_)
     const tempFiles = fs.readdirSync(tempDir);
     const now = Date.now();
-    const maxAge = 24 * 60 * 60 * 1000;
+    const maxAge = 24 * 60 * 60 * 1000; // 24 giờ
     
     for (const file of tempFiles) {
-      if (file.endsWith('.docx')) {
+      if (file.startsWith('preview_') && file.endsWith('.docx')) {
         try {
           const filePath = path.join(tempDir, file);
           const stats = fs.statSync(filePath);
@@ -285,12 +278,12 @@ function cleanupTempFiles() {
             fs.unlinkSync(filePath);
           }
         } catch (err) {
-          console.warn(`Failed to delete temp file ${file}:`, err);
+          console.warn(`Không thể xóa file tạm ${file}:`, err);
         }
       }
     }
   } catch (error) {
-    console.warn('Failed to cleanup temp files:', error);
+    console.warn('Lỗi khi dọn dẹp file tạm:', error);
   }
 }
 
@@ -957,23 +950,62 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const filePath = path.join(fullFolderPath, fileName);
     
     if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
-    const previewDir = path.join(os.tmpdir(), 'theword_preview');
-    if (!fs.existsSync(previewDir)) {fs.mkdirSync(previewDir, { recursive: true });}
+    
+    // Tạo file tạm trực tiếp trong temp với tên unique, không tạo thư mục con
     const timestamp = Date.now();
-    const previewFileName = `preview_${timestamp}_${fileName}`;
-    const previewPath = path.join(previewDir, previewFileName);
+    const randomId = Math.random().toString(36).substring(2, 8);
+    const previewFileName = `preview_${timestamp}_${randomId}_${fileName}`;
+    const previewPath = path.join(os.tmpdir(), previewFileName);
     const generateOptions = options ? {phMapping: options.phMapping || {}, visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()} : {};
 
     await generateDocx(filePath, formData, previewPath, generateOptions);
     if (!fs.existsSync(previewPath)) {throw new Error('Tạo preview thất bại');}
-    const result = await mammoth.convertToHtml({ path: previewPath });
-    const html = result.value;
+    
+    // Chuyển đổi thành HTML
+    // Chuyển đổi thành HTML với options tốt hơn
+    const result = await mammoth.convertToHtml({ 
+      path: previewPath,
+      options: {
+        styleMap: [
+          "p[style-name='Heading 1'] => h1:fresh",
+          "p[style-name='Heading 2'] => h2:fresh", 
+          "p[style-name='Heading 3'] => h3:fresh",
+          "p[style-name='Title'] => h1.title:fresh",
+          "p[style-name='Subtitle'] => h2.subtitle:fresh"
+        ]
+      }
+    });
+    
+    let html = result.value;
     const messages = result.messages;
+    
+    // Cải thiện HTML để giống Word hơn
+    html = html
+      // Thêm class cho các đoạn văn căn giữa
+      .replace(/<p style="text-align: center">/g, '<p class="text-center">')
+      // Thêm class cho text in đậm
+      .replace(/<strong>/g, '<strong class="bold">')
+      // Cải thiện table styling
+      .replace(/<table>/g, '<table class="word-table">')
+      // Thêm CSS inline cho một số element
+      .replace(/<p>/g, '<p style="margin: 0 0 6pt 0; text-align: justify;">')
+      // Cải thiện spacing cho headings
+      .replace(/<h1>/g, '<h1 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0; text-transform: uppercase;">')
+      .replace(/<h2>/g, '<h2 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0;">')
+      .replace(/<h3>/g, '<h3 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0;">');
+    
     const stats = fs.statSync(previewPath);
+    
+    // Xóa file preview ngay sau khi đã chuyển đổi thành HTML
+    try {
+      fs.unlinkSync(previewPath);
+    } catch (cleanupError) {
+      console.warn('Không thể xóa file preview tạm:', cleanupError.message);
+    }
 
     return {
       success: true,
-      previewPath: previewPath,
+      previewPath: null, // Không cần lưu path vì đã xóa file
       fileName: fileName,
       fileSize: stats.size,
       timestamp: timestamp,
@@ -989,12 +1021,8 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
 });
 
 ipcMain.handle("delete-preview-file", async (event, filePath) => {
-  try {
-    if (fs.existsSync(filePath)) {fs.unlinkSync(filePath);}
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
+  // Không cần xử lý vì file preview đã được xóa ngay sau khi tạo HTML
+  return { success: true };
 });
 
 function getLandPriceStoragePath() {

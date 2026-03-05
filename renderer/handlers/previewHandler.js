@@ -9,7 +9,7 @@ class PreviewHandler {
     try {
       const result = await window.ipcRenderer.invoke("generate-preview", {folderPath, fileName, formData, options});
       if (!result.success) {throw new Error(result.error || 'Không thể tạo preview');}
-      this.previewPath = result.previewPath;
+      this.previewPath = null; // Không cần lưu path vì file đã được xóa
       this.currentData = { folderPath, fileName, formData, options };
       this.openPreviewModal(result);
     } catch (error) {
@@ -60,10 +60,7 @@ class PreviewHandler {
           </div>
           <div class="modal-footer preview-modal-footer">
             <button class="btn btn-secondary" onclick="window.previewHandler.closePreview()">
-              ❌ Close
-            </button>
-            <button class="btn btn-preview" onclick="window.previewHandler.openPreviewFile()">
-              📂 Preview Word
+              ❌ Đóng
             </button>
             <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">
               ✅ Xuất Word
@@ -76,16 +73,9 @@ class PreviewHandler {
   }
 
   async openPreviewFile() {
-    if (!this.previewPath) {
-      if (window.showError) {window.showError('Không tìm thấy file preview');}
-      return;
-    }
-
-    try {
-      const result = await window.ipcRenderer.invoke("open-file-path", this.previewPath);
-      if (!result.success) {throw new Error(result.error || 'Không thể mở file');}
-    } catch (error) {
-      if (window.showError) {window.showError('Không thể mở file preview: ' + error.message);}
+    // Không thể mở file preview vì đã được xóa sau khi tạo HTML
+    if (window.showError) {
+      window.showError('Chức năng mở file preview đã được tắt để tránh tạo file tạm không cần thiết. Vui lòng sử dụng "Xuất Word" để tạo file hoàn chỉnh.');
     }
   }
 
@@ -161,12 +151,8 @@ class PreviewHandler {
   }
 
   async cleanupPreview() {
-    if (this.previewPath) {
-      try {
-        await window.ipcRenderer.invoke("delete-preview-file", this.previewPath);
-      } catch (error) {}
-      this.previewPath = null;
-    }
+    // Không cần cleanup vì file preview đã được xóa ngay sau khi tạo HTML
+    this.previewPath = null;
     this.currentData = null;
     this.currentOptions = null;
   }
