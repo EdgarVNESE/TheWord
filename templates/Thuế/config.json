@@ -124,7 +124,6 @@
         {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
         {"name":"Ngay","label":"Ngày tháng năm","type":"date"},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
-        
         {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."}
       ]
     }
@@ -218,7 +217,7 @@
       "group": "LAND",
       "schema": "LandInfo",
       "subgroups": [
-        {"id":"INFO","label":"Thửa đất 1","visible":true},
+        {"id":"INFO","label":"Thửa đất 1","visible":false},
         {"id":"INFO2","label":"Thửa đất 2","visible":false},
         {"id":"INFO3","label":"Thửa đất 3","visible":false},
         {"id":"INFO4","label":"Thửa đất 4","visible":false},

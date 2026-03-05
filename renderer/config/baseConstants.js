@@ -196,8 +196,6 @@ const BASE_PLACEHOLDERS = {
   S: {
     type: "number",
     validation: {
-      min: 1,
-      max: 1000000000000000000000,
       decimalPlaces: 2
     },
     order: 8

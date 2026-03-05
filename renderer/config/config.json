@@ -35,12 +35,6 @@
       "path": "templates/Thuế",
       "description": "Giấy tờ thuế",
       "icon": "💰"
-    },
-     {
-      "name": "Other",
-      "path": "templates/Other",
-      "description": "",
-      "icon": "💰"
     }
   ]
 }

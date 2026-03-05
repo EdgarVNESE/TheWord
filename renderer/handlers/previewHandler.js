@@ -60,13 +60,13 @@ class PreviewHandler {
           </div>
           <div class="modal-footer preview-modal-footer">
             <button class="btn btn-secondary" onclick="window.previewHandler.closePreview()">
-              ❌ Đóng
+              ❌ Close
             </button>
             <button class="btn btn-preview" onclick="window.previewHandler.openPreviewFile()">
-              📂 Xem trong Word
+              📂 Preview Word
             </button>
             <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">
-              ✅ Xác nhận
+              ✅ Xuất Word
             </button>
           </div>
         </div>
