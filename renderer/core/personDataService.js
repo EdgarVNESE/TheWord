@@ -14,8 +14,6 @@
           if (result.success && result.data) {
             const data = result.data;
             this.people = data.saved_people || [];
-            
-            // Migration: Update old "Người X" names to "NV X" format
             let hasUpdates = false;
             this.people.forEach(person => {
               const oldNameMatch = person.name.match(/Người (\d+)/);
@@ -25,10 +23,7 @@
               }
             });
             
-            // Save if we made updates
-            if (hasUpdates) {
-              await this.savePeople(this.people);
-            }
+            if (hasUpdates) {await this.savePeople(this.people);}
             
             if (data.label_config) {
               Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
@@ -48,7 +43,6 @@
         const data = await response.json();
         this.people = data.saved_people || [];
         
-        // Migration: Update old "Người X" names to "NV X" format
         let hasUpdates = false;
         this.people.forEach(person => {
           const oldNameMatch = person.name.match(/Người (\d+)/);
@@ -57,8 +51,6 @@
             hasUpdates = true;
           }
         });
-        
-        // Note: Can't save updates when loading from static file
         
         if (data.label_config) {
           Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});

@@ -9,7 +9,7 @@ class PreviewHandler {
     try {
       const result = await window.ipcRenderer.invoke("generate-preview", {folderPath, fileName, formData, options});
       if (!result.success) {throw new Error(result.error || 'Không thể tạo preview');}
-      this.previewPath = null; // Không cần lưu path vì file đã được xóa
+      this.previewPath = null;
       this.currentData = { folderPath, fileName, formData, options };
       this.openPreviewModal(result);
     } catch (error) {
@@ -73,7 +73,6 @@ class PreviewHandler {
   }
 
   async openPreviewFile() {
-    // Không thể mở file preview vì đã được xóa sau khi tạo HTML
     if (window.showError) {
       window.showError('Chức năng mở file preview đã được tắt để tránh tạo file tạm không cần thiết. Vui lòng sử dụng "Xuất Word" để tạo file hoàn chỉnh.');
     }
@@ -151,7 +150,6 @@ class PreviewHandler {
   }
 
   async cleanupPreview() {
-    // Không cần cleanup vì file preview đã được xóa ngay sau khi tạo HTML
     this.previewPath = null;
     this.currentData = null;
     this.currentOptions = null;
