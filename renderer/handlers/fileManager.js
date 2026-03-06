@@ -79,8 +79,17 @@
       const folderContainer = this.querySelector('#folderListContainer');
       if (folderContainer) {
         this.addDelegatedListener(folderContainer, '.folder-list-item', 'click', function(e) {
+          if (e.target.closest('.folder-placeholder-info-btn')) {
+            return;
+          }
           const folderName = this.getAttribute('data-folder-name');
           if (folderName) {window.fileManager.selectFolder(folderName);}
+        });
+        
+        this.addDelegatedListener(folderContainer, '.folder-placeholder-info-btn', 'click', function(e) {
+          e.stopPropagation();
+          const folderPath = this.getAttribute('data-folder-path');
+          if (folderPath) {window.fileManager.showPlaceholderInfo(folderPath);}
         });
       }
 
@@ -124,6 +133,9 @@
               <div class="folder-list-name">${folder.name}</div>
               <div class="folder-list-desc">${folder.description || ''}</div>
             </div>
+            <button class="folder-placeholder-info-btn" data-folder-path="${folder.path}" title="Xem danh sách trường dữ liệu">
+              📝
+            </button>
           </div>
         `;
       }).join('');
@@ -521,6 +533,189 @@
         await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
       } catch (error) {
         console.warn('Failed to cleanup temp file:', error);
+      }
+    }
+
+    async showPlaceholderInfo(folderPath) {
+      try {
+        const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+        const fullPath = `${templatesRoot}\\${folderPath.replace(/\//g, '\\')}`;
+        
+        let config = null;
+        if (typeof window.loadFolderConfig === 'function') {
+          config = await window.loadFolderConfig(fullPath);
+        }
+        
+        if (!config) {
+          showError(`Không tìm thấy config.json trong folder này`);
+          return;
+        }
+        
+        const schemaInfo = {};
+        const defaultSchemaNames = {
+          'PersonalInfo': 'Thông tin cá nhân',
+          'LandInfo': 'Thông tin đất đai',
+          'PageInfo': 'Thông tin khác'
+        };
+        
+        if (config.fieldSchemas) {
+          Object.entries(config.fieldSchemas).forEach(([schemaName, schema]) => {
+            schemaInfo[schemaName] = {
+              description: defaultSchemaNames[schemaName] || schemaName,
+              fields: schema.fields || []
+            };
+          });
+        }
+        
+        // Hiển thị tất cả schema có trong fieldSchemas
+        const fieldsBySchema = {};
+        Object.keys(schemaInfo).forEach(schemaName => {
+          fieldsBySchema[schemaName] = {
+            description: schemaInfo[schemaName].description,
+            fields: [...schemaInfo[schemaName].fields]
+          };
+        });
+        
+        const folderName = folderPath.split(/[/\\]/).pop();
+        const schemaOrder = ['PersonalInfo', 'LandInfo', 'PageInfo'];
+        const sortedSchemas = Object.keys(fieldsBySchema).sort((a, b) => {
+          const indexA = schemaOrder.indexOf(a);
+          const indexB = schemaOrder.indexOf(b);
+          if (indexA === -1 && indexB === -1) return a.localeCompare(b);
+          if (indexA === -1) return 1;
+          if (indexB === -1) return -1;
+          return indexA - indexB;
+        });
+        
+        let modalHTML = `
+          <div class="placeholder-info-modal" id="placeholderInfoModal">
+            <div class="placeholder-info-modal-content">
+              <div class="placeholder-info-modal-header">
+                <h3>📝 Danh sách trường dữ liệu: ${folderName}</h3>
+                <button class="placeholder-info-modal-close" id="closePlaceholderInfoBtn" type="button">&times;</button>
+              </div>
+        `;
+        
+        if (sortedSchemas.length === 0) {
+          modalHTML += `
+              <div class="placeholder-info-modal-body">
+                <p class="placeholder-info-empty">Không có trường dữ liệu nào được cấu hình</p>
+              </div>
+          `;
+        } else {
+          modalHTML += `
+              <div class="placeholder-info-tabs">
+          `;
+          
+          sortedSchemas.forEach((schemaName, index) => {
+            const schema = fieldsBySchema[schemaName];
+            const isActive = index === 0 ? 'active' : '';
+            const icon = schemaName === 'PersonalInfo' ? '👤' : 
+                        schemaName === 'LandInfo' ? '🏞️' : 
+                        schemaName === 'PageInfo' ? '📄' : '📋';
+            
+            modalHTML += `
+                <button class="placeholder-info-tab ${isActive}" data-tab="${schemaName}">
+                  <span class="tab-icon">${icon}</span>
+                  <span class="tab-label">${schema.description}</span>
+                </button>
+            `;
+          });
+          
+          modalHTML += `
+              </div>
+              <div class="placeholder-info-modal-body">
+          `;
+          
+          sortedSchemas.forEach((schemaName, index) => {
+            const schema = fieldsBySchema[schemaName];
+            const isActive = index === 0 ? 'active' : '';
+            
+            modalHTML += `
+                <div class="placeholder-info-tab-content ${isActive}" data-content="${schemaName}">
+                  <div class="placeholder-info-list">
+            `;
+            
+            schema.fields.forEach(field => {
+              if (field.hidden) return;
+              
+              const fieldLabel = field.label || field.name;
+              const isRequired = field.required ? '⭐' : '';
+              
+              modalHTML += `
+                    <div class="placeholder-info-item">
+                      <span class="placeholder-info-badge">${field.name}</span>
+                      <span class="placeholder-info-label">${fieldLabel} ${isRequired}</span>
+                    </div>
+              `;
+            });
+            
+            modalHTML += `
+                  </div>
+                </div>
+            `;
+          });
+          
+          modalHTML += `
+              </div>
+          `;
+        }
+        
+        modalHTML += `
+            </div>
+          </div>
+        `;
+        
+        const existingModal = document.getElementById('placeholderInfoModal');
+        if (existingModal) {
+          existingModal.remove();
+        }
+        
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+        
+        const modal = document.getElementById('placeholderInfoModal');
+        modal.style.display = 'flex';
+        
+        const closeModal = () => {
+          modal.style.display = 'none';
+          setTimeout(() => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+            }
+          }, 300);
+        };
+        
+        const closeBtn = document.getElementById('closePlaceholderInfoBtn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeModal();
+          });
+        }
+        
+        const tabs = modal.querySelectorAll('.placeholder-info-tab');
+        tabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            const targetTab = tab.getAttribute('data-tab');
+        
+            modal.querySelectorAll('.placeholder-info-tab').forEach(t => t.classList.remove('active'));
+            modal.querySelectorAll('.placeholder-info-tab-content').forEach(c => c.classList.remove('active'));
+            tab.classList.add('active');
+            const content = modal.querySelector(`.placeholder-info-tab-content[data-content="${targetTab}"]`);
+            if (content) {
+              content.classList.add('active');
+            }
+          });
+        });
+        
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            closeModal();
+          }
+        });
+        
+      } catch (error) {
+        showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
       }
     }
   }

@@ -79,6 +79,7 @@
         {"name":"HTSD","label":"Hình thức sử dụng","type":"htsd_custom","required":true},
         {"name":"THSD","label":"Thời hạn sử dụng","type":"textarea","required":true},
         {"name":"AddressD","label":"Địa chỉ thửa đất","type":"address-select","required":true},
+        {"name":"AddressTBT","label":"Địa chỉ thông báo thuế","type":"address-select"},
         {"name":"TTGLVD","label":"Thông tin tài sản gắn liền","type":"textarea"},
         {"name":"AddressQS","label":"Địa chỉ giao QSDĐ","type":"address-select","required":true},
         {"name":"Money","label":"Giá chuyển nhượng","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
@@ -105,7 +106,6 @@
         {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
         {"name":"Ngay","label":"Ngày tháng năm","type":"date"},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
-        {"name":"AddressTBT","label":"Địa chỉ thông báo thuế","type":"address-select"},
         {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."},
         {"name":"Xa","label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"},
         {"name":"So","label":"Số","type":"text","required":false,"placeholder":"Nhập số"}
