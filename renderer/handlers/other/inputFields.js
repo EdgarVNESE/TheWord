@@ -74,12 +74,12 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   }  else if (type === "number") {
     const maxLength = fieldDef.maxLength || '';
     const isCCCD = fieldDef.name === 'CCCD';
-    const inputClass = isCCCD ? 'input-field cccd-input' : 'input-field';
+    const inputClass = isCCCD ? 'input-field cccd-input number-only' : 'input-field number-only';
     const inputMaxLength = isCCCD ? '12' : maxLength;
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} spellcheck="false" />
+      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} spellcheck="false" inputmode="decimal" />
       ${wrapperEnd}
     `;
   } else if (type === "compass") {
@@ -221,8 +221,8 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           </select>
         </div>
         <div class="htsd-loai2-content hidden">
-          <input type="number" data-htsd-type="common" class="htsd-area-input input-field" placeholder="Chung (m²)" />
-          <input type="number" data-htsd-type="private" class="htsd-area-input input-field" placeholder="Riêng (m²)" />
+          <input type="text" data-htsd-type="common" class="htsd-area-input input-field number-only" placeholder="Chung (m²)" inputmode="decimal" />
+          <input type="text" data-htsd-type="private" class="htsd-area-input input-field number-only" placeholder="Riêng (m²)" inputmode="decimal" />
         </div>
       </div>
     `;

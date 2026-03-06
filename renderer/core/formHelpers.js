@@ -6,6 +6,31 @@ function cleanDecimalValue(value) {
   return cleaned;
 }
 
+function cleanNumberValue(value) {
+  if (!value || value === '') return '';
+  let cleaned = value.replace(/[^\d.,]/g, '');
+  const hasComma = cleaned.includes(',');
+  const hasDot = cleaned.includes('.');
+  
+  if (hasComma && hasDot) {
+    const commaPos = cleaned.indexOf(',');
+    const dotPos = cleaned.indexOf('.');
+    if (commaPos < dotPos) {
+      cleaned = cleaned.replace(/,/g, '');
+    } else {
+      cleaned = cleaned.replace(/\./g, '');
+    }
+  }
+  
+  const parts = cleaned.split(/[.,]/);
+  if (parts.length > 2) {
+    const separator = hasComma && !hasDot ? ',' : (hasDot && !hasComma ? '.' : (cleaned.indexOf(',') < cleaned.indexOf('.') ? '.' : ','));
+    cleaned = parts[0] + separator + parts.slice(1).join('');
+  }
+  
+  return cleaned;
+}
+
 function setupDecimalInputHandlers(el, onBlurCallback) {
   const handleInput = (e) => {e.target.value = cleanDecimalValue(e.target.value);};
   const handleBlur = (e) => {
@@ -21,6 +46,25 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
   };
   el.addEventListener("input", handleInput);
   el.addEventListener("focus", handleInput);
+  el.addEventListener("blur", handleBlur);
+}
+
+function setupNumberOnlyInput(el) {
+  const handleInput = (e) => {
+    e.target.value = cleanNumberValue(e.target.value);
+  };
+  const handleBlur = (e) => {
+    let rawValue = cleanNumberValue(e.target.value);
+    if (!rawValue || rawValue === '.' || rawValue === ',') {
+      e.target.value = '';
+      return;
+    }
+    if (rawValue.endsWith('.') || rawValue.endsWith(',')) {
+      rawValue = rawValue.slice(0, -1);
+    }
+    e.target.value = rawValue;
+  };
+  el.addEventListener("input", handleInput);
   el.addEventListener("blur", handleBlur);
 }
 
@@ -1199,6 +1243,10 @@ function reSetupAllInputs() {
   setupDatetimeInputs();
   setupAddressSelects();
   setupTabNavigation();
+
+  document.querySelectorAll('input.number-only').forEach(input => {
+    setupNumberOnlyInput(input);
+  });
 
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {
     input.removeAttribute('maxlength');
