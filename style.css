@@ -9429,8 +9429,30 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   font-size: 0.9rem;
   flex: 1;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.placeholder-info-label-inner {
+  display: inline-block;
+  white-space: nowrap;
+  padding-right: 50px;
+}
+
+/* Scrolling text animation on hover - chạy từ phải sang trái và hiển thị hết */
+.placeholder-info-item:hover .placeholder-info-label-inner {
+  animation: scrollTextLeftToRight 3s linear infinite;
+}
+
+@keyframes scrollTextLeftToRight {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-100% + 100px));
+  }
 }
 
 /* Placeholder Info Button */

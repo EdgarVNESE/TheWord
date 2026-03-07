@@ -567,7 +567,6 @@
           });
         }
         
-        // Hiển thị tất cả schema có trong fieldSchemas
         const fieldsBySchema = {};
         Object.keys(schemaInfo).forEach(schemaName => {
           fieldsBySchema[schemaName] = {
@@ -645,7 +644,9 @@
               modalHTML += `
                     <div class="placeholder-info-item">
                       <span class="placeholder-info-badge">${field.name}</span>
-                      <span class="placeholder-info-label">${fieldLabel} ${isRequired}</span>
+                      <span class="placeholder-info-label">
+                        <span class="placeholder-info-label-inner">${fieldLabel} ${isRequired}</span>
+                      </span>
                     </div>
               `;
             });
