@@ -73,7 +73,7 @@
 - **Tính toán tự động**: Tự động tính giá dựa trên diện tích và đơn giá
 - **Import/Export**: Backup và restore dữ liệu bảng giá
 - **Validation**: Kiểm tra dữ liệu đầu vào chặt chẽ
-
+```
 **Cách sử dụng:**
 ```
 1. Click nút "📊" ở header (bên cạnh nút Help)
@@ -534,6 +534,7 @@ Textbox có placeholder {{Name1}}
   - Padding trắng 20px để OCR engine xử lý tốt hơn
 - **Universal support**: Nút quét xuất hiện cho tất cả PersonalInfo subgroups
 - **Editable results**: Cho phép kiểm tra và chỉnh sửa trước khi áp dụng
+```
 **Cách sử dụng:**
 ```
 1. Click nút "📷 Quét CCCD" bên cạnh subgroup (MEN1, MEN2, WOMAN...)
@@ -630,6 +631,7 @@ Textbox có placeholder {{Name1}}
 - **Multi-field support**: SV, SV2, SV3... mỗi field có gợi ý riêng
 - **Template-aware**: Hoạt động cả khi template không có Loai_Dat_F/D fields
 - **Session fallback**: Lấy từ session storage khi template thiếu fields
+```
 **Cách sử dụng:**
 ```
 1. Thêm placeholder {{SV}} vào template Word
@@ -698,6 +700,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Comprehensive support**: Tất cả component đều có dark mode
 - **Better contrast**: Text và input fields dễ đọc hơn
 - **Bolder fonts**: Chữ đậm hơn cho cả light và dark mode
+```
 **Cách sử dụng:**
 ```
 1. Click nút 🌙/☀️ ở header (bên cạnh "Bộ hồ sơ")
@@ -738,6 +741,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
   - 📁 **Quản lý hồ sơ**: Tạo, chọn, xóa các bộ hồ sơ (profiles)
   - 👥 **USER UQ**: Quản lý dữ liệu người dùng ủy quyền
   - 💾 **Quản lý dữ liệu**: Import/Export session storage
+```
 **Cách sử dụng:**
 ```
 1. Click nút "⚙️ Quản lý" ở header
@@ -757,6 +761,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Profile metadata**: Tracking lastUsed, createdAt
 - **Auto-select**: Tự động chọn profile gần nhất khi khởi động
 - **Profile indicator**: Hiển thị profile đang active ở header
+```
 **Cách sử dụng:**
 ```
 1. Mở "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
@@ -796,6 +801,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Smart mapping**: Map placeholder trong textbox với data chính xác
 - **Preserve formatting**: Giữ nguyên format của textbox (border, background, font...)
 - **Mixed content**: Hỗ trợ cả text runs và textbox trong cùng một document
+```
 **Cách sử dụng:**
 ```
 1. Tạo textbox trong Word template
@@ -900,6 +906,7 @@ function processField(field, value, type) {
 - **Smart sync**: Tự động cập nhật vào session gốc khi thay đổi
 - **Base type matching**: INFO, INFO2, INFO3... đều sync với nhau
 - **Không ảnh hưởng merge**: Giống Loai_Dat_D, không tham gia phân tích merge
+```
 **Cách sử dụng:**
 ```
 1. Thêm placeholder {{HTSD}} vào template Word
@@ -934,6 +941,7 @@ function processField(field, value, type) {
 - **Smart placeholder**: "Chọn hoặc nhập thôn/xóm..."
 - **Data preservation**: Lưu và khôi phục đúng cả nhập thủ công
 - **Reuse support**: Tái sử dụng hoạt động với cả manual entries
+```
 **Cách sử dụng:**
 ```
 1. Chọn Tỉnh và Xã
