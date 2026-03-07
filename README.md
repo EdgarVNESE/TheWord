@@ -289,7 +289,7 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 5. User nhập key → Bấm "Kiểm tra" → API verify
 6. Nếu hợp lệ → Cài đặt thành công ✅
 ```
-```
+
 **Cách hoạt động:**
 ```
 Installer Page:
@@ -744,7 +744,8 @@ Sau:  Không có gạch đỏ (spellcheck="false")
   - 📁 **Quản lý hồ sơ**: Tạo, chọn, xóa các bộ hồ sơ (profiles)
   - 👥 **USER UQ**: Quản lý dữ liệu người dùng ủy quyền
   - 💾 **Quản lý dữ liệu**: Import/Export session storage
-```
+
+
 **Cách sử dụng:**
 ```
 1. Click nút "⚙️ Quản lý" ở header
@@ -785,7 +786,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Import/Export**: Dễ dàng backup và restore dữ liệu
 - **No size limit**: Không bị giới hạn như localStorage
 
-```
+
 **Cách hoạt động:**
 ```
 1. Mỗi profile có file: storage/profile_<id>_session.json
