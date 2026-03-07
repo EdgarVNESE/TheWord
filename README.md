@@ -289,7 +289,7 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 5. User nhập key → Bấm "Kiểm tra" → API verify
 6. Nếu hợp lệ → Cài đặt thành công ✅
 ```
-
+```
 **Cách hoạt động:**
 ```
 Installer Page:
@@ -341,6 +341,7 @@ Installer Page:
 - **Error handling**: Thông báo lỗi tiếng Việt nếu file không hợp lệ hoặc bị hỏng
 - **Customizable key**: Có thể tùy chỉnh `ENCRYPTION_KEY` trong `main.js`
 
+```
 **Cách hoạt động:**
 ```
 Export:
@@ -720,6 +721,8 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Ctrl + R**: Reset form (có xác nhận)
 - **Ctrl + N**: Tạo profile mới
 - **Ctrl + F**: Chuyển profile
+
+```
 **Cách hoạt động:**
 ```
 1. Nhấn tổ hợp phím
@@ -781,6 +784,8 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Profile-specific**: Mỗi profile có file storage riêng
 - **Import/Export**: Dễ dàng backup và restore dữ liệu
 - **No size limit**: Không bị giới hạn như localStorage
+
+```
 **Cách hoạt động:**
 ```
 1. Mỗi profile có file: storage/profile_<id>_session.json
@@ -927,6 +932,8 @@ function processField(field, value, type) {
 - **Restore modal**: Hỏi người dùng khi khởi động lại: "Khôi phục" hoặc "Làm mới"
 - **Preserve work**: Giữ nguyên toàn bộ công việc nếu app crash
 - **Disable option**: Có thể tắt bằng `localStorage.setItem('disable_auto_restore', 'true')`
+
+```
 **Cách hoạt động:**
 ```
 1. User đang làm việc → App tắt đột ngột
