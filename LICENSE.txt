@@ -1,4 +1,4 @@
-ISC License
+ISC LICENSE
 
 Copyright (c) 2026 LuuTung0102
 
