@@ -150,7 +150,6 @@
       }
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
       
-      // Categorize groups by type
       const groupCategories = {
         'Thông tin cá nhân': ['TTHN', 'NT', 'NTT'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
@@ -404,32 +403,25 @@
 
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
-      
-      // existingConfig is baseConfig.json with structure:
-      // fieldMappings: { PersonalInfo: [...], LandInfo: [...], PageInfo: [...] }
-      
+
       if (this.existingConfig?.fieldMappings) {
-        // Loop through schema types (PersonalInfo, LandInfo, PageInfo)
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
           
-          // Find mapping that includes this groupId
           for (const mapping of mappings) {
             if (mapping.applicableGroups?.includes(groupId)) {
-              // Add all subgroups from this mapping
               if (mapping.subgroups) {
                 mapping.subgroups.forEach(sg => {
                   const subgroupId = typeof sg === 'string' ? sg : sg.id;
                   allSubgroupsSet.add(subgroupId);
                 });
               }
-              break; // Found the mapping for this group
+              break; 
             }
           }
         }
       }
       
-      // Also check autoCreatedSubgroups that belong to this group
       if (this.autoCreatedSubgroups?.length > 0) {
         this.autoCreatedSubgroups.forEach(sg => {
           if (sg.groupId === groupId) {
@@ -439,7 +431,6 @@
         });
       }
       
-      // Filter out subgroups already used in other groups
       const usedSubgroupsInOtherGroups = new Set();
       Object.keys(this.templateEntry.placeholders || {}).forEach(otherGroupId => {
         if (otherGroupId !== groupId) {
@@ -468,7 +459,6 @@
         };
       }
 
-      // Search in baseConfig fieldMappings structure
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
