@@ -95,12 +95,6 @@
           const groupId = this.getAttribute('data-group-id');
           window.configWizard.handleGroupToggle(groupId, this.checked);
         });
-
-        this.addDelegatedListener(groupsList, '.subgroup-visibility-toggle', 'change', function() {
-          const groupId = this.getAttribute('data-group-id');
-          const subgroupId = this.getAttribute('data-subgroup-id');
-          window.configWizard.handleSubgroupVisibilityToggle(groupId, subgroupId, this.checked);
-        });
       }
     }
 
@@ -114,7 +108,7 @@
       if (!container) return;
       const subgroupsMap = new Map();
       if (this.templateEntry._metadata?.placeholderToSubgroup) {
-        for (const [placeholder, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
+        for (const [, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
           const sgId = info.subgroup;
           if (!subgroupsMap.has(sgId)) {subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: info.group });}
           subgroupsMap.get(sgId).count++;
@@ -150,57 +144,77 @@
       if (!container) return;
       const availableGroups = this._getAvailableGroups();
       const selectedGroups = this.templateEntry.groups || [];
-      if (availableGroups.length === 0) { container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
+      if (availableGroups.length === 0) { 
+        container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
         return;
       }
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
-      const html = availableGroups.map(group => {
-      const isSelected = selectedGroups.includes(group.id);
-      const isSuggested = suggestedGroups.includes(group.id);
-      const assignedSubgroupIds = this.templateEntry.placeholders[group.id] || [];
-      const availableSubgroups = this._getAvailableSubgroupsForGroup(group.id);
+      
+      // Categorize groups by type
+      const groupCategories = {
+        'Thông tin cá nhân': ['TTHN', 'NT', 'NTT'],
+        'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
+        'Thừa kế': ['NM', 'NTK', 'MP'],
+        'Khác': ['LAND', 'PAGE']
+      };
+      
+      let html = '';
+      
+      for (const [categoryName, categoryIds] of Object.entries(groupCategories)) {
+        const categoryGroups = availableGroups.filter(g => categoryIds.includes(g.id));
+        if (categoryGroups.length === 0) continue;
+        
+        html += `<div class="group-category">
+          <h4 class="group-category-title">${categoryName}</h4>
+          <div class="groups-grid">`;
+        
+        categoryGroups.forEach(group => {
+          const isSelected = selectedGroups.includes(group.id);
+          const isSuggested = suggestedGroups.includes(group.id);
+          const assignedSubgroupIds = this.templateEntry.placeholders[group.id] || [];
+          const availableSubgroups = this._getAvailableSubgroupsForGroup(group.id);
 
-        return `
-          <div class="group-item ${isSelected ? 'selected' : ''} ${isSuggested && !isSelected ? 'suggested' : ''}">
-            <div class="group-header">
-              <label class="group-label">
-                <input type="checkbox" class="group-checkbox" data-group-id="${group.id}" ${isSelected ? 'checked' : ''}/>
-                <span class="group-name">${group.label} (${group.id})${isSuggested && !isSelected ? ' 💡' : ''}</span>
-              </label>
-            </div>
-            ${isSelected ? `
-              <div class="subgroup-management">
-                <div class="subgroup-add-section">
-                  <div class="subgroup-buttons-grid">
-                    ${availableSubgroups.map(sg => `
-                      <button class="subgroup-quick-add-btn" data-group-id="${group.id}" data-subgroup-id="${sg.id}">
-                        ${sg.id}
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-                ${assignedSubgroupIds.length > 0 ? `
-                  <div class="subgroup-list">
-                    ${assignedSubgroupIds.map(subgroupId => {
-                      const info = this._getSubgroupInfo(group.id, subgroupId);
-                      return `
-                        <div class="subgroup-item">
-                          <span class="subgroup-id-badge">${subgroupId}</span>
-                          <input type="text" class="subgroup-label-input" value="${info.label || 'Thông tin'}" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" style="display:none;"/>
-                          <span class="subgroup-label-text">${info.label || 'Thông tin'}</span>
-                          <div class="subgroup-actions">
-                            <button class="subgroup-action-btn subgroup-remove-btn" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" title="Xóa">🗑️</button>
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                ` : '<p class="no-subgroups-message">Chưa có subgroup. Chọn từ dropdown bên trên.</p>'}
+          html += `
+            <div class="group-item ${isSelected ? 'selected' : ''} ${isSuggested && !isSelected ? 'suggested' : ''}">
+              <div class="group-header">
+                <label class="group-label">
+                  <input type="checkbox" class="group-checkbox" data-group-id="${group.id}" ${isSelected ? 'checked' : ''}/>
+                  <span class="group-name">${group.label} (${group.id})</span>
+                </label>
               </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
+              ${isSelected ? `
+                <div class="subgroup-management">
+                  <div class="subgroup-add-section">
+                    <div class="subgroup-buttons-grid">
+                      ${availableSubgroups.map(sg => `
+                        <button class="subgroup-quick-add-btn" data-group-id="${group.id}" data-subgroup-id="${sg.id}">
+                          ${sg.id}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  ${assignedSubgroupIds.length > 0 ? `
+                    <div class="subgroup-list">
+                      ${assignedSubgroupIds.map(subgroupId => {
+                        return `
+                          <div class="subgroup-item">
+                            <span class="subgroup-id-badge">${subgroupId}</span>
+                            <div class="subgroup-actions">
+                              <button class="subgroup-action-btn subgroup-remove-btn" data-group-id="${group.id}" data-subgroup-id="${subgroupId}" title="Xóa">🗑️</button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : '<p class="no-subgroups-message">Chưa có subgroup. Chọn từ dropdown bên trên.</p>'}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        });
+        
+        html += `</div></div>`;
+      }
 
       container.innerHTML = html;
       this._setupGroupsListEventListeners();
@@ -258,25 +272,12 @@
     collectFormData() {
       try {
         const templateName = this.querySelector('#templateName')?.value?.trim();
-        const templateDescription = '';
         if (!templateName) {throw new Error('Template name is required');}
-        const visibilityStates = {};
-        this.templateEntry.groups.forEach(groupId => {
-          const subgroups = this._getSubgroupsForGroup(groupId);
-          subgroups.forEach(subgroup => {
-            const checkbox = this.querySelector(`.subgroup-visibility-toggle[data-group-id="${groupId}"][data-subgroup-id="${subgroup.id}"]`);
-            if (checkbox) {
-              if (!visibilityStates[groupId]) {visibilityStates[groupId] = {};}
-              visibilityStates[groupId][subgroup.id] = checkbox.checked;
-            }
-          });
-        });
 
         return {
           ...this.templateEntry,
           name: templateName,
-          description: templateDescription || '',
-          visibilityStates
+          description: ''
         };
       } catch (error) {
         throw new Error(`Failed to collect form data: ${error.message}`);
@@ -403,33 +404,42 @@
 
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
-      const groupSchema = this.existingConfig?.fieldMappings?.find(fm => fm.group === groupId)?.schema;
       
-      if (this.templateEntry._metadata?.placeholderToSubgroup) {
-        for (const [placeholder, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
-          const subgroupSchema = this.existingConfig?.fieldMappings?.find(fm => 
-            fm.subgroups?.some(sg => (typeof sg === 'string' ? sg : sg.id) === info.subgroup)
-          )?.schema;
+      // existingConfig is baseConfig.json with structure:
+      // fieldMappings: { PersonalInfo: [...], LandInfo: [...], PageInfo: [...] }
+      
+      if (this.existingConfig?.fieldMappings) {
+        // Loop through schema types (PersonalInfo, LandInfo, PageInfo)
+        for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
+          if (!Array.isArray(mappings)) continue;
           
-          if (!groupSchema || !subgroupSchema || groupSchema === subgroupSchema) {
-            allSubgroupsSet.add(info.subgroup);
+          // Find mapping that includes this groupId
+          for (const mapping of mappings) {
+            if (mapping.applicableGroups?.includes(groupId)) {
+              // Add all subgroups from this mapping
+              if (mapping.subgroups) {
+                mapping.subgroups.forEach(sg => {
+                  const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                  allSubgroupsSet.add(subgroupId);
+                });
+              }
+              break; // Found the mapping for this group
+            }
           }
         }
       }
       
+      // Also check autoCreatedSubgroups that belong to this group
       if (this.autoCreatedSubgroups?.length > 0) {
         this.autoCreatedSubgroups.forEach(sg => {
-          const subgroupId = sg.subgroupId || sg.id;
-          const subgroupSchema = this.existingConfig?.fieldMappings?.find(fm => 
-            fm.subgroups?.some(s => (typeof s === 'string' ? s : s.id) === subgroupId)
-          )?.schema;
-          
-          if (!groupSchema || !subgroupSchema || groupSchema === subgroupSchema) {
+          if (sg.groupId === groupId) {
+            const subgroupId = sg.subgroupId || sg.id;
             allSubgroupsSet.add(subgroupId);
           }
         });
       }
       
+      // Filter out subgroups already used in other groups
       const usedSubgroupsInOtherGroups = new Set();
       Object.keys(this.templateEntry.placeholders || {}).forEach(otherGroupId => {
         if (otherGroupId !== groupId) {
@@ -458,13 +468,27 @@
         };
       }
 
-      const fieldMapping = this.existingConfig?.fieldMappings?.find(fm => fm.group === groupId);
-      const subgroup = fieldMapping?.subgroups?.find(sg => sg.id === subgroupId);
-      if (subgroup) {
-        return {
-          label: subgroup.label || 'Thông tin',
-          visible: subgroup.visible !== undefined ? subgroup.visible : false
-        };
+      // Search in baseConfig fieldMappings structure
+      if (this.existingConfig?.fieldMappings) {
+        for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
+          if (!Array.isArray(mappings)) continue;
+          
+          for (const mapping of mappings) {
+            if (mapping.applicableGroups?.includes(groupId)) {
+              const subgroup = mapping.subgroups?.find(sg => {
+                const sgId = typeof sg === 'string' ? sg : sg.id;
+                return sgId === subgroupId;
+              });
+              
+              if (subgroup) {
+                return {
+                  label: typeof subgroup === 'string' ? 'Thông tin' : (subgroup.label || 'Thông tin'),
+                  visible: typeof subgroup === 'string' ? false : (subgroup.visible !== undefined ? subgroup.visible : false)
+                };
+              }
+            }
+          }
+        }
       }
 
       return {
@@ -498,20 +522,6 @@
       }
     }
 
-    handleEditSubgroupLabel(groupId, subgroupId, buttonElement) {
-      const subgroupItem = buttonElement.closest('.subgroup-item');
-      if (!subgroupItem) return;
-      const labelInput = subgroupItem.querySelector('.subgroup-label-input');
-      const labelText = subgroupItem.querySelector('.subgroup-label-text');
-      
-      if (labelInput && labelText) {
-        labelInput.style.display = 'inline-block';
-        labelText.style.display = 'none';
-        labelInput.focus();
-        labelInput.select();
-      }
-    }
-
     handleUpdateSubgroupLabel(groupId, subgroupId, newLabel) {
       if (!newLabel) {
         this.renderGroupsList();
@@ -521,21 +531,6 @@
       
       if (subgroup) {subgroup.label = newLabel;}
       this.renderGroupsList();
-    }
-
-    handleToggleSubgroupVisibility(groupId, subgroupId) {
-      const subgroup = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
-      
-      if (subgroup) {
-        subgroup.visible = !subgroup.visible;
-        const button = this.querySelector(`.subgroup-visibility-btn[data-group-id="${groupId}"][data-subgroup-id="${subgroupId}"]`);
-        
-        if (button) {
-          button.textContent = subgroup.visible ? '👁️' : '🙈';
-          button.setAttribute('data-visible', subgroup.visible);
-          button.title = subgroup.visible ? 'Hiển thị' : 'Ẩn';
-        }
-      } else {}
     }
 
     onCleanup() {
@@ -568,17 +563,6 @@
     _getAvailableGroups() {
       if (!this.existingConfig || !this.existingConfig.groups) {return [];}
       return this.existingConfig.groups.sort((a, b) => (a.order || 0) - (b.order || 0));
-    }
-
-    _getSubgroupsForGroup(groupId) {
-      try {
-        if (!this.existingConfig || !this.existingConfig.fieldMappings) {return [];}
-        const fieldMapping = this.existingConfig.fieldMappings.find(fm => fm.group === groupId);
-        if (!fieldMapping || !fieldMapping.subgroups) {return [];}
-        return fieldMapping.subgroups;
-      } catch (error) {
-        return [];
-      }
     }
 
     _showErrorMessage(title, errors) {
