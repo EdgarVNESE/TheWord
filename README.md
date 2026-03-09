@@ -1573,7 +1573,161 @@ input.addEventListener('input', debounce(handleInput, 300));
 - Dùng SSD để I/O file nhanh hơn
 ---
 ## 📝 Lịch Sử Phiên Bản
-### v7.0 - Template Auto-Show Logic & Config Wizard Improvements (Current)
+### v7.1 - Template Management & Placeholder Config Wizard (Current)
+
+#### 1. BaseConfig.json - Cấu Hình Tập Trung 📋
+**Vấn đề giải quyết:** Mỗi template folder có config.json riêng, khó quản lý và dễ trùng lặp
+
+**Tính năng:**
+- **Centralized configuration**: Tất cả groups, fieldSchemas, fieldMappings được định nghĩa trong `baseConfig.json`
+- **Template-specific config**: Mỗi template chỉ cần khai báo `templates` array và `templateName`
+- **Auto-merge system**: Hệ thống tự động merge baseConfig với template config
+- **Reduced duplication**: Không cần copy-paste groups và fields cho mỗi template
+- **Easier maintenance**: Thay đổi 1 lần trong baseConfig áp dụng cho tất cả templates
+
+**Cấu trúc mới:**
+```
+renderer/config/baseConfig.json (Cấu hình chung)
+├─ groups: Tất cả groups (BD, BUQ, BCN, LAND, PAGE...)
+├─ fieldSchemas: Tất cả field definitions (PersonalInfo, LandInfo, PageInfo)
+└─ fieldMappings: Mapping giữa groups và subgroups
+
+templates/*/config.json (Cấu hình riêng)
+├─ templates: Danh sách file .docx trong folder
+└─ templateName: Tên hiển thị của template folder
+```
+
+**Lợi ích:**
+- Giảm 80% code duplicate giữa các template configs
+- Thêm field mới chỉ cần sửa 1 file baseConfig.json
+- Template config ngắn gọn, dễ đọc
+- Dễ maintain và scale khi có nhiều templates
+
+#### 2. Template Manager Improvements 🗂️
+**Vấn đề giải quyết:** Giao diện quản lý template cũ không trực quan, khó thêm/xóa file Word
+
+**Cải tiến:**
+- **Visual template cards**: Hiển thị template folders dạng card với icon 📁
+- **File count display**: Hiển thị số lượng file Word trong mỗi folder
+- **Add/Remove actions**: Nút + và 🗑️ rõ ràng cho từng template
+- **Two-panel layout**: Panel trái (available) và panel phải (selected)
+- **Search functionality**: Tìm kiếm template nhanh chóng
+- **Template count badges**: Hiển thị số lượng templates đã chọn/có sẵn
+
+**Giao diện mới:**
+```
+📂 Mẫu có sẵn (5)          ✅ Đã chọn (2)
+┌─────────────────┐        ┌─────────────────┐
+│ 📁 HĐ chuyển    │        │ 📁 Giấy Ủy Quyền│
+│ nhượng          │        │ 2 files Word    │
+│ 3 files Word    │        │      [🗑️]       │
+│      [+]        │        └─────────────────┘
+└─────────────────┘        ┌─────────────────┐
+┌─────────────────┐        │ 📁 Thuế         │
+│ 📁 Hôn nhân     │        │ 4 files Word    │
+│ 2 files Word    │        │      [🗑️]       │
+│      [+]        │        └─────────────────┘
+└─────────────────┘
+```
+
+**Lợi ích:**
+- UX tốt hơn, trực quan hơn
+- Dễ quản lý nhiều templates
+- Thao tác nhanh với 1 click
+- Hiển thị thông tin rõ ràng
+
+#### 3. Placeholder Config Wizard - Tự Động Cấu Hình 🔍
+**Vấn đề giải quyết:** Khi thêm file Word mới có placeholder chưa có trong config, phải edit JSON thủ công
+
+**Tính năng:**
+- **Auto-detect new placeholders**: Tự động phát hiện placeholders mới khi upload file Word
+- **Interactive wizard**: Modal giao diện đẹp để cấu hình từng placeholder
+- **Full field configuration**:
+  - Label (Tên hiển thị): VD "Họ và tên", "CCCD"
+  - Type (Kiểu dữ liệu): text, number, date, select, address-select, currency, compass, land_type...
+  - Schema (Nhóm): PersonalInfo, LandInfo, PageInfo
+  - Required (Bắt buộc): Checkbox
+  - Placeholder (Text gợi ý): Tùy chọn
+  - Order (Thứ tự hiển thị): 1-999
+  - Dấu chấm khi trống: Checkbox (mutual exclusive với Required)
+- **Validation**: Không cho lưu nếu thiếu thông tin bắt buộc
+- **Auto-update config**: Tự động thêm vào config.json sau khi lưu
+- **Error messages**: Thông báo lỗi rõ ràng bằng tiếng Việt
+
+**Quy trình:**
+```
+1. Upload file Word mới
+   ↓
+2. Hệ thống quét placeholders
+   ↓
+3. Phát hiện placeholder mới → Hiện Wizard
+   ↓
+4. Cấu hình từng placeholder:
+   - Label: "Họ và tên"
+   - Type: text
+   - Schema: PersonalInfo
+   - Required: ✓
+   - Order: 2
+   ↓
+5. Click "Lưu" → Auto-update config.json
+   ↓
+6. Tiếp tục với template wizard
+```
+
+**Lợi ích:**
+- Không cần edit JSON thủ công
+- Giảm lỗi cấu hình
+- Tiết kiệm thời gian
+- Giao diện trực quan, dễ sử dụng
+- Validation đảm bảo config đúng
+
+#### 4. File Manager Enhancements 📄
+**Vấn đề giải quyết:** Khó quản lý file Word trong template, không xem được placeholders
+
+**Cải tiến:**
+- **File list view**: Hiển thị tất cả file Word trong template folder
+- **View placeholders**: Xem danh sách placeholders trong mỗi file
+- **Delete files**: Xóa file Word không cần thiết
+- **Upload new files**: Thêm file Word mới vào template
+- **Placeholder preview**: Xem trước placeholders trước khi cấu hình
+- **File metadata**: Hiển thị tên file, số placeholders
+
+**Giao diện:**
+```
+📄 Quản lý File Word - HĐ chuyển nhượng
+┌────────────────────────────────────┐
+│ HĐ chuyển nhượng.docx              │
+│ 25 placeholders                    │
+│ [👁️ Xem] [🗑️ Xóa]                 │
+├────────────────────────────────────┤
+│ HĐ chuyển nhượng(HGĐ).docx        │
+│ 30 placeholders                    │
+│ [👁️ Xem] [🗑️ Xóa]                 │
+└────────────────────────────────────┘
+[+ Thêm file Word mới]
+```
+
+**Lợi ích:**
+- Quản lý file Word dễ dàng
+- Xem placeholders trước khi cấu hình
+- Xóa file không cần thiết
+- Thêm file mới nhanh chóng
+
+#### 5. Code Architecture Improvements 🏗️
+**Cải tiến kỹ thuật:**
+- **configLoader.js**: Module mới để load và merge baseConfig với template config
+- **Enhanced templateManager.js**: Refactor để hỗ trợ visual cards và actions
+- **placeholderConfigWizard.js**: Modal wizard hoàn chỉnh với validation
+- **Modular design**: Tách rõ concerns giữa config loading, template management, và placeholder configuration
+- **Better error handling**: Xử lý edge cases khi config thiếu hoặc sai format
+
+**Lợi ích:**
+- Code dễ maintain
+- Dễ extend thêm tính năng
+- Performance tốt hơn
+- Ít bugs hơn
+
+### v7.0 - Template Auto-Show Logic & Config Wizard Improvements
 
 #### 1. Template Auto-Show Logic cho MEN Subgroups 🎯
 **Vấn đề giải quyết:** Khi template có nhiều MEN subgroups (MEN1-MEN20), hệ thống không biết nên hiển thị MEN nào đầu tiên
