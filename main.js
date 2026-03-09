@@ -48,6 +48,73 @@ function getLocalStoragePath() {
   }
 }
 
+function getLandPriceStoragePath() {
+  if (app.isPackaged) {
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    return path.join(userDataDir, 'land_prices.json');
+  } else {
+    return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+  }
+}
+
+function getBaseConfigPath() {
+  if (app.isPackaged) {
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    return path.join(userDataDir, 'baseConfig.json');
+  } else {
+    return path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+  }
+}
+
+function ensureBaseConfig() {
+  const baseConfigPath = getBaseConfigPath();
+  const baseConfigDir = path.dirname(baseConfigPath);
+  
+  if (!fs.existsSync(baseConfigDir)) {
+    fs.mkdirSync(baseConfigDir, { recursive: true });
+  }
+  
+  if (!fs.existsSync(baseConfigPath)) {
+    const sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+    if (fs.existsSync(sourceConfigPath)) {
+      fs.copyFileSync(sourceConfigPath, baseConfigPath);
+      console.log('Copied baseConfig.json to user-data');
+    }
+  }
+}
+
+function createFieldDefinition(placeholder, config) {
+  const baseName = placeholder.replace(/\d+$/, '');
+  
+  const fieldDef = {
+    name: baseName,
+    label: config.label,
+    type: config.type,
+    required: config.required !== undefined ? config.required : true
+  };
+  
+  if (config.placeholder && config.placeholder.trim() !== '') {
+    fieldDef.placeholder = config.placeholder;
+  }
+  if (config.useDotPlaceholder) {
+    fieldDef.dotPlaceholder = '........................';
+  }
+  if (!fieldDef.placeholder) {
+    switch (config.type) {
+      case 'text':
+      case 'textarea':
+      case 'number':
+        fieldDef.placeholder = `Nhập ${config.label.toLowerCase()}`;
+        break;
+    }
+  }
+  if (config.type === 'select') {
+    fieldDef.options = [];
+  }
+  
+  return fieldDef;
+}
+
 function ensureTemplatesDir() {
   const templatesDir = getTemplatesDir();
   const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');
@@ -345,6 +412,7 @@ app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureLocalStorage();
   ensureLandPriceStorage();
+  ensureBaseConfig();
   cleanupTempFiles();
   createWindow();
 });
@@ -1008,14 +1076,101 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
 
 ipcMain.handle("delete-preview-file", async (event, filePath) => {return { success: true };});
 
-function getLandPriceStoragePath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'land_prices.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+ipcMain.handle("read-base-config", async () => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    if (!fs.existsSync(baseConfigPath)) {
+      throw new Error('baseConfig.json not found');
+    }
+    const content = fs.readFileSync(baseConfigPath, 'utf-8');
+    return JSON.parse(content);
+  } catch (error) {
+    console.error('Error reading baseConfig:', error);
+    throw error;
   }
-}
+});
+
+ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const originalContent = fs.readFileSync(baseConfigPath, 'utf-8');
+    const originalConfig = JSON.parse(originalContent);
+    const placeholdersBySchema = {};
+    Object.entries(placeholderConfigs).forEach(([placeholder, config]) => {
+      const schema = config.schema;
+      if (!placeholdersBySchema[schema]) {
+        placeholdersBySchema[schema] = [];
+      }
+      placeholdersBySchema[schema].push({ placeholder, config });
+    });
+    
+    let hasChanges = false;
+    let updatedContent = originalContent;
+    
+    Object.entries(placeholdersBySchema).forEach(([schemaName, placeholders]) => {
+      const oldFields = originalConfig.fieldSchemas[schemaName]?.fields || [];
+      
+      placeholders.forEach(({ placeholder, config }) => {
+        const fieldDef = createFieldDefinition(placeholder, config);
+        
+        const exists = oldFields.some(oldField => oldField.name === fieldDef.name);
+        if (!exists) {
+          hasChanges = true;
+        
+          const schemaRegex = new RegExp(
+            `("${schemaName}"\\s*:\\s*{[^}]*?"fields"\\s*:\\s*\\[)([\\s\\S]*?)(\\n\\s*\\])`,
+            'm'
+          );
+          
+          const match = updatedContent.match(schemaRegex);
+          if (match) {
+            const beforeFields = match[1];
+            const fieldsContent = match[2];
+            const closingBracket = match[3];
+            
+            const indentMatch = fieldsContent.match(/\n(\s+)\{/);
+            const indent = indentMatch ? indentMatch[1] : '        ';
+            const needsComma = fieldsContent.trim().length > 0;
+          
+            const formattedFieldLines = [];
+            formattedFieldLines.push('{');
+            
+            const fieldKeys = Object.keys(fieldDef);
+            fieldKeys.forEach((key, index) => {
+              const value = JSON.stringify(fieldDef[key]);
+              const comma = index < fieldKeys.length - 1 ? ',' : '';
+              formattedFieldLines.push(`"${key}":${value}${comma}`);
+            });
+            formattedFieldLines.push('}');
+            
+            const formattedField = formattedFieldLines.join('');
+            
+            let newFieldsContent;
+            if (needsComma) {
+              newFieldsContent = fieldsContent.replace(/(\})(\s*)$/, '$1,$2') + `\n${indent}${formattedField}`;
+            } else {
+              newFieldsContent = fieldsContent + `\n${indent}${formattedField}`;
+            }
+            
+            updatedContent = updatedContent.replace(
+              schemaRegex,
+              `${beforeFields}${newFieldsContent}${closingBracket}`
+            );
+          }
+        }
+      });
+    });
+    
+    if (hasChanges) {
+      fs.writeFileSync(baseConfigPath, updatedContent, 'utf-8');
+    }
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Error writing baseConfig:', error);
+    throw error;
+  }
+});
 
 app.on('will-quit', async () => {
   await ocrService.terminate();

@@ -98,7 +98,7 @@
         errors.push('Config must be a plain object, not null or array');
         return { valid: false, errors };
       }
-      const requiredFields = ['templates', 'groups', 'fieldSchemas', 'fieldMappings'];
+      const requiredFields = ['templates'];
       requiredFields.forEach(field => {
         if (!(field in config)) {
           errors.push(`Missing required field: ${field}`);

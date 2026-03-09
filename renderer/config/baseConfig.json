@@ -1,0 +1,172 @@
+{
+  "groups": [
+    {"id":"BD","label":"Chủ sử hữu đất","order":1},
+    {"id":"BUQ","label":"Bên ủy quyền","order":1,"description":"Người ủy quyền"},
+    {"id":"BNUQ","label":"Bên nhận ủy quyền","order":2,"description":"Người nhận ủy quyền"},
+    {"id":"BCN","label":"Bên chuyển nhượng","order":1},
+    {"id":"BNCN","label":"Bên nhận chuyển nhượng","order":2},
+    {"id":"TTHN","label":"Thông tin cá nhân","order":1},
+    {"id":"NTK","label":"Người thừa kế","order":1,"description":"Những người được thừa kế tài sản"},
+    {"id":"NM","label":"Người mất","order":2,"description":"Người để lại tài sản thừa kế"},
+    {"id":"MP","label":"Bố/mẹ người mất","order":3,"description":"Bố mẹ của người mất (nếu có)"},
+    {"id":"NT","label":"Người nộp thuế","order":1},
+    {"id":"NTT","label":"Người nộp thuế","order":2},
+    {"id":"CG","label":"Người chuyển giao","order":2},
+    {"id":"LAND","label":"Thông tin thửa đất","order":10,"description":"Thông tin đất đai"},
+    {"id":"PAGE","label":"Thông tin khác","order":20,"description":"Thông tin hợp đồng"}
+  ],
+  "fieldSchemas": {
+    "PersonalInfo": {
+      "description": "Thông tin cá nhân",
+      "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG"],
+      "fields": [
+        {"name":"GT","label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
+        {"name":"Name","label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true},
+        {"name":"NameT","label":"Họ và tên","type":"text","placeholder":"Họ và tên"},
+        {"name":"Date","label":"Ngày sinh","type":"date","required":true},
+        {"name":"Datetime","label":"Ngày sinh","type":"datetime","required":true},
+        {"name":"Sex","label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
+        {"name":"CCCD","label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
+        {"name":"MST","label":"Mã số thuế","type":"number"},
+        {"name":"Folk","label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true},
+        {"name":"QH","label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
+        {"name":"SDT","label":"Số điện thoại","type":"text-or-dots","dotPlaceholder":"........................","required":false},
+        {"name":"Email","label":"Địa chỉ email","type":"text-or-dots","dotPlaceholder":"........................","required":false},
+        {"name":"Noi_Cap","label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
+        {"name":"Ngay_Cap","label":"Ngày cấp CCCD","type":"date","required":true},
+        {"name":"Address","label":"Hộ khẩu thường trú","type":"address-select","required":true},
+        {"name":"QDLHS","label":"Quyết định ly hôn số","placeholder":"  ","type":"text","required":true},
+        {"name":"Noi_CapHN","label":"Nơi cấp giấy HN","type":"textarea","placeholder":"  ","required":true},
+        {"name":"Ngay_CapHN","label":"Ngày cấp giấy HN","type":"date","required":true},
+        {"name":"Noi_CapDie","label":"Nơi cấp giấy tử","type":"textarea","required":true},
+        {"name":"TLKT","label":"Trích lục khai tử","type":"textarea","required":true},
+        {"name":"Date_Die","label":"Ngày mất","type":"date","required":true},
+        {"name":"Ngay_CapDie","label":"Ngày cấp giấy tử","type":"date","required":true}
+      ]
+    },
+    "LandInfo": {
+      "description": "Thông tin đất đai",
+      "applicableTo": ["LAND"],
+      "fields": [
+        {"name":"QSH","label":"QSH đất(Số sery)","type":"text","placeholder":"Nhập QSH đất","required":true},
+        {"name":"So_so","label":"Số sổ","type":"text","required":true},
+        {"name":"Ngay_CapD","label":"Ngày cấp","type":"date","required":true},
+        {"name":"TDS","label":"Thửa đất số","type":"text","required":true},
+        {"name":"TBD","label":"Tờ bản đồ số","type":"text","required":true},
+        {"name":"S","label":"Diện tích (m²)","type":"compass","required":true},
+        {"name":"S_Text","label":"Diện tích (chữ)","type":"text","hidden":true},
+        {"name":"S_PNN","label":"Diện tích sử dụng","type":"compass","required":true},
+        {"name":"SV","label":"Diện tích đất trồng","type":"area-input","required":true},
+        {"name":"Loai_Dat","label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
+        {"name":"Noi_CapD","label":"Nơi cấp","type":"textarea","required":true},
+        {"name":"NG","label":"Nguồn gốc","type":"textarea","required":true},
+        {"name":"Loai_Dat_F","label":"Loại đất (có diện tích)","type":"land_type_size","required":true},
+        {"name":"Loai_Dat_D","label":"Loại đất chi tiết","type":"land_type_detail","required":true},
+        {"name":"TDCSPL","label":"Thay đổi cơ sở pháp lý","type":"date"},
+        {"name":"HTSD","label":"Hình thức sử dụng","type":"htsd_custom","required":true},
+        {"name":"THSD","label":"Thời hạn sử dụng","type":"textarea","required":true},
+        {"name":"AddressD","label":"Địa chỉ thửa đất","type":"address-select","required":true},
+        {"name":"AddressTBT","label":"Địa chỉ thông báo thuế","type":"address-select"},
+        {"name":"TTGLVD","label":"Thông tin tài sản gắn liền","type":"textarea"},
+        {"name":"AddressQS","label":"Địa chỉ giao QSDĐ","type":"address-select","required":true},
+        {"name":"Money","label":"Giá chuyển nhượng","type":"currency","placeholder":"Giá chuyển nhượng","required":true},
+        {"name":"MoneyText","label":"Giá chuyển nhượng (chữ)","type":"text","hidden":true},
+        {"name":"Gia1m","label":"Giá 1m² đất","type":"currency","required":true},
+        {"name":"Resp","label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true},
+        {"name":"Note","label":"Ghi chú","type":"textarea"},
+        {"name":"Time_BD","label":"Thời gian bắt đầu","type":"date","required":false},
+        {"name":"Time_KT","label":"Thời gian kết thúc","type":"date","required":false},
+        {"name":"SPHLH","label":"Sự phù hợp với quy hoạch","type":"textarea","required":false,"placeholder":"Nhập sự phù hợp"},
+        {"name":"Dia_diem","label":"Địa điểm","type":"textarea","required":false,"placeholder":"Nhập địa điểm"},
+        {"name":"Plant","label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":true},
+        {"name":"Mat_do","label":"Mật độ cây trồng(cây/ha)","type":"number","placeholder":"VD: 200","required":true},
+        {"name":"VTTD","label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
+        {"name":"Sum_A","label":"Tổng số loại cây A","type":"text-or-dots","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
+        {"name":"Sum_B","label":"Tổng số loại cây B","type":"text-or-dots","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
+        {"name":"Sum_C","label":"Tổng số loại cây C","type":"text-or-dots","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
+        {"name":"Exp","label":"Năm chăm sóc/năm kinh doanh","type":"textarea","required":true},
+        {"name":"KV","label":"Đoạn đường/khu vực","type":"textarea","required":false}
+      ]
+    },
+    "PageInfo": {
+      "description": "Thông tin xác nhận",
+      "applicableTo": ["PAGE"],
+      "fields": [
+        {"name":"NDBD","label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":true},
+        {"name":"HDBD","label":"Hợp đồng","type":"text","hidden":true,"required":false},
+        {"name":"Kinh_Gui","label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},
+        {"name":"GenderPG","label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":".........."},
+        {"name":"NamePG","label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":".............................................."},
+        {"name":"HN_SO","label":"Số","type":"text","dotPlaceholder":"...................."},
+        {"name":"So","label":"Số","type":"text","dotPlaceholder":"...................."},
+        {"name":"Noi_XN","label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
+        {"name":"Dia_Chi","label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
+        {"name":"Ngay","label":"Ngày tháng năm","type":"date"},
+        {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
+        {"name":"Chuc_Vu","label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."},
+        {"name":"Xa","label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"}
+      ]
+    }
+  },
+  "fieldMappings": {
+    "PersonalInfo": [
+      {
+        "applicableGroups": ["BD","BUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG"],
+        "subgroups": [
+          {"id":"MEN1","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN2","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN3","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN4","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN5","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN6","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN7","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN8","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN9","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN10","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN11","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN12","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN13","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN14","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN15","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN16","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN17","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN18","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN19","label":"Thông tin cá nhân","visible":false},
+          {"id":"MEN20","label":"Thông tin cá nhân","visible":false}
+        ],
+        "suffixes": ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"],
+        "defaultGTs": ["Ông","Bà"]
+      },
+      {
+        "applicableGroups": ["BNUQ"],
+        "subgroups": [
+          {"id":"MEN11","label":"Người nhận ủy quyền","visible":false}
+        ],
+        "source": "localStorage",
+        "suffixes": ["11"]
+      }
+    ],
+    
+    "LandInfo": [
+      {
+        "applicableGroups": ["LAND"],
+        "subgroups": [
+          {"id":"INFO","label":"Thửa đất 1","visible":false},
+          {"id":"INFO2","label":"Thửa đất 2","visible":false},
+          {"id":"INFO3","label":"Thửa đất 3","visible":false},
+          {"id":"INFO4","label":"Thửa đất 4","visible":false},
+          {"id":"INFO5","label":"Thửa đất 5","visible":false}
+        ],
+        "suffixes": ["","2","3","4","5"]
+      }
+    ],
+    "PageInfo": [
+      {
+        "applicableGroups": ["PAGE"],
+        "subgroups": [
+          {"id":"HOME","label":"Thông tin khác","visible":true}
+        ]
+      }
+    ]
+  }
+}

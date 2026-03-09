@@ -272,6 +272,11 @@
       }
     }
 
+    async addPlaceholdersToBaseConfig(placeholderConfigs) {
+      // Send placeholder configs to main process to add to baseConfig.json
+      await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
+    }
+
     async showConfigWizard(fileName, tempFilePath) {
           try {
             if (!this.selectedFolder) {
@@ -314,20 +319,21 @@
               return;
             }
 
-            if (!existingConfig.groups || !Array.isArray(existingConfig.groups)) {
-              showError(`Config không đầy đủ\n\nFile config.json thiếu thông tin "groups".\n\nVui lòng kiểm tra lại cấu trúc file config.json.`);
+            const mergedConfig = await window.loadFolderConfig(folderPath, true);
+            if (!mergedConfig || !mergedConfig.groups || !Array.isArray(mergedConfig.groups)) {
+              showError(`Config không đầy đủ\n\nKhông thể load cấu hình từ baseConfig.\n\nVui lòng kiểm tra file baseConfig.json.`);
               await this.cleanupTempFile(tempFilePath);
               return;
             }
 
             const detector = new window.PlaceholderDetector();
-            const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, existingConfig);
+            const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, mergedConfig);
 
             if (detectionResult.hasNewPlaceholders) {
               const placeholderConfigWizard = window.placeholderConfigWizard;
               const placeholderConfigs = await placeholderConfigWizard.open(
                 detectionResult.newPlaceholders,
-                existingConfig
+                mergedConfig
               );
 
               if (!placeholderConfigs) {
@@ -336,9 +342,19 @@
                 return;
               }
 
-              existingConfig = detector.updateConfigWithNewPlaceholders(existingConfig, placeholderConfigs);
-              await configManager.writeConfig(folderPath, existingConfig);
-              showSuccess(`Đã cấu hình ${detectionResult.newPlaceholders.length} placeholder mới!`);
+              // Add new placeholders to baseConfig.json
+              try {
+                await this.addPlaceholdersToBaseConfig(placeholderConfigs);
+                showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
+                
+                // Reload config
+                if (window.clearConfigCache) {
+                  window.clearConfigCache();
+                }
+              } catch (error) {
+                console.error('Error adding to baseConfig:', error);
+                showWarning(`Phát hiện ${detectionResult.newPlaceholders.length} placeholder mới nhưng không thể tự động thêm vào baseConfig.json.\n\nLỗi: ${error.message}\n\nVui lòng thêm thủ công.`);
+              }
             }
 
             const existingTemplate = existingConfig.templates?.find(t => t.filename === fileName);
@@ -365,14 +381,14 @@
               throw new Error('Invalid analysis result from PlaceholderAnalyzer');
             }
 
-            const templateEntry = generator.generateTemplateEntry(fileName, analysis, existingConfig);
+            const templateEntry = generator.generateTemplateEntry(fileName, analysis, mergedConfig);
             if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
             const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
             const wizard = window.configWizard;
-            const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig);
+            const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, mergedConfig);
 
             if (result) {
-              const { templateEntry: updatedTemplateEntry, updatedFieldMappings, newGroups } = result;
+              const { templateEntry: updatedTemplateEntry } = result;
               let fileCopied = false;
               let targetFilePath = null;
               try {
@@ -387,38 +403,14 @@
                   throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
                 }
                 if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
+                
                 const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
                 if (existingTemplateIndex !== -1) {
                   existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
                 } else {
                   existingConfig.templates.push(updatedTemplateEntry);
                 }
-                if (updatedFieldMappings && updatedFieldMappings.length > 0) {
-                  for (const updatedMapping of updatedFieldMappings) {
-                    const existingMappingIndex = existingConfig.fieldMappings.findIndex(fm => fm.group === updatedMapping.group);
 
-                    if (existingMappingIndex !== -1) {
-                      const existingMapping = existingConfig.fieldMappings[existingMappingIndex];
-                      const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
-                      const newSubgroups = updatedMapping.subgroups.filter(sg => !existingSubgroupIds.includes(sg.id));
-                      if (newSubgroups.length > 0) {
-                        existingMapping.subgroups.push(...newSubgroups);
-                        if (updatedMapping.suffixes) {
-                          existingMapping.suffixes = updatedMapping.suffixes;
-                        }
-                      }
-                    } else {
-                      existingConfig.fieldMappings.push(updatedMapping);
-                    }
-                  }
-                }
-
-                if (newGroups && Object.keys(newGroups).length > 0) {
-                  for (const [groupId, groupInfo] of Object.entries(newGroups)) {
-                    const groupExists = existingConfig.groups.find(g => g.id === groupId);                
-                    if (!groupExists) {existingConfig.groups.push(groupInfo);}
-                  }
-                }
                 await configManager.writeConfig(folderPath, existingConfig);
                 this.files = await this.loadFilesInFolder(this.selectedFolder.path);
                 this.renderFileList();
@@ -507,7 +499,8 @@
         try {
           const configManager = window.configManager;
           const config = await configManager.readConfig(folderPath);
-          if (config && config.templates) {
+        
+        if (config && config.templates) {
             config.templates = config.templates.filter(t => t.filename !== fileName);
             await configManager.writeConfig(folderPath, config);
             showSuccess('Đã xóa file và cấu hình thành công');

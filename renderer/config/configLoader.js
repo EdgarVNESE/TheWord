@@ -3,19 +3,82 @@ const path = require("path");
 const fs = require("fs");
 
 let configCache = {};
+let baseConfig = null;
+function loadBaseConfig() {
+  if (baseConfig) return baseConfig;
+  try {
+    const baseConfigPath = path.join(__dirname, 'baseConfig.json');
+    
+    const possiblePaths = [
+      baseConfigPath,
+      path.join(process.cwd(), 'renderer', 'config', 'baseConfig.json'),
+      path.join(process.resourcesPath || '', 'app', 'renderer', 'config', 'baseConfig.json'),
+      './renderer/config/baseConfig.json'
+    ];
+    
+    for (const tryPath of possiblePaths) {
+      try {
+        if (fs.existsSync(tryPath)) {
+          const baseConfigContent = fs.readFileSync(tryPath, 'utf-8');
+          baseConfig = JSON.parse(baseConfigContent);
+          break;
+        }
+      } catch (e) {
+      }
+    }
+  } catch (error) {
+    console.error('Error loading baseConfig.json:', error);
+  }
+  return baseConfig;
+}
 
 async function loadFolderConfig(folderPath, forceReload = false) {
   try {
     if (forceReload && configCache[folderPath]) {delete configCache[folderPath];}
     if (configCache[folderPath]) {return configCache[folderPath];}
+    
     const configPath = path.join(folderPath, 'config.json');
     if (!fs.existsSync(configPath)) {return null;}
     
     const configContent = fs.readFileSync(configPath, 'utf-8');
-    const config = JSON.parse(configContent);
-    configCache[folderPath] = config;
-    return config;
+    const folderConfig = JSON.parse(configContent);
+    const base = loadBaseConfig();
+    const mergedConfig = {
+      ...folderConfig,
+      groups: base?.groups || [],
+      fieldSchemas: base?.fieldSchemas || {},
+      fieldMappings: []
+    };
+    
+    if (base?.fieldMappings) {
+      Object.keys(base.fieldMappings).forEach(schemaName => {
+        const baseMappings = base.fieldMappings[schemaName];
+        baseMappings.forEach(baseMapping => {
+          const applicableGroups = baseMapping.applicableGroups || [];
+      
+          applicableGroups.forEach(group => {
+            const mapping = {
+              group: group,
+              schema: schemaName,
+              subgroups: baseMapping.subgroups,
+              suffixes: baseMapping.suffixes,
+              defaultGTs: baseMapping.defaultGTs
+            };
+            
+            if (baseMapping.source) {
+              mapping.source = baseMapping.source;
+            }
+            
+            mergedConfig.fieldMappings.push(mapping);
+          });
+        });
+      });
+    }
+    
+    configCache[folderPath] = mergedConfig;
+    return mergedConfig;
   } catch (error) {
+    console.error('Error loading config:', error);
     return null;
   }
 }
@@ -25,6 +88,7 @@ function clearConfigCache(folderPath = null) {
     delete configCache[folderPath];
   } else {
     configCache = {};
+    baseConfig = null;
   }
 }
 
@@ -454,10 +518,11 @@ function getSubgroupLabels(config) {
 
 if (typeof window !== 'undefined') {
   window.loadFolderConfig = loadFolderConfig;
+  window.loadBaseConfig = loadBaseConfig;
   window.clearConfigCache = clearConfigCache;
   window.buildPlaceholderMapping = buildPlaceholderMapping;
   window.getGroupLabels = getGroupLabels;
   window.getSubgroupLabels = getSubgroupLabels;
 }
 
-if (typeof module !== 'undefined' && module.exports) {module.exports = {loadFolderConfig, clearConfigCache, buildPlaceholderMapping, getGroupLabels, getSubgroupLabels};}
+if (typeof module !== 'undefined' && module.exports) {module.exports = {loadFolderConfig, loadBaseConfig, clearConfigCache, buildPlaceholderMapping, getGroupLabels, getSubgroupLabels};}

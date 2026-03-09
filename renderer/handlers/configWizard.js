@@ -403,9 +403,19 @@
 
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
+      
+      // Get the schema for this group from fieldMappings
+      const groupSchema = this.existingConfig?.fieldMappings?.find(fm => fm.group === groupId)?.schema;
+      
       if (this.templateEntry._metadata?.placeholderToSubgroup) {
         for (const [placeholder, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
-          if (info.group === groupId) {
+          // Check if this subgroup belongs to the same schema as the current group
+          const subgroupSchema = this.existingConfig?.fieldMappings?.find(fm => 
+            fm.subgroups?.some(sg => (typeof sg === 'string' ? sg : sg.id) === info.subgroup)
+          )?.schema;
+          
+          // Only add if schemas match OR if we can't determine schema
+          if (!groupSchema || !subgroupSchema || groupSchema === subgroupSchema) {
             allSubgroupsSet.add(info.subgroup);
           }
         }
@@ -413,8 +423,16 @@
       
       if (this.autoCreatedSubgroups?.length > 0) {
         this.autoCreatedSubgroups.forEach(sg => {
-          if (sg.groupId === groupId) {
-            allSubgroupsSet.add(sg.subgroupId || sg.id);
+          const subgroupId = sg.subgroupId || sg.id;
+          
+          // Check if this subgroup belongs to the same schema as the current group
+          const subgroupSchema = this.existingConfig?.fieldMappings?.find(fm => 
+            fm.subgroups?.some(s => (typeof s === 'string' ? s : s.id) === subgroupId)
+          )?.schema;
+          
+          // Only add if schemas match OR if we can't determine schema
+          if (!groupSchema || !subgroupSchema || groupSchema === subgroupSchema) {
+            allSubgroupsSet.add(subgroupId);
           }
         });
       }
