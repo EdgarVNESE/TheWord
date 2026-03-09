@@ -4,32 +4,16 @@ const fs = require("fs");
 
 let configCache = {};
 let baseConfig = null;
-function loadBaseConfig() {
+
+async function loadBaseConfig() {
   if (baseConfig) return baseConfig;
   try {
-    const baseConfigPath = path.join(__dirname, 'baseConfig.json');
-    
-    const possiblePaths = [
-      baseConfigPath,
-      path.join(process.cwd(), 'renderer', 'config', 'baseConfig.json'),
-      path.join(process.resourcesPath || '', 'app', 'renderer', 'config', 'baseConfig.json'),
-      './renderer/config/baseConfig.json'
-    ];
-    
-    for (const tryPath of possiblePaths) {
-      try {
-        if (fs.existsSync(tryPath)) {
-          const baseConfigContent = fs.readFileSync(tryPath, 'utf-8');
-          baseConfig = JSON.parse(baseConfigContent);
-          break;
-        }
-      } catch (e) {
-      }
-    }
+    baseConfig = await ipcRenderer.invoke('read-base-config');
+    return baseConfig;
   } catch (error) {
     console.error('Error loading baseConfig.json:', error);
+    return null;
   }
-  return baseConfig;
 }
 
 async function loadFolderConfig(folderPath, forceReload = false) {
@@ -38,11 +22,12 @@ async function loadFolderConfig(folderPath, forceReload = false) {
     if (configCache[folderPath]) {return configCache[folderPath];}
     
     const configPath = path.join(folderPath, 'config.json');
-    if (!fs.existsSync(configPath)) {return null;}
+    const configExists = await ipcRenderer.invoke('check-file-exists', configPath);
+    if (!configExists) {return null;}
     
-    const configContent = fs.readFileSync(configPath, 'utf-8');
+    const configContent = await ipcRenderer.invoke('read-file-content', configPath);
     const folderConfig = JSON.parse(configContent);
-    const base = loadBaseConfig();
+    const base = await loadBaseConfig();
     const mergedConfig = {
       ...folderConfig,
       groups: base?.groups || [],

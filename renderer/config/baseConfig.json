@@ -40,8 +40,9 @@
         {"name":"Ngay_CapHN","order":12,"label":"Ngày cấp giấy HN","type":"date","required":true},
         {"name":"Noi_CapDie","order":15,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
         {"name":"TLKT","label":"Trích lục khai tử","type":"textarea","required":true},
-        {"name":"Date_Die","order":4,"label":"Ngày mất","type":"date","required":true},
-        {"name":"Ngay_CapDie","order":14,"label":"Ngày cấp giấy tử","type":"date","required":true}      ]
+        {"name":"Date_Die","order":13,"label":"Ngày mất","type":"date","required":true},
+        {"name":"Ngay_CapDie","order":14,"label":"Ngày cấp giấy tử","type":"date","required":true}
+      ]
     },
     "LandInfo": {
       "description": "Thông tin đất đai",
@@ -97,13 +98,13 @@
         {"name":"GenderPG","order":2,"label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":".........."},
         {"name":"NamePG","order":3,"label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":".............................................."},
         {"name":"HN_SO","order":4,"label":"Số","type":"text","dotPlaceholder":"...................."},
-        {"name":"So","label":"Số","type":"text","dotPlaceholder":"...................."},
+        {"name":"So","order":1,"label":"Số","type":"text","dotPlaceholder":"...................."},
         {"name":"Noi_XN","order":7,"label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
         {"name":"Dia_Chi","order":5,"label":"Địa chỉ","type":"text","placeholder":"VD: Buôn Ma Thuột","dotPlaceholder":"..............."},
         {"name":"Ngay","order":6,"label":"Ngày tháng năm","type":"date"},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
         {"name":"Chuc_Vu","order":8,"label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."},
-        {"name":"Xa","label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"}
+        {"name":"Xa","order":1,"label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"}
       ]
     }
   },
@@ -145,7 +146,6 @@
         "suffixes": ["11"]
       }
     ],
-    
     "LandInfo": [
       {
         "applicableGroups": ["LAND"],

@@ -621,6 +621,27 @@ ipcMain.handle("check-folder-exists", async (event, folderPath) => {
   }
 });
 
+ipcMain.handle("check-file-exists", async (event, filePath) => {
+  try {
+    const exists = fs.existsSync(filePath);
+    return exists;
+  } catch (err) {
+    return false;
+  }
+});
+
+ipcMain.handle("read-file-content", async (event, filePath) => {
+  try {
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`File not found: ${filePath}`);
+    }
+    const content = fs.readFileSync(filePath, 'utf-8');
+    return content;
+  } catch (err) {
+    throw err;
+  }
+});
+
 ipcMain.handle("get-files-in-folder", async (event, folderPath) => {
   try {
     if (!fs.existsSync(folderPath)) {return [];}
@@ -1097,8 +1118,18 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     const originalContent = fs.readFileSync(baseConfigPath, 'utf-8');
     const originalConfig = JSON.parse(originalContent);
     const placeholdersBySchema = {};
+    
     Object.entries(placeholderConfigs).forEach(([placeholder, config]) => {
       const schema = config.schema;
+      
+      if (!schema || schema === '') {
+        throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/PageInfo).`);
+      }
+      
+      if (!originalConfig.fieldSchemas[schema]) {
+        throw new Error(`Schema "${schema}" không tồn tại trong baseConfig.`);
+      }
+      
       if (!placeholdersBySchema[schema]) {
         placeholdersBySchema[schema] = [];
       }
@@ -1177,11 +1208,21 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
   try {
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
-    const fieldRegex = new RegExp(`\\s*\\{"name":"${fieldName}"[^}]*\\},?\\n`, 'g');
-    let updatedContent = content.replace(fieldRegex, '');
-  
-    updatedContent = updatedContent.replace(/,(\s*\])/g, '$1');
-    fs.writeFileSync(baseConfigPath, updatedContent, 'utf-8');
+    const config = JSON.parse(content);
+    
+    if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) {
+      throw new Error(`Schema "${schemaName}" not found in baseConfig`);
+    }
+    
+    const schema = config.fieldSchemas[schemaName];
+    const fieldIndex = schema.fields.findIndex(f => f.name === fieldName);
+    
+    if (fieldIndex === -1) {
+      throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);
+    }
+    
+    schema.fields.splice(fieldIndex, 1);
+    fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     
     return { success: true };
   } catch (error) {

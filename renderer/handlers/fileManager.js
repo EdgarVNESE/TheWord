@@ -519,14 +519,10 @@
     }
 
     async showBaseConfigFields() {
-      console.log('showBaseConfigFields called');
       try {
-        console.log('Invoking read-base-config...');
         const baseConfig = await window.ipcRenderer.invoke('read-base-config');
-        console.log('baseConfig loaded:', !!baseConfig, baseConfig);
         
         if (!baseConfig || !baseConfig.fieldSchemas) {
-          console.error('Invalid baseConfig:', baseConfig);
           showError('Không thể tải danh sách trường dữ liệu');
           return;
         }
@@ -581,8 +577,6 @@
           `;
           
           schema.fields.forEach(field => {
-            if (field.hidden) return;
-            
             const fieldLabel = field.label || field.name;
             const isRequired = field.required ? '⭐' : '';
             
@@ -661,11 +655,10 @@
         });
         
         const deleteItems = modal.querySelectorAll('.placeholder-info-item-deletable');
-        console.log('Found deletable items:', deleteItems.length);
         const self = this;
         deleteItems.forEach(item => {
           item.addEventListener('click', async (e) => {
-            console.log('Item clicked:', item.getAttribute('data-field-name'));
+            e.stopPropagation();
             const fieldName = item.getAttribute('data-field-name');
             const schemaName = item.getAttribute('data-schema');
             
@@ -792,8 +785,6 @@
             `;
             
             schema.fields.forEach(field => {
-              if (field.hidden) return;
-              
               const fieldLabel = field.label || field.name;
               const isRequired = field.required ? '⭐' : '';
               
