@@ -101,7 +101,6 @@ function validateDotPlaceholder(fieldDef, placeholder) {
 function buildPlaceholderMapping(config, actualPlaceholders = null) {
   if (!config) return {};
   const mapping = {};
-  const basePlaceholders = window.BASE_PLACEHOLDERS || {};
   const actualPhSet = actualPlaceholders ? new Set(actualPlaceholders) : null;
   const schemaFields = {};
   if (config.fieldSchemas) {
@@ -128,7 +127,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const placeholder = `${fieldDef.name}${suffix}`;
           if (actualPhSet && !actualPhSet.has(placeholder)) {return;}
           const baseFieldName = fieldDef.name;
-          const baseField = basePlaceholders[baseFieldName] || {};
+          
           if (!fieldDef.label) {
             let autoLabel = placeholder;
             autoLabel = autoLabel.replace(/[0-9_]+$/, '');
@@ -138,7 +137,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           }
           
           const fieldConfig = {
-            ...baseField,
             ...fieldDef,
             group: group,
             subgroup: subgroupId,

@@ -47,6 +47,9 @@
                         Chọn folder
                     </h2>
                     <div class="template-count">
+                        <button id="viewFieldListBtn" class="view-field-list-btn" title="Xem danh sách trường dữ liệu">
+                            📋
+                        </button>
                         <span id="templateCount">0</span> folder
                     </div>
                 </div>
@@ -127,7 +130,6 @@
     <script src="renderer/core/electron-imports.js"></script>
     <script src="renderer/core/darkMode.js"></script>
 
-    <script src="renderer/config/baseConstants.js"></script>
     <script src="renderer/config/regexConstants.js"></script>
     <script src="renderer/config/configLoader.js"></script>
 
@@ -216,6 +218,20 @@
                 window.mainAppInstance = app; 
                 app.init();
             }
+            
+            const viewFieldListBtn = document.getElementById('viewFieldListBtn');
+            console.log('viewFieldListBtn found:', !!viewFieldListBtn);
+            if (viewFieldListBtn) {
+                viewFieldListBtn.addEventListener('click', () => {
+                    console.log('Button clicked, fileManager:', !!window.fileManager);
+                    if (window.fileManager) {
+                        window.fileManager.showBaseConfigFields();
+                    } else {
+                        console.error('window.fileManager not found');
+                    }
+                });
+            }
+            
             const managePeopleBtn = document.getElementById('managePeopleBtn');
             if (managePeopleBtn) {
                 managePeopleBtn.addEventListener('click', async () => {

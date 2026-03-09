@@ -282,9 +282,32 @@ body {
 }
 
 .template-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 0.875rem;
   color: var(--text-secondary);
   font-weight: 500;
+}
+
+.view-field-list-btn {
+  background: rgba(33, 150, 243, 0.1);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--primary-color);
+}
+
+.view-field-list-btn:hover {
+  background: rgba(33, 150, 243, 0.2);
+  transform: scale(1.05);
+}
+
+.view-field-list-btn:active {
+  transform: scale(0.95);
 }
 
 .panel-content {
@@ -2153,33 +2176,6 @@ body.dark-mode .tag-input::placeholder {
   color: white;
 }
 
-.folder-placeholder-info-btn {
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-  opacity: 0.6;
-}
-
-.folder-placeholder-info-btn:hover {
-  opacity: 1;
-  background-color: rgba(33, 150, 243, 0.1);
-  transform: scale(1.1);
-}
-
-.folder-list-item.selected .folder-placeholder-info-btn {
-  opacity: 0.8;
-}
-
-.folder-list-item.selected .folder-placeholder-info-btn:hover {
-  opacity: 1;
-  background-color: rgba(255, 255, 255, 0.2);
-}
-
 .folder-list-icon {
   font-size: 26px;
   flex-shrink: 0;
@@ -2498,11 +2494,11 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   left: 50%;
   transform: translate(-50%, -50%);
   background: white;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
   width: 90%;
-  max-width: 600px;
-  max-height: 80vh;
+  max-width: 800px;
+  max-height: 85vh;
   display: flex;
   flex-direction: column;
 }
@@ -2517,8 +2513,9 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 .config-wizard-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   color: #333;
+  font-weight: 700;
 }
 
 .config-wizard-close {
@@ -2562,10 +2559,13 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .config-wizard-section-title {
-  margin: 0 0 10px 0;
-  font-size: 13px;
+  margin: 0 0 12px 0;
+  font-size: 14px;
   color: #333;
-  font-weight: 600;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .config-wizard-form {
@@ -2581,9 +2581,9 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .config-wizard-field label {
-  font-weight: 600;
-  color: #555;
-  font-size: 12px;
+  font-weight: 700;
+  color: #444;
+  font-size: 13px;
 }
 
 .config-wizard-input,
@@ -2642,22 +2642,32 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 
 /* Group Selector */
 .group-selector {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 4px;
 }
 
 .group-item {
   background: white;
-  border: 1.5px solid #ddd;
-  border-radius: 6px;
-  padding: 10px 12px;
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  padding: 12px;
   transition: all 0.2s;
+  cursor: pointer;
+}
+
+.group-item:hover {
+  border-color: #90caf9;
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.1);
 }
 
 .group-item.selected {
   border-color: #2196F3;
   background: #f0f8ff;
+  box-shadow: 0 2px 12px rgba(33, 150, 243, 0.2);
 }
 
 .group-item.suggested {
@@ -2669,7 +2679,7 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .group-header {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .group-label {
@@ -2677,24 +2687,28 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   color: #333;
+  font-size: 13px;
 }
 
 .group-checkbox {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .group-name {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .group-description {
   font-size: 11px;
   color: #666;
-  margin-left: 22px;
+  margin-left: 24px;
+  font-weight: 500;
 }
 
 .group-empty {
@@ -2707,38 +2721,47 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 /* Subgroup List */
 .subgroup-list {
   margin-top: 10px;
-  margin-left: 22px;
-  padding-left: 10px;
-  border-left: 2px solid #2196F3;
+  margin-left: 24px;
+  padding: 8px;
+  background: rgba(33, 150, 243, 0.05);
+  border-left: 3px solid #2196F3;
+  border-radius: 4px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .subgroup-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
+  padding: 6px 10px;
   background: white;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  margin-bottom: 4px;
+  border: 1.5px solid #ddd;
+  border-radius: 5px;
+  min-width: 120px;
+  transition: all 0.2s;
+}
+
+.subgroup-item:hover {
+  border-color: #2196F3;
+  box-shadow: 0 1px 4px rgba(33, 150, 243, 0.2);
 }
 
 .subgroup-id {
-  font-weight: 600;
-  color: #555;
+  font-weight: 700;
+  color: #333;
   font-size: 13px;
 }
 
 .subgroup-visibility-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   color: #666;
+  font-weight: 600;
 }
 
 .subgroup-visibility-toggle {
@@ -5308,12 +5331,13 @@ body.dark-mode .folder-list-item.selected {
   border-color: #4a90e2;
 }
 
-body.dark-mode .folder-placeholder-info-btn:hover {
-  background-color: rgba(74, 144, 226, 0.2);
+body.dark-mode .view-field-list-btn {
+  background: rgba(74, 144, 226, 0.15);
+  color: #4a90e2;
 }
 
-body.dark-mode .folder-list-item.selected .folder-placeholder-info-btn:hover {
-  background-color: rgba(255, 255, 255, 0.15);
+body.dark-mode .view-field-list-btn:hover {
+  background: rgba(74, 144, 226, 0.25);
 }
 
 body.dark-mode .folder-list-name {
@@ -5389,9 +5413,15 @@ body.dark-mode .group-item {
   border-color: #3d4458;
 }
 
+body.dark-mode .group-item:hover {
+  border-color: #4a90e2;
+  box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
+}
+
 body.dark-mode .group-item.selected {
   border-color: #4a90e2;
   background: #2d5a8a;
+  box-shadow: 0 2px 12px rgba(74, 144, 226, 0.3);
 }
 
 body.dark-mode .group-item.suggested {
@@ -5404,9 +5434,18 @@ body.dark-mode .group-label {
   font-weight: 700;
 }
 
+body.dark-mode .group-name {
+  font-weight: 700;
+}
+
 body.dark-mode .group-description {
   color: #94a3b8;
   font-weight: 500;
+}
+
+body.dark-mode .subgroup-list {
+  background: rgba(74, 144, 226, 0.08);
+  border-left-color: #4a90e2;
 }
 
 body.dark-mode .subgroup-item {
@@ -5416,6 +5455,17 @@ body.dark-mode .subgroup-item {
 
 body.dark-mode .subgroup-item:hover {
   border-color: #4a90e2;
+  box-shadow: 0 1px 4px rgba(74, 144, 226, 0.3);
+}
+
+body.dark-mode .subgroup-id {
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+body.dark-mode .subgroup-visibility-label {
+  color: #94a3b8;
+  font-weight: 600;
 }
 
 body.dark-mode .subgroup-id-badge {
@@ -8986,6 +9036,13 @@ body.dark-mode .searchable-dropdown .dropdown-item:hover {
   padding-bottom: 2px;
 }
 
+.placeholder-config-checkboxes-row {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding-top: 8px;
+}
+
 .placeholder-config-checkbox-label {
   display: flex;
   align-items: center;
@@ -9404,6 +9461,18 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   border-radius: 6px;
   border: 1px solid var(--border-primary);
   transition: all 0.2s ease;
+  position: relative;
+}
+
+.placeholder-info-item-deletable {
+  cursor: pointer;
+}
+
+.placeholder-info-item-deletable:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: #ef4444;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
 }
 
 .placeholder-info-item:hover {
@@ -9531,6 +9600,16 @@ body.dark-mode .placeholder-info-item {
 body.dark-mode .placeholder-info-item:hover {
   background-color: rgba(59, 130, 246, 0.2);
   border-color: var(--accent-blue);
+}
+
+body.dark-mode .placeholder-info-item-deletable:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+body.dark-mode .placeholder-info-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
 }
 
 @keyframes fadeIn {

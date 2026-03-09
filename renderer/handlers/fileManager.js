@@ -79,17 +79,8 @@
       const folderContainer = this.querySelector('#folderListContainer');
       if (folderContainer) {
         this.addDelegatedListener(folderContainer, '.folder-list-item', 'click', function(e) {
-          if (e.target.closest('.folder-placeholder-info-btn')) {
-            return;
-          }
           const folderName = this.getAttribute('data-folder-name');
           if (folderName) {window.fileManager.selectFolder(folderName);}
-        });
-        
-        this.addDelegatedListener(folderContainer, '.folder-placeholder-info-btn', 'click', function(e) {
-          e.stopPropagation();
-          const folderPath = this.getAttribute('data-folder-path');
-          if (folderPath) {window.fileManager.showPlaceholderInfo(folderPath);}
         });
       }
 
@@ -133,9 +124,6 @@
               <div class="folder-list-name">${folder.name}</div>
               <div class="folder-list-desc">${folder.description || ''}</div>
             </div>
-            <button class="folder-placeholder-info-btn" data-folder-path="${folder.path}" title="Xem danh sách trường dữ liệu">
-              📝
-            </button>
           </div>
         `;
       }).join('');
@@ -273,8 +261,11 @@
     }
 
     async addPlaceholdersToBaseConfig(placeholderConfigs) {
-      // Send placeholder configs to main process to add to baseConfig.json
       await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
+    }
+
+    async deleteFieldFromBaseConfig(schemaName, fieldName) {
+      await window.ipcRenderer.invoke('delete-field-from-base-config', { schemaName, fieldName });
     }
 
     async showConfigWizard(fileName, tempFilePath) {
@@ -342,12 +333,10 @@
                 return;
               }
 
-              // Add new placeholders to baseConfig.json
               try {
                 await this.addPlaceholdersToBaseConfig(placeholderConfigs);
                 showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
                 
-                // Reload config
                 if (window.clearConfigCache) {
                   window.clearConfigCache();
                 }
@@ -526,6 +515,180 @@
         await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
       } catch (error) {
         console.warn('Failed to cleanup temp file:', error);
+      }
+    }
+
+    async showBaseConfigFields() {
+      console.log('showBaseConfigFields called');
+      try {
+        console.log('Invoking read-base-config...');
+        const baseConfig = await window.ipcRenderer.invoke('read-base-config');
+        console.log('baseConfig loaded:', !!baseConfig, baseConfig);
+        
+        if (!baseConfig || !baseConfig.fieldSchemas) {
+          console.error('Invalid baseConfig:', baseConfig);
+          showError('Không thể tải danh sách trường dữ liệu');
+          return;
+        }
+        
+        const schemaOrder = ['PersonalInfo', 'LandInfo', 'PageInfo'];
+        const sortedSchemas = Object.keys(baseConfig.fieldSchemas).sort((a, b) => {
+          const indexA = schemaOrder.indexOf(a);
+          const indexB = schemaOrder.indexOf(b);
+          if (indexA === -1 && indexB === -1) return a.localeCompare(b);
+          if (indexA === -1) return 1;
+          if (indexB === -1) return -1;
+          return indexA - indexB;
+        });
+        
+        let modalHTML = `
+          <div class="placeholder-info-modal" id="placeholderInfoModal">
+            <div class="placeholder-info-modal-content">
+              <div class="placeholder-info-modal-header">
+                <h3>📋 Danh sách tất cả trường dữ liệu</h3>
+                <button class="placeholder-info-modal-close" id="closePlaceholderInfoBtn" type="button">&times;</button>
+              </div>
+              <div class="placeholder-info-tabs">
+        `;
+        
+        sortedSchemas.forEach((schemaName, index) => {
+          const schema = baseConfig.fieldSchemas[schemaName];
+          const isActive = index === 0 ? 'active' : '';
+          const icon = schemaName === 'PersonalInfo' ? '👤' : 
+                      schemaName === 'LandInfo' ? '🏞️' : 
+                      schemaName === 'PageInfo' ? '📄' : '📋';
+          
+          modalHTML += `
+              <button class="placeholder-info-tab ${isActive}" data-tab="${schemaName}">
+                <span class="tab-icon">${icon}</span>
+                <span class="tab-label">${schema.description}</span>
+              </button>
+          `;
+        });
+        
+        modalHTML += `
+              </div>
+              <div class="placeholder-info-modal-body">
+        `;
+        
+        sortedSchemas.forEach((schemaName, index) => {
+          const schema = baseConfig.fieldSchemas[schemaName];
+          const isActive = index === 0 ? 'active' : '';
+          
+          modalHTML += `
+              <div class="placeholder-info-tab-content ${isActive}" data-content="${schemaName}">
+                <div class="placeholder-info-list">
+          `;
+          
+          schema.fields.forEach(field => {
+            if (field.hidden) return;
+            
+            const fieldLabel = field.label || field.name;
+            const isRequired = field.required ? '⭐' : '';
+            
+            modalHTML += `
+                  <div class="placeholder-info-item placeholder-info-item-deletable" data-field-name="${field.name}" data-schema="${schemaName}">
+                    <span class="placeholder-info-badge">${field.name}</span>
+                    <span class="placeholder-info-label">
+                      <span class="placeholder-info-label-inner">${fieldLabel} ${isRequired}</span>
+                    </span>
+                  </div>
+            `;
+          });
+          
+          modalHTML += `
+                </div>
+              </div>
+          `;
+        });
+        
+        modalHTML += `
+              </div>
+            </div>
+          </div>
+        `;
+        
+        const existingModal = document.getElementById('placeholderInfoModal');
+        if (existingModal) {
+          existingModal.remove();
+        }
+        
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+        
+        const modal = document.getElementById('placeholderInfoModal');
+        modal.style.display = 'flex';
+        
+        const closeModal = () => {
+          modal.style.display = 'none';
+          setTimeout(() => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+            }
+          }, 300);
+        };
+        
+        const closeBtn = document.getElementById('closePlaceholderInfoBtn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeModal();
+          });
+        }
+        
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            closeModal();
+          }
+        });
+        
+        const tabs = modal.querySelectorAll('.placeholder-info-tab');
+        tabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            const targetTab = tab.getAttribute('data-tab');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            
+            const contents = modal.querySelectorAll('.placeholder-info-tab-content');
+            contents.forEach(content => {
+              if (content.getAttribute('data-content') === targetTab) {
+                content.classList.add('active');
+              } else {
+                content.classList.remove('active');
+              }
+            });
+          });
+        });
+        
+        const deleteItems = modal.querySelectorAll('.placeholder-info-item-deletable');
+        console.log('Found deletable items:', deleteItems.length);
+        const self = this;
+        deleteItems.forEach(item => {
+          item.addEventListener('click', async (e) => {
+            console.log('Item clicked:', item.getAttribute('data-field-name'));
+            const fieldName = item.getAttribute('data-field-name');
+            const schemaName = item.getAttribute('data-schema');
+            
+            showConfirm(
+              `Xác nhận xóa trường "${fieldName}"?\n\nTrường này sẽ bị xóa khỏi hệ thống.`,
+              async () => {
+                try {
+                  await self.deleteFieldFromBaseConfig(schemaName, fieldName);
+                  showInfo(`Đã xóa trường "${fieldName}"`);
+                  closeModal();
+                  setTimeout(() => self.showBaseConfigFields(), 300);
+                } catch (error) {
+                  showError(`Không thể xóa trường: ${error.message}`);
+                }
+              },
+              () => {}
+            );
+          });
+        });
+        
+      } catch (error) {
+        console.error('Error showing base config fields:', error);
+        showError('Không thể hiển thị danh sách trường dữ liệu');
       }
     }
 
@@ -712,6 +875,8 @@
         showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
       }
     }
+
+
   }
 
   if (typeof window !== 'undefined') {window.fileManager = new FileManager();}

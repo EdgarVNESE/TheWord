@@ -90,6 +90,7 @@ function createFieldDefinition(placeholder, config) {
     name: baseName,
     label: config.label,
     type: config.type,
+    order: config.order || 999,
     required: config.required !== undefined ? config.required : true
   };
   
@@ -1168,6 +1169,23 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     return { success: true };
   } catch (error) {
     console.error('Error writing baseConfig:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fieldName }) => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const content = fs.readFileSync(baseConfigPath, 'utf-8');
+    const fieldRegex = new RegExp(`\\s*\\{"name":"${fieldName}"[^}]*\\},?\\n`, 'g');
+    let updatedContent = content.replace(fieldRegex, '');
+  
+    updatedContent = updatedContent.replace(/,(\s*\])/g, '$1');
+    fs.writeFileSync(baseConfigPath, updatedContent, 'utf-8');
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting field from baseConfig:', error);
     throw error;
   }
 });

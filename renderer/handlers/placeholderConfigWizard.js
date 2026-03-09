@@ -29,7 +29,8 @@
           type: '',
           schema: '',
           required: false,
-          useDotPlaceholder: false
+          useDotPlaceholder: false,
+          order: 999
         });
       });
 
@@ -123,31 +124,48 @@
                   placeholder="VD: Nhập họ và tên,..."
                 />
               </div>
-              
-              <div class="placeholder-config-field placeholder-config-checkbox-field">
-                <label class="placeholder-config-checkbox-label">
-                  <input 
-                    type="checkbox" 
-                    class="placeholder-config-checkbox" 
-                    data-placeholder="${placeholder}"
-                    data-field="required"
-                    ${config.required ? 'checked' : ''}
-                  />
-                  <span>Bắt buộc</span>
-                </label>
-              </div>
 
-              <div class="placeholder-config-field placeholder-config-checkbox-field">
-                <label class="placeholder-config-checkbox-label">
-                  <input 
-                    type="checkbox" 
-                    class="placeholder-config-checkbox" 
-                    data-placeholder="${placeholder}"
-                    data-field="useDotPlaceholder"
-                    ${config.useDotPlaceholder ? 'checked' : ''}
-                  />
-                  <span>Dấu chấm khi trống</span>
-                </label>
+              <div class="placeholder-config-field">
+                <label>Thứ tự hiển thị:</label>
+                <input 
+                  type="number" 
+                  class="placeholder-config-input" 
+                  data-placeholder="${placeholder}"
+                  data-field="order"
+                  value="${config.order || 999}"
+                  placeholder="999"
+                  min="1"
+                  max="999"
+                />
+                <small style="color: #666; font-size: 11px;">Số nhỏ hiển thị trước (1-999)</small>
+              </div>
+              
+              <div class="placeholder-config-field placeholder-config-checkboxes-row">
+                <div class="placeholder-config-checkbox-field">
+                  <label class="placeholder-config-checkbox-label">
+                    <input 
+                      type="checkbox" 
+                      class="placeholder-config-checkbox" 
+                      data-placeholder="${placeholder}"
+                      data-field="required"
+                      ${config.required ? 'checked' : ''}
+                    />
+                    <span>Bắt buộc</span>
+                  </label>
+                </div>
+
+                <div class="placeholder-config-checkbox-field">
+                  <label class="placeholder-config-checkbox-label">
+                    <input 
+                      type="checkbox" 
+                      class="placeholder-config-checkbox" 
+                      data-placeholder="${placeholder}"
+                      data-field="useDotPlaceholder"
+                      ${config.useDotPlaceholder ? 'checked' : ''}
+                    />
+                    <span>Dấu chấm khi trống</span>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
