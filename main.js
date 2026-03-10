@@ -78,7 +78,6 @@ function ensureBaseConfig() {
     const sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
-      console.log('Copied baseConfig.json to user-data');
     }
   }
 }
@@ -324,7 +323,6 @@ function cleanupTempFiles() {
     if (fs.existsSync(previewDir)) {
       try {
         deleteFolderRecursive(previewDir);
-        console.log('Đã xóa thư mục theword_preview cũ');
       } catch (err) {
         console.warn('Không thể xóa thư mục theword_preview:', err);
       }
@@ -336,6 +334,18 @@ function cleanupTempFiles() {
     
     for (const file of tempFiles) {
       if (file.startsWith('preview_') && file.endsWith('.docx')) {
+        try {
+          const filePath = path.join(tempDir, file);
+          const stats = fs.statSync(filePath);
+          if (now - stats.mtimeMs > maxAge) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (err) {
+          console.warn(`Không thể xóa file tạm ${file}:`, err);
+        }
+      }
+      
+      if (file.endsWith('.tmp.json')) {
         try {
           const filePath = path.join(tempDir, file);
           const stats = fs.statSync(filePath);
@@ -387,7 +397,6 @@ ipcMain.handle("land-price-read", async () => {
     const data = JSON.parse(fileContent);
     return { success: true, data: data };
   } catch (error) {
-    console.error('[Land Price] Read error:', error);
     return { success: false, error: error.message, data: [] };
   }
 });
@@ -404,7 +413,6 @@ ipcMain.handle("land-price-write", async (event, data) => {
     fs.writeFileSync(filePath, jsonString, 'utf8');
     return { success: true };
   } catch (error) {
-    console.error('[Land Price] Write error:', error);
     return { success: false, error: error.message };
   }
 });
@@ -911,7 +919,6 @@ function getStorageFilePath() {
     try {
       fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
     } catch (error) {
-      console.error('[Storage] Failed to create storage directory:', error);
       throw error;
     }
   }
@@ -926,7 +933,6 @@ ipcMain.handle("storage-read", async (event, storageType) => {
     const data = JSON.parse(fileContent);
     return { success: true, data: data };
   } catch (error) {
-    console.error('[Storage] Read error:', error);
     return { success: false, error: error.message, data: {} };
   }
 });
@@ -942,7 +948,6 @@ ipcMain.handle("storage-write", async (event, storageType, data) => {
     if (!fs.existsSync(filePath)) {throw new Error('Failed to rename temp file to final file');}
     return { success: true };
   } catch (error) {
-    console.error('[Storage] Write error:', error);
     return { success: false, error: error.message };
   }
 });
@@ -1107,7 +1112,6 @@ ipcMain.handle("read-base-config", async () => {
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     return JSON.parse(content);
   } catch (error) {
-    console.error('Error reading baseConfig:', error);
     throw error;
   }
 });
@@ -1199,7 +1203,6 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     
     return { success: true };
   } catch (error) {
-    console.error('Error writing baseConfig:', error);
     throw error;
   }
 });
@@ -1226,7 +1229,6 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
     
     return { success: true };
   } catch (error) {
-    console.error('Error deleting field from baseConfig:', error);
     throw error;
   }
 });
