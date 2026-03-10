@@ -1603,40 +1603,8 @@ templates/*/config.json (Cấu hình riêng)
 - Template config ngắn gọn, dễ đọc
 - Dễ maintain và scale khi có nhiều templates
 
-#### 2. Template Manager Improvements 🗂️
-**Vấn đề giải quyết:** Giao diện quản lý template cũ không trực quan, khó thêm/xóa file Word
 
-**Cải tiến:**
-- **Visual template cards**: Hiển thị template folders dạng card với icon 📁
-- **File count display**: Hiển thị số lượng file Word trong mỗi folder
-- **Add/Remove actions**: Nút + và 🗑️ rõ ràng cho từng template
-- **Two-panel layout**: Panel trái (available) và panel phải (selected)
-- **Search functionality**: Tìm kiếm template nhanh chóng
-- **Template count badges**: Hiển thị số lượng templates đã chọn/có sẵn
-
-**Giao diện mới:**
-```
-📂 Mẫu có sẵn (5)          ✅ Đã chọn (2)
-┌─────────────────┐        ┌─────────────────┐
-│ 📁 HĐ chuyển    │        │ 📁 Giấy Ủy Quyền│
-│ nhượng          │        │ 2 files Word    │
-│ 3 files Word    │        │      [🗑️]       │
-│      [+]        │        └─────────────────┘
-└─────────────────┘        ┌─────────────────┐
-┌─────────────────┐        │ 📁 Thuế         │
-│ 📁 Hôn nhân     │        │ 4 files Word    │
-│ 2 files Word    │        │      [🗑️]       │
-│      [+]        │        └─────────────────┘
-└─────────────────┘
-```
-
-**Lợi ích:**
-- UX tốt hơn, trực quan hơn
-- Dễ quản lý nhiều templates
-- Thao tác nhanh với 1 click
-- Hiển thị thông tin rõ ràng
-
-#### 3. Placeholder Config Wizard - Tự Động Cấu Hình 🔍
+#### 2. Placeholder Config Wizard - Tự Động Cấu Hình 🔍
 **Vấn đề giải quyết:** Khi thêm file Word mới có placeholder chưa có trong config, phải edit JSON thủ công
 
 **Tính năng:**
@@ -1681,7 +1649,7 @@ templates/*/config.json (Cấu hình riêng)
 - Giao diện trực quan, dễ sử dụng
 - Validation đảm bảo config đúng
 
-#### 4. File Manager Enhancements 📄
+#### 3. File Manager Enhancements 📄
 **Vấn đề giải quyết:** Khó quản lý file Word trong template, không xem được placeholders
 
 **Cải tiến:**
@@ -1691,21 +1659,6 @@ templates/*/config.json (Cấu hình riêng)
 - **Upload new files**: Thêm file Word mới vào template
 - **Placeholder preview**: Xem trước placeholders trước khi cấu hình
 - **File metadata**: Hiển thị tên file, số placeholders
-
-**Giao diện:**
-```
-📄 Quản lý File Word - HĐ chuyển nhượng
-┌────────────────────────────────────┐
-│ HĐ chuyển nhượng.docx              │
-│ 25 placeholders                    │
-│ [👁️ Xem] [🗑️ Xóa]                 │
-├────────────────────────────────────┤
-│ HĐ chuyển nhượng(HGĐ).docx        │
-│ 30 placeholders                    │
-│ [👁️ Xem] [🗑️ Xóa]                 │
-└────────────────────────────────────┘
-[+ Thêm file Word mới]
-```
 
 **Lợi ích:**
 - Quản lý file Word dễ dàng
