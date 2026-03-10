@@ -1183,6 +1183,7 @@ body.dark-mode .form-field label {
   transition: border-color 0.2s ease, background-color 0.2s ease;
   background: var(--bg-secondary);
   color: var(--text-primary);
+  caret-color: #000000;
 }
 
 body.dark-mode .form-field input,
@@ -1191,6 +1192,7 @@ body.dark-mode .form-field textarea {
   background: #1a1f2e;
   border-color: #94a3b8;
   color: #e2e8f0;
+  caret-color: #ffffff;
 }
 
 .form-field input:focus,
@@ -9652,4 +9654,43 @@ body.dark-mode .placeholder-info-delete-btn:hover {
     transform: translateY(0);
     opacity: 1;
   }
+}
+
+/* CRITICAL FIX: Caret color - Đặt ở cuối file để override mọi thứ */
+input,
+textarea,
+select,
+[contenteditable="true"],
+.form-field input,
+.form-field textarea,
+.form-field select,
+.input-field,
+.editable-select-input,
+.tag-input,
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="tel"],
+input[type="date"] {
+  caret-color: #000000 !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+body.dark-mode input,
+body.dark-mode textarea,
+body.dark-mode select,
+body.dark-mode [contenteditable="true"],
+body.dark-mode .form-field input,
+body.dark-mode .form-field textarea,
+body.dark-mode .form-field select,
+body.dark-mode .input-field,
+body.dark-mode .editable-select-input,
+body.dark-mode .tag-input,
+body.dark-mode input[type="text"],
+body.dark-mode input[type="number"],
+body.dark-mode input[type="email"],
+body.dark-mode input[type="tel"],
+body.dark-mode input[type="date"] {
+  caret-color: #ffffff !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease !important;
 }
