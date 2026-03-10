@@ -246,6 +246,22 @@ Function CheckLicense
     Return
   ${EndIf}
   
+  ; Trường hợp ngoại lệ cho key "NGOCQUY"
+  ${If} $ActivationKey == "NGOCQUY"
+    ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công! (Master Key) Bấm Next."
+    WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
+    WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
+    ; Get current timestamp using PowerShell
+    nsExec::ExecToStack 'powershell -NoProfile -Command "Get-Date -Format \"yyyy-MM-dd HH:mm:ss\""'
+    Pop $3
+    Pop $4
+    StrCpy $4 $4 -2
+    WriteRegStr HKCU "Software\TheWord" "ActivatedAt" "$4"
+    GetDlgItem $0 $HWNDPARENT 1
+    EnableWindow $0 1
+    Return
+  ${EndIf}
+  
   ${NSD_SetText} $StatusLabel "⏳ Đang kiểm tra... (10s)"
   
   ; Prepare URL and dest
