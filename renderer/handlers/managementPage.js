@@ -25,7 +25,7 @@
           </div>
           
           <div class="management-card" data-action="data-management">
-            <div class="management-card-icon">🪪</div>
+            <div class="management-card-icon">💳</div>
             <h3 class="management-card-title">Thông tin NV</h3>
           </div>
 

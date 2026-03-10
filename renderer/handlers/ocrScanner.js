@@ -35,7 +35,7 @@
             <div class="ocr-upload-row">
               <div class="ocr-upload-box" id="ocrFrontBox">
                 <div class="ocr-upload-area" id="ocrFrontUpload">
-                  <div class="ocr-upload-icon">🪪</div>
+                  <div class="ocr-upload-icon">💳</div>
                   <h4>Mặt trước CCCD</h4>
                   <input type="file" id="ocrFrontInput" accept="image/*" style="display: none;">
                   <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrFrontInput').click()">
