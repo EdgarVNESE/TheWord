@@ -314,7 +314,6 @@ class MainApp {
       
       if (Array.isArray(filtered.fieldMappings)) { 
         filtered.fieldMappings = filtered.fieldMappings.filter(m => {
-          // Luôn giữ lại UNKNOWN group để xử lý các trường tự động tạo
           return allowedGroups.has(m.group) || m.group === 'UNKNOWN';
         });
       }
