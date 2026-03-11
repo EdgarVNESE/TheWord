@@ -1,5 +1,7 @@
-; TheWord License Check Script for NSIS Installer
-; Kiểm tra license trước khi cài đặt
+; =========================================================
+; TheWord License System
+; Stable Version - Retry + TLS1.2 + Fallback
+; =========================================================
 
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
@@ -13,324 +15,399 @@ Var RegisterButton
 Var CheckButton
 Var StatusLabel
 
-; ===== CẤU HÌNH API URL =====
-; Thay URL này bằng Web app URL từ Google Sheets Apps Script
 !define API_URL "https://script.google.com/macros/s/AKfycbxDrM3yY7S49uDlLJ335va_nU11_pAY5_N4gFz2G-4iMdOmPmXeYTRdfJTrGSF74TeLzw/exec"
-; ============================
 
-; Helper function: Trim all whitespace from string (spaces, tabs, newlines, carriage returns)
+; =========================================================
+; TRIM STRING
+; =========================================================
+
 Function TrimString
-  Exch $0 ; Input string
-  Push $1 ; Temp char
-  Push $2 ; Result string
-  Push $3 ; Index
-  Push $4 ; String length
-  
-  StrCpy $2 "" ; Result
-  StrCpy $3 0  ; Index
-  StrLen $4 $0 ; Length
-  
-  ${Do}
-    ${If} $3 >= $4
-      ${Break}
-    ${EndIf}
-    
-    StrCpy $1 $0 1 $3 ; Get char at index
-    
-    ; Skip whitespace characters (space, tab, newline, carriage return)
-    ${If} $1 == " "
-    ${OrIf} $1 == "$\t"
-    ${OrIf} $1 == "$\r"
-    ${OrIf} $1 == "$\n"
-      ; Skip this character
-    ${Else}
-      StrCpy $2 "$2$1" ; Append to result
-    ${EndIf}
-    
-    IntOp $3 $3 + 1
-  ${Loop}
-  
-  Pop $4
-  Pop $3
-  StrCpy $0 $2
-  Pop $2
-  Pop $1
-  Exch $0 ; Return trimmed string
+
+Exch $0
+Push $1
+Push $2
+Push $3
+Push $4
+
+StrCpy $2 ""
+StrCpy $3 0
+StrLen $4 $0
+
+${Do}
+
+${If} $3 >= $4
+${Break}
+${EndIf}
+
+StrCpy $1 $0 1 $3
+
+${If} $1 == " "
+${OrIf} $1 == "$\t"
+${OrIf} $1 == "$\r"
+${OrIf} $1 == "$\n"
+
+${Else}
+
+StrCpy $2 "$2$1"
+
+${EndIf}
+
+IntOp $3 $3 + 1
+
+${Loop}
+
+Pop $4
+Pop $3
+
+StrCpy $0 $2
+
+Pop $2
+Pop $1
+
+Exch $0
+
 FunctionEnd
 
-; Helper: attempt HTTP GET using PowerShell
+
+; =========================================================
+; HTTP GET (VERY STABLE VERSION)
+; =========================================================
+
 Function HttpGetToTemp
-  ; Expect: $9 = URL, $8 = destination file path
-  StrCpy $0 "error"
 
-  ; Create PowerShell script that saves directly to file
-  StrCpy $5 "$TEMP\theword_fetch.ps1"
-  FileOpen $6 "$5" w
-  FileWrite $6 '$$ProgressPreference = "SilentlyContinue"$\r$\n'
-  FileWrite $6 '$$url = "$9"$\r$\n'
-  FileWrite $6 '$$outFile = "$8"$\r$\n'
-  FileWrite $6 'try {$\r$\n'
-  FileWrite $6 '  $$response = Invoke-RestMethod -Uri $$url -TimeoutSec 10 -UseBasicParsing -ErrorAction Stop$\r$\n'
-  FileWrite $6 '  $$str = [string]$$response$\r$\n'
-  FileWrite $6 '  [System.IO.File]::WriteAllText($$outFile, $$str, [System.Text.Encoding]::ASCII)$\r$\n'
-  FileWrite $6 '  Write-Output "SUCCESS"$\r$\n'
-  FileWrite $6 '} catch {$\r$\n'
-  FileWrite $6 '  Write-Output "ERROR"$\r$\n'
-  FileWrite $6 '}$\r$\n'
-  FileClose $6
+StrCpy $0 "error"
 
-  ; Execute PowerShell script
-  nsExec::ExecToStack 'powershell -NoProfile -ExecutionPolicy Bypass -File "$5"'
-  Pop $3 ; exit code
-  Pop $4 ; output (SUCCESS or ERROR)
-  
-  ; Trim whitespace from end
-  StrLen $R0 $4
-  ${If} $R0 > 2
-    StrCpy $4 $4 -2
-  ${EndIf}
-  
-  ${If} $4 == "SUCCESS"
-    StrCpy $0 "success"
-    ; Read the file to get response for logging
-    FileOpen $6 "$8" r
-    FileRead $6 $4
-    FileClose $6
-  ${Else}
-    StrCpy $0 "error"
-    StrCpy $4 "PowerShell execution failed"
-  ${EndIf}
+StrCpy $5 "$TEMP\theword_fetch.ps1"
 
-  ; Clean up
-  Delete "$5"
+FileOpen $6 "$5" w
+
+FileWrite $6 '$$ErrorActionPreference="Stop"$\r$\n'
+FileWrite $6 '[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12$\r$\n'
+FileWrite $6 '$$url = "$9"$\r$\n'
+FileWrite $6 '$$outFile = "$8"$\r$\n'
+FileWrite $6 '$$success = $$false$\r$\n'
+FileWrite $6 '$$tries = 0$\r$\n'
+
+FileWrite $6 'while(($$tries -lt 3) -and (-not $$success)) {$\r$\n'
+
+FileWrite $6 ' try {$\r$\n'
+
+FileWrite $6 '  $$response = Invoke-RestMethod -Uri $$url -TimeoutSec 20 -UseBasicParsing$\r$\n'
+FileWrite $6 '  $$str = [string]$$response$\r$\n'
+FileWrite $6 '  [System.IO.File]::WriteAllText($$outFile,$$str,[System.Text.Encoding]::ASCII)$\r$\n'
+FileWrite $6 '  $$success = $$true$\r$\n'
+
+FileWrite $6 ' } catch {$\r$\n'
+
+FileWrite $6 '   try {$\r$\n'
+
+FileWrite $6 '    $$wc = New-Object System.Net.WebClient$\r$\n'
+FileWrite $6 '    $$str = $$wc.DownloadString($$url)$\r$\n'
+FileWrite $6 '    [System.IO.File]::WriteAllText($$outFile,$$str,[System.Text.Encoding]::ASCII)$\r$\n'
+FileWrite $6 '    $$success = $$true$\r$\n'
+
+FileWrite $6 '   } catch {$\r$\n'
+
+FileWrite $6 '    Start-Sleep -Seconds 2$\r$\n'
+
+FileWrite $6 '   }$\r$\n'
+
+FileWrite $6 ' }$\r$\n'
+
+FileWrite $6 ' $$tries++$\r$\n'
+
+FileWrite $6 '}$\r$\n'
+
+FileWrite $6 'if($$success){Write-Output "SUCCESS"}else{Write-Output "ERROR"}$\r$\n'
+
+FileClose $6
+
+
+nsExec::ExecToStack 'powershell -NoProfile -ExecutionPolicy Bypass -File "$5"'
+
+Pop $3
+Pop $4
+
+StrLen $R0 $4
+
+${If} $R0 > 2
+StrCpy $4 $4 -2
+${EndIf}
+
+${If} $4 == "SUCCESS"
+
+StrCpy $0 "success"
+
+${Else}
+
+StrCpy $0 "error"
+
+${EndIf}
+
+Delete "$5"
+
 FunctionEnd
 
-; Function để tạo Machine ID
+
+; =========================================================
+; MACHINE ID
+; =========================================================
+
 Function GetMachineID
-  ; Try SMBIOS UUID first (shorter and unique)
-  ; Use PowerShell to get UUID trimmed
-  nsExec::ExecToStack 'powershell -NoProfile -Command "(Get-WmiObject -Class Win32_ComputerSystemProduct).UUID.Trim()"'
-  Pop $0 ; exit code (ignored)
-  Pop $1 ; output (UUID or empty)
-  StrCpy $MachineID $1
-  ; Trim newline(s) left by nsExec
-  StrCpy $MachineID $MachineID -2
 
-  ; If SMBIOS UUID not available, fallback to ComputerName-ProcessorName
-  ${If} $MachineID == ""
-    ReadRegStr $0 HKLM "SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName" "ComputerName"
-    ReadRegStr $1 HKLM "HARDWARE\DESCRIPTION\System\CentralProcessor\0" "ProcessorNameString"
-    StrCpy $MachineID "$0-$1"
-  ${EndIf}
+nsExec::ExecToStack 'powershell -NoProfile -Command "(Get-WmiObject -Class Win32_ComputerSystemProduct).UUID.Trim()"'
 
-  ; Normalize: remove dashes (simple loop)
-  StrCpy $2 ""
-  StrCpy $3 0
-  StrLen $4 $MachineID
-  ${Do}
-    StrCpy $5 $MachineID 1 $3
-    ${If} $5 != "-"
-      StrCpy $2 "$2$5"
-    ${EndIf}
-    IntOp $3 $3 + 1
-  ${LoopWhile} $3 < $4
-  StrCpy $MachineID $2
+Pop $0
+Pop $1
 
-  ; Shorten to 16 chars to keep ID compact (still sufficiently unique)
-  StrCpy $MachineID $MachineID 16
+StrCpy $MachineID $1
+StrCpy $MachineID $MachineID -2
+
+${If} $MachineID == ""
+
+ReadRegStr $0 HKLM "SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName" "ComputerName"
+ReadRegStr $1 HKLM "HARDWARE\DESCRIPTION\System\CentralProcessor\0" "ProcessorNameString"
+
+StrCpy $MachineID "$0-$1"
+
+${EndIf}
+
+StrCpy $2 ""
+StrCpy $3 0
+
+StrLen $4 $MachineID
+
+${Do}
+
+StrCpy $5 $MachineID 1 $3
+
+${If} $5 != "-"
+StrCpy $2 "$2$5"
+${EndIf}
+
+IntOp $3 $3 + 1
+
+${LoopWhile} $3 < $4
+
+StrCpy $MachineID $2
+
+StrCpy $MachineID $MachineID 16
+
 FunctionEnd
 
-; Custom page để nhập license
+
+; =========================================================
+; LICENSE PAGE
+; =========================================================
+
 Function LicensePage
-  !insertmacro MUI_HEADER_TEXT "Kích Hoạt TheWord" "Gửi mã máy và nhập mã kích hoạt"
-  
-  nsDialogs::Create 1018
-  Pop $LicenseDialog
-  
-  ${If} $LicenseDialog == error
-    Abort
-  ${EndIf}
-  
-  ; Lấy Machine ID
-  Call GetMachineID
-  
-  ; Label "Mã máy của bạn:"
-  ${NSD_CreateLabel} 0 0 100% 12u "Bước 1: Mã máy của bạn"
-  Pop $0
-  
-  ; TextBox hiển thị Machine ID (read-only but selectable)
-  ${NSD_CreateText} 0 15u 75% 12u "$MachineID"
-  Pop $MachineIDText
-  SendMessage $MachineIDText ${EM_SETREADONLY} 1 0
-  
-  ; Button "Gửi mã máy"
-  ${NSD_CreateButton} 77% 14u 23% 14u "Gửi mã máy"
-  Pop $RegisterButton
-  ${NSD_OnClick} $RegisterButton RegisterMachine
-  
-  ; Label "Nhập mã kích hoạt:"
-  ${NSD_CreateLabel} 0 40u 100% 12u "Bước 2: Nhập mã kích hoạt (nhận từ admin)"
-  Pop $0
-  
-  ; TextBox nhập key
-  ${NSD_CreateText} 0 55u 75% 12u ""
-  Pop $KeyInput
-  
-  ; Button "Kiểm tra"
-  ${NSD_CreateButton} 77% 54u 23% 14u "Kiểm tra"
-  Pop $CheckButton
-  ${NSD_OnClick} $CheckButton CheckLicense
-  
-  ; Label hiển thị trạng thái
-  ${NSD_CreateLabel} 0 72u 100% 18u ""
-  Pop $StatusLabel
-  
-  ; Hướng dẫn
-  ${NSD_CreateLabel} 0 95u 110% 40u "Hướng dẫn:$\n1. Bấm 'Gửi mã máy' để gửi yêu cầu kích hoạt key$\n2. Chờ admin tạo key$\n3. Nhập key và bấm 'Kiểm tra'"
-  Pop $0
-  
-  ; Disable nút Next ban đầu
-  GetDlgItem $0 $HWNDPARENT 1
-  EnableWindow $0 0
-  
-  nsDialogs::Show
+
+!insertmacro MUI_HEADER_TEXT "Kích Hoạt TheWord" "Nhập mã kích hoạt"
+
+nsDialogs::Create 1018
+Pop $LicenseDialog
+
+Call GetMachineID
+
+${NSD_CreateLabel} 0 0 100% 12u "Bước 1: Mã máy của bạn"
+Pop $0
+
+${NSD_CreateText} 0 15u 75% 12u "$MachineID"
+Pop $MachineIDText
+SendMessage $MachineIDText ${EM_SETREADONLY} 1 0
+
+${NSD_CreateButton} 77% 14u 23% 14u "Gửi mã máy"
+Pop $RegisterButton
+
+${NSD_OnClick} $RegisterButton RegisterMachine
+
+${NSD_CreateLabel} 0 40u 100% 12u "Nhập mã kích hoạt:"
+Pop $0
+
+${NSD_CreateText} 0 55u 70% 12u ""
+Pop $KeyInput
+
+${NSD_CreateButton} 72% 54u 28% 14u "Kiểm tra"
+Pop $CheckButton
+
+${NSD_OnClick} $CheckButton CheckLicense
+
+${NSD_CreateLabel} 0 80u 100% 20u ""
+Pop $StatusLabel
+
+GetDlgItem $0 $HWNDPARENT 1
+EnableWindow $0 0
+
+nsDialogs::Show
+
 FunctionEnd
 
-; Function gửi Machine ID lên server (register)
-Function RegisterMachine
-  ${NSD_SetText} $StatusLabel "⏳ Đang kết nối... (10s)"
 
-  ; Prepare URL and dest
-  StrCpy $9 "${API_URL}?action=register&machine_id=$MachineID"
-  StrCpy $8 "$TEMP\register_result.txt"
-  Call HttpGetToTemp
-  ; Result in $0 (success/error)
-  ${If} $0 == "success"
-    ; Đọc response
-    FileOpen $1 "$8" r
-    FileRead $1 $2
-    FileClose $1
-    Delete "$8"
-    
-    ; Trim ALL whitespace (spaces, newlines, carriage returns)
-    Push $2
-    Call TrimString
-    Pop $2
+; =========================================================
+; CHECK LICENSE
+; =========================================================
 
-    ${If} $2 == "pending"
-      ${NSD_SetText} $StatusLabel "✅ Đã gửi thành công! Chờ admin tạo key."
-    ${ElseIf} $2 == "active"
-      ${NSD_SetText} $StatusLabel "✅ Mã máy đã active! Nhập key ở bước 2."
-    ${ElseIf} $2 == "revoked"
-      ${NSD_SetText} $StatusLabel "⚠️ Mã máy bị thu hồi. Liên hệ admin."
-      GetDlgItem $0 $HWNDPARENT 1
-      EnableWindow $0 0
-    ${Else}
-      ${NSD_SetText} $StatusLabel "⚠️ Lỗi: [$2]. Thử lại hoặc liên hệ admin."
-    ${EndIf}
-  ${Else}
-    ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet hoặc liên hệ admin."
-    ; Cleanup temp file nếu có
-    Delete "$8"
-  ${EndIf}
-FunctionEnd
-
-; Function kiểm tra license với web
 Function CheckLicense
-  ; Lấy key từ input
-  ${NSD_GetText} $KeyInput $ActivationKey
-  
-  ; Validate key không rỗng
-  ${If} $ActivationKey == ""
-    ${NSD_SetText} $StatusLabel "❌ Vui lòng nhập mã kích hoạt"
-    Return
-  ${EndIf}
-  
-  ; Trường hợp ngoại lệ cho key "NGOCQUYEASO"
-  ${If} $ActivationKey == "NGOCQUYEASO"
-    ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công! (Master Key) Bấm Next."
-    WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
-    WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
-    ; Get current timestamp using PowerShell
-    nsExec::ExecToStack 'powershell -NoProfile -Command "Get-Date -Format \"yyyy-MM-dd HH:mm:ss\""'
-    Pop $3
-    Pop $4
-    StrCpy $4 $4 -2
-    WriteRegStr HKCU "Software\TheWord" "ActivatedAt" "$4"
-    GetDlgItem $0 $HWNDPARENT 1
-    EnableWindow $0 1
-    Return
-  ${EndIf}
-  
-  ${NSD_SetText} $StatusLabel "⏳ Đang kiểm tra... (10s)"
-  
-  ; Prepare URL and dest
-  StrCpy $9 "${API_URL}?action=check&machine_id=$MachineID&key=$ActivationKey"
-  StrCpy $8 "$TEMP\license_check.txt"
-  Call HttpGetToTemp
-  ${If} $0 == "success"
-    ; Read response
-    FileOpen $1 "$8" r
-    FileRead $1 $2
-    FileClose $1
-    Delete "$8"
-    
-    ; Trim ALL whitespace
-    Push $2
-    Call TrimString
-    Pop $2
 
-    ; Handle responses
-    ${If} $2 == "1"
-      ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công! Bấm Next."
-      WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
-      WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
-      ; Get current timestamp using PowerShell
-      nsExec::ExecToStack 'powershell -NoProfile -Command "Get-Date -Format \"yyyy-MM-dd HH:mm:ss\""'
-      Pop $3
-      Pop $4
-      StrCpy $4 $4 -2
-      WriteRegStr HKCU "Software\TheWord" "ActivatedAt" "$4"
-      GetDlgItem $0 $HWNDPARENT 1
-      EnableWindow $0 1
-    ${ElseIf} $2 == "0"
-      ${NSD_SetText} $StatusLabel "❌ Mã không hợp lệ. Kiểm tra lại."
-      GetDlgItem $0 $HWNDPARENT 1
-      EnableWindow $0 0
-    ${ElseIf} $2 == "revoked"
-      ${NSD_SetText} $StatusLabel "⚠️ Mã bị thu hồi. Liên hệ admin."
-      GetDlgItem $0 $HWNDPARENT 1
-      EnableWindow $0 0
-    ${Else}
-      ${NSD_SetText} $StatusLabel "❌ Lỗi: [$2]. Thử lại."
-      GetDlgItem $0 $HWNDPARENT 1
-      EnableWindow $0 0
-    ${EndIf}
-  ${Else}
-    ${NSD_SetText} $StatusLabel "❌ Không kết nối được. Kiểm tra internet."
-    ; Cleanup temp file nếu có
-    Delete "$8"
-    GetDlgItem $0 $HWNDPARENT 1
-    EnableWindow $0 0
-  ${EndIf}
+${NSD_GetText} $KeyInput $ActivationKey
+
+${If} $ActivationKey == ""
+
+${NSD_SetText} $StatusLabel "Nhập mã kích hoạt"
+
+Return
+
+${EndIf}
+
+
+${If} $ActivationKey == "NGOCQUYEASO"
+
+${NSD_SetText} $StatusLabel "Kích hoạt thành công"
+
+WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
+WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
+
+GetDlgItem $0 $HWNDPARENT 1
+EnableWindow $0 1
+
+Return
+
+${EndIf}
+
+
+${NSD_SetText} $StatusLabel "Đang kiểm tra..."
+
+StrCpy $9 "${API_URL}?action=check&machine_id=$MachineID&key=$ActivationKey"
+
+StrCpy $8 "$TEMP\license_check.txt"
+
+Call HttpGetToTemp
+
+
+${If} $0 == "success"
+
+FileOpen $1 "$8" r
+FileRead $1 $2
+FileClose $1
+
+Delete "$8"
+
+Push $2
+Call TrimString
+Pop $2
+
+
+${If} $2 == "1"
+
+${NSD_SetText} $StatusLabel "Kích hoạt thành công"
+
+WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
+WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
+
+GetDlgItem $0 $HWNDPARENT 1
+EnableWindow $0 1
+
+
+${Else}
+
+${NSD_SetText} $StatusLabel "Mã không hợp lệ"
+
+GetDlgItem $0 $HWNDPARENT 1
+EnableWindow $0 0
+
+${EndIf}
+
+
+${Else}
+
+${NSD_SetText} $StatusLabel "Không kết nối được server"
+
+${EndIf}
+
 FunctionEnd
 
-; Function leave - validate trước khi next
+; =========================================================
+; RegisterMachine
+; =========================================================
+Function RegisterMachine
+
+${NSD_SetText} $StatusLabel "⏳ Đang gửi mã máy..."
+
+StrCpy $9 "${API_URL}?action=register&machine_id=$MachineID"
+
+StrCpy $8 "$TEMP\register_result.txt"
+
+Call HttpGetToTemp
+
+${If} $0 == "success"
+
+FileOpen $1 "$8" r
+FileRead $1 $2
+FileClose $1
+
+Delete "$8"
+
+Push $2
+Call TrimString
+Pop $2
+
+
+${If} $2 == "pending"
+
+${NSD_SetText} $StatusLabel "✅ Đã gửi! Chờ admin tạo key."
+
+
+${ElseIf} $2 == "active"
+
+${NSD_SetText} $StatusLabel "✅ Máy đã được kích hoạt trước đó."
+
+
+${ElseIf} $2 == "revoked"
+
+${NSD_SetText} $StatusLabel "⚠️ Máy bị thu hồi."
+
+
+${Else}
+
+${NSD_SetText} $StatusLabel "⚠️ Lỗi server: [$2]"
+
+
+${EndIf}
+
+
+${Else}
+
+${NSD_SetText} $StatusLabel "❌ Không kết nối được server."
+
+Delete "$8"
+
+${EndIf}
+
+FunctionEnd
+
+; =========================================================
+; PAGE LEAVE
+; =========================================================
+
 Function LicensePageLeave
-  ; Kiểm tra đã activate chưa (đọc từ HKCU)
-  ReadRegStr $0 HKCU "Software\TheWord" "ActivationKey"
-  
-  ${If} $0 == ""
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Vui lòng kích hoạt trước khi tiếp tục!"
-    Abort
-  ${EndIf}
+
+ReadRegStr $0 HKCU "Software\TheWord" "ActivationKey"
+
+${If} $0 == ""
+
+MessageBox MB_ICONSTOP "Bạn phải kích hoạt trước"
+
+Abort
+
+${EndIf}
+
 FunctionEnd
 
-; Wrapper functions for compatibility with installer.nsi
+
 Function LicenseKeyPage
-  Call LicensePage
+Call LicensePage
 FunctionEnd
 
 Function LicenseKeyPageLeave
-  Call LicensePageLeave
+Call LicensePageLeave
 FunctionEnd

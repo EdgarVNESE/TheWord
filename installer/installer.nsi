@@ -3,6 +3,8 @@
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+
+!addplugindir "plugins"
 !include "license-check.nsh"
 
 ; Application Information
@@ -20,7 +22,7 @@ InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
 
 ; Modern UI Configuration
-!define MUI_ABORTWARNING
+!define MUI_ABORTWARNINGq
 !define MUI_ICON "..\icon.ico"
 !define MUI_UNICON "..\icon.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "wizard.bmp"
