@@ -365,16 +365,28 @@
               }
             }
 
+            let finalAnalysis = analysis;
+            let finalMergedConfig = mergedConfig;
+            if (detectionResult.hasNewPlaceholders) {
+              finalMergedConfig = await window.loadFolderConfig(folderPath, true);
+              const reAnalyzer = new window.PlaceholderAnalyzer();
+              finalAnalysis = await reAnalyzer.analyzePlaceholders(filePath);
+              
+              if (!finalAnalysis || !finalAnalysis.placeholders || finalAnalysis.placeholders.length === 0) {
+                finalAnalysis = analysis;
+              }
+            }
+
             const generator = new window.ConfigGenerator();
-            if (!analysis || typeof analysis !== 'object') {
+            if (!finalAnalysis || typeof finalAnalysis !== 'object') {
               throw new Error('Invalid analysis result from PlaceholderAnalyzer');
             }
 
-            const templateEntry = generator.generateTemplateEntry(fileName, analysis, mergedConfig);
+            const templateEntry = generator.generateTemplateEntry(fileName, finalAnalysis, finalMergedConfig);
             if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
             const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
             const wizard = window.configWizard;
-            const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, mergedConfig);
+            const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
 
             if (result) {
               const { templateEntry: updatedTemplateEntry } = result;
@@ -467,7 +479,7 @@
       }
       const confirmed = await new Promise((resolve) => {
         showConfirm(
-          `Bạn có chắc muốn xóa file "${fileName}"?\n\nFile sẽ bị xóa vĩnh viễn và không thể khôi phục.\nCấu hình trong config.json cũng sẽ bị xóa.`,
+          `Bạn có chắc muốn xóa file "${fileName}"?\n\nFile sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
           () => resolve(true),
           () => resolve(false)
         );

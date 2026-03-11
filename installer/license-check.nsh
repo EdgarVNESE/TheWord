@@ -246,8 +246,8 @@ Function CheckLicense
     Return
   ${EndIf}
   
-  ; Trường hợp ngoại lệ cho key "NGOCQUY"
-  ${If} $ActivationKey == "NGOCQUY"
+  ; Trường hợp ngoại lệ cho key "NGOCQUYEASO"
+  ${If} $ActivationKey == "NGOCQUYEASO"
     ${NSD_SetText} $StatusLabel "✅ Kích hoạt thành công! (Master Key) Bấm Next."
     WriteRegStr HKCU "Software\TheWord" "MachineID" "$MachineID"
     WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
