@@ -759,7 +759,7 @@ function collectGenericFormData() {
           const placeholder = suffix ? `${key}${suffix}` : key;
           data[placeholder] = person.data[key];
     
-          if ((key === 'GT' || key === 'Gender') && person.data[key]) {
+          if ((key === 'GT') && person.data[key]) {
             const sexPh = suffix ? `Sex${suffix}` : 'Sex';
             const gtPh = suffix ? `gt${suffix}` : 'gt';
             
@@ -943,9 +943,9 @@ function collectGenericFormData() {
       value = digits;
     }
     
-    if ((ph.includes('GT') || ph.includes('Gender')) && value) {
-      const sexPh = ph.replace('GT', 'Sex').replace('Gender', 'Sex');
-      const gtPh = ph.replace('GT', 'gt').replace('Gender', 'gt');
+    if ((ph.includes('GT') || ph.includes('GT')) && value) {
+      const sexPh = ph.replace('GT', 'Sex').replace('GT', 'Sex');
+      const gtPh = ph.replace('GT', 'gt').replace('GT', 'gt');
       
       if (value === 'Ông' || value === 'ông') {
         data[sexPh] = 'Nam';

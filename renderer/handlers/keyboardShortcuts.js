@@ -67,11 +67,12 @@
       }
 
       const formData = window.mainAppInstance.collectFormData();
-      const genderFields = ['GT', 'GenderPG', 'Sex'];
+      const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
       const defaultValues = {
         'GT': ['Ông', 'Bà'],
         'GenderPG': ['ông', 'bà'],
-        'Sex': ['Nam', 'Nữ']
+        'Sex': ['Nam', 'Nữ'],
+        'gt': ['ông', 'bà']
       };
 
       const groupedData = {};
@@ -103,7 +104,18 @@
       });
 
       if (Object.keys(filteredData).length === 0) {
-        showWarning('Không có dữ liệu để lưu');
+        showWarning('Vui lòng nhập ít nhất một trường dữ liệu trước khi lưu');
+        return;
+      }
+      
+      const hasRealData = Object.keys(filteredData).some(key => {
+        const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
+        const fieldName = match ? match[1] : key;
+        return !genderFields.includes(fieldName);
+      });
+      
+      if (!hasRealData) {
+        showWarning('Vui lòng nhập ít nhất một trường dữ liệu trước khi lưu');
         return;
       }
 
