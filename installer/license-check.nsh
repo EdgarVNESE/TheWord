@@ -18,8 +18,6 @@ Var StatusLabel
 !define API_URL "https://script.google.com/macros/s/AKfycbxDrM3yY7S49uDlLJ335va_nU11_pAY5_N4gFz2G-4iMdOmPmXeYTRdfJTrGSF74TeLzw/exec"
 
 ; =========================================================
-; TRIM STRING
-; =========================================================
 
 Function TrimString
 
@@ -68,9 +66,6 @@ Exch $0
 
 FunctionEnd
 
-
-; =========================================================
-; HTTP GET (VERY STABLE VERSION)
 ; =========================================================
 
 Function HttpGetToTemp
@@ -148,9 +143,6 @@ Delete "$5"
 
 FunctionEnd
 
-
-; =========================================================
-; MACHINE ID
 ; =========================================================
 
 Function GetMachineID
@@ -195,9 +187,6 @@ StrCpy $MachineID $MachineID 16
 
 FunctionEnd
 
-
-; =========================================================
-; LICENSE PAGE
 ; =========================================================
 
 Function LicensePage
@@ -242,9 +231,6 @@ nsDialogs::Show
 
 FunctionEnd
 
-
-; =========================================================
-; CHECK LICENSE
 ; =========================================================
 
 Function CheckLicense
@@ -327,8 +313,7 @@ ${EndIf}
 FunctionEnd
 
 ; =========================================================
-; RegisterMachine
-; =========================================================
+
 Function RegisterMachine
 
 ${NSD_SetText} $StatusLabel "⏳ Đang gửi mã máy..."
@@ -385,8 +370,6 @@ ${EndIf}
 
 FunctionEnd
 
-; =========================================================
-; PAGE LEAVE
 ; =========================================================
 
 Function LicensePageLeave
