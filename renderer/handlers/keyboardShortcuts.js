@@ -126,11 +126,7 @@
         const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
         
         const saved = window.sessionStorageManager.saveFormData(
-          window.mainAppInstance.selectedFile,
-          filteredData,
-          reusedGroups,
-          reusedGroupSources,
-          config
+          window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config
         );
 
         if (saved) {
