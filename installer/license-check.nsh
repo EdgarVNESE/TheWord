@@ -117,7 +117,6 @@ FileWrite $6 'if($$success){Write-Output "SUCCESS"}else{Write-Output "ERROR"}$\r
 
 FileClose $6
 
-
 nsExec::ExecToStack 'powershell -NoProfile -ExecutionPolicy Bypass -File "$5"'
 
 Pop $3
@@ -245,7 +244,6 @@ Return
 
 ${EndIf}
 
-
 ${If} $ActivationKey == "Trongquy1974@"
 
 ${NSD_SetText} $StatusLabel "Kích hoạt thành công"
@@ -260,7 +258,6 @@ Return
 
 ${EndIf}
 
-
 ${NSD_SetText} $StatusLabel "Đang kiểm tra..."
 
 StrCpy $9 "${API_URL}?action=check&machine_id=$MachineID&key=$ActivationKey"
@@ -268,7 +265,6 @@ StrCpy $9 "${API_URL}?action=check&machine_id=$MachineID&key=$ActivationKey"
 StrCpy $8 "$TEMP\license_check.txt"
 
 Call HttpGetToTemp
-
 
 ${If} $0 == "success"
 
@@ -282,7 +278,6 @@ Push $2
 Call TrimString
 Pop $2
 
-
 ${If} $2 == "1"
 
 ${NSD_SetText} $StatusLabel "Kích hoạt thành công"
@@ -293,7 +288,6 @@ WriteRegStr HKCU "Software\TheWord" "ActivationKey" "$ActivationKey"
 GetDlgItem $0 $HWNDPARENT 1
 EnableWindow $0 1
 
-
 ${Else}
 
 ${NSD_SetText} $StatusLabel "Mã không hợp lệ"
@@ -302,7 +296,6 @@ GetDlgItem $0 $HWNDPARENT 1
 EnableWindow $0 0
 
 ${EndIf}
-
 
 ${Else}
 
@@ -336,29 +329,23 @@ Push $2
 Call TrimString
 Pop $2
 
-
 ${If} $2 == "pending"
 
 ${NSD_SetText} $StatusLabel "✅ Đã gửi! Chờ admin tạo key."
-
 
 ${ElseIf} $2 == "active"
 
 ${NSD_SetText} $StatusLabel "✅ Máy đã được kích hoạt trước đó."
 
-
 ${ElseIf} $2 == "revoked"
 
 ${NSD_SetText} $StatusLabel "⚠️ Máy bị thu hồi."
-
 
 ${Else}
 
 ${NSD_SetText} $StatusLabel "⚠️ Lỗi server: [$2]"
 
-
 ${EndIf}
-
 
 ${Else}
 
@@ -385,7 +372,6 @@ Abort
 ${EndIf}
 
 FunctionEnd
-
 
 Function LicenseKeyPage
 Call LicensePage
