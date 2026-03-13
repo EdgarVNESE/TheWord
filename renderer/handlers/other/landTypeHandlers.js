@@ -160,7 +160,6 @@ function populateDynamicOptions(groupData, targetSuffix) {
       }
       svSelect.appendChild(option);
     });
-    
   }
 }
 

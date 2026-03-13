@@ -179,7 +179,7 @@
     }
 
     handleAddPerson() {
-      this.currentEditId = null; 
+      this.currentEditId = null;
       this.showAddForm();
     }
 
