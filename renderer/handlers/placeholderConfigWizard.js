@@ -23,14 +23,16 @@
       this.placeholderConfigs.clear();
     
       this.newPlaceholders.forEach(ph => {
+        const existing = existingConfig && existingConfig[ph] ? existingConfig[ph] : {};
         this.placeholderConfigs.set(ph, {
-          label: '',
-          placeholder: '',
-          type: '',
-          schema: '',
-          required: false,
-          useDotPlaceholder: false,
-          order: 999
+          label: existing.label || '',
+          placeholder: existing.placeholder || '',
+          type: existing.type || '',
+          schema: existing.schema || '',
+          required: existing.required || false,
+          useDotPlaceholder: existing.useDotPlaceholder || false,
+          order: existing.order || 99,
+          options: existing.options || []
         });
       });
 
@@ -125,6 +127,18 @@
                 />
               </div>
 
+              <div class="placeholder-config-field select-options-field full-width" style="display: ${config.type === 'select' ? 'block' : 'none'};">
+                <label>Các lựa chọn (mỗi dòng một lựa chọn):</label>
+                <textarea 
+                  class="placeholder-config-textarea" 
+                  data-placeholder="${placeholder}"
+                  data-field="options"
+                  placeholder="VD:&#10;Lựa chọn 1&#10;Lựa chọn 2&#10;Lựa chọn 3"
+                  rows="4"
+                >${config.options ? config.options.join('\n') : ''}</textarea>
+                <small style="color: #666; font-size: 11px;">Nhập mỗi lựa chọn trên một dòng riêng</small>
+              </div>
+
               <div class="placeholder-config-field">
                 <label>Thứ tự hiển thị:</label>
                 <input 
@@ -180,6 +194,7 @@
         { value: 'date', label: 'date - Ngày tháng' },
         { value: 'datetime', label: 'datetime - Ngày giờ' },
         { value: 'textarea', label: 'textarea - Văn bản dài' },
+        { value: 'select', label: 'select - Danh sách lựa chọn' },
         { value: 'address-select', label: 'address-select - Địa chỉ' },
         { value: 'currency', label: 'currency - Tiền tệ' },
         { value: 'compass', label: 'compass - Diện tích (m²)' },
@@ -223,11 +238,33 @@
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
         });
 
+        this.addDelegatedListener(configList, '.placeholder-config-textarea', 'input', function() {
+          const placeholder = this.getAttribute('data-placeholder');
+          const field = this.getAttribute('data-field');
+          const value = this.value;
+          
+          if (field === 'options') {
+            const optionsArray = value.split('\n').filter(option => option.trim() !== '');
+            window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, optionsArray);
+          } else {
+            window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
+          }
+        });
+
         this.addDelegatedListener(configList, '.placeholder-config-select', 'change', function() {
           const placeholder = this.getAttribute('data-placeholder');
           const field = this.getAttribute('data-field');
           const value = this.value;
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
+          
+          if (field === 'type') {
+            const optionsField = configList.querySelector(
+              `.select-options-field[data-placeholder="${placeholder}"], .placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`
+            );
+            if (optionsField) {
+              optionsField.style.display = value === 'select' ? 'block' : 'none';
+            }
+          }
         });
 
         this.addDelegatedListener(configList, '.placeholder-config-checkbox', 'change', function() {
@@ -255,7 +292,29 @@
       const container = this.querySelector('#placeholderConfigList');
       if (container) {
         container.innerHTML = this._renderPlaceholderList();
+        this._setSelectValues();
       }
+    }
+
+    _setSelectValues() {
+      this.newPlaceholders.forEach(placeholder => {
+        const config = this.placeholderConfigs.get(placeholder);
+        
+        const typeSelect = this.querySelector(`.placeholder-config-select[data-placeholder="${placeholder}"][data-field="type"]`);
+        if (typeSelect && config.type) {
+          typeSelect.value = config.type;
+        }
+        
+        const schemaSelect = this.querySelector(`.placeholder-config-select[data-placeholder="${placeholder}"][data-field="schema"]`);
+        if (schemaSelect && config.schema) {
+          schemaSelect.value = config.schema;
+        }
+        
+        const optionsField = this.querySelector(`.placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`);
+        if (optionsField) {
+          optionsField.style.display = config.type === 'select' ? 'block' : 'none';
+        }
+      });
     }
 
     updatePlaceholderConfig(placeholder, field, value) {

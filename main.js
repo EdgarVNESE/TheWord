@@ -109,7 +109,7 @@ function createFieldDefinition(placeholder, config) {
     }
   }
   if (config.type === 'select') {
-    fieldDef.options = [];
+    fieldDef.options = config.options || [];
   }
   
   return fieldDef;

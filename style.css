@@ -9086,7 +9086,8 @@ body.dark-mode .searchable-dropdown .dropdown-item:hover {
 }
 
 .placeholder-config-input,
-.placeholder-config-select {
+.placeholder-config-select,
+.placeholder-config-textarea {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border-primary, #e2e8f0);
@@ -9098,14 +9099,22 @@ body.dark-mode .searchable-dropdown .dropdown-item:hover {
 }
 
 .placeholder-config-input:focus,
-.placeholder-config-select:focus {
+.placeholder-config-select:focus,
+.placeholder-config-textarea:focus {
   outline: none;
   border-color: var(--accent-blue, #3b82f6);
   box-shadow: 0 0 0 3px var(--accent-blue-light, #dbeafe);
 }
 
-.placeholder-config-input::placeholder {
+.placeholder-config-input::placeholder,
+.placeholder-config-textarea::placeholder {
   color: var(--text-secondary, #64748b);
+}
+
+.placeholder-config-textarea {
+  resize: vertical;
+  min-height: 80px;
+  font-family: inherit;
 }
 
 .placeholder-config-select {
@@ -9176,7 +9185,8 @@ body.dark-mode .searchable-dropdown .dropdown-item:hover {
 }
 
 [data-theme="dark"] .placeholder-config-input,
-[data-theme="dark"] .placeholder-config-select {
+[data-theme="dark"] .placeholder-config-select,
+[data-theme="dark"] .placeholder-config-textarea {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   border-color: var(--border-primary);
