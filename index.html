@@ -220,10 +220,8 @@
             }
             
             const viewFieldListBtn = document.getElementById('viewFieldListBtn');
-            console.log('viewFieldListBtn found:', !!viewFieldListBtn);
             if (viewFieldListBtn) {
                 viewFieldListBtn.addEventListener('click', () => {
-                    console.log('Button clicked, fileManager:', !!window.fileManager);
                     if (window.fileManager) {
                         window.fileManager.showBaseConfigFields();
                     } else {
