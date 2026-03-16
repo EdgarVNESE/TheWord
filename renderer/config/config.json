@@ -3,37 +3,51 @@
     {
       "name": "HĐ Chuyển Nhượng",
       "path": "templates/HĐ chuyển nhượng",
-      "description": "Hợp đồng chuyển nhượng quyền sử dụng đất",
       "icon": "📜"
     },
     {
       "name": "HĐ phân chia tài sản",
       "path": "templates/HĐ phân chia tài sản",
-      "description": "Hợp đồng phân chia tài sản thừa kế",
       "icon": "🏛️"
     },
     {
       "name": "Giấy Ủy Quyền",
       "path": "templates/Giấy Ủy Quyền",
-      "description": "Giấy ủy quyền",
       "icon": "📝"
     },
     {
-      "name": "Giấy Biến động đất đai",
-      "path": "templates/Biến động đất đai",
-      "description": "Giấy đăng ký biến động đất đai",
+      "name": "Đăng ký biến động",
+      "path": "templates/Đăng ký biến động",
+      "icon": "📋"
+    },
+    {
+      "name": "Chuyển mục đích",
+      "path": "templates/Chuyển mục đích",
+      "icon": "🏗️"
+    },
+    {
+      "name": "Đăng ký cấp mới",
+      "path": "templates/Đăng ký cấp mới",
+      "icon": "📄"
+    },
+    {
+      "name": "Đăng ký cấp lại - cấp đổi",
+      "path": "templates/Đăng ký cấp lại - cấp đổi",
+      "icon": "🔁"
+    },
+    {
+      "name": "Tờ trình - Quyết định",
+      "path": "templates/Tờ trình - Quyết định",
       "icon": "📋"
     },
     {
       "name": "Hôn nhân",
       "path": "templates/Hôn nhân",
-      "description": "Giấy tờ xác nhận hôn nhân",
       "icon": "👩‍❤️‍👨"
     },
     {
-      "name": "Thuế",
-      "path": "templates/Thuế",
-      "description": "Giấy tờ thuế",
+      "name": "Thông báo thuế",
+      "path": "templates/Thông báo thuế",
       "icon": "💰"
     }
   ]
