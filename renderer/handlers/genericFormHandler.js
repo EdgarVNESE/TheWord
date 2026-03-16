@@ -120,15 +120,36 @@ async function renderGenericForm(placeholders, config, folderPath) {
   dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
+  const normalizedExpandedPlaceholders = [...new Set(expandedPlaceholders.map(placeholder => {
+    const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return placeholder;
+    
+    const baseName = match[1];
+    const suffix = match[2] || '';
+    
+    if (config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        
+        for (const field of schema.fields) {
+          if (field.aliases === baseName) {
+            return field.name + suffix;
+          }
+        }
+      }
+    }
+    
+    return placeholder;
+  }))];
   
-  window.stateManager.setRenderParams({ placeholders: expandedPlaceholders, config, folderPath });
+  window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
   
   const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
   const groupLabels = window.getGroupLabels(config);
   const subgroupLabels = window.getSubgroupLabels(config);
   const grouped = {};
   
-  expandedPlaceholders.forEach(ph => {
+  normalizedExpandedPlaceholders.forEach(ph => {
     const def = phMapping[ph];
     if (!def) {return;}
     const groupKey = def.group;
@@ -138,7 +159,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     grouped[groupKey][subKey].push({ ph, def });
   });
   
-  const skipLandFields = getLandFieldsToSkip(expandedPlaceholders);
+  const skipLandFields = getLandFieldsToSkip(normalizedExpandedPlaceholders);
   window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
   window.stateManager.resetReuse();
   window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {el.value = '';});

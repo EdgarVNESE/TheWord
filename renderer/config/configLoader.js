@@ -86,7 +86,33 @@ function validateDotPlaceholder(fieldDef, placeholder) {
 function buildPlaceholderMapping(config, actualPlaceholders = null) {
   if (!config) return {};
   const mapping = {};
-  const actualPhSet = actualPlaceholders ? new Set(actualPlaceholders) : null;
+  
+  let normalizedPlaceholders = actualPlaceholders;
+  if (actualPlaceholders && config.fieldSchemas) {
+    normalizedPlaceholders = actualPlaceholders.map(placeholder => {
+      const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
+      if (!match) return placeholder;
+      
+      const baseName = match[1];
+      const suffix = match[2] || '';
+      
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        
+        for (const field of schema.fields) {
+          if (field.aliases === baseName) {
+            return field.name + suffix;
+          }
+        }
+      }
+      
+      return placeholder;
+    });
+    
+    normalizedPlaceholders = [...new Set(normalizedPlaceholders)];
+  }
+  
+  const actualPhSet = normalizedPlaceholders ? new Set(normalizedPlaceholders) : null;
   const schemaFields = {};
   if (config.fieldSchemas) {
     Object.keys(config.fieldSchemas).forEach(schemaName => {
@@ -111,6 +137,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         schemaDef.fields.forEach(fieldDef => {
           const placeholder = `${fieldDef.name}${suffix}`;
           if (actualPhSet && !actualPhSet.has(placeholder)) {return;}
+          
           const baseFieldName = fieldDef.name;
           
           if (!fieldDef.label) {
@@ -151,21 +178,21 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
   }
   
  
-  if (actualPlaceholders && actualPlaceholders.length > 0) {
-    const nameTPlaceholders = actualPlaceholders.filter(ph => /^NameT\d+$/.test(ph));
+  if (normalizedPlaceholders && normalizedPlaceholders.length > 0) {
+    const nameTPlaceholders = normalizedPlaceholders.filter(ph => /^NameT\d+$/.test(ph));
     nameTPlaceholders.forEach(nameTPlaceholder => {
       const number = nameTPlaceholder.match(/^NameT(\d+)$/)[1];
       const namePlaceholder = `Name${number}`;
       
-      if (!actualPlaceholders.includes(namePlaceholder) && !mapping[namePlaceholder]) {
-        const baseField = basePlaceholders['Name'] || {};
+      if (!normalizedPlaceholders.includes(namePlaceholder) && !mapping[namePlaceholder]) {
+        const baseField = schemaFields['Name'] || {};
         mapping[namePlaceholder] = {
           ...baseField, type: 'text', label: `Họ và tên ${number}`, group: 'UNKNOWN', subgroup: 'INFO', required: false
         };
       }
     });
     
-    const sortedPlaceholders = [...actualPlaceholders].sort((a, b) => {
+    const sortedPlaceholders = [...normalizedPlaceholders].sort((a, b) => {
       const aIsNameT = /^NameT\d+$/.test(a);
       const bIsNameT = /^NameT\d+$/.test(b);
       if (aIsNameT && !bIsNameT) return 1;
@@ -247,6 +274,22 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         return;
       }
       
+      if (config.fieldSchemas) {
+        const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
+        if (match) {
+          const aliasBaseName = match[1];
+          
+          for (const schema of Object.values(config.fieldSchemas)) {
+            if (!schema.fields) continue;
+            for (const field of schema.fields) {
+              if (field.aliases === aliasBaseName) {
+                return;
+              }
+            }
+          }
+        }
+      }
+      
       let foundMatch = false;
       
       if (config.fieldMappings) {
@@ -265,7 +308,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               const expectedPlaceholder = `${fieldDef.name}${suffix}`;
               if (placeholder === expectedPlaceholder) {
                 const baseFieldName = fieldDef.name;
-                const baseField = basePlaceholders[baseFieldName] || {};
+                const baseField = schemaFields[baseFieldName] || {};
                 const fieldConfig = {
                   ...baseField,
                   ...fieldDef,
@@ -320,7 +363,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const validatedDotPlaceholder = validateDotPlaceholder(schemaField, placeholder);
           if (validatedDotPlaceholder !== undefined) {mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;}
         } else {
-          const baseField = basePlaceholders[fieldName];
+          const baseField = schemaFields[fieldName];
           if (baseField) {
           let autoLabel = placeholder; 
           autoLabel = autoLabel.replace(/[0-9_]+$/, '');
@@ -423,14 +466,14 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
     }
   });
   
-  if (actualPlaceholders) {
-    actualPlaceholders.forEach(placeholder => {
+  if (normalizedPlaceholders) {
+    normalizedPlaceholders.forEach(placeholder => {
       const gtMatch = placeholder.match(/^gt(\d*)$/);
       if (gtMatch && mapping[placeholder]) {
         const suffix = gtMatch[1];
         const GTKey = suffix ? `GT${suffix}` : 'GT';
         
-        if (!actualPlaceholders.includes(GTKey) && !mapping[GTKey]) {
+        if (!normalizedPlaceholders.includes(GTKey) && !mapping[GTKey]) {
           const gtMapping = mapping[placeholder];
           const nameKey = suffix ? `Name${suffix}` : 'Name';
           let targetGroup = gtMapping.group;

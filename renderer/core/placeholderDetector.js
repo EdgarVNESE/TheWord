@@ -52,6 +52,9 @@
             if (field.name) {
               placeholderNames.add(field.name);
             }
+            if (field.aliases) {
+              placeholderNames.add(field.aliases);
+            }
           });
         }
       });

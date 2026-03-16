@@ -85,7 +85,7 @@
 
     findGroupFromFieldSchemas(baseName, fieldSchemas) {
       for (const [schemaName, schema] of Object.entries(fieldSchemas)) {
-        const field = schema.fields.find(f => f.name === baseName);
+        const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
         if (field && schema.applicableTo && schema.applicableTo.length > 0) {
           return schema.applicableTo;
         }

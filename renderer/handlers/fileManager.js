@@ -17,6 +17,11 @@
     async onInit() {
       await this.loadFolders();
       this.renderFolderList();
+      
+      const lastFolderName = localStorage.getItem('lastSelectedFolder');
+      if (lastFolderName && this.folders.some(f => f.name === lastFolderName)) {
+        await this.selectFolder(lastFolderName);
+      }
     }
 
     async loadFolders() {
@@ -139,6 +144,8 @@
       this.files = await this.loadFilesInFolder(folder.path);
       this.renderFolderList();
       this.renderFileList();
+    
+      localStorage.setItem('lastSelectedFolder', folderName);
       
       const addBtn = document.getElementById('addFileBtn');
       if (addBtn) addBtn.disabled = false;
@@ -591,10 +598,11 @@
           schema.fields.forEach(field => {
             const fieldLabel = field.label || field.name;
             const isRequired = field.required ? '⭐' : '';
+            const aliases = field.aliases ? ` - ${field.aliases}` : '';
             
             modalHTML += `
                   <div class="placeholder-info-item placeholder-info-item-deletable" data-field-name="${field.name}" data-schema="${schemaName}">
-                    <span class="placeholder-info-badge">${field.name}</span>
+                    <span class="placeholder-info-badge">${field.name}${aliases}</span>
                     <span class="placeholder-info-label">
                       <span class="placeholder-info-label-inner">${fieldLabel} ${isRequired}</span>
                     </span>
@@ -669,7 +677,8 @@
         const deleteItems = modal.querySelectorAll('.placeholder-info-item-deletable');
         const self = this;
         deleteItems.forEach(item => {
-          item.addEventListener('click', async (e) => {
+          item.addEventListener('contextmenu', async (e) => {
+            e.preventDefault();
             e.stopPropagation();
             const fieldName = item.getAttribute('data-field-name');
             const schemaName = item.getAttribute('data-schema');

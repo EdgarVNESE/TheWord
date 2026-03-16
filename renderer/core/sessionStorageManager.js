@@ -357,9 +357,20 @@
       if (config?.fieldMappings) {
         config.fieldMappings.forEach((mapping) => {
           if (mapping.source === "localStorage" && mapping.subgroups) {
+            const templateGroups = config.groups || [];
+            const hasApplicableGroup = mapping.applicableGroups?.some(group => 
+              templateGroups.includes(group)
+            );
+            
+            if (!hasApplicableGroup) {
+              return;
+            }
+            
             mapping.subgroups.forEach((subgroup) => {
               const groupId = typeof subgroup === "string" ? subgroup : subgroup.id;
-              if (dataGroups[groupId]) delete dataGroups[groupId];
+              if (dataGroups[groupId]) {
+                delete dataGroups[groupId];
+              }
             });
           }
         });

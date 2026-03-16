@@ -2,7 +2,7 @@ const fs = require("fs");
 const PizZip = require("pizzip");
 const Docxtemplater = require("docxtemplater");
 const expressionParser = require("docxtemplater/expressions.js");
-const { getPlaceholders } = require("./placeholder");
+const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
 const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 
@@ -253,6 +253,21 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     const content = fs.readFileSync(templatePath);
     const zip = new PizZip(content);
     const templatePhs = getPlaceholders(templatePath);
+    let baseConfig = null;
+    try {
+      const baseConfigPath = path.join(__dirname, '..', 'renderer', 'config', 'baseConfig.json');
+      baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
+    } catch (e) {}
+    
+    const aliasMap = {};
+    if (baseConfig) {
+      templatePhs.forEach(ph => {
+        const resolvedName = resolveAliasToFieldName(ph, baseConfig);
+        if (resolvedName !== ph) {
+          aliasMap[ph] = resolvedName;
+        }
+      });
+    }
     
     const docXml = zip.files["word/document.xml"].asText();
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
@@ -309,7 +324,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     const fullData = {};
-    templatePhs.forEach(ph => {fullData[ph] = data[ph] !== undefined ? data[ph] : '';});
+    templatePhs.forEach(ph => {
+      if (aliasMap[ph]) {
+        const realFieldName = aliasMap[ph];
+        fullData[ph] = data[realFieldName] !== undefined ? data[realFieldName] : '';
+      } else {
+        fullData[ph] = data[ph] !== undefined ? data[ph] : '';
+      }
+    });
     
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
