@@ -593,7 +593,9 @@ class LandPriceUI {
   async deleteLandPrice(id) {
     const landPrice = window.landPriceManager.getLandPriceById(id);
     if (!landPrice) return;
-    if (!confirm(`Bạn có chắc muốn xóa bảng giá đất này?`)) {return;}
+    
+    const confirmed = await showConfirm('Bạn có chắc muốn xóa bảng giá đất này?');
+    if (!confirmed) return;
 
     try {
       await window.landPriceManager.deleteLandPrice(id);
