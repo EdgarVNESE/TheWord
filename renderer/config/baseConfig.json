@@ -38,10 +38,10 @@
         {"name":"QDLHS","order":11,"label":"Quyết định ly hôn số","placeholder":"  ","type":"text","required":true},
         {"name":"Noi_CapHN","order":13,"label":"Nơi cấp giấy HN","type":"textarea","placeholder":"  ","required":true},
         {"name":"Ngay_CapHN","order":12,"label":"Ngày cấp giấy HN","type":"date","required":true},
-        {"name":"Noi_CapDie","order":15,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
+        {"name":"Noi_CapTu","order":15,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
         {"name":"TLKT","label":"Trích lục khai tử","type":"textarea","required":true},
-        {"name":"Date_Die","order":13,"label":"Ngày mất","type":"date","required":true},
-        {"name":"Ngay_CapDie","order":14,"label":"Ngày cấp giấy tử","type":"date","required":true}
+        {"name":"Date_Tu","order":13,"label":"Ngày mất","type":"date","required":true},
+        {"name":"Ngay_CapTu","order":14,"label":"Ngày cấp giấy tử","type":"date","required":true}
       ]
     },
     "LandInfo": {
