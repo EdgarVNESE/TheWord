@@ -1,26 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "test",
-      "filename": "test.docx",
-      "name": "test",
-      "description": "",
-      "groups": ["TTHN","LAND"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"]
-      }
-    },
-    {
-      "id": "test2",
-      "filename": "test2.docx",
-      "name": "test2",
-      "description": "",
-      "groups": ["TTHN","LAND"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"]
-      }
-    }
-  ]
+  "templates": []
 }
