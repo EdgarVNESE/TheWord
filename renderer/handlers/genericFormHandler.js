@@ -286,21 +286,22 @@ async function renderGenericForm(placeholders, config, folderPath) {
       return !window.visibleSubgroups.has(subId);
     });
     
-    const schema = groupMapping ? groupMapping.schema : null;
-    const isPersonalInfoGroup = schema === 'PersonalInfo' || (availableSubgroups.length > 0 && availableSubgroups[0] && (typeof availableSubgroups[0] === 'string' ? availableSubgroups[0] : availableSubgroups[0].id).startsWith('MEN'));
-    
-    if (hiddenSubgroups.length > 0 && !isPersonalInfoGroup) {
-      const firstHidden = hiddenSubgroups[0];
-      const subLabel = typeof firstHidden === 'string' ? firstHidden : (firstHidden.label || firstHidden.id);
-      
-      groupDiv.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-          <button class="add-subgroup-btn" data-group="${groupKey}">
-            ➕ ${subLabel}
-          </button>
-        </div>
-      `;
-    } 
+    // Don't show external add button anymore since we have inline buttons in subgroups
+    // const schema = groupMapping ? groupMapping.schema : null;
+    // const isPersonalInfoGroup = schema === 'PersonalInfo' || (availableSubgroups.length > 0 && availableSubgroups[0] && (typeof availableSubgroups[0] === 'string' ? availableSubgroups[0] : availableSubgroups[0].id).startsWith('MEN'));
+    // 
+    // if (hiddenSubgroups.length > 0 && !isPersonalInfoGroup) {
+    //   const firstHidden = hiddenSubgroups[0];
+    //   const subLabel = typeof firstHidden === 'string' ? firstHidden : (firstHidden.label || firstHidden.id);
+    //   
+    //   groupDiv.innerHTML = `
+    //     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    //       <button class="add-subgroup-btn" data-group="${groupKey}">
+    //         ➕ ${subLabel}
+    //       </button>
+    //     </div>
+    //   `;
+    // } 
 
     if (groupSources[groupKey] === "localStorage") {
       let suffix = '';

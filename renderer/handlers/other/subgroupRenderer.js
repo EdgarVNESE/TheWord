@@ -76,10 +76,22 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1] : 
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1].id) === subKey;
   
-  const shouldShowAddButton = isPersonalInfoSubgroup && hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
+  const shouldShowAddButton = hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
+  
+  // Get generic label for the button (remove numbers/suffixes)
+  let buttonLabel = subgroupLabels[subKey] || subKey;
+  if (buttonLabel) {
+    // Remove numbers and common suffixes like "1", "2", etc.
+    buttonLabel = buttonLabel.replace(/\s*\d+$/, '').trim();
+    // If it's empty after removing numbers, use the original
+    if (!buttonLabel) {
+      buttonLabel = subgroupLabels[subKey] || subKey;
+    }
+  }
+  
   const addButtonHtml = shouldShowAddButton ? `
-    <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}" title="Thêm thông tin cá nhân mới">
-      ➕ Thông tin cá nhân
+    <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}" title="Thêm ${buttonLabel} mới">
+      ➕ ${buttonLabel}
     </button>
   ` : '';
   
