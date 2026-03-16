@@ -3937,6 +3937,56 @@ body.dark-mode .add-subgroup-btn:hover {
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.5);
 }
 
+/* Inline add button styles */
+.add-subgroup-btn-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.25);
+}
+
+.add-subgroup-btn-inline:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.4);
+}
+
+.add-subgroup-btn-inline:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+}
+
+/* Dark mode styles for inline add button */
+body.dark-mode .add-subgroup-btn-inline {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.3);
+}
+
+body.dark-mode .add-subgroup-btn-inline:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.5);
+}
+
+.add-button-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #ddd;
+}
+
+body.dark-mode .add-button-row {
+  border-top-color: #555;
+}
+
 
 /* Nút "Làm mới" đã được loại bỏ - chức năng này có trong Quản Lý Dữ Liệu */
 

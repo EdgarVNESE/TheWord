@@ -31,12 +31,64 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       <span>Quét CCCD</span>
     </button>
   ` : '';
+
+  const availableSubgroups = allSubgroups.filter(sg => {
+    const subId = typeof sg === 'string' ? sg : sg.id;
+    const subIndex = allSubgroups.findIndex(s => {
+      const sId = typeof s === 'string' ? s : s.id;
+      return sId === subId;
+    });
+    const suffix = groupMapping && groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
+    
+    const hasPlaceholder = window.stateManager && window.stateManager.getRenderDataStructures() ? 
+      Object.keys(window.stateManager.getRenderDataStructures().phMapping || {}).some(ph => {
+        const phDef = window.stateManager.getRenderDataStructures().phMapping[ph];
+        if (!phDef) return false;
+        if (phDef.group !== groupKey) return false;
+        if (suffix && suffix !== '') {
+          const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+          if (match) {
+            const phSuffix = match[2];
+            return phSuffix === String(suffix) && phDef.subgroup === subId;
+          }
+          return false;
+        } else {
+          const hasNumericSuffix = /\d+$/.test(ph);
+          if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
+          return false;
+        }
+      }) : false;
+    return hasPlaceholder;
+  });
+  
+  const hiddenSubgroups = availableSubgroups.filter(sg => {
+    const subId = typeof sg === 'string' ? sg : sg.id;
+    return !window.visibleSubgroups.has(subId);
+  });
+  
+  const currentVisibleSubgroups = availableSubgroups.filter(sg => {
+    const subId = typeof sg === 'string' ? sg : sg.id;
+    return window.visibleSubgroups.has(subId);
+  });
+  
+  const isLastVisibleSubgroup = currentVisibleSubgroups.length > 0 && 
+    (typeof currentVisibleSubgroups[currentVisibleSubgroups.length - 1] === 'string' ? 
+     currentVisibleSubgroups[currentVisibleSubgroups.length - 1] : 
+     currentVisibleSubgroups[currentVisibleSubgroups.length - 1].id) === subKey;
+  
+  const shouldShowAddButton = isPersonalInfoSubgroup && hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
+  const addButtonHtml = shouldShowAddButton ? `
+    <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}" title="Thêm thông tin cá nhân mới">
+      ➕ Thông tin cá nhân
+    </button>
+  ` : '';
   
   subgroupDiv.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
       <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
       <div style="display: flex; gap: 8px;">
         ${ocrButtonHtml}
+        ${addButtonHtml}
         ${deleteButtonHtml}
       </div>
     </div>

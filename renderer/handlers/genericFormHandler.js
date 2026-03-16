@@ -286,21 +286,21 @@ async function renderGenericForm(placeholders, config, folderPath) {
       return !window.visibleSubgroups.has(subId);
     });
     
-    if (hiddenSubgroups.length > 0) {
+    const schema = groupMapping ? groupMapping.schema : null;
+    const isPersonalInfoGroup = schema === 'PersonalInfo' || (availableSubgroups.length > 0 && availableSubgroups[0] && (typeof availableSubgroups[0] === 'string' ? availableSubgroups[0] : availableSubgroups[0].id).startsWith('MEN'));
+    
+    if (hiddenSubgroups.length > 0 && !isPersonalInfoGroup) {
       const firstHidden = hiddenSubgroups[0];
       const subLabel = typeof firstHidden === 'string' ? firstHidden : (firstHidden.label || firstHidden.id);
       
       groupDiv.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-          <h3 style="margin: 0;">${groupLabels[groupKey] || groupKey}</h3>
           <button class="add-subgroup-btn" data-group="${groupKey}">
             ➕ ${subLabel}
           </button>
         </div>
       `;
-    } else {
-      groupDiv.innerHTML = `<h3>${groupLabels[groupKey] || groupKey}</h3>`;
-    }
+    } 
 
     if (groupSources[groupKey] === "localStorage") {
       let suffix = '';
@@ -427,6 +427,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   });
                 }
                 setupReuseDataListeners();
+                setupInlineAddButtonListeners();
                 if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
               }, 50);
               setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
@@ -436,6 +437,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
       }
     });
   });
+
+  setupInlineAddButtonListeners();
 
   const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
   removeButtons.forEach(btn => {
@@ -763,6 +766,117 @@ function setupReuseDataListeners() {
     };
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
+  });
+}
+
+function setupInlineAddButtonListeners() {
+  const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
+  inlineAddButtons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const groupKey = btn.dataset.group;
+      const currentSubgroup = btn.dataset.subgroup;
+      const renderParams = window.stateManager.getRenderParams();
+      const renderData = window.stateManager.getRenderDataStructures();
+      if (!renderParams || !renderData) {return;}
+      const { config } = renderParams;
+      const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
+      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+      
+      if (groupMapping && groupMapping.subgroups) {
+        const availableSubgroups = groupMapping.subgroups.filter(sg => {
+          const subId = typeof sg === 'string' ? sg : sg.id;
+          const subIndex = groupMapping.subgroups.findIndex(s => {
+            const sId = typeof s === 'string' ? s : s.id;
+            return sId === subId;
+          });
+          const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
+          
+          const hasPlaceholder = Object.keys(phMapping).some(ph => {
+            const phDef = phMapping[ph];
+            if (!phDef) return false;
+            if (phDef.group !== groupKey) return false;
+            if (suffix && suffix !== '') {
+              const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+              if (match) {
+                const phSuffix = match[2];
+                return phSuffix === String(suffix) && phDef.subgroup === subId;
+              }
+              return false;
+            } else {
+              const hasNumericSuffix = /\d+$/.test(ph);
+              if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
+              return false;
+            }
+          });
+          return hasPlaceholder;
+        });
+        
+        const nextHidden = availableSubgroups.find(sg => {
+          const subId = typeof sg === 'string' ? sg : sg.id;
+          return !window.visibleSubgroups.has(subId);
+        });
+        
+        if (nextHidden) {
+          const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
+          window.visibleSubgroups.add(subgroupId);
+          const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
+          const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
+          if (sectionDiv) {
+            const groupDiv = sectionDiv.querySelector('.form-group');
+            if (groupDiv) {
+              groupDiv.appendChild(newSubgroupDiv);
+              btn.style.display = 'none';
+              
+              setTimeout(() => {
+                const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
+                if (removeBtn) {
+                  removeBtn.addEventListener('click', async () => {
+                    const subgroupIdToRemove = removeBtn.dataset.subgroup;
+                    const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
+                    const confirmed = await new Promise((resolve) => {
+                      showConfirm(
+                        `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`,
+                        () => resolve(true),
+                        () => resolve(false)
+                      );
+                    });
+                    if (!confirmed) return;   
+                    window.visibleSubgroups.delete(subgroupIdToRemove);
+                    groupDiv.removeChild(newSubgroupDiv);
+                    
+                    const remainingHidden = availableSubgroups.filter(sg => {
+                      const subId = typeof sg === 'string' ? sg : sg.id;
+                      return !window.visibleSubgroups.has(subId);
+                    });
+                    if (remainingHidden.length > 0) {
+                      const visibleSubgroupsInGroup = availableSubgroups.filter(sg => {
+                        const subId = typeof sg === 'string' ? sg : sg.id;
+                        return window.visibleSubgroups.has(subId);
+                      });
+                      if (visibleSubgroupsInGroup.length > 0) {
+                        const lastVisible = visibleSubgroupsInGroup[visibleSubgroupsInGroup.length - 1];
+                        const lastVisibleId = typeof lastVisible === 'string' ? lastVisible : lastVisible.id;
+                        const lastVisibleSubgroup = window.stateManager.querySelector(`[data-subgroup-id="${lastVisibleId}"]`);
+                        if (lastVisibleSubgroup) {
+                          const addBtn = lastVisibleSubgroup.querySelector('.add-subgroup-btn-inline');
+                          if (addBtn) {
+                            addBtn.style.display = '';
+                          }
+                        }
+                      }
+                    }
+                  });
+                }
+                setupReuseDataListeners();
+                setupInlineAddButtonListeners();
+                if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
+              }, 50);
+              setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
+            }
+          }
+        }
+      }
+    });
   });
 }
 
