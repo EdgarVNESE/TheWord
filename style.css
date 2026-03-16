@@ -3391,7 +3391,7 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   position: fixed;
   top: 20px;
   right: 20px;
-  z-index: 10100;
+  z-index: 1010;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -3673,7 +3673,7 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   border-radius: 6px;
   max-height: 280px;
   overflow-y: auto;
-  z-index: 1000;
+  z-index: 998;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
@@ -4006,7 +4006,7 @@ body.dark-mode .form-subgroup {
   border: 2px solid #3b82f6;
   border-radius: 10px;
   box-shadow: 0 -10px 28px rgba(59, 130, 246, 0.22), 0 -4px 10px rgba(0, 0, 0, 0.08);
-  z-index: 1000;
+  z-index: 999;
   display: none;
   margin-bottom: 6px;
   animation: dropdownSlideUp 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -8065,7 +8065,7 @@ body.dark-mode .btn-confirm-export:hover {
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 100;
+  z-index: 1000;
   display: none;
 }
 
@@ -9681,4 +9681,99 @@ input[type="email"],
 input[type="tel"],
 input[type="date"] {
   cursor: pointer !important;
+}
+
+/* ========================================
+   Hide Scrollbars System-wide
+   ======================================== */
+
+/* Hide scrollbars for webkit browsers (Chrome, Safari, Edge) */
+::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Hide scrollbars for Firefox */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* Hide scrollbars for all elements */
+html, body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ensure content is still scrollable */
+.main-content,
+.panel-content,
+.form-container,
+.template-container,
+.folder-list-container,
+.file-list-container,
+.config-wizard-body,
+.person-manager-body,
+.management-page-body,
+.file-manager-body {
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.main-content::-webkit-scrollbar,
+.panel-content::-webkit-scrollbar,
+.form-container::-webkit-scrollbar,
+.template-container::-webkit-scrollbar,
+.folder-list-container::-webkit-scrollbar,
+.file-list-container::-webkit-scrollbar,
+.config-wizard-body::-webkit-scrollbar,
+.person-manager-body::-webkit-scrollbar,
+.management-page-body::-webkit-scrollbar,
+.file-manager-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Override any existing scrollbar styles */
+.land-type-dropdown::-webkit-scrollbar,
+.editable-select-dropdown::-webkit-scrollbar,
+.placeholder-list::-webkit-scrollbar,
+.subgroup-management::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+}
+
+.land-type-dropdown,
+.editable-select-dropdown,
+.placeholder-list,
+.subgroup-management {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+/* ========================================
+   Fix Reuse Dropdown Interaction Issue
+   ======================================== */
+
+/* Ensure reuse dropdown has higher z-index than validation errors */
+.reuse-dropdown-menu {
+  z-index: 99999 !important;
 }
