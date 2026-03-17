@@ -362,14 +362,32 @@
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
       
       const actuallyReusedLocalStorageGroups = new Set();
+      const allSubgroupsToExclude = new Set();
+      
       if (reusedGroups && reusedGroups.size > 0) {
         reusedGroups.forEach((reusedKey) => {
           if (reusedKey.startsWith("localStorage:")) {
             const groupKey = reusedKey.replace("localStorage:", "");
             actuallyReusedLocalStorageGroups.add(groupKey);
+            
+            if (config?.fieldMappings) {
+              const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
+              if (mapping && mapping.subgroups) {
+                mapping.subgroups.forEach((subgroup) => {
+                  const subgroupId = typeof subgroup === "string" ? subgroup : subgroup.id;
+                  allSubgroupsToExclude.add(subgroupId);
+                });
+              }
+            }
           }
         });
       }
+      
+      allSubgroupsToExclude.forEach(subgroupId => {
+        if (dataGroups[subgroupId]) {
+          delete dataGroups[subgroupId];
+        }
+      });
       
       actuallyReusedLocalStorageGroups.forEach(groupId => {
         if (dataGroups[groupId]) {
@@ -385,7 +403,9 @@
           const isFromLocalStorage = reusedKey.startsWith("localStorage:");
           if (isFromLocalStorage) {
             const groupKey = reusedKey.replace("localStorage:", "");
-            delete dataGroups[groupKey];
+            if (dataGroups[groupKey]) {
+              delete dataGroups[groupKey];
+            }
             processedGroups.add(groupKey);
             return;
           }
