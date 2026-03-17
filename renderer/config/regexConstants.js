@@ -1,6 +1,6 @@
 const CCCD_PATTERN = /^\d{9}$|^\d{12}$/;
 const PHONE_PATTERN = /^\d{10}$/;
-const MST_PATTERN = /^\d{10}$|^\d{13}$/;
+const MST_PATTERN = /^\d{10}$|^\d{12}$|^\d{13}$/;
 const LAND_CODE_PATTERN = /^([A-Z]+)/i;
 const LAND_CODE_AREA_PATTERN = /^([A-Z]+)\s+(\d+(?:\.\d+)?)/i;
 const AREA_LAND_CODE_PATTERN = /^(\d+(?:\.\d+)?)\s*m2?\s+([A-Z]+)/i;

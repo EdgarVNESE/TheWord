@@ -36,11 +36,26 @@ function formatPhoneNumber(phoneNumber) {
 }
 
 function formatMST(mst) {
-  if (!mst || (mst.length !== 10 && mst.length !== 13) || !/^\d{10}$|^\d{13}$/.test(mst)) return "";
+  if (!mst || !/^\d{10}$|^\d{12}$|^\d{13}$/.test(mst)) return "";
+  
   if (mst.length === 10) {
     return `${mst.slice(0, 3)}.${mst.slice(3, 6)}.${mst.slice(6, 9)}.${mst.slice(9, 10)}`;
+  } else if (mst.length === 12) {
+    return `${mst.slice(0, 3)}.${mst.slice(3, 6)}.${mst.slice(6, 9)}.${mst.slice(9, 12)}`;
   } else {
     return `${mst.slice(0, 3)}.${mst.slice(3, 6)}.${mst.slice(6, 9)}.${mst.slice(9, 13)}`;
+  }
+}
+
+function formatMSTForWord(mst) {
+  if (!mst || !/^\d{10}$|^\d{12}$|^\d{13}$/.test(mst)) return "";
+  
+  if (mst.length === 10) {
+    return mst;
+  } else if (mst.length === 12) {
+    return mst;
+  } else {
+    return `${mst.slice(0, 10)}-${mst.slice(10, 13)}`;
   }
 }
 
@@ -208,6 +223,7 @@ window.expandLandType = expandLandType;
 window.formatCCCD = formatCCCD;
 window.formatPhoneNumber = formatPhoneNumber;
 window.formatMST = formatMST;
+window.formatMSTForWord = formatMSTForWord;
 window.formatDate = formatDate;
 window.formatWithCommas = formatWithCommas;
 window.numberToVietnameseWords = numberToVietnameseWords;

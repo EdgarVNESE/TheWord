@@ -100,6 +100,23 @@ function sanitizeDataStrings(dataObj) {
   });
 }
 
+function processMSTFields(dataObj) {
+  Object.keys(dataObj).forEach(key => {
+    if (key.includes('MST') && typeof dataObj[key] === 'string' && dataObj[key].trim()) {
+      const rawMST = dataObj[key].replace(/\./g, '');
+      if (typeof window !== 'undefined' && window.formatMSTForWord) {
+        dataObj[key] = window.formatMSTForWord(rawMST);
+      } else {
+        if (rawMST.length === 13) {
+          dataObj[key] = `${rawMST.slice(0, 10)}-${rawMST.slice(10, 13)}`;
+        } else {
+          dataObj[key] = rawMST;
+        }
+      }
+    }
+  });
+}
+
 function handleTemplateError(error, templatePath, phase = 'compile') {
   const isUnclosedTagError = error.message && (
     error.message.includes('Unclosed tag') || 
@@ -360,9 +377,11 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data);
     sanitizeDataStrings(data);
+    processMSTFields(data);
     processAreaFields(data, options.phMapping);
     processHTSDFields(fullData);
     sanitizeDataStrings(fullData);
+    processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);

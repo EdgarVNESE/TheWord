@@ -170,7 +170,7 @@ function setupMSTInput(el) {
     let rawValue = getRawValue(e.target.value);
     e.target.value = rawValue;
     if (rawValue.length > 0 && !window.REGEX.MST_PATTERN.test(rawValue)) {
-      setInputWarning(e.target, 'MST phải là 10 hoặc 13 số');
+      setInputWarning(e.target, 'MST phải là 10, 12 hoặc 13 số');
     } else {
       clearInputStyle(e.target);
     }
@@ -180,7 +180,7 @@ function setupMSTInput(el) {
     let rawValue = getRawValue(e.target.value);
     if (!rawValue) return;
     if (!window.REGEX.MST_PATTERN.test(rawValue)) {
-      setInputValidation(e.target, false, 'MST phải là 10 hoặc 13 số');
+      setInputValidation(e.target, false, 'MST phải là 10, 12 hoặc 13 số');
       e.target.value = rawValue;
       return;
     }
