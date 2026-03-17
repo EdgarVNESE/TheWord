@@ -1,16 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "phi-u-y-u-c-u-o-c",
-      "filename": "Phiếu yêu cầu Đo Đạc.docx",
-      "name": "Phiếu yêu cầu Đo Đạc",
-      "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    }
-  ]
+  "templates": []
 }

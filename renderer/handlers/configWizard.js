@@ -146,7 +146,7 @@
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
       
       const groupCategories = {
-        'Thông tin cá nhân': ['TTHN', 'NT', 'NTT'],
+        'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
         'Thừa kế': ['NM', 'NTK', 'MP'],
         'Khác': ['LAND', 'PAGE']

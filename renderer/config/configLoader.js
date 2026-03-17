@@ -96,32 +96,32 @@ function validateDotPlaceholder(fieldDef, placeholder) {
 function buildPlaceholderMapping(config, actualPlaceholders = null) {
   if (!config) return {};
   const mapping = {};
-  
+
   let normalizedPlaceholders = actualPlaceholders;
   if (actualPlaceholders && config.fieldSchemas) {
     normalizedPlaceholders = actualPlaceholders.map(placeholder => {
       const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
       if (!match) return placeholder;
-      
+
       const baseName = match[1];
       const suffix = match[2] || '';
-      
+
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
-        
+
         for (const field of schema.fields) {
           if (field.aliases === baseName) {
             return field.name + suffix;
           }
         }
       }
-      
+
       return placeholder;
     });
-    
+
     normalizedPlaceholders = [...new Set(normalizedPlaceholders)];
   }
-  
+
   const actualPhSet = normalizedPlaceholders ? new Set(normalizedPlaceholders) : null;
   const schemaFields = {};
   if (config.fieldSchemas) {
@@ -134,7 +134,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     });
   }
-  
+
   if (config.fieldMappings) {
     config.fieldMappings.forEach(mappingDef => {
       const { group, subgroups, schema, suffixes, defaultGTs } = mappingDef;
@@ -147,9 +147,9 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         schemaDef.fields.forEach(fieldDef => {
           const placeholder = `${fieldDef.name}${suffix}`;
           if (actualPhSet && !actualPhSet.has(placeholder)) {return;}
-          
+
           const baseFieldName = fieldDef.name;
-          
+
           if (!fieldDef.label) {
             let autoLabel = placeholder;
             autoLabel = autoLabel.replace(/[0-9_]+$/, '');
@@ -157,20 +157,20 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
             autoLabel = autoLabel.charAt(0).toUpperCase() + autoLabel.slice(1);
             fieldDef.label = autoLabel;
           }
-          
+
           const fieldConfig = {
             ...fieldDef,
             group: group,
             subgroup: subgroupId,
             subgroupLabel: subgroupLabel
           };
-          
+
           if (fieldDef.hasOwnProperty('required')) {
             fieldConfig.required = fieldDef.required;
-          } else if (!fieldConfig.hasOwnProperty('required')) { 
+          } else if (!fieldConfig.hasOwnProperty('required')) {
             fieldConfig.required = false;
           }
-          
+
           if (fieldDef.label) {fieldConfig.label = fieldDef.label;}
           if (baseFieldName === 'GT' && defaultGTs && defaultGTs[subIndex]) {fieldConfig.defaultValue = defaultGTs[subIndex];}
           if (placeholder.includes("Address")) {
@@ -178,7 +178,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               fieldConfig.type = "address-select";
             }
           }
-          
+
           const validatedDotPlaceholder = validateDotPlaceholder(fieldDef, placeholder);
           if (validatedDotPlaceholder !== undefined) {fieldConfig.dotPlaceholder = validatedDotPlaceholder;}
           mapping[placeholder] = fieldConfig;
@@ -186,22 +186,9 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       });
     });
   }
+
   
- 
   if (normalizedPlaceholders && normalizedPlaceholders.length > 0) {
-    const nameTPlaceholders = normalizedPlaceholders.filter(ph => /^NameT\d+$/.test(ph));
-    nameTPlaceholders.forEach(nameTPlaceholder => {
-      const number = nameTPlaceholder.match(/^NameT(\d+)$/)[1];
-      const namePlaceholder = `Name${number}`;
-      
-      if (!normalizedPlaceholders.includes(namePlaceholder) && !mapping[namePlaceholder]) {
-        const baseField = schemaFields['Name'] || {};
-        mapping[namePlaceholder] = {
-          ...baseField, type: 'text', label: `Họ và tên ${number}`, group: 'UNKNOWN', subgroup: 'INFO', required: false
-        };
-      }
-    });
-    
     const sortedPlaceholders = [...normalizedPlaceholders].sort((a, b) => {
       const aIsNameT = /^NameT\d+$/.test(a);
       const bIsNameT = /^NameT\d+$/.test(b);
@@ -209,19 +196,19 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       if (!aIsNameT && bIsNameT) return -1;
       return 0;
     });
-    
+
     sortedPlaceholders.forEach(placeholder => {
       if (mapping[placeholder]) return;
-      
+
       const baseName = placeholder.replace(/\d+$/, '');
       if (baseName === 'gt') {
         const suffix = placeholder.replace('gt', '');
         const GTKey = suffix ? `GT${suffix}` : 'GT';
-        
+
         let targetGroup = null;
         let targetSubgroup = null;
         let targetSubgroupLabel = null;
-        
+
         const nameKey = suffix ? `Name${suffix}` : 'Name';
         if (mapping[nameKey]) {
           targetGroup = mapping[nameKey].group;
@@ -246,14 +233,14 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               }
             }
           }
-          
+
           if (!targetGroup) {
             targetGroup = 'PersonalInfo';
             targetSubgroup = suffix ? `MEN${suffix}` : 'MEN1';
             targetSubgroupLabel = 'Thông tin cá nhân';
           }
         }
-        
+
         if (!mapping[GTKey]) {
           mapping[GTKey] = {
             type: 'select',
@@ -266,7 +253,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
             required: true
           };
         }
-        
+
         mapping[placeholder] = {
           type: 'text',
           label: 'Giới tính (chữ thường)',
@@ -278,17 +265,17 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         };
         return;
       }
-      
+
       const autoGeneratedFields = ['Sex', 'NameT', 'S_Text', 'MoneyText', 'Ngay_Full'];
       if (autoGeneratedFields.includes(baseName)) {
         return;
       }
-      
+
       if (config.fieldSchemas) {
         const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
         if (match) {
           const aliasBaseName = match[1];
-          
+
           for (const schema of Object.values(config.fieldSchemas)) {
             if (!schema.fields) continue;
             for (const field of schema.fields) {
@@ -299,9 +286,9 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           }
         }
       }
-      
+
       let foundMatch = false;
-      
+
       if (config.fieldMappings) {
         config.fieldMappings.forEach(mappingDef => {
           if (foundMatch) return;
@@ -324,13 +311,13 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                   ...fieldDef,
                   group: group, subgroup: subgroupId, subgroupLabel: subgroupLabel
                 };
-                
+
                 if (fieldDef.hasOwnProperty('required')) {
                   fieldConfig.required = fieldDef.required;
                 } else if (!fieldConfig.hasOwnProperty('required')) {
                   fieldConfig.required = false;
                 }
-                
+
                 if (fieldDef.label) {
                   fieldConfig.label = fieldDef.label;
                 } else if (!fieldConfig.label) {
@@ -340,11 +327,11 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                   autoLabel = autoLabel.charAt(0).toUpperCase() + autoLabel.slice(1);
                   fieldConfig.label = autoLabel;
                 }
-                
+
                 if (placeholder.includes("Address")) {fieldConfig.type = "address-select";}
                 const validatedDotPlaceholder = validateDotPlaceholder(fieldDef, placeholder);
                 if (validatedDotPlaceholder !== undefined) {fieldConfig.dotPlaceholder = validatedDotPlaceholder;}
-                
+
                 mapping[placeholder] = fieldConfig;
                 foundMatch = true;
               }
@@ -352,7 +339,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           });
         });
       }
-      
+
       if (!foundMatch) {
         const fieldName = placeholder.replace(/\d+$/, '');
         const schemaField = schemaFields[fieldName];
@@ -361,64 +348,63 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
             ...schemaField,
             group: 'UNKNOWN', subgroup: 'INFO'
           };
-          
+
           if (schemaField.hasOwnProperty('required')) {
             mapping[placeholder].required = schemaField.required;
           } else {
             mapping[placeholder].required = false;
           }
-          
+
           if (placeholder.includes("Address")) {mapping[placeholder].type = "address-select";}
-          
+
           const validatedDotPlaceholder = validateDotPlaceholder(schemaField, placeholder);
           if (validatedDotPlaceholder !== undefined) {mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;}
         } else {
           const baseField = schemaFields[fieldName];
           if (baseField) {
-          let autoLabel = placeholder; 
+          let autoLabel = placeholder;
           autoLabel = autoLabel.replace(/[0-9_]+$/, '');
           autoLabel = autoLabel.replace(/([A-Z])/g, ' $1').trim();
           autoLabel = autoLabel.charAt(0).toUpperCase() + autoLabel.slice(1);
-                  
+
           mapping[placeholder] = {
             ...baseField,
             label: autoLabel, group: 'UNKNOWN', subgroup: 'INFO',
             required: baseField.hasOwnProperty('required') ? baseField.required : false
           };
-            
+
           if (placeholder.includes("Address")) {mapping[placeholder].type = "address-select";}
           } else {
             const isAutoGenerated = /^NameT\d+$/.test(placeholder);
-            
+
             if (isAutoGenerated) {
               const number = placeholder.match(/^NameT(\d+)$/)[1];
               const namePlaceholder = `Name${number}`;
               const nameMapping = mapping[namePlaceholder];
-              
+
               mapping[placeholder] = {
                 type: 'text',
                 label: `Tên ${number} (Title Case)`,
                 group: nameMapping ? nameMapping.group : 'UNKNOWN',
                 subgroup: nameMapping ? nameMapping.subgroup : 'INFO',
                 required: false,
-                hidden: true 
+                hidden: true
               };
             } else {
-              // Check if this is a TXT field (auto-generated text field)
               const isTXTField = placeholder.endsWith('TXT');
-              
+
               let autoLabel = placeholder;
               autoLabel = autoLabel.replace(/[0-9_]+$/, '');
               autoLabel = autoLabel.replace(/([A-Z])/g, ' $1').trim();
               autoLabel = autoLabel.charAt(0).toUpperCase() + autoLabel.slice(1);
-              
+
               mapping[placeholder] = {
                 type: placeholder.includes("Address") ? "address-select" : "text",
-                label: autoLabel, 
-                group: 'UNKNOWN', 
-                subgroup: 'INFO', 
+                label: autoLabel,
+                group: 'UNKNOWN',
+                subgroup: 'INFO',
                 required: false,
-                hidden: isTXTField // Auto-hide TXT fields
+                hidden: isTXTField
               };
             }
           }
@@ -426,7 +412,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     });
   }
-  
+
   if (config.customPlaceholders) {
     Object.keys(config.customPlaceholders).forEach(placeholder => {
       const customConfig = config.customPlaceholders[placeholder];
@@ -437,7 +423,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         };
       } else {
         mapping[placeholder] = {
-          type: "text", 
+          type: "text",
           ...customConfig
         };
       }
@@ -445,17 +431,17 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       if (validatedDotPlaceholder !== undefined) {mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;}
     });
   }
-  
+
   Object.keys(mapping).forEach(placeholder => {
     const fieldMapping = mapping[placeholder];
-    
+
     if (fieldMapping.type === 'compass' || fieldMapping.type === 'currency') {
       const textKey = `${placeholder}TXT`;
       if (!mapping[textKey]) {
-        const label = fieldMapping.type === 'compass' 
-          ? `${fieldMapping.label} (chữ)` 
+        const label = fieldMapping.type === 'compass'
+          ? `${fieldMapping.label} (chữ)`
           : `${fieldMapping.label} (chữ)`;
-        
+
         mapping[textKey] = {
           type: 'text',
           label: label,
@@ -466,17 +452,17 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           hidden: true
         };
       }
-      
+
       if (fieldMapping.aliases) {
         const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
         const suffix = match ? match[2] : '';
         const aliasTextKey = `${fieldMapping.aliases}${suffix}TXT`;
-        
+
         if (!mapping[aliasTextKey]) {
-          const aliasLabel = fieldMapping.type === 'compass' 
-            ? `${fieldMapping.label} (chữ)` 
+          const aliasLabel = fieldMapping.type === 'compass'
+            ? `${fieldMapping.label} (chữ)`
             : `${fieldMapping.label} (chữ)`;
-          
+
           mapping[aliasTextKey] = {
             type: 'text',
             label: aliasLabel,
@@ -491,25 +477,25 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     }
   });
-  
+
   if (normalizedPlaceholders) {
     normalizedPlaceholders.forEach(placeholder => {
       const gtMatch = placeholder.match(/^gt(\d*)$/);
       if (gtMatch && mapping[placeholder]) {
         const suffix = gtMatch[1];
         const GTKey = suffix ? `GT${suffix}` : 'GT';
-        
+
         if (!normalizedPlaceholders.includes(GTKey) && !mapping[GTKey]) {
           const gtMapping = mapping[placeholder];
           const nameKey = suffix ? `Name${suffix}` : 'Name';
           let targetGroup = gtMapping.group;
           let targetSubgroup = gtMapping.subgroup;
-          
+
           if (mapping[nameKey]) {
             targetGroup = mapping[nameKey].group;
             targetSubgroup = mapping[nameKey].subgroup;
           }
-          
+
           mapping[GTKey] = {
             type: 'select',
             options: ['Ông', 'Bà'],
@@ -524,9 +510,10 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     });
   }
-  
+
   return mapping;
 }
+
 
 function getGroupLabels(config) {
   if (!config || !config.groups) return {};

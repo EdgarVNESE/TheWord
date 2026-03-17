@@ -70,13 +70,34 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const nameTToRemove = new Set();
     const gtToRemove = new Set();
   
-  placeholders.forEach(ph => {
+  // Resolve aliases trước khi xử lý NameT
+  const resolvedPlaceholders = placeholders.map(ph => {
+    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return ph;
+    
+    const baseName = match[1];
+    const suffix = match[2] || '';
+    
+    if (config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        for (const field of schema.fields) {
+          if (field.aliases === baseName) {
+            return field.name + suffix;
+          }
+        }
+      }
+    }
+    return ph;
+  });
+  
+  resolvedPlaceholders.forEach(ph => {
     const nameTMatch = ph.match(/^NameT(\d+)$/);
     if (nameTMatch) {
       const number = nameTMatch[1];
       const namePlaceholder = `Name${number}`;
       
-      if (placeholders.includes(namePlaceholder)) {
+      if (resolvedPlaceholders.includes(namePlaceholder)) {
         nameTToRemove.add(ph);
       } else {
         if (!expandedPlaceholders.includes(namePlaceholder)) {
@@ -87,7 +108,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   });
   
-  placeholders.forEach(ph => {
+  resolvedPlaceholders.forEach(ph => {
     const gtMatch = ph.match(/^gt(\d*)$/);
     if (gtMatch) {
       const suffix = gtMatch[1];
@@ -99,7 +120,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   });
   
-  placeholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
+  resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {

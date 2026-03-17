@@ -29,7 +29,7 @@ function processAreaFields(dataObj, phMapping = {}) {
     if ((isAreaType || isAreaField) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
-        dataObj[key] = `${value}m²`;
+        dataObj[key] = `${value} m²`;
       }
     }
   });
@@ -318,6 +318,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       if (match && match[2]) suffixes.add(match[2]);
     });
     
+    const originalLoaiDatValues = {};
+    suffixes.forEach(suffix => {
+      const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
+      if (data[loaiDatKey]) {
+        originalLoaiDatValues[loaiDatKey] = data[loaiDatKey];
+      }
+    });
+    
     suffixes.forEach(suffix => {
       processLoaiDatFields(data, suffix, landTypeMap);
       processTDCSPLField(data, suffix);
@@ -325,7 +333,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const fullData = {};
     templatePhs.forEach(ph => {
-      if (aliasMap[ph]) {
+      const ldMatch = ph.match(/^LD(\d*)$/);
+      if (ldMatch) {
+        const suffix = ldMatch[1];
+        const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
+        fullData[ph] = originalLoaiDatValues[loaiDatKey] || '';
+      } else if (aliasMap[ph]) {
         const realFieldName = aliasMap[ph];
         fullData[ph] = data[realFieldName] !== undefined ? data[realFieldName] : '';
       } else {

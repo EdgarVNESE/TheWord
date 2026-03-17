@@ -2,6 +2,8 @@
   "groups": [
     {"id":"BD","label":"Chủ sử hữu đất","order":1},
     {"id":"BUQ","label":"Bên ủy quyền","order":1},
+    {"id":"BA","label":"Bên A","order":1},
+    {"id":"BB","label":"Bên B","order":2},
     {"id":"BNUQ","label":"Bên nhận ủy quyền","order":2},
     {"id":"BCN","label":"Bên chuyển nhượng","order":1},
     {"id":"BNCN","label":"Bên nhận chuyển nhượng","order":2},
@@ -18,7 +20,7 @@
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "Thông tin cá nhân",
-      "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG"],
+      "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA"],
       "fields": [
         {"name":"GT","order":1,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
@@ -56,7 +58,7 @@
         {"name":"S","order":8,"label":"Diện tích (m²)","type":"compass","required":true},
         {"name":"S_PNN","order":8,"label":"Diện tích sử dụng","type":"compass","required":true},
         {"name":"SV","order":8,"label":"Diện tích đất trồng","type":"area-input","required":true},
-        {"name":"Loai_Dat","order":9,"label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
+        {"name":"Loai_Dat","order":9,"label":"Loại đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true,"aliases":"LD"},
         {"name":"Noi_CapD","order":4,"label":"Nơi cấp","type":"textarea","required":true},
         {"name":"NG","order":15,"label":"Nguồn gốc","type":"textarea","required":true,"placeholder":"Nhập nguồn gốc"},
         {"name":"Loai_Dat_F","order":9,"label":"Loại đất (có diện tích)","type":"land_type_size","required":true},
@@ -105,11 +107,14 @@
         {"name":"HN_SO","order":4,"label":"Số","type":"text","dotPlaceholder":"...................."},
         {"name":"So","order":1,"label":"Số","type":"text","dotPlaceholder":"...................."},
         {"name":"Noi_XN","order":7,"label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
-        {"name":"Dia_Chi","order":5,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"..............."},
-        {"name":"Ngay","order":6,"label":"Ngày tháng năm","type":"date"},
+        {"name":"Dia_Chi","order":1,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"..............."},
+        {"name":"Ngay","order":1,"label":"Ngày tháng năm","type":"date"},
         {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
         {"name":"Chuc_Vu","order":8,"label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."},
-        {"name":"Xa","order":1,"label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"}
+        {"name":"Xa","order":1,"label":"Xã","type":"text","required":false,"placeholder":"Nhập Xã"},
+        {"name":"YCSP","label":"Yêu cầu sản phẩm","type":"select","order":"5","required":false,"options":["Trích đo chỉnh lý thửa đất, Trích lục bản đồ","Trích lục bản đồ địa chính","Trích lục thửa đất"]},
+        {"name":"MDSD","label":"Mục đích sử dụng","type":"select","order":"6","required":false,"options":["Cấp lại, cấp đổi giấy chứng nhận QSDĐ, quyền sử hữu tài sản gắn liền với đất","Đăng ký cấp giấy CNQSD đất, QSH tài sản gắn liền với đất"]},
+        {"name":"PTN","label":"Phương thức nhận ","type":"select","order":"7","required":false,"options":["Nhận trực tiếp ","Nhận qua ...."]}
       ]
     }
   },
