@@ -222,23 +222,30 @@ function fillAddressField(placeholder, addressString) {
     if (villageInput) {villageInput.disabled = false;}
     if (parts.length >= 3 && villageInput) {
       setTimeout(() => {
-        const villageName = parts[0];
-        const cleanVillageName = villageName.replace(/^(Thôn|Buôn|Xóm)\s*/i, '').trim();
+        // Ghép tất cả phần trước ward thành địa chỉ chi tiết
+        const addressParts = parts.slice(0, parts.length - 2); // Lấy tất cả trừ 2 phần cuối (ward + province)
+        const fullAddress = addressParts.join(', ');
         
         if (ward.villages && ward.villages.length > 0) {
+          // Thử tìm village khớp với phần cuối của địa chỉ
+          const lastPart = addressParts[addressParts.length - 1] || '';
+          const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
+          
           const village = ward.villages.find(v => {
-            const cleanVName = v.replace(/^(Thôn|Buôn|Xóm)\s*/i, '').trim();
-            return cleanVName.toLowerCase().includes(cleanVillageName.toLowerCase()) ||
-                   cleanVillageName.toLowerCase().includes(cleanVName.toLowerCase());
+            const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
+            return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) ||
+                   cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
           });
           
           if (village) {
             villageInput.value = village;
           } else {
-            villageInput.value = villageName;
+            // Nếu không tìm thấy village khớp, lưu toàn bộ địa chỉ chi tiết
+            villageInput.value = fullAddress;
           }
         } else {
-          villageInput.value = villageName;
+          // Không có danh sách villages, lưu toàn bộ địa chỉ chi tiết
+          villageInput.value = fullAddress;
         }
         villageInput.dispatchEvent(new Event('input', { bubbles: true }));
         villageInput.dispatchEvent(new Event('change', { bubbles: true }));
