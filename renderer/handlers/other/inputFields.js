@@ -6,7 +6,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   const label = fieldDef.label || ph;
   const type = fieldDef.type || "text";
   const safeId = inputId.replace(/[^a-zA-Z0-9-_]/g, '_');
-  const placeholder = fieldDef.placeholder || `Nhập ${label.toLowerCase()}`;
+  const placeholder = fieldDef.placeholder || '';
   const isHidden = fieldDef.hidden === true;
   const isRequired = fieldDef.required === true;
   const requiredClass = isRequired ? ' class="required"' : '';
@@ -143,7 +143,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="area-input-container" id="${safeId}_container">
         <input type="text" id="${safeId}" data-ph="${ph}" data-type="area-input" class="input-field area-input-field" 
-          placeholder="${placeholder || 'Nhập hoặc chọn diện tích (m²)...'}"
+          placeholder="${placeholder}"
           autocomplete="off"
           spellcheck="false"
         />

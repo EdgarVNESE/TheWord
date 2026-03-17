@@ -104,7 +104,7 @@ function createFieldDefinition(placeholder, config) {
       case 'text':
       case 'textarea':
       case 'number':
-        fieldDef.placeholder = `Nhập ${config.label.toLowerCase()}`;
+        // Don't auto-generate placeholder - leave empty if not explicitly defined
         break;
     }
   }
