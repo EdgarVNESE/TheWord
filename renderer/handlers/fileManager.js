@@ -598,13 +598,16 @@
           schema.fields.forEach(field => {
             const fieldLabel = field.label || field.name;
             const isRequired = field.required ? '⭐' : '';
-            const aliases = field.aliases ? ` - ${field.aliases}` : '';
+            
+            const hasAlias = field.aliases ? true : false;
+            const badgeText = field.name;
             
             modalHTML += `
                   <div class="placeholder-info-item placeholder-info-item-deletable" data-field-name="${field.name}" data-schema="${schemaName}">
-                    <span class="placeholder-info-badge">${field.name}${aliases}</span>
+                    <span class="placeholder-info-badge">${badgeText}</span>
                     <span class="placeholder-info-label">
-                      <span class="placeholder-info-label-inner">${fieldLabel} ${isRequired}</span>
+                      <span class="placeholder-info-label-inner" data-text="${fieldLabel} ${isRequired}">${fieldLabel} ${isRequired}</span>
+                      ${hasAlias ? `<span class="placeholder-info-alias" data-text="${field.aliases}">${field.aliases}</span>` : ''}
                     </span>
                   </div>
             `;

@@ -9590,29 +9590,45 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   font-size: 0.9rem;
   flex: 1;
   overflow: hidden;
-  white-space: nowrap;
   position: relative;
   min-width: 0;
   max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .placeholder-info-label-inner {
   display: inline-block;
   white-space: nowrap;
-  padding-right: 50px;
 }
 
-/* Scrolling text animation on hover - chạy từ phải sang trái và hiển thị hết */
+.placeholder-info-alias {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  white-space: nowrap;
+  opacity: 0.8;
+  display: inline-block;
+}
+
+/* Scrolling text animation on hover - chạy liên tục theo vòng tròn */
+.placeholder-info-item:hover .placeholder-info-label-inner::after {
+  content: ' • ' attr(data-text);
+  padding-left: 20px;
+}
+
 .placeholder-info-item:hover .placeholder-info-label-inner {
-  animation: scrollTextLeftToRight 3s linear infinite;
+  display: inline-block;
+  animation: marqueeScroll 3s linear infinite;
 }
 
-@keyframes scrollTextLeftToRight {
+@keyframes marqueeScroll {
   0% {
     transform: translateX(0);
   }
   100% {
-    transform: translateX(calc(-100% + 100px));
+    transform: translateX(-50%);
   }
 }
 
