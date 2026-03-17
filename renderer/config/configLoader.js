@@ -18,16 +18,26 @@ async function loadBaseConfig() {
 
 async function loadFolderConfig(folderPath, forceReload = false) {
   try {
-    if (forceReload && configCache[folderPath]) {delete configCache[folderPath];}
-    if (configCache[folderPath]) {return configCache[folderPath];}
+    if (forceReload && configCache[folderPath]) {
+      delete configCache[folderPath];
+    }
+    if (configCache[folderPath]) {
+      return configCache[folderPath];
+    }
     
     const configPath = path.join(folderPath, 'config.json');
+    
     const configExists = await ipcRenderer.invoke('check-file-exists', configPath);
-    if (!configExists) {return null;}
+    if (!configExists) {
+      return null;
+    }
     
     const configContent = await ipcRenderer.invoke('read-file-content', configPath);
+    
     const folderConfig = JSON.parse(configContent);
+    
     const base = await loadBaseConfig();
+    
     const mergedConfig = {
       ...folderConfig,
       groups: base?.groups || [],
@@ -394,6 +404,9 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 hidden: true 
               };
             } else {
+              // Check if this is a TXT field (auto-generated text field)
+              const isTXTField = placeholder.endsWith('TXT');
+              
               let autoLabel = placeholder;
               autoLabel = autoLabel.replace(/[0-9_]+$/, '');
               autoLabel = autoLabel.replace(/([A-Z])/g, ' $1').trim();
@@ -401,7 +414,11 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               
               mapping[placeholder] = {
                 type: placeholder.includes("Address") ? "address-select" : "text",
-                label: autoLabel, group: 'UNKNOWN', subgroup: 'INFO', required: false
+                label: autoLabel, 
+                group: 'UNKNOWN', 
+                subgroup: 'INFO', 
+                required: false,
+                hidden: isTXTField // Auto-hide TXT fields
               };
             }
           }
@@ -431,14 +448,17 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
   
   Object.keys(mapping).forEach(placeholder => {
     const fieldMapping = mapping[placeholder];
-    const sMatch = placeholder.match(/^S(\d*)$/);
-    if (sMatch) {
-      const suffix = sMatch[1];
-      const sTextKey = suffix ? `S_Text${suffix}` : 'S_Text';
-      if (!mapping[sTextKey]) {
-        mapping[sTextKey] = {
+    
+    if (fieldMapping.type === 'compass' || fieldMapping.type === 'currency') {
+      const textKey = `${placeholder}TXT`;
+      if (!mapping[textKey]) {
+        const label = fieldMapping.type === 'compass' 
+          ? `${fieldMapping.label} (chữ)` 
+          : `${fieldMapping.label} (chữ)`;
+        
+        mapping[textKey] = {
           type: 'text',
-          label: 'Diện tích (chữ)',
+          label: label,
           group: fieldMapping.group,
           subgroup: fieldMapping.subgroup,
           subgroupLabel: fieldMapping.subgroupLabel,
@@ -446,22 +466,28 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           hidden: true
         };
       }
-    }
-    
-    const moneyMatch = placeholder.match(/^Money(\d*)$/);
-    if (moneyMatch) {
-      const suffix = moneyMatch[1];
-      const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
-      if (!mapping[moneyTextKey]) {
-        mapping[moneyTextKey] = {
-          type: 'text',
-          label: 'Giá chuyển nhượng (chữ)',
-          group: fieldMapping.group,
-          subgroup: fieldMapping.subgroup,
-          subgroupLabel: fieldMapping.subgroupLabel,
-          required: false,
-          hidden: true
-        };
+      
+      if (fieldMapping.aliases) {
+        const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
+        const suffix = match ? match[2] : '';
+        const aliasTextKey = `${fieldMapping.aliases}${suffix}TXT`;
+        
+        if (!mapping[aliasTextKey]) {
+          const aliasLabel = fieldMapping.type === 'compass' 
+            ? `${fieldMapping.label} (chữ)` 
+            : `${fieldMapping.label} (chữ)`;
+          
+          mapping[aliasTextKey] = {
+            type: 'text',
+            label: aliasLabel,
+            group: fieldMapping.group,
+            subgroup: fieldMapping.subgroup,
+            subgroupLabel: fieldMapping.subgroupLabel,
+            required: false,
+            hidden: true,
+            aliases: `${placeholder}TXT`
+          };
+        }
       }
     }
   });

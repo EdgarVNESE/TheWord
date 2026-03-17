@@ -189,18 +189,18 @@
 
     _getDataTypeOptions() {
       const dataTypes = [
-        { value: 'text', label: 'text - Văn bản' },
-        { value: 'number', label: 'number - Số' },
-        { value: 'date', label: 'date - Ngày tháng' },
-        { value: 'datetime', label: 'datetime - Ngày giờ' },
-        { value: 'textarea', label: 'textarea - Văn bản dài' },
-        { value: 'select', label: 'select - Danh sách lựa chọn' },
-        { value: 'address-select', label: 'address-select - Địa chỉ' },
-        { value: 'currency', label: 'currency - Tiền tệ' },
-        { value: 'compass', label: 'compass - Diện tích (m²)' },
-        { value: 'land_type', label: 'land_type - Loại đất' },
-        { value: 'land_type_size', label: 'land_type_size - Loại đất có diện tích' },
-        { value: 'land_type_detail', label: 'land_type_detail - Loại đất chi tiết' }
+        { value: 'text', label: 'Văn bản' },
+        { value: 'number', label: 'Số' },
+        { value: 'date', label: 'Ngày tháng' },
+        { value: 'datetime', label: 'Ngày giờ' },
+        { value: 'textarea', label: 'Văn bản dài' },
+        { value: 'select', label: 'Danh sách lựa chọn' },
+        { value: 'address-select', label: 'Địa chỉ' },
+        { value: 'currency', label: 'Tiền tệ' },
+        { value: 'compass', label: 'Diện tích (m²)' },
+        { value: 'land_type', label: 'Loại đất' },
+        { value: 'land_type_size', label: 'Loại đất có diện tích' },
+        { value: 'land_type_detail', label: 'Loại đất chi tiết' }
       ];
       
       return dataTypes.map(dt => `<option value="${dt.value}">${dt.label}</option>`).join('');
@@ -208,9 +208,9 @@
 
     _getSchemaOptions() {
       const schemas = [
-        { value: 'PersonalInfo', label: 'PersonalInfo - Thông tin cá nhân' },
-        { value: 'LandInfo', label: 'LandInfo - Thông tin đất đai' },
-        { value: 'PageInfo', label: 'PageInfo - Thông tin trang' }
+        { value: 'PersonalInfo', label: 'Thông tin cá nhân' },
+        { value: 'LandInfo', label: 'Thông tin đất đai' },
+        { value: 'PageInfo', label: 'Thông tin trang' }
       ];
       
       return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');

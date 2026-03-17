@@ -351,8 +351,15 @@
 
   function saveFormData(fileName, formData, reusedGroups, reusedGroupSources, config) {
     try {
+      const filteredFormData = {};
+      Object.keys(formData).forEach(key => {
+        if (key.endsWith('TXT')) return;
+        if (key.endsWith('Text') || key.endsWith('_Text')) return;
+        filteredFormData[key] = formData[key];
+      });
+      
       const allDataGroups = getAllSessionData();
-      let dataGroups = parseFormDataToGroups(formData, config);
+      let dataGroups = parseFormDataToGroups(filteredFormData, config);
       
       const localStorageGroups = new Set();
       if (config?.fieldMappings) {

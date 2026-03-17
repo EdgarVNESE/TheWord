@@ -363,26 +363,6 @@ class MainApp {
       this.showLoading();
       const formData = this.collectFormData();
       
-      // Debug log để kiểm tra formData
-      console.log('Form data collected for export:', formData);
-      console.log('Keys in formData:', Object.keys(formData));
-      
-      // Tìm tất cả các suffix
-      const suffixes = new Set();
-      Object.keys(formData).forEach(key => {
-        const match = key.match(/^[A-Za-z_]+?(\d+)$/);
-        if (match) {
-          suffixes.add(match[1]);
-        }
-      });
-      console.log('All suffixes found:', Array.from(suffixes));
-      
-      // Hiển thị dữ liệu theo từng suffix
-      Array.from(suffixes).forEach(suffix => {
-        const keysWithSuffix = Object.keys(formData).filter(k => k.endsWith(suffix));
-        console.log(`Data with suffix ${suffix}:`, keysWithSuffix);
-      });
-      
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
       
@@ -463,15 +443,11 @@ class MainApp {
           if (existingPerson) {
             // Cập nhật person hiện có
             const updateResult = await window.personDataService.updatePerson(existingPerson.id, data);
-            console.log(`Update result for ${data.Name}:`, updateResult);
           } else {
             // Tạo person mới
             const newPerson = await window.personDataService.addPerson(data);
-            console.log(`Add person result for ${data.Name}:`, newPerson);
             
-            if (newPerson) {
-              console.log(`Successfully created person: ${newPerson.name} (ID: ${newPerson.id})`);
-            } else {
+            if (!newPerson) {
               console.error(`Failed to create person for ${data.Name}`);
             }
           }
@@ -485,25 +461,14 @@ class MainApp {
   findExistingPerson(data) {
     if (!window.personDataService || !window.personDataService.people) return null;
     
-    console.log('Looking for existing person with data:', data);
-    console.log('Available people:', window.personDataService.people);
-    
-    // Tìm person có Name và CCCD trùng khớp
     const found = window.personDataService.people.find(person => {
       const personData = person.data || {};
       const nameMatch = data.Name && personData.Name === data.Name;
       const cccdMatch = data.CCCD && personData.CCCD === data.CCCD && data.CCCD.trim() !== '';
       
-      console.log(`Checking person ${person.name}:`, {
-        personData: personData,
-        nameMatch: nameMatch,
-        cccdMatch: cccdMatch
-      });
-      
       return nameMatch || cccdMatch;
     });
     
-    console.log('Found existing person:', found);
     return found;
   }
 

@@ -112,7 +112,13 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
   const sortedItems = sortGenericFields(items);
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
-  const filteredItems = sortedItems.filter(({ ph }) => !skipLandFields.has(ph));
+  
+  // Filter out hidden fields (like TXT fields) and skipLandFields
+  const filteredItems = sortedItems.filter(({ ph, def }) => {
+    if (skipLandFields.has(ph)) return false;
+    if (def && def.hidden === true) return false;
+    return true;
+  });
   
   let i = 0;
   while (i < filteredItems.length) {

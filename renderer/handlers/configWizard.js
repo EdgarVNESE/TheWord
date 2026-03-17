@@ -45,8 +45,7 @@
       const defaultName = this.fileName ? this.fileName.replace(/\.[^/.]+$/, '') : '';
       return `
         <div class="config-wizard-content">
-          <div class="config-wizard-section">
-            <h3 class="config-wizard-section-title">📄 Thông tin</h3>
+          <div class="config-wizard-section config-wizard-section-compact">
             <div class="config-wizard-form">
               <div class="config-wizard-field">
                 <label for="templateName">Tên:</label>
@@ -55,15 +54,11 @@
             </div>
           </div>
 
-          <div class="config-wizard-section">
-            <h3 class="config-wizard-section-title">🔖 Subgroups phát hiện</h3>
+          <div class="config-wizard-section config-wizard-section-compact">
             <div id="autoCreatedSubgroupsList" class="auto-created-subgroups-list"></div>
           </div>
 
-          <div class="config-wizard-section">
-            <div class="config-wizard-section-header">
-              <h3 class="config-wizard-section-title">📋 Chọn Groups</h3>
-            </div>
+          <div class="config-wizard-section config-wizard-section-compact">
             <div id="groupsList" class="group-selector"></div>
           </div>
 

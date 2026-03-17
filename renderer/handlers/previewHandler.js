@@ -107,12 +107,6 @@ class PreviewHandler {
       if (result.success) {
         if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         if (window.sessionStorageManager && window.mainAppInstance) {
-          console.log('Saving to session storage:', {
-            fileName: exportData.fileName,
-            formDataKeys: Object.keys(exportData.formData),
-            formDataSample: exportData.formData
-          });
-          
           const saved = window.sessionStorageManager.saveFormData(
             exportData.fileName,
             exportData.formData,
@@ -120,8 +114,6 @@ class PreviewHandler {
             window.stateManager.getReusedGroupSources(),
             window.mainAppInstance.currentConfig
           );
-          
-          console.log('Session storage save result:', saved);
         }
 
         if (window.mainAppInstance) {

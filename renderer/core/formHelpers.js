@@ -248,8 +248,13 @@ function setupCurrencyLikeInput(el, textKey) {
       return;
     }
     e.target.value = window.formatWithCommas?.(value) || value;
-    const moneyText = window.numberToVietnameseWords?.(value) || "";
-    if (textField && moneyText) textField.value = moneyText;
+    
+    if (window.numberToVietnameseWords) {
+      const moneyText = window.numberToVietnameseWords(value);
+      if (textField && moneyText) {
+        textField.value = moneyText;
+      }
+    }
   };
   el.addEventListener("input", handleInput);
   el.addEventListener("focus", handleInput);
@@ -258,7 +263,41 @@ function setupCurrencyLikeInput(el, textKey) {
 
 function setupCurrencyInput(el) {
   const ph = el.getAttribute('data-ph');
-  setupCurrencyLikeInput(el, `${ph}Text`);
+  const textKey = `${ph}TXT`;
+  
+  let textField = document.querySelector(`[data-ph="${textKey}"]`);
+  if (!textField) {
+    textField = document.createElement('input');
+    textField.type = 'hidden';
+    textField.setAttribute('data-ph', textKey);
+    textField.className = 'input-field';
+    document.body.appendChild(textField);
+  }
+  
+  setupCurrencyLikeInput(el, textKey);
+  
+  const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
+  const fieldDef = phMapping[ph];
+  if (fieldDef && fieldDef.aliases) {
+    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+    const suffix = match ? match[2] : '';
+    const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
+    
+    let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
+    if (!aliasTextField) {
+      aliasTextField = document.createElement('input');
+      aliasTextField.type = 'hidden';
+      aliasTextField.setAttribute('data-ph', aliasTextKey);
+      aliasTextField.className = 'input-field';
+      document.body.appendChild(aliasTextField);
+    }
+    
+    el.addEventListener('blur', () => {
+      if (textField && aliasTextField) {
+        aliasTextField.value = textField.value;
+      }
+    });
+  }
 }
 
 function setupMoneyInput(el) {
@@ -269,7 +308,49 @@ function setupMoneyInput(el) {
   setupCurrencyLikeInput(el, moneyTextKey);
 }
 
-function setupCompassInput(el) {setupDecimalInputHandlers(el, null);}
+function setupCompassInput(el) {
+  const ph = el.getAttribute('data-ph');
+  const textKey = `${ph}TXT`;
+  
+  let textField = document.querySelector(`[data-ph="${textKey}"]`);
+  if (!textField) {
+    textField = document.createElement('input');
+    textField.type = 'hidden';
+    textField.setAttribute('data-ph', textKey);
+    textField.className = 'input-field';
+    document.body.appendChild(textField);
+  }
+  
+  setupDecimalInputHandlers(el, (value) => {
+    if (value && window.numberToAreaWords) {
+      const areaText = window.numberToAreaWords(value);
+      if (areaText) {
+        textField.value = areaText;
+      }
+    } else {
+      textField.value = '';
+    }
+    
+    const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
+    const fieldDef = phMapping[ph];
+    if (fieldDef && fieldDef.aliases) {
+      const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+      const suffix = match ? match[2] : '';
+      const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
+      let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
+      
+      if (!aliasTextField) {
+        aliasTextField = document.createElement('input');
+        aliasTextField.type = 'hidden';
+        aliasTextField.setAttribute('data-ph', aliasTextKey);
+        aliasTextField.className = 'input-field';
+        document.body.appendChild(aliasTextField);
+      }
+      
+      aliasTextField.value = textField.value;
+    }
+  });
+}
 
 function setupSFieldInput(el) {
   const ph = el.getAttribute('data-ph');

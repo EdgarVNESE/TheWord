@@ -2558,6 +2558,11 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   border: 1px solid #e0e0e0;
 }
 
+.config-wizard-section-compact {
+  padding: 8px 14px;
+  margin-bottom: 8px;
+}
+
 .config-wizard-section-title {
   margin: 0 0 12px 0;
   font-size: 14px;
@@ -2661,7 +2666,7 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 .groups-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 4px;
 }
 
 .group-selector {
@@ -5285,6 +5290,11 @@ body.dark-mode .person-empty-state {
 /* Form Containers */
 body.dark-mode .person-form-container,
 body.dark-mode .config-wizard-section {
+  background: #2d3348;
+  border-color: #3d4458;
+}
+
+body.dark-mode .config-wizard-section-compact {
   background: #2d3348;
   border-color: #3d4458;
 }

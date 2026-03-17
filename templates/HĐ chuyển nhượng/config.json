@@ -1,19 +1,6 @@
 {
   "templates": [
     {
-      "id": "hop-dong-chuyen-nhuong",
-      "filename": "HĐ chuyển nhượng.docx",
-      "name": "HĐ chuyển nhượng",
-      "description": "",
-      "groups": ["BCN","BNCN","LAND","PAGE"],
-      "placeholders": {
-        "BCN": ["MEN2","MEN1"],
-        "BNCN": ["MEN11","MEN12"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "h-chuy-n-nh-ng-hg",
       "filename": "HĐ chuyển nhượng(HGĐ).docx",
       "name": "HĐ chuyển nhượng(HGĐ)",
@@ -30,6 +17,19 @@
       "id": "h-p-ng-t-ng-cho",
       "filename": "Hợp đồng tặng cho.docx",
       "name": "Hợp đồng tặng cho",
+      "description": "",
+      "groups": ["BCN","BNCN","LAND","PAGE"],
+      "placeholders": {
+        "BCN": ["MEN1","MEN2"],
+        "BNCN": ["MEN11","MEN12"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "h-chuy-n-nh-ng",
+      "filename": "HĐ chuyển nhượng.docx",
+      "name": "HĐ chuyển nhượng",
       "description": "",
       "groups": ["BCN","BNCN","LAND","PAGE"],
       "placeholders": {

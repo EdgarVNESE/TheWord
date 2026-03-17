@@ -108,25 +108,38 @@ async function updateForm() {
     return;
   }
 
-  const phSet = new Set();
-  for (const folderName of selectedTemplates) {
-    const ph = await window.ipcRenderer.invoke("get-folder-placeholders", folderName);
-    if (Array.isArray(ph)) {ph.forEach((p) => phSet.add(p));}
-  }
+  try {
+    const phSet = new Set();
+    for (const folderName of selectedTemplates) {
+      const ph = await window.ipcRenderer.invoke("get-folder-placeholders", folderName);
+      if (Array.isArray(ph)) {
+        ph.forEach((p) => phSet.add(p));
+      }
+    }
 
-  let folderConfig = null;
-  let folderPath = null;
-  
-  if (selectedTemplates.length > 0) {
-    const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-    folderPath = `${templatesRoot}\\${selectedTemplates[0]}`;
-    if (typeof window.loadFolderConfig === 'function') {folderConfig = await window.loadFolderConfig(folderPath);}
-  }
-  
-  if (folderConfig && typeof window.renderGenericForm === 'function') {
-    await window.renderGenericForm([...phSet], folderConfig, folderPath);
-  } else {
-    window.stateManager.getElement("formArea").innerHTML = "<p style='padding: 20px; color: #dc3545;'>⚠️ Vui lòng thêm config.json vào folder template</p>";
+    let folderConfig = null;
+    let folderPath = null;
+    
+    if (selectedTemplates.length > 0) {
+      const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+      folderPath = `${templatesRoot}\\${selectedTemplates[0]}`;
+      if (typeof window.loadFolderConfig === 'function') {
+        folderConfig = await window.loadFolderConfig(folderPath);
+      }
+    }
+    
+    if (folderConfig && typeof window.renderGenericForm === 'function') {
+      await window.renderGenericForm([...phSet], folderConfig, folderPath);
+    } else {
+      const errorMsg = !folderConfig ? 
+        "⚠️ Vui lòng thêm config.json vào folder template" : 
+        "⚠️ Không thể tải form";
+      window.stateManager.getElement("formArea").innerHTML = `<p style='padding: 20px; color: #dc3545;'>${errorMsg}</p>`;
+    }
+  } catch (error) {
+    console.error('[Template] Error in updateForm:', error);
+    window.stateManager.getElement("formArea").innerHTML = 
+      `<p style='padding: 20px; color: #dc3545;'>⚠️ Lỗi khi tải form: ${error.message}</p>`;
   }
 }
 

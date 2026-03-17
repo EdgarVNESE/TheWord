@@ -63,11 +63,12 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
 }
 
 async function renderGenericForm(placeholders, config, folderPath) {
-  if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
-  
-  const expandedPlaceholders = [];
-  const nameTToRemove = new Set();
-  const gtToRemove = new Set();
+  try {
+    if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
+    
+    const expandedPlaceholders = [];
+    const nameTToRemove = new Set();
+    const gtToRemove = new Set();
   
   placeholders.forEach(ph => {
     const nameTMatch = ph.match(/^NameT(\d+)$/);
@@ -102,18 +103,25 @@ async function renderGenericForm(placeholders, config, folderPath) {
   
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
-    const sMatch = ph.match(/^S(\d*)$/);
-    if (sMatch) {
-      const suffix = sMatch[1];
-      const sTextKey = suffix ? `S_Text${suffix}` : 'S_Text';
-      if (!dependentFields.includes(sTextKey)) {dependentFields.push(sTextKey);}
-    }
+    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return;
     
-    const moneyMatch = ph.match(/^Money(\d*)$/);
-    if (moneyMatch) {
-      const suffix = moneyMatch[1];
-      const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
-      if (!dependentFields.includes(moneyTextKey)) {dependentFields.push(moneyTextKey);}
+    const baseName = match[1];
+    const suffix = match[2];
+    
+    if (config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        
+        const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
+        if (field && (field.type === 'compass' || field.type === 'currency')) {
+          const textKey = `${ph}TXT`;
+          if (!dependentFields.includes(textKey)) {
+            dependentFields.push(textKey);
+          }
+          break;
+        }
+      }
     }
   });
   
@@ -286,22 +294,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       return !window.visibleSubgroups.has(subId);
     });
     
-    // Don't show external add button anymore since we have inline buttons in subgroups
-    // const schema = groupMapping ? groupMapping.schema : null;
-    // const isPersonalInfoGroup = schema === 'PersonalInfo' || (availableSubgroups.length > 0 && availableSubgroups[0] && (typeof availableSubgroups[0] === 'string' ? availableSubgroups[0] : availableSubgroups[0].id).startsWith('MEN'));
-    // 
-    // if (hiddenSubgroups.length > 0 && !isPersonalInfoGroup) {
-    //   const firstHidden = hiddenSubgroups[0];
-    //   const subLabel = typeof firstHidden === 'string' ? firstHidden : (firstHidden.label || firstHidden.id);
-    //   
-    //   groupDiv.innerHTML = `
-    //     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-    //       <button class="add-subgroup-btn" data-group="${groupKey}">
-    //         ➕ ${subLabel}
-    //       </button>
-    //     </div>
-    //   `;
-    // } 
 
     if (groupSources[groupKey] === "localStorage") {
       let suffix = '';
@@ -493,6 +485,25 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {window.dataSuggestion.setupAllSuggestions();}
     }, 100); 
   });
+  } catch (error) {
+    console.error('[Form] Error in renderGenericForm:', error);
+    
+    const area = window.stateManager.getElement("formArea");
+    if (area) {
+      area.innerHTML = `
+        <div style="padding: 20px; color: #dc3545;">
+          <h3>⚠️ Lỗi khi tải form</h3>
+          <p><strong>Lỗi:</strong> ${error.message}</p>
+          <p><strong>Gợi ý:</strong> Kiểm tra file Word có thể bị lỗi định dạng placeholder. Mở file Word và kiểm tra các placeholder {{...}} có bị tách rời không.</p>
+          <details style="margin-top: 10px;">
+            <summary style="cursor: pointer;">Chi tiết lỗi</summary>
+            <pre style="background: #f5f5f5; padding: 10px; margin-top: 10px; overflow: auto;">${error.stack}</pre>
+          </details>
+        </div>
+      `;
+    }
+    throw error;
+  }
 }
 
 function getLandFieldsToSkip(allPlaceholders) {
@@ -916,18 +927,15 @@ function collectGenericFormData() {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
     let value = el.value.trim();
+    
     const moneyMatch = ph.match(/^Money(\d*)$/);
     if (moneyMatch && value) {
-      const suffix = moneyMatch[1];
       const rawMoney = window.REGEX_HELPERS.removeNonDigits(value);
       if (rawMoney) {
         if (!value.includes(',')) {
           value = window.formatWithCommas ? window.formatWithCommas(rawMoney) : rawMoney;
           el.value = value;
         }
-        const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
-        const moneyText = window.numberToVietnameseWords ? window.numberToVietnameseWords(rawMoney) : "";
-        if (moneyText) data[moneyTextKey] = moneyText;
       }
     }
 
@@ -945,13 +953,9 @@ function collectGenericFormData() {
 
     const sMatch = ph.match(/^S(\d*)$/);
     if (sMatch && value) {
-      const suffix = sMatch[1];
       const rawArea = value.replace(/,/g, '');
       if (rawArea) {
         data[ph] = rawArea;
-        const sTextKey = suffix ? `S_Text${suffix}` : 'S_Text';
-        const sText = window.numberToAreaWords ? window.numberToAreaWords(rawArea) : "";
-        if (sText) data[sTextKey] = sText;
         value = rawArea;
       }
     }
@@ -1159,6 +1163,34 @@ function collectGenericFormData() {
         data[gtKey] = 'ông';
       } else if (data[key] === 'Bà') {
         data[gtKey] = 'bà';
+      }
+    }
+  });
+  
+  Object.keys(data).forEach(key => {
+    const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
+    const fieldDef = phMapping[key];
+    
+    if (fieldDef && (fieldDef.type === 'compass' || fieldDef.type === 'currency')) {
+      const value = data[key];
+      if (value) {
+        const textKey = `${key}TXT`;
+        
+        if (fieldDef.type === 'compass') {
+          const areaText = window.numberToAreaWords ? window.numberToAreaWords(value) : '';
+          if (areaText) data[textKey] = areaText;
+        } else if (fieldDef.type === 'currency') {
+          const rawMoney = typeof value === 'string' ? window.REGEX_HELPERS.removeNonDigits(value) : value;
+          const moneyText = window.numberToVietnameseWords ? window.numberToVietnameseWords(rawMoney) : '';
+          if (moneyText) data[textKey] = moneyText;
+        }
+        
+        if (fieldDef.aliases) {
+          const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
+          const suffix = match ? match[2] : '';
+          const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
+          data[aliasTextKey] = data[textKey];
+        }
       }
     }
   });
