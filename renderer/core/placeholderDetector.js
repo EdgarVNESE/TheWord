@@ -95,7 +95,6 @@
           case 'text':
           case 'textarea':
           case 'number':
-            // Don't auto-generate placeholder - leave empty if not explicitly defined
             break;
           default:
             break;

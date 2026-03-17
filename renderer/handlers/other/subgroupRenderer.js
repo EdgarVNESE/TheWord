@@ -78,12 +78,9 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   
   const shouldShowAddButton = hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
   
-  // Get generic label for the button (remove numbers/suffixes)
   let buttonLabel = subgroupLabels[subKey] || subKey;
   if (buttonLabel) {
-    // Remove numbers and common suffixes like "1", "2", etc.
     buttonLabel = buttonLabel.replace(/\s*\d+$/, '').trim();
-    // If it's empty after removing numbers, use the original
     if (!buttonLabel) {
       buttonLabel = subgroupLabels[subKey] || subKey;
     }
@@ -112,8 +109,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
   const sortedItems = sortGenericFields(items);
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
-  
-  // Filter out hidden fields (like TXT fields) and skipLandFields
   const filteredItems = sortedItems.filter(({ ph, def }) => {
     if (skipLandFields.has(ph)) return false;
     if (def && def.hidden === true) return false;

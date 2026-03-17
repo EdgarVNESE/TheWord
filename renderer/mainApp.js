@@ -413,12 +413,10 @@ class MainApp {
     try {
       if (!window.personDataService) return;
       
-      // Đảm bảo personDataService đã load
       if (!window.personDataService.isLoaded) {
         await window.personDataService.loadPeople();
       }
       
-      // Nhóm dữ liệu theo suffix (1, 2, 3...)
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
@@ -433,20 +431,14 @@ class MainApp {
         }
       });
       
-      // Lưu dữ liệu cho từng group
       for (const [suffix, data] of Object.entries(groupedData)) {
-        // Chỉ lưu nếu có dữ liệu cơ bản (Name hoặc GT)
         if (data.Name || data.GT) {
-          // Kiểm tra xem đã có person với dữ liệu tương tự chưa
           const existingPerson = this.findExistingPerson(data);
           
           if (existingPerson) {
-            // Cập nhật person hiện có
             const updateResult = await window.personDataService.updatePerson(existingPerson.id, data);
           } else {
-            // Tạo person mới
             const newPerson = await window.personDataService.addPerson(data);
-            
             if (!newPerson) {
               console.error(`Failed to create person for ${data.Name}`);
             }

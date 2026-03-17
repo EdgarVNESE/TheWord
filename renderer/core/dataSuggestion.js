@@ -124,6 +124,71 @@
     return results;
   }
 
+  function findSimilarByNamePG(searchNamePG) {
+    if (!searchNamePG || searchNamePG.trim().length < 2) return [];
+    const searchLower = searchNamePG.toLowerCase().trim();
+    const results = [];
+    const allProfiles = window.profileManager?.getAllProfiles() || {};
+    const currentProfileId = window.profileManager?.getSelectedProfileId();
+    const dataSourceMap = new Map();
+    Object.keys(allProfiles).forEach(profileId => {
+      if (profileId === currentProfileId) return;
+      const profileData = allProfiles[profileId];
+      if (!profileData || typeof profileData !== 'object') return;
+      Object.keys(profileData).forEach(groupKey => {
+        const groupData = profileData[groupKey];
+        if (!groupData || typeof groupData !== 'object') return;
+        if (groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
+        let actualData = groupData;
+        let sourceProfileId = profileId;
+        let sourceGroupKey = groupKey;
+        if (groupData.fromProfile && groupData.sourceGroup) {
+          sourceProfileId = groupData.fromProfile;
+          sourceGroupKey = groupData.sourceGroup;
+          if (sourceProfileId === currentProfileId) return;
+          const refProfileData = allProfiles[sourceProfileId];
+          if (refProfileData && refProfileData[sourceGroupKey]) {
+            actualData = refProfileData[sourceGroupKey];
+          } else {return;}
+        }
+        const namePG = actualData.NamePG || '';
+        if (!namePG) return;
+        const namePGLower = namePG.toLowerCase().trim();
+        let similarity = 0;
+        if (namePGLower === searchLower) {
+          similarity = 100;
+        } else if (namePGLower.includes(searchLower)) {
+          similarity = 80;
+        } else if (searchLower.includes(namePGLower)) {
+          similarity = 70;
+        } else {
+          const searchWords = searchLower.split(/\s+/);
+          const nameWords = namePGLower.split(/\s+/);
+          const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
+          similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
+        }
+        if (similarity > 50) {
+          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
+          if (!dataSourceMap.has(sourceKey)) {
+            dataSourceMap.set(sourceKey, {
+              profileId: sourceProfileId,
+              groupKey: sourceGroupKey,
+              data: actualData,
+              similarity,
+              matchField: 'NamePG',
+              matchValue: namePG,
+              usedInProfiles: []
+            });
+          }
+          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
+        }
+      });
+    });
+    dataSourceMap.forEach(item => results.push(item));
+    results.sort((a, b) => b.similarity - a.similarity);
+    return results;
+  }
+
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -201,7 +266,9 @@
     const data = result.data;
     const displayFields = matchField === 'Name' 
       ? ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
-      : ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD'];
+      : matchField === 'QSH'
+      ? ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD']
+      : ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
     const fieldsHTML = displayFields
       .filter(field => data[field])
       .map(field => {
@@ -251,7 +318,11 @@
       TBD: 'Tờ bản đồ',
       S: 'Diện tích',
       Loai_Dat: 'Loại đất',
-      AddressD: 'Địa chỉ thửa đất'
+      AddressD: 'Địa chỉ thửa đất',
+      NamePG: 'Họ và tên',
+      GenderPG: 'Giới tính',
+      Chuc_Vu: 'Chức vụ',
+      Noi_XN: 'Nơi xác nhận'
     };
     return labels[field] || field;
   }
@@ -272,7 +343,9 @@
     }
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
-      showSuccess('Đã điền dữ liệu từ ' + result.groupKey);
+      const groupType = result.matchField === 'NamePG' ? 'HOME' : 
+                       result.matchField === 'QSH' ? 'thửa đất' : 'MEN';
+      showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.groupKey}`);
     }
   }
 
@@ -296,7 +369,9 @@
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const isNameField = /^Name\d*$/.test(fieldName);
     const isQSHField = /^QSH\d*$/.test(fieldName);
-    if (!isNameField && !isQSHField) return;
+    const isNamePGField = /^NamePG\d*$/.test(fieldName);
+    
+    if (!isNameField && !isQSHField && !isNamePGField) return;
     inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce((value) => {
       if (isNameField) {
@@ -304,6 +379,9 @@
         showSuggestionIcon(inputElement, results);
       } else if (isQSHField) {
         const results = findSimilarByQSH(value);
+        showSuggestionIcon(inputElement, results);
+      } else if (isNamePGField) {
+        const results = findSimilarByNamePG(value);
         showSuggestionIcon(inputElement, results);
       }
     }, 1000);
@@ -320,6 +398,7 @@
   function setupAllSuggestions() {
     document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {setupSuggestion(input);});
     document.querySelectorAll('input[data-ph^="QSH"]').forEach(input => {setupSuggestion(input);});
+    document.querySelectorAll('input[data-ph^="NamePG"]').forEach(input => {setupSuggestion(input);});
   }
 
   function startObservingDOM() {
@@ -329,12 +408,12 @@
           if (node.nodeType === 1) {
             if (node.tagName === 'INPUT') {
               const dataPh = node.getAttribute('data-ph');
-              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('QSH'))) {
+              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('QSH') || dataPh.startsWith('NamePG'))) {
                 setupSuggestion(node);
               }
             }
             if (node.querySelectorAll) {
-              node.querySelectorAll('input[data-ph^="Name"], input[data-ph^="QSH"]').forEach(input => {
+              node.querySelectorAll('input[data-ph^="Name"], input[data-ph^="QSH"], input[data-ph^="NamePG"]').forEach(input => {
                 setupSuggestion(input);
               });
             }
@@ -347,7 +426,7 @@
   }
 
   if (typeof window !== 'undefined') {
-    window.dataSuggestion = {findSimilarByName, findSimilarByQSH, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
+    window.dataSuggestion = {findSimilarByName, findSimilarByQSH, findSimilarByNamePG, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startObservingDOM);
     } else {
