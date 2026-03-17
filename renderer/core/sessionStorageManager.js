@@ -361,19 +361,17 @@
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
       
-      const localStorageGroups = new Set();
-      if (config?.fieldMappings) {
-        config.fieldMappings.forEach((mapping) => {
-          if (mapping.source === "localStorage" && mapping.subgroups) {
-            mapping.subgroups.forEach((subgroup) => {
-              const groupId = typeof subgroup === "string" ? subgroup : subgroup.id;
-              localStorageGroups.add(groupId);
-            });
+      const actuallyReusedLocalStorageGroups = new Set();
+      if (reusedGroups && reusedGroups.size > 0) {
+        reusedGroups.forEach((reusedKey) => {
+          if (reusedKey.startsWith("localStorage:")) {
+            const groupKey = reusedKey.replace("localStorage:", "");
+            actuallyReusedLocalStorageGroups.add(groupKey);
           }
         });
       }
       
-      localStorageGroups.forEach(groupId => {
+      actuallyReusedLocalStorageGroups.forEach(groupId => {
         if (dataGroups[groupId]) {
           delete dataGroups[groupId];
         }
