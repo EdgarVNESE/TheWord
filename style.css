@@ -88,7 +88,11 @@ textarea::-webkit-input-placeholder {
 }
 
 /* Tắt autocorrect và spellcheck */
-input,
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="search"],
 textarea {
   -webkit-appearance: none;
   -moz-appearance: none;
