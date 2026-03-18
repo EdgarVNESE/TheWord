@@ -72,6 +72,29 @@ textarea,
   -ms-user-select: text;
 }
 
+/* Tắt gạch chân spell-check cho toàn bộ input và textarea */
+input,
+textarea,
+.form-control,
+[contenteditable="true"] {
+  -webkit-text-decoration-skip-ink: none;
+  text-decoration-skip-ink: none;
+}
+
+input::-webkit-input-placeholder,
+textarea::-webkit-input-placeholder {
+  -webkit-text-decoration: none;
+  text-decoration: none;
+}
+
+/* Tắt autocorrect và spellcheck */
+input,
+textarea {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
 :root {
   /* Light mode colors */
   --bg-primary: #f8fafc;
@@ -7736,7 +7759,7 @@ body.dark-mode .preview-content {
 }
 
 .preview-content u {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .preview-content h1,

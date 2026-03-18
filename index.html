@@ -127,6 +127,39 @@
     <script>
         fetch('renderer/config/address.json').then(response => response.json()).then(data => {window.addressData = data;}).catch(error => {});
     </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('input, textarea').forEach(el => {
+                el.setAttribute('spellcheck', 'false');
+                el.setAttribute('autocorrect', 'off');
+                el.setAttribute('autocapitalize', 'off');
+            });
+            
+            const observer = new MutationObserver(mutations => {
+                mutations.forEach(mutation => {
+                    mutation.addedNodes.forEach(node => {
+                        if (node.nodeType === 1) {
+                            if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') {
+                                node.setAttribute('spellcheck', 'false');
+                                node.setAttribute('autocorrect', 'off');
+                                node.setAttribute('autocapitalize', 'off');
+                            }
+                            node.querySelectorAll?.('input, textarea').forEach(el => {
+                                el.setAttribute('spellcheck', 'false');
+                                el.setAttribute('autocorrect', 'off');
+                                el.setAttribute('autocapitalize', 'off');
+                            });
+                        }
+                    });
+                });
+            });
+            
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        });
+    </script>
     <script src="renderer/core/electron-imports.js"></script>
     <script src="renderer/core/darkMode.js"></script>
 
