@@ -21,6 +21,7 @@
       this.newPlaceholders = newPlaceholders || [];
       this.existingConfig = existingConfig;
       this.placeholderConfigs.clear();
+      await this._loadBaseConfig();
     
       this.newPlaceholders.forEach(ph => {
         const existing = existingConfig && existingConfig[ph] ? existingConfig[ph] : {};
@@ -31,7 +32,7 @@
           schema: existing.schema || '',
           required: existing.required || false,
           useDotPlaceholder: existing.useDotPlaceholder || false,
-          order: existing.order || 99,
+          order: existing.order || null,
           options: existing.options || []
         });
       });
@@ -138,21 +139,6 @@
                 >${config.options ? config.options.join('\n') : ''}</textarea>
                 <small style="color: #666; font-size: 11px;">Nhập mỗi lựa chọn trên một dòng riêng</small>
               </div>
-
-              <div class="placeholder-config-field">
-                <label>Thứ tự hiển thị:</label>
-                <input 
-                  type="number" 
-                  class="placeholder-config-input" 
-                  data-placeholder="${placeholder}"
-                  data-field="order"
-                  value="${config.order || 999}"
-                  placeholder="999"
-                  min="1"
-                  max="999"
-                />
-                <small style="color: #666; font-size: 11px;">Số nhỏ hiển thị trước (1-999)</small>
-              </div>
               
               <div class="placeholder-config-field placeholder-config-checkboxes-row">
                 <div class="placeholder-config-checkbox-field">
@@ -214,6 +200,55 @@
       ];
       
       return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
+    }
+
+    _getAutoOrder(type, schema) {
+      if (!type || !schema) {
+        return 999;
+      }
+
+      try {
+        if (!window._baseConfigCache) {
+          return 999;
+        }
+        
+        const baseConfig = window._baseConfigCache;
+        if (!baseConfig || !baseConfig.fieldSchemas) {
+          return 999;
+        }
+
+        const schemaFields = baseConfig.fieldSchemas[schema];
+        if (!schemaFields || !schemaFields.fields) {
+          return 999;
+        }
+
+        let maxOrder = 0;
+        schemaFields.fields.forEach(field => {
+          if (field.type === type && field.order) {
+            maxOrder = Math.max(maxOrder, field.order);
+          }
+        });
+
+        return maxOrder > 0 ? maxOrder + 1 : 1;
+      } catch (error) {
+        console.error('Error calculating auto order:', error);
+        return 999;
+      }
+    }
+
+    async _loadBaseConfig() {
+      try {
+        if (!window.ipcRenderer) {
+          console.error('IPC renderer not available');
+          return null;
+        }
+        const baseConfig = await window.ipcRenderer.invoke('read-base-config');
+        window._baseConfigCache = baseConfig;
+        return baseConfig;
+      } catch (error) {
+        console.error('Error loading baseConfig:', error);
+        return null;
+      }
     }
 
     async onInit() {this.renderForm();}
@@ -321,6 +356,12 @@
       const config = this.placeholderConfigs.get(placeholder);
       if (config) {
         config[field] = value;
+        if ((field === 'type' || field === 'schema')) {
+          if (config.type && config.schema) {
+            const newOrder = this._getAutoOrder(config.type, config.schema);
+            config.order = newOrder;
+          }
+        }
       }
     }
 
@@ -358,6 +399,13 @@
 
         const result = {};
         for (const [placeholder, config] of this.placeholderConfigs.entries()) {
+          if (config.order === null && config.type && config.schema) {
+            config.order = this._getAutoOrder(config.type, config.schema);
+          }
+          if (config.order === null) {
+            config.order = 999;
+          }
+          
           result[placeholder] = config;
         }
 

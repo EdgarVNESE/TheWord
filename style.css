@@ -9120,6 +9120,7 @@ body.dark-mode .searchable-dropdown .dropdown-item:hover {
 
 .placeholder-config-checkboxes-row {
   display: flex;
+  flex-direction: row;
   gap: 20px;
   align-items: center;
   padding-top: 8px;
