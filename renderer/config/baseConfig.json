@@ -80,7 +80,7 @@
         {"name":"Dia_diem","label":"Địa điểm","type":"textarea","required":false,"placeholder":"Nhập địa điểm"},
         {"name":"Plant","order":8,"label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":true,"aliases":"CT"},
         {"name":"Mat_do","order":8,"label":"Mật độ cây trồng(cây/ha)","type":"number","placeholder":"VD: 200","required":true},
-        {"name":"VTTD","order":15,"label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
+        {"name":"VTTDTXT","order":15,"label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
         {"name":"Sum_A","order":18,"label":"Tổng số loại cây A","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","order":18,"label":"Tổng số loại cây B","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_C","order":18,"label":"Tổng số loại cây C","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
@@ -96,18 +96,16 @@
         {"name":"GTHH","label":"Giá trị hợp đồng","type":"currency","order":14,"required":false},
         {"name":"TDS_C","label":"Thừa đất số cũ","type":"number","order":9,"required":false},
         {"name":"TBD_C","label":"Tờ bản đồ cũ","type":"number","order":9,"required":false},
-        {"name":"DDTB","label":"Địa chỉ từ bảng đất","type":"land_price_ref","order":9,"required":false},
-        {"name":"So_TT","label":"số tờ trình","type":"number","order":9,"required":false},
-        {"name":"Ngay_TR","label":"Ngày duyệt tờ trình","type":"number","order":9,"required":false},
-        {"name":"Thang_TR","label":"tháng duyệt tờ trình","type":"number","order":9,"required":false},
+        {"name":"VTTD","label":"Địa chỉ từ bảng đất","type":"land_price_ref","order":9,"required":false},
+        {"name":"So_Tr","label":"Số tờ trình","type":"text","order":9,"required":false},
+        {"name":"Ngay_Tr","label":"Ngày duyệt tờ trình","type":"date","order":9,"required":false},
         {"name":"LD_C","label":"Loại đất trước khi CMĐ","type":"land_type","order":10,"required":false},
         {"name":"LD_M","label":"Loại đất sau khi CMĐ","type":"land_type","order":10,"required":false},
         {"name":"NG","label":"Nguồn gốc","type":"select-or-textarea","order":15,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê"],"placeholder":"Chọn hoặc nhập tay...","dotPlaceholder":"..........................................................................................................."},
-        {"name":"TL_So","label":"Số trích lục","type":"number","order":9,"required":false},
+        {"name":"TL_So","label":"Số trích lục","type":"text","order":9,"required":false},
         {"name":"Noi_CapTL","label":"Nơi cấp trích lục","type":"textarea","order":21,"required":false},
         {"name":"Ngay_CapTL","label":"Ngày cấp trích lục","type":"date","order":13,"required":false},
-        {"name":"LD_N","label":"Test 1","type":"select-or-textarea","order":16,"required":false,"options":["CHịu","Bé lên 3"]},
-        {"name":"Time","label":"Time","type":"date","order":14,"required":false}
+        {"name":"CMD","label":"Chuyển mục đích","type":"select-or-textarea","order":16,"required":false,"options":["thuê đất","chuyển mục đích sử dung đất"]}
       ]
     },
     "PageInfo": {
