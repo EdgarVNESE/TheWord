@@ -363,7 +363,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
   const addButtons = window.stateManager.querySelectorAll('.add-subgroup-btn');
   addButtons.forEach(btn => {
-    btn.addEventListener('click', async () => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) {
+      btn.removeEventListener('click', oldHandler);
+    }
+    
+    const handler = async () => {
       const groupKey = btn.dataset.group;
       const renderParams = window.stateManager.getRenderParams();
       const renderData = window.stateManager.getRenderDataStructures();
@@ -448,14 +453,22 @@ async function renderGenericForm(placeholders, config, folderPath) {
           }
         }
       }
-    });
+    };
+    
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
   });
 
   setupInlineAddButtonListeners();
 
   const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
   removeButtons.forEach(btn => {
-    btn.addEventListener('click', async () => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) {
+      btn.removeEventListener('click', oldHandler);
+    }
+    
+    const handler = async () => {
       const groupKey = btn.dataset.group;
       const subgroupId = btn.dataset.subgroup;
       
@@ -476,7 +489,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (subgroupElement && subgroupElement.parentNode) {
         subgroupElement.parentNode.removeChild(subgroupElement);
       } else {}
-    });
+    };
+    
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
   });
 
   window.stateManager.querySelectorAll('.taskbar-btn').forEach(btn => {
@@ -804,7 +820,12 @@ function setupReuseDataListeners() {
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   inlineAddButtons.forEach(btn => {
-    btn.addEventListener('click', async () => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) {
+      btn.removeEventListener('click', oldHandler);
+    }
+    
+    const handler = async () => {
       const groupKey = btn.dataset.group;
       const currentSubgroup = btn.dataset.subgroup;
       const renderParams = window.stateManager.getRenderParams();
@@ -908,7 +929,10 @@ function setupInlineAddButtonListeners() {
           }
         }
       }
-    });
+    };
+    
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
   });
 }
 
