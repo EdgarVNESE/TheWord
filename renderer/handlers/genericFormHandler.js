@@ -70,7 +70,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const nameTToRemove = new Set();
     const gtToRemove = new Set();
   
-  // Resolve aliases trước khi xử lý NameT
   const resolvedPlaceholders = placeholders.map(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return ph;
@@ -947,6 +946,15 @@ function collectGenericFormData() {
   document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
+    
+    const fieldType = el.getAttribute('data-type');
+    if (fieldType === 'land_price_ref') {
+      if (el.tagName === 'INPUT' && el.type === 'hidden') {
+        data[ph] = el.value.trim();
+      }
+      return;
+    }
+    
     let value = el.value.trim();
     
     const moneyMatch = ph.match(/^Money(\d*)$/);

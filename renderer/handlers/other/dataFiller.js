@@ -100,7 +100,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     
     if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {return;}
     
-    const fieldInput = document.querySelector(`[data-ph="${fieldName}"]`);
+    const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}
     const element = document.querySelector(`[data-ph="${placeholder}"]`);
@@ -153,6 +153,11 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {
       window.fillHTSDField(groupData, targetSuffix);
     }
+    
+    if (window.fillLandPriceRefFields) {
+      window.fillLandPriceRefFields(groupData, targetSuffix);
+    }
+    
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }

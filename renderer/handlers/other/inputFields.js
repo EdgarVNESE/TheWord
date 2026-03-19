@@ -233,7 +233,6 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="land_price_ref" />
       <textarea 
         id="${safeId}_display" 
-        data-ph="${ph}" 
         rows="3" 
         class="input-field land-price-ref-display" 
         placeholder="Click để chọn từ bảng giá đất... (Nhấn Delete để xóa)" 

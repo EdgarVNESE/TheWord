@@ -184,7 +184,7 @@
         { value: 'address-select', label: 'Địa chỉ' },
         { value: 'currency', label: 'Tiền tệ' },
         { value: 'compass', label: 'Diện tích (m²)' },
-        { value: 'land_price_ref', label: 'Địa chỉ giá đất' },
+        { value: 'land_price_ref', label: 'Địa chỉ từ bảng giá đất' },
         { value: 'land_type', label: 'Loại đất' },
         { value: 'land_type_size', label: 'Loại đất có diện tích' },
         { value: 'land_type_detail', label: 'Loại đất chi tiết' }

@@ -1605,3 +1605,43 @@ function formatLandPriceDisplay(landPrice) {
   
   return parts.join(' ');
 }
+
+
+function fillLandPriceRefFields(groupData, targetSuffix) {
+  Object.keys(groupData).forEach(fieldName => {
+    const value = groupData[fieldName];
+    const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
+    
+    const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"][data-type="land_price_ref"]`);
+    if (!hiddenInput) return;
+    
+    if (!value || typeof value !== 'string' || !value.startsWith('lp_')) return;
+    
+    const inputId = hiddenInput.id;
+    const displayTextarea = document.getElementById(`${inputId}_display`);
+    
+    if (!displayTextarea) return;
+    
+    if (!window.landPriceManager) {
+      console.warn('landPriceManager not available');
+      return;
+    }
+    
+    const landPrice = window.landPriceManager.getLandPriceById(value);
+    
+    if (landPrice) {
+      hiddenInput.value = value;
+      hiddenInput.dataset.landPriceData = JSON.stringify(landPrice);
+      
+      const fullText = formatLandPriceDisplay(landPrice);
+      displayTextarea.value = fullText;
+      
+      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      hiddenInput.value = value;
+      displayTextarea.value = value;
+    }
+  });
+}
+
+window.fillLandPriceRefFields = fillLandPriceRefFields;
