@@ -1195,17 +1195,32 @@ function collectGenericFormData() {
   
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
   
-  if (data.Dia_Chi && data.Ngay) {
-    const diaChi = data.Dia_Chi.trim();
-    const ngayStr = data.Ngay.trim();
+  const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
+  const ngayStr = data.Ngay ? data.Ngay.trim() : '';
+  let diaChiPart = diaChi || '....';
+  if (diaChi && window.toTitleCase) {
+    diaChiPart = window.toTitleCase(diaChi);
+  }
+  
+  let ngayPart = '';
+  
+  if (ngayStr) {
     const dateParts = ngayStr.split('/');
     if (dateParts.length === 3) {
       const day = dateParts[0];
       const month = dateParts[1];
       const year = dateParts[2];
-      data.Ngay_Full = `${diaChi}, ngày ${day} tháng ${month} năm ${year}`;
+      ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
+    } else {
+      const currentYear = new Date().getFullYear();
+      ngayPart = `ngày......tháng.....năm ${currentYear}`;
     }
+  } else {
+    const currentYear = new Date().getFullYear();
+    ngayPart = `ngày......tháng.....năm ${currentYear}`;
   }
+  
+  data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
   
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {

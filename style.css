@@ -9909,6 +9909,29 @@ body::-webkit-scrollbar {
   background: var(--bg-secondary, #333) !important;
 }
 
+/* Select or Textarea Input Styles */
+.select-or-textarea-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.select-or-textarea-select {
+  width: 100%;
+}
+
+.select-or-textarea-input {
+  width: 100%;
+  min-height: 60px;
+}
+
+.dark-mode .select-or-textarea-select,
+.dark-mode .select-or-textarea-input {
+  background: var(--bg-tertiary, #2a2a2a);
+  color: var(--text-primary, #ddd);
+  border-color: var(--border-color, #444);
+}
+
 /* Copy ID Button in Land Price Table */
 .btn-copy-id {
   background: var(--accent-green, #4CAF50);

@@ -236,6 +236,51 @@ function setupNameInput(el) {
   }
 }
 
+function setupDiaChiInput(el) {
+  el.addEventListener("input", (e) => {
+    const input = e.target;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const upper = input.value.toUpperCase();
+    if (input.value !== upper) {
+      input.value = upper;
+      try {
+        input.selectionStart = start;
+        input.selectionEnd = end;
+      } catch (err) {}
+    }
+  });
+}
+
+function setupSelectOrTextareaInput(selectEl) {
+  const targetId = selectEl.getAttribute('data-target');
+  const textarea = document.getElementById(targetId);
+  
+  if (!textarea) return;
+  
+  selectEl.addEventListener('change', (e) => {
+    const selectedValue = e.target.value;
+    if (selectedValue) {
+      textarea.value = selectedValue;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  
+  textarea.addEventListener('input', (e) => {
+    const textareaValue = e.target.value.trim();
+    const selectOptions = Array.from(selectEl.options).map(opt => opt.value);
+    
+    if (selectOptions.includes(textareaValue)) {
+      selectEl.value = textareaValue;
+    } else if (textareaValue === '') {
+      selectEl.value = '';
+    } else {
+      selectEl.value = '';
+    }
+  });
+}
+
 function setupCurrencyLikeInput(el, textKey) {
   const handleInput = (e) => {
     e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
@@ -1352,6 +1397,10 @@ function reSetupAllInputs() {
     if (ph && ph.includes('NamePG')) return;
     setupNameInput(input);
   });
+  
+  document.querySelectorAll('input[data-ph="Dia_Chi"]').forEach(input => {
+    setupDiaChiInput(input);
+  });
 
   document.querySelectorAll('input[data-ph^="Money"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
@@ -1382,6 +1431,14 @@ function reSetupAllInputs() {
     if (id && !input.dataset.landPriceRefSetup) {
       setupLandPriceRefInput(input, id);
       input.dataset.landPriceRefSetup = 'true';
+    }
+  });
+  
+  document.querySelectorAll('.select-or-textarea-container').forEach(container => {
+    const select = container.querySelector('.select-or-textarea-select');
+    if (select && !select.dataset.selectOrTextareaSetup) {
+      setupSelectOrTextareaInput(select);
+      select.dataset.selectOrTextareaSetup = 'true';
     }
   });
   

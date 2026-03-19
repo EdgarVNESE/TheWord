@@ -242,6 +242,30 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ></textarea>
       ${wrapperEnd}
     `;
+  } else if (type === "select-or-textarea") {
+    const options = fieldDef.options || [];
+    const rows = 2;
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <div class="select-or-textarea-container" id="${safeId}_container">
+        <select id="${safeId}_select" class="input-field select-or-textarea-select" data-target="${safeId}">
+          <option value="">-- Chọn hoặc nhập tay --</option>
+          ${options.map((opt) => `<option value="${opt}">${opt}</option>`).join("")}
+        </select>
+        <textarea 
+          id="${safeId}" 
+          data-ph="${ph}" 
+          data-type="select-or-textarea"
+          rows="${rows}" 
+          class="input-field select-or-textarea-input" 
+          placeholder="${placeholder || 'Nhập nội dung...'}" 
+          spellcheck="false"
+          style="margin-top: 8px; resize: vertical;"
+        ></textarea>
+      </div>
+      ${wrapperEnd}
+    `;
   } else {
     inputHtml = `
       ${wrapperStart}

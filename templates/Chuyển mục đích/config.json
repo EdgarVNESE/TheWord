@@ -1,14 +1,15 @@
 {
   "templates": [
     {
-      "id": "test3",
-      "filename": "Test3.docx",
-      "name": "Test3",
+      "id": "qd-cmd",
+      "filename": "QD CMD.docx",
+      "name": "QD CMD",
       "description": "",
-      "groups": ["TTHN","LAND"],
+      "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"]
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
       }
     }
   ]

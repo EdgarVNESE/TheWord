@@ -128,7 +128,7 @@
                 />
               </div>
 
-              <div class="placeholder-config-field select-options-field full-width" style="display: ${config.type === 'select' ? 'block' : 'none'};">
+              <div class="placeholder-config-field select-options-field full-width" style="display: ${(config.type === 'select' || config.type === 'select-or-textarea') ? 'block' : 'none'};">
                 <label>Các lựa chọn (mỗi dòng một lựa chọn):</label>
                 <textarea 
                   class="placeholder-config-textarea" 
@@ -181,6 +181,7 @@
         { value: 'datetime', label: 'Ngày giờ' },
         { value: 'textarea', label: 'Văn bản dài' },
         { value: 'select', label: 'Danh sách lựa chọn' },
+        { value: 'select-or-textarea', label: 'Danh sách lựa chọn(có nhập tay)' },
         { value: 'address-select', label: 'Địa chỉ' },
         { value: 'currency', label: 'Tiền tệ' },
         { value: 'compass', label: 'Diện tích (m²)' },
@@ -298,7 +299,7 @@
               `.select-options-field[data-placeholder="${placeholder}"], .placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`
             );
             if (optionsField) {
-              optionsField.style.display = value === 'select' ? 'block' : 'none';
+              optionsField.style.display = (value === 'select' || value === 'select-or-textarea') ? 'block' : 'none';
             }
           }
         });
@@ -348,7 +349,7 @@
         
         const optionsField = this.querySelector(`.placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`);
         if (optionsField) {
-          optionsField.style.display = config.type === 'select' ? 'block' : 'none';
+          optionsField.style.display = (config.type === 'select' || config.type === 'select-or-textarea') ? 'block' : 'none';
         }
       });
     }
@@ -376,6 +377,10 @@
         
         if (!config.type) {
           errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);
+        }
+        
+        if ((config.type === 'select' || config.type === 'select-or-textarea') && (!config.options || config.options.length === 0)) {
+          errors.push(`Placeholder "{{${placeholder}}}" cần có ít nhất một lựa chọn`);
         }
         
         if (!config.schema) {
