@@ -21,6 +21,11 @@
       "icon": "📋"
     },
     {
+      "name": "Cung cấp thông tin",
+      "path": "templates/Cung cấp thông tin",
+      "icon": "ℹ️"
+    },
+    {
       "name": "Chuyển mục đích",
       "path": "templates/Chuyển mục đích",
       "icon": "🏗️"

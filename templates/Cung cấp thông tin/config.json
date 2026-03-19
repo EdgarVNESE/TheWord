@@ -1,0 +1,16 @@
+{
+  "templates": [
+    {
+      "id": "h-d-ch-v",
+      "filename": "HĐ Dịch Vụ.docx",
+      "name": "HĐ Dịch Vụ",
+      "description": "",
+      "groups": ["BA","BB","LAND"],
+      "placeholders": {
+        "BA": ["MEN1"],
+        "BB": ["MEN2"],
+        "LAND": ["INFO"]
+      }
+    }
+  ]
+}
