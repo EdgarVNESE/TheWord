@@ -321,6 +321,7 @@ class LandPriceUI {
                   <td>${lp.vt4 || ''}</td>
                   <td class="action-cell">
                     <div>
+                      <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
                       <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
                     </div>
                   </td>
@@ -339,6 +340,7 @@ class LandPriceUI {
                   <td>${lp.vt4 || ''}</td>
                   <td class="action-cell">
                     <div>
+                      <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
                       <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
                     </div>
                   </td>
@@ -697,6 +699,26 @@ class LandPriceUI {
     } catch (error) {
       showError('Lỗi khi nhập dữ liệu: ' + error.message);
     }
+  }
+
+  copyLandPriceId(id) {
+    if (!id) return;
+    
+    if (window._landPriceRefSelectMode) {
+      return;
+    }
+    
+    navigator.clipboard.writeText(id).then(() => {
+      showSuccess('Đã copy ID giá đất');
+    }).catch(err => {
+      const tempInput = document.createElement('input');
+      tempInput.value = id;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showSuccess('Đã copy ID giá đất');
+    });
   }
 }
 

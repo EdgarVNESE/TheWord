@@ -343,6 +343,29 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
     });
     
+    const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
+    let landPricesData = [];
+    try {
+      landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    } catch (e) {}
+    
+    Object.keys(data).forEach(key => {
+      if (typeof data[key] === 'string' && data[key].startsWith('lp_')) {
+        const landPrice = landPricesData.find(lp => lp.id === data[key]);
+        if (landPrice) {
+          const parts = [];
+          if (landPrice.subUnit) parts.push(landPrice.subUnit);
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+            parts.push(`đoạn từ ${landPrice.roadFrom}`);
+          }
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+            parts.push(`đến ${landPrice.roadTo}`);
+          }
+          data[key] = parts.join(' ');
+        }
+      }
+    });
+    
     suffixes.forEach(suffix => {
       processLoaiDatFields(data, suffix, landTypeMap);
       processTDCSPLField(data, suffix);

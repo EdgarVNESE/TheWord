@@ -96,7 +96,8 @@
         {"name":"SLG","label":"Từ 1ha đến 10ha","type":"number","order":"4","required":false},
         {"name":"GTHH","label":"Giá trị hợp đồng","type":"currency","order":14,"required":false},
         {"name":"TDS_C","label":"Thừa đất số cũ","type":"number","order":9,"required":false},
-        {"name":"TBD_C","label":"Tờ bản đồ cũ","type":"number","order":9,"required":false}
+        {"name":"TBD_C","label":"Tờ bản đồ cũ","type":"number","order":9,"required":false},
+        {"name":"Gia_Dat","label":"Địa chỉ đất","type":"land_price_ref","order":9,"required":false}
       ]
     },
     "PageInfo": {

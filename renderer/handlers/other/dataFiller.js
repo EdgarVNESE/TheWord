@@ -56,7 +56,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     }
     
     if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
-        fieldType === 'land_type_size' || fieldType === 'land_type') {
+        fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {
       return;
     }
   
@@ -102,7 +102,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     
     const fieldInput = document.querySelector(`[data-ph="${fieldName}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
-    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {return;}
+    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}
     const element = document.querySelector(`[data-ph="${placeholder}"]`);
     
     if (element) {
@@ -222,12 +222,10 @@ function fillAddressField(placeholder, addressString) {
     if (villageInput) {villageInput.disabled = false;}
     if (parts.length >= 3 && villageInput) {
       setTimeout(() => {
-        // Ghép tất cả phần trước ward thành địa chỉ chi tiết
-        const addressParts = parts.slice(0, parts.length - 2); // Lấy tất cả trừ 2 phần cuối (ward + province)
+        const addressParts = parts.slice(0, parts.length - 2);
         const fullAddress = addressParts.join(', ');
         
         if (ward.villages && ward.villages.length > 0) {
-          // Thử tìm village khớp với phần cuối của địa chỉ
           const lastPart = addressParts[addressParts.length - 1] || '';
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
           
@@ -240,11 +238,9 @@ function fillAddressField(placeholder, addressString) {
           if (village) {
             villageInput.value = village;
           } else {
-            // Nếu không tìm thấy village khớp, lưu toàn bộ địa chỉ chi tiết
             villageInput.value = fullAddress;
           }
         } else {
-          // Không có danh sách villages, lưu toàn bộ địa chỉ chi tiết
           villageInput.value = fullAddress;
         }
         villageInput.dispatchEvent(new Event('input', { bubbles: true }));
