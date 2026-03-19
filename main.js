@@ -107,7 +107,7 @@ function createFieldDefinition(placeholder, config) {
         break;
     }
   }
-  if (config.type === 'select') {
+  if (config.type === 'select' || config.type === 'select-or-textarea') {
     fieldDef.options = config.options || [];
   }
   

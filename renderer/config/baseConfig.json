@@ -105,7 +105,9 @@
         {"name":"NG","label":"Nguồn gốc","type":"select-or-textarea","order":15,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê"],"placeholder":"Chọn hoặc nhập tay...","dotPlaceholder":"..........................................................................................................."},
         {"name":"TL_So","label":"Số trích lục","type":"number","order":9,"required":false},
         {"name":"Noi_CapTL","label":"Nơi cấp trích lục","type":"textarea","order":21,"required":false},
-        {"name":"Ngay_CapTL","label":"Ngày cấp trích lục","type":"date","order":13,"required":false}
+        {"name":"Ngay_CapTL","label":"Ngày cấp trích lục","type":"date","order":13,"required":false},
+        {"name":"LD_N","label":"Test 1","type":"select-or-textarea","order":16,"required":false,"options":["CHịu","Bé lên 3"]},
+        {"name":"Time","label":"Time","type":"date","order":14,"required":false}
       ]
     },
     "PageInfo": {
