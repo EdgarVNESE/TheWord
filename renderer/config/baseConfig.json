@@ -32,8 +32,8 @@
         {"name":"MST","order":8,"label":"Mã số thuế","type":"number"},
         {"name":"Folk","order":6,"label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true,"aliases":"DT"},
         {"name":"QH","order":3,"label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
-        {"name":"SDT","order":9,"label":"Số điện thoại","type":"text","dotPlaceholder":"........................","required":false,"aliases":"sdt"},
-        {"name":"Email","order":10,"label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false,"aliases":"email"},
+        {"name":"SDT","order":9,"label":"Số điện thoại","type":"text","dotPlaceholder":"........................","required":false},
+        {"name":"Email","order":10,"label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false},
         {"name":"Noi_Cap","order":6,"label":"Nơi cấp CCCD","type":"select","options":["Cục Cảnh sát QLHC về TTXH","Bộ công an"],"required":true},
         {"name":"Ngay_Cap","order":7,"label":"Ngày cấp CCCD","type":"date","required":true},
         {"name":"Address","order":16,"label":"Hộ khẩu thường trú","type":"address-select","required":true,"aliases":"HKTT"},
@@ -94,7 +94,9 @@
         {"name":"SLE","label":"Từ 1000m2 đến 3000m2","type":"number","order":"4","required":false},
         {"name":"SLF","label":"Từ 3000m2 đến 1ha","type":"number","order":"4","required":false},
         {"name":"SLG","label":"Từ 1ha đến 10ha","type":"number","order":"4","required":false},
-        {"name":"GTHH","label":"Giá trị hợp đồng","type":"currency","order":14,"required":false}
+        {"name":"GTHH","label":"Giá trị hợp đồng","type":"currency","order":14,"required":false},
+        {"name":"TDS_C","label":"Thừa đất số cũ","type":"number","order":9,"required":false},
+        {"name":"TBD_C","label":"Tờ bản đồ cũ","type":"number","order":9,"required":false}
       ]
     },
     "PageInfo": {

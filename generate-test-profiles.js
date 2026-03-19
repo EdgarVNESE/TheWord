@@ -272,7 +272,7 @@ const OUTPUT_FILE = path.join(
   process.env.APPDATA || process.env.HOME, 
   'TheWord', 
   'storage', 
-  'session_storage_test.json'
+  'session_storage.json'
 );
 
 console.log('=== Test Data Generator ===');

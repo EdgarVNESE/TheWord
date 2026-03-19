@@ -11,6 +11,30 @@
         "BB": ["MEN2"],
         "LAND": ["INFO"]
       }
+    },
+    {
+      "id": "phi-u-yc-ki-m-tra",
+      "filename": "Phiếu YC kiểm tra.docx",
+      "name": "Phiếu YC kiểm tra",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "phi-u-y-u-c-u-cctt-cnhanh",
+      "filename": "Phiếu yêu cầu CCTT- CNhanh.docx",
+      "name": "Phiếu yêu cầu CCTT- CNhanh",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }

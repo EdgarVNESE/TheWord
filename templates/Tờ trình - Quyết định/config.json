@@ -1,4 +1,16 @@
 {
   "templates": [
+    {
+      "id": "bi-n-b-n-nghi-m-thu",
+      "filename": "Biên bản nghiệm thu.docx",
+      "name": "Biên bản nghiệm thu",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    }
   ]
 }
