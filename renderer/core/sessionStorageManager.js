@@ -228,11 +228,9 @@
     const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
     if (!baseGroupType.startsWith('INFO')) {return false;}
     
-    // Kiểm tra xem nhóm có dữ liệu thực sự không (không chỉ là HTSD và Ngay_Full mặc định)
     const hasRealData = Object.keys(targetData).some(key => {
       if (key === 'HTSD' || (key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', '')))) return false;
       
-      // Kiểm tra Ngay_Full có phải là giá trị mặc định không
       if (key === 'Ngay_Full') {
         const value = targetData[key];
         const currentYear = new Date().getFullYear();
@@ -243,7 +241,6 @@
       return true;
     });
     
-    // Nếu không có dữ liệu thực sự, không tạo trường HTSD
     if (!hasRealData) return false;
     
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
@@ -440,7 +437,6 @@
           let sourceGroupKey = sourceInfo.sourceGroupKey;
           let sourceFileName = sourceInfo.sourceFileName;
           
-          // Đảm bảo sourceFileName luôn là string
           if (typeof sourceFileName === 'object' && sourceFileName !== null) {
             if (sourceFileName.commune && sourceFileName.profile) {
               sourceFileName = `${sourceFileName.commune}/${sourceFileName.profile}`;
@@ -580,40 +576,13 @@
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "HAS_CHANGES") {
-              // Trường hợp có thay đổi dữ liệu thông thường - cập nhật vào profile gốc
-              const [commune, profile] = sourceFileName.split('/');
-              const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
-              
-              if (targetProfileData && targetProfileData[sourceGroupKey]) {
-                const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
-                // Cập nhật tất cả dữ liệu mới vào profile gốc
-                Object.keys(newData).forEach(key => {
-                  targetProfileData[sourceGroupKey][key] = newData[key];
-                });
-                updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
-                syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
-              }
-              
-              const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile && 
-                       data.fromProfile.commune === commune && 
-                       data.fromProfile.profile === profile && 
-                       data.sourceGroup === sourceGroupKey;
-              });
-              
-              if (!existingReference) {
-                const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
-                allDataGroups[newGroupKey] = {
-                  fromProfile: { commune, profile },
-                  sourceGroup: sourceGroupKey
-                };
-              }
-              
+              const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+              allDataGroups[newGroupKey] = newData;
+              updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
+              syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else {
-              // Trường hợp khác - tạo nhóm mới
               const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
               allDataGroups[newGroupKey] = newData;
               updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
@@ -630,15 +599,11 @@
         
         const newData = dataGroups[groupKey];
         
-        // Kiểm tra xem nhóm có dữ liệu thực sự không (không chỉ là các trường tự động tạo)
+      
         const hasRealData = Object.keys(newData).some(key => {
-          // Bỏ qua các trường tự động tạo
           if (key === 'HTSD' || key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', ''))) return false;
-          
-          // Kiểm tra Ngay_Full có phải là giá trị mặc định không
           if (key === 'Ngay_Full') {
             const value = newData[key];
-            // Nếu Ngay_Full chỉ chứa dấu chấm và năm hiện tại thì coi như không có dữ liệu thực sự
             const currentYear = new Date().getFullYear();
             const defaultPattern = new RegExp(`^[.\s,]*ngày[.\s]*tháng[.\s]*năm\\s*${currentYear}$`);
             if (defaultPattern.test(value)) return false;
@@ -647,7 +612,6 @@
           return true;
         });
         
-        // Nếu không có dữ liệu thực sự, bỏ qua nhóm này
         if (!hasRealData) {
           delete dataGroups[groupKey];
           continue;
