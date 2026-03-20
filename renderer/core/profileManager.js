@@ -1,11 +1,16 @@
 (function () {
   const PROFILES_KEY = "theword_profiles";
   const PROFILE_METADATA_KEY = "theword_profiles_metadata"; 
+  let currentSelectedCommune = null;
   let currentSelectedProfile = null;
 
-  function getNextProfileNumber() {
+  function getNextProfileNumber(commune) {
     const profiles = getAllProfiles();
-    const numbers = Object.keys(profiles).map(id => parseInt(id)).filter(n => !isNaN(n));
+    const communeProfiles = profiles[commune] || {};
+    const numbers = Object.keys(communeProfiles).map(name => {
+      const match = name.match(/^Hồ sơ (\d+)$/);
+      return match ? parseInt(match[1]) : 0;
+    }).filter(n => n > 0);
     return numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
   }
 
@@ -16,6 +21,16 @@
     } catch {
       return {};
     }
+  }
+
+  function getAllCommunes() {
+    const profiles = getAllProfiles();
+    return Object.keys(profiles);
+  }
+
+  function getCommuneProfiles(commune) {
+    const profiles = getAllProfiles();
+    return profiles[commune] || {};
   }
 
   function getProfileMetadata() {
@@ -30,99 +45,161 @@
   function autoSelectLastUsedProfile() {
     try {
       const profiles = getAllProfiles();
-      const profileIds = Object.keys(profiles);
+      const communes = Object.keys(profiles);
       
-      if (profileIds.length === 0) {return null;}
+      if (communes.length === 0) {
+        return { commune: null, profile: null };
+      }
       
       const metadata = getProfileMetadata();
-      const sortedIds = profileIds.sort((a, b) => {
-        const timeA = metadata[a]?.lastUsed || 0;
-        const timeB = metadata[b]?.lastUsed || 0;
-        return timeB - timeA;
+      let lastUsedCommune = null;
+      let lastUsedProfile = null;
+      let lastUsedTime = 0;
+      
+      communes.forEach(commune => {
+        const communeProfiles = Object.keys(profiles[commune]);
+        communeProfiles.forEach(profileName => {
+          const profileMeta = metadata[commune]?.[profileName];
+          const lastUsed = profileMeta?.lastUsed || 0;
+          if (lastUsed > lastUsedTime) {
+            lastUsedTime = lastUsed;
+            lastUsedCommune = commune;
+            lastUsedProfile = profileName;
+          }
+        });
       });
       
-      const lastUsedId = sortedIds[0];
-      currentSelectedProfile = lastUsedId;
-      updateProfileMetadata(lastUsedId);
+      if (lastUsedCommune && lastUsedProfile) {
+        currentSelectedCommune = lastUsedCommune;
+        currentSelectedProfile = lastUsedProfile;
+        updateProfileMetadata(lastUsedCommune, lastUsedProfile);
+        return { commune: lastUsedCommune, profile: lastUsedProfile };
+      }
       
-      return lastUsedId;
+      return { commune: null, profile: null };
     } catch (error) {
-      return null;
+      return { commune: null, profile: null };
     }
   }
 
-  function updateProfileMetadata(profileId) {
+  function updateProfileMetadata(commune, profileName) {
     try {
       const metadata = getProfileMetadata();
-      metadata[profileId] = {
+      if (!metadata[commune]) {
+        metadata[commune] = {};
+      }
+      metadata[commune][profileName] = {
         lastUsed: Date.now()
       };
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
+      console.error('Lỗi cập nhật metadata:', error);
     }
   }
 
-  function getSelectedProfileId() {return currentSelectedProfile;}
+  function getSelectedProfileId() {
+    return { commune: currentSelectedCommune, profile: currentSelectedProfile };
+  }
 
-  function selectProfile(profileId) {
+  function selectProfile(commune, profileName) {
     const profiles = getAllProfiles();
-    if (profiles[profileId]) {
-      currentSelectedProfile = profileId;
-      updateProfileMetadata(profileId);
+    if (profiles[commune] && profiles[commune][profileName]) {
+      currentSelectedCommune = commune;
+      currentSelectedProfile = profileName;
+      updateProfileMetadata(commune, profileName);
       return true;
     }
     return false;
   }
 
   function getSelectedProfile() {
-    if (!currentSelectedProfile) return null;
+    if (!currentSelectedCommune || !currentSelectedProfile) return null;
     const profiles = getAllProfiles();
-    return profiles[currentSelectedProfile] || null;
+    return profiles[currentSelectedCommune]?.[currentSelectedProfile] || null;
   }
 
-  function profileExists(profileId) {
+  function profileExists(commune, profileName) {
     const profiles = getAllProfiles();
-    return profiles.hasOwnProperty(profileId);
+    return profiles[commune] && profiles[commune].hasOwnProperty(profileName);
   }
 
-  function createProfile(customId = null) {
-    const profileId = customId ? String(customId) : String(getNextProfileNumber());
-    if (profileExists(profileId)) {throw new Error(`Bộ hồ sơ số ${profileId} đã tồn tại`);}
+  function createProfile(commune, profileName = null) {
+    if (!commune) {
+      throw new Error('Tên xã không được để trống');
+    }
     
     const profiles = getAllProfiles();
-    profiles[profileId] = {};
+    
+    if (!profiles[commune]) {
+      profiles[commune] = {};
+    }
+    
+    const finalProfileName = profileName || `Hồ sơ ${getNextProfileNumber(commune)}`;
+    
+    if (profileExists(commune, finalProfileName)) {
+      throw new Error(`Hồ sơ "${finalProfileName}" đã tồn tại trong xã "${commune}"`);
+    }
+    
+    profiles[commune][finalProfileName] = {};
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    selectProfile(profileId);
-    return profileId;
+    selectProfile(commune, finalProfileName);
+    return { commune, profile: finalProfileName };
   }
 
-  function deleteProfile(profileId) {
+  function deleteProfile(commune, profileName) {
     const profiles = getAllProfiles();
-    if (!profiles[profileId]) return false;
-    delete profiles[profileId];
+    if (!profiles[commune] || !profiles[commune][profileName]) return false;
+    
+    delete profiles[commune][profileName];
+    
+    if (Object.keys(profiles[commune]).length === 0) {
+      delete profiles[commune];
+    }
+    
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
+    
     const metadata = getProfileMetadata();
-    delete metadata[profileId];
-    window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-    if (currentSelectedProfile === profileId) {currentSelectedProfile = null;}
+    if (metadata[commune] && metadata[commune][profileName]) {
+      delete metadata[commune][profileName];
+      if (Object.keys(metadata[commune]).length === 0) {
+        delete metadata[commune];
+      }
+      window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
+    }
+    
+    if (currentSelectedCommune === commune && currentSelectedProfile === profileName) {
+      currentSelectedCommune = null;
+      currentSelectedProfile = null;
+    }
+    
     return true;
   }
 
-  function getProfileData(profileId) {
+  function getProfileData(commune, profileName) {
     const profiles = getAllProfiles();
-    return profiles[profileId] || {};
+    return profiles[commune]?.[profileName] || {};
   }
 
-  function saveToProfile(profileId, data) {
+  function saveToProfile(commune, profileName, data) {
     const profiles = getAllProfiles();
-    if (!profiles.hasOwnProperty(profileId)) return false;
-    profiles[profileId] = data;
+    if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) return false;
+    profiles[commune][profileName] = data;
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
     return true;
   }
 
   if (typeof window !== "undefined") {
-    window.profileManager = {getAllProfiles, getProfileMetadata, getSelectedProfileId, selectProfile, getSelectedProfile, createProfile, deleteProfile, getProfileData,
+    window.profileManager = {
+      getAllProfiles, 
+      getAllCommunes,
+      getCommuneProfiles,
+      getProfileMetadata, 
+      getSelectedProfileId, 
+      selectProfile, 
+      getSelectedProfile, 
+      createProfile, 
+      deleteProfile, 
+      getProfileData,
       saveToProfile,
       profileExists,
       autoSelectLastUsedProfile

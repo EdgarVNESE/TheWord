@@ -40,7 +40,7 @@
               ➕ Tạo hồ sơ mới
             </button>
             <div class="profile-search-box">
-              <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm bộ hồ sơ..." />
+              <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ..." />
             </div>
             <button id="toggleShowAllBtn" class="btn btn-secondary">
               📋 Hiển thị tất cả
@@ -73,27 +73,48 @@
       if (profileContainer) {
         this.addDelegatedListener(profileContainer, ".profile-select-btn", "click",
           function () {
-            const profileId = this.getAttribute("data-profile-id");
-            if (profileId) {
-              window.profileManagerUI.handleSelectProfile(profileId);
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {
+              window.profileManagerUI.handleSelectProfile(commune, profileName);
             }
           }
         );
 
         this.addDelegatedListener(profileContainer, ".profile-delete-btn", "click",
           function () {
-            const profileId = this.getAttribute("data-profile-id");
-            if (profileId) {
-              window.profileManagerUI.handleDeleteProfile(profileId);
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {
+              window.profileManagerUI.handleDeleteProfile(commune, profileName);
             }
           }
         );
 
         this.addDelegatedListener(profileContainer, ".profile-export-btn", "click",
           function () {
-            const profileId = this.getAttribute("data-profile-id");
-            if (profileId) {
-              window.profileManagerUI.handleExportProfile(profileId);
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {
+              window.profileManagerUI.handleExportProfile(commune, profileName);
+            }
+          }
+        );
+
+        this.addDelegatedListener(profileContainer, ".commune-delete-btn", "click",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            if (commune) {
+              window.profileManagerUI.handleDeleteCommune(commune);
+            }
+          }
+        );
+
+        this.addDelegatedListener(profileContainer, ".commune-toggle", "click",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            if (commune) {
+              window.profileManagerUI.handleCommuneToggle(commune);
             }
           }
         );
@@ -103,10 +124,11 @@
     renderProfileList() {
       const container = document.getElementById("profileListContainer");
       if (!container) return;
+      
       const metadata = window.profileManager.getProfileMetadata();
-      let profileIds = Object.keys(this.profiles);
+      const allProfilesList = window.profileHelper?.getAllProfilesList?.() || [];
 
-      if (profileIds.length === 0) {
+      if (allProfilesList.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
             <div class="profile-empty-state-icon">📁</div>
@@ -117,91 +139,128 @@
         return;
       }
 
+      let filteredProfiles = allProfilesList;
       if (this.searchQuery) {
-        profileIds = profileIds.filter(id => id.includes(this.searchQuery) || `Bộ hồ sơ ${id}`.toLowerCase().includes(this.searchQuery.toLowerCase()));
+        filteredProfiles = allProfilesList.filter(profile => 
+          profile.commune.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+          profile.profile.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+          profile.displayName.toLowerCase().includes(this.searchQuery.toLowerCase())
+        );
       }
 
-      if (this.searchQuery) {
-        profileIds.sort((a, b) => {
-          const queryLower = this.searchQuery.toLowerCase();
-          const exactMatchA = a === this.searchQuery;
-          const exactMatchB = b === this.searchQuery;
-          if (exactMatchA && !exactMatchB) return -1;
-          if (!exactMatchA && exactMatchB) return 1;
-          const startsWithA = a.startsWith(this.searchQuery);
-          const startsWithB = b.startsWith(this.searchQuery);
-          if (startsWithA && !startsWithB) return -1;
-          if (!startsWithA && startsWithB) return 1;
-          const containsA = a.includes(this.searchQuery);
-          const containsB = b.includes(this.searchQuery);
-          if (containsA && !containsB) return -1;
-          if (!containsA && containsB) return 1;
-          return parseInt(a) - parseInt(b);
-        });
-      } else {
-        profileIds.sort((a, b) => {
-          const timeA = metadata[a]?.lastUsed || 0;
-          const timeB = metadata[b]?.lastUsed || 0;
-          return timeB - timeA;
-        });
-      }
+      filteredProfiles.sort((a, b) => {
+        const timeA = metadata[a.commune]?.[a.profile]?.lastUsed || 0;
+        const timeB = metadata[b.commune]?.[b.profile]?.lastUsed || 0;
+        return timeB - timeA;
+      });
 
-      const displayIds = this.showAll ? profileIds : profileIds.slice(0, 10);
-      const hiddenCount = profileIds.length - displayIds.length;
+      const displayProfiles = this.showAll ? filteredProfiles : filteredProfiles.slice(0, 10);
+      const hiddenCount = filteredProfiles.length - displayProfiles.length;
 
-      if (displayIds.length === 0) {
+      if (displayProfiles.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
             <div class="profile-empty-state-icon">🔍</div>
-            <p>Không tìm thấy bộ hồ sơ nào</p>
+            <p>Không tìm thấy hồ sơ nào</p>
           </div>
         `;
         return;
       }
 
-      const html = displayIds
-        .map((profileId) => {
-          const isSelected = this.selectedProfileId === profileId;
-          const profileData = this.profiles[profileId];
-          const lastUsed = metadata[profileId]?.lastUsed;
+      const groupedByCommune = {};
+      displayProfiles.forEach(profile => {
+        if (!groupedByCommune[profile.commune]) {
+          groupedByCommune[profile.commune] = [];
+        }
+        groupedByCommune[profile.commune].push(profile);
+      });
+
+      const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+      
+      let html = '';
+      Object.keys(groupedByCommune).forEach(commune => {
+        const communeProfiles = groupedByCommune[commune];
+        
+        html += `
+          <div class="commune-group">
+            <div class="commune-header commune-toggle" data-commune="${commune}">
+              <div class="commune-header-left">
+                <span class="commune-toggle-icon">▶</span>
+                <h4>🏘️ ${commune}</h4>
+              </div>
+              <div class="commune-actions">
+                <span class="commune-count">${communeProfiles.length} hồ sơ</span>
+                <button class="commune-delete-btn" 
+                        data-commune="${commune}" 
+                        title="Xóa xã và tất cả hồ sơ"
+                        onclick="event.stopPropagation()"
+                        ${communeProfiles.some(p => currentProfile && currentProfile.commune === p.commune && currentProfile.profile === p.profile) ? 'disabled' : ''}>
+                  🗑️
+                </button>
+              </div>
+            </div>
+            <div class="commune-profiles collapsed" data-commune-profiles="${commune}">
+        `;
+        
+        communeProfiles.forEach(profile => {
+          const isSelected = currentProfile && 
+                           currentProfile.commune === profile.commune && 
+                           currentProfile.profile === profile.profile;
+          const lastUsed = metadata[profile.commune]?.[profile.profile]?.lastUsed;
           const lastUsedText = lastUsed ? this.formatLastUsed(lastUsed) : 'Chưa sử dụng';
 
-          return `
-          <div class="profile-item-card ${isSelected ? "selected" : ""}">
-            <div class="profile-item-icon">📁</div>
-            <div class="profile-item-info">
-              <div class="profile-item-name">Bộ hồ sơ ${profileId}</div>
-              <div class="profile-item-desc">${lastUsedText}</div>
+          html += `
+            <div class="profile-item-card ${isSelected ? "selected" : ""}">
+              <div class="profile-item-icon">📋</div>
+              <div class="profile-item-info">
+                <div class="profile-item-name">${profile.profile}</div>
+                <div class="profile-item-desc">${lastUsedText}</div>
+              </div>
+              <div class="profile-item-actions">
+                ${
+                  isSelected
+                    ? '<span class="profile-item-badge">Đang sử dụng</span>'
+                    : `<button class="profile-item-btn profile-select-btn" 
+                         data-commune="${profile.commune}" 
+                         data-profile-name="${profile.profile}" 
+                         title="Chọn hồ sơ">
+                        ✓ Chọn
+                      </button>`
+                }
+                <button class="profile-item-btn profile-export-btn" 
+                         data-commune="${profile.commune}" 
+                         data-profile-name="${profile.profile}" 
+                         title="Xuất hồ sơ">
+                  📤
+                </button>
+                <button class="profile-item-btn profile-delete-btn" 
+                         data-commune="${profile.commune}" 
+                         data-profile-name="${profile.profile}" 
+                         title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>
+                  🗑️
+                </button>
+              </div>
             </div>
-            <div class="profile-item-actions">
-              ${
-                isSelected
-                  ? '<span class="profile-item-badge">Đang sử dụng</span>'
-                  : `<button class="profile-item-btn profile-select-btn" data-profile-id="${profileId}" title="Chọn hồ sơ">
-                  ✓ Chọn
-                </button>`
-              }
-              <button class="profile-item-btn profile-export-btn" data-profile-id="${profileId}" title="Xuất hồ sơ">
-                📤
-              </button>
-              <button class="profile-item-btn profile-delete-btn" data-profile-id="${profileId}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>
-                🗑️
-              </button>
+          `;
+        });
+        
+        html += `
             </div>
           </div>
         `;
-        })
-        .join("");
+      });
 
       let footerHtml = '';
       if (hiddenCount > 0 && !this.showAll) {
         footerHtml = `
           <div class="profile-list-footer">
-            <p class="profile-hidden-count">Còn ${hiddenCount} bộ hồ sơ khác. Nhấn "Hiển thị tất cả" để xem.</p>
+            <p class="profile-hidden-count">Còn ${hiddenCount} hồ sơ khác. Nhấn "Hiển thị tất cả" để xem.</p>
           </div>
         `;
       }
+      
       container.innerHTML = html + footerHtml;
+      
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
         if (this.showAll) {
@@ -235,90 +294,231 @@
       this.searchQuery = query.trim();
       this.renderProfileList();
     }
+    handleCommuneToggle(commune) {
+      const communeProfiles = document.querySelector(`[data-commune-profiles="${commune}"]`);
+      const toggleIcon = document.querySelector(`[data-commune="${commune}"] .commune-toggle-icon`);
 
-    handleCreateProfile() {this.showCreateProfileModal();}
+      if (communeProfiles && toggleIcon) {
+        const isCollapsed = communeProfiles.classList.contains('collapsed');
+
+        if (isCollapsed) {
+          // Expand
+          communeProfiles.classList.remove('collapsed');
+          communeProfiles.classList.add('expanded');
+          toggleIcon.textContent = '▼';
+        } else {
+          // Collapse
+          communeProfiles.classList.remove('expanded');
+          communeProfiles.classList.add('collapsed');
+          toggleIcon.textContent = '▶';
+        }
+      }
+    }
+
+    handleCreateProfile() {
+      this.showCreateProfileModal();
+    }
 
     showCreateProfileModal() {
-      const nextNumber = this.getNextProfileNumber();
+      const mainModal = document.getElementById('profileManagerModal');
+      if (mainModal) {
+        mainModal.style.display = 'none';
+      }
+
+      const existingModal = document.getElementById('createProfileModalOverlay');
+      if (existingModal) {
+        existingModal.remove();
+      }
+
+      const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
+      const predefinedCommunes = window.profileHelper?.getPredefinedCommunes?.() || [];
+      const allCommunes = [...new Set([...predefinedCommunes, ...existingCommunes])];
       const modalHTML = `
         <div class="create-profile-modal-overlay" id="createProfileModalOverlay">
           <div class="create-profile-modal">
             <div class="create-profile-modal-header">
-              <h3>➕ Tạo bộ hồ sơ mới</h3>
+              <h3>➕ Tạo hồ sơ mới</h3>
               <button class="create-profile-modal-close" id="closeCreateProfileModal">&times;</button>
             </div>
             <div class="create-profile-modal-body">
-              <label for="profileNumberInput">Nhập số cho bộ hồ sơ:</label>
-              <input type="text" id="profileNumberInput" placeholder="Để trống để tự động tạo số ${nextNumber}" value="${nextNumber}"/>
-              <p class="create-profile-hint">💡Có thể nhập số tùy chỉnh hoặc để trống để tự động tạo số ${nextNumber}</p>
+              <div class="form-group">
+                <label for="communeSelect">
+                  Chọn xã: <span class="required">*</span>
+                </label>
+                <select id="communeSelect" class="form-control">
+                  <option value="">-- Chọn xã --</option>
+                  ${allCommunes.map(commune => `<option value="${commune}">${commune}</option>`).join('')}
+                  <option value="__NEW__">➕ Thêm xã mới...</option>
+                </select>
+                <input type="text" id="newCommuneInput" class="form-control" 
+                       placeholder="Nhập tên xã mới" 
+                       maxlength="50"/>
+              </div>
+              
+              <div class="form-group">
+                <label for="profileNameInput">Tên hồ sơ:</label>
+                <input type="text" id="profileNameInput" class="form-control" 
+                       placeholder="Nhập tên hồ sơ (để trống sẽ tự động đặt tên)" 
+                       maxlength="100"/>
+                <small>Để trống sẽ tự động đặt tên "Hồ sơ X"</small>
+              </div>
+              
+              <div id="profilePreview" class="profile-preview">
+                <strong>Xem trước:</strong> <span id="previewText"></span>
+              </div>
             </div>
             <div class="create-profile-modal-footer">
               <button class="btn btn-secondary" id="cancelCreateProfile">Hủy</button>
-              <button class="btn btn-primary" id="confirmCreateProfile">Tạo</button>
+              <button class="btn btn-primary" id="confirmCreateProfile" disabled>Tạo hồ sơ</button>
             </div>
           </div>
         </div>
       `;
 
-      const modalContainer = document.createElement('div');
-      modalContainer.innerHTML = modalHTML;
-      document.body.appendChild(modalContainer);
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+      
       const overlay = document.getElementById('createProfileModalOverlay');
-      const input = document.getElementById('profileNumberInput');
+      const communeSelect = document.getElementById('communeSelect');
+      const newCommuneInput = document.getElementById('newCommuneInput');
+      const profileNameInput = document.getElementById('profileNameInput');
+      const previewDiv = document.getElementById('profilePreview');
+      const previewText = document.getElementById('previewText');
       const closeBtn = document.getElementById('closeCreateProfileModal');
       const cancelBtn = document.getElementById('cancelCreateProfile');
       const confirmBtn = document.getElementById('confirmCreateProfile');
-      setTimeout(() => input.select(), 100);
-      
-      const closeModal = () => {modalContainer.remove();};
-      const createProfile = () => {
-        try {
-          const inputValue = input.value.trim();
-          const profileNumber = inputValue === '' ? null : inputValue;
-          if (profileNumber && !/^\d+$/.test(profileNumber)) {
-            showError('Số bộ hồ sơ phải là số nguyên dương');
-            input.focus();
-            return;
+      const updatePreview = () => {
+        let selectedCommune = communeSelect.value;
+        
+        if (selectedCommune === '__NEW__') {
+          selectedCommune = newCommuneInput.value.trim();
+        }
+        
+        let profileName = profileNameInput.value.trim();
+        
+        if (selectedCommune && selectedCommune !== '__NEW__') {
+          if (!profileName) {
+            if (communeSelect.value === '__NEW__') {
+              profileName = 'Hồ sơ 1';
+            } else {
+              profileName = window.profileHelper?.getNextProfileNameForCommune?.(selectedCommune) || 'Hồ sơ 1';
+            }
           }
-
-          const newProfileId = window.profileManager.createProfile(profileNumber);
-          this.loadProfiles();
-          this.renderProfileList();
-          updateProfileIndicator();
-          this.refreshSystemAfterProfileChange();
-          showSuccess(`Đã tạo "Bộ hồ sơ ${newProfileId}" và tự động chọn làm hồ sơ hiện tại`);
-          closeModal();
-        } catch (error) {
-          if (error.message.includes('đã tồn tại')) {
-            showError(error.message);
-            input.focus();
-          } else {
-            showError(`Không thể tạo hồ sơ mới: ${error.message}`);
-          }
+          
+          previewText.textContent = `${selectedCommune} - ${profileName}`;
+          previewDiv.style.display = 'block';
+          confirmBtn.disabled = false;
+        } else {
+          previewDiv.style.display = 'none';
+          confirmBtn.disabled = true;
         }
       };
+
+      const handleCommuneChange = () => {
+        const selectedValue = communeSelect.value;
+        
+        if (selectedValue === '__NEW__') {
+          newCommuneInput.style.display = 'block';
+          setTimeout(() => newCommuneInput.focus(), 100);
+        } else {
+          newCommuneInput.style.display = 'none';
+          newCommuneInput.value = '';
+        }
+        
+        updatePreview();
+      };
+
+      const closeModal = () => {
+        overlay.remove();
+        if (mainModal) {
+          mainModal.style.display = 'block';
+        }
+      };
+
+      const createProfile = () => {
+        let selectedCommune = communeSelect.value;
+        
+        if (selectedCommune === '__NEW__') {
+          selectedCommune = newCommuneInput.value.trim();
+          
+          if (!selectedCommune) {
+            alert('Vui lòng nhập tên xã mới');
+            newCommuneInput.focus();
+            return;
+          }
+          
+          const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
+          if (existingCommunes.includes(selectedCommune)) {
+            alert('Xã này đã tồn tại');
+            newCommuneInput.focus();
+            return;
+          }
+        }
+        
+        if (!selectedCommune) {
+          alert('Vui lòng chọn hoặc nhập tên xã');
+          return;
+        }
+
+        let profileName = profileNameInput.value.trim();
+
+        try {
+          const result = window.profileManager?.createProfile?.(selectedCommune, profileName || null);
+          
+          if (result) {
+            closeModal();
+            this.loadProfiles();
+            this.renderProfileList();
+            updateProfileIndicator();
+            this.refreshSystemAfterProfileChange();
+            
+            if (window.notificationManager) {
+              window.notificationManager.show(`Đã tạo hồ sơ: ${result.commune} - ${result.profile}`, 'success');
+            } else {
+              alert(`Đã tạo hồ sơ: ${result.commune} - ${result.profile}`);
+            }
+          }
+        } catch (error) {
+          alert(`Lỗi tạo hồ sơ: ${error.message}`);
+        }
+      };
+
+      communeSelect.addEventListener('change', handleCommuneChange);
+      newCommuneInput.addEventListener('input', updatePreview);
+      profileNameInput.addEventListener('input', updatePreview);
       closeBtn.addEventListener('click', closeModal);
       cancelBtn.addEventListener('click', closeModal);
       confirmBtn.addEventListener('click', createProfile);
-      input.addEventListener('keypress', (e) => {if (e.key === 'Enter') {createProfile();}});
-      overlay.addEventListener('click', (e) => {if (e.target === overlay) {closeModal();}});
+      
+      profileNameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !confirmBtn.disabled) {
+          createProfile();
+        }
+      });
+      
+      newCommuneInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !confirmBtn.disabled) {
+          createProfile();
+        }
+      });
+      
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          closeModal();
+        }
+      });
+
+      setTimeout(() => communeSelect.focus(), 200);
     }
 
-    getNextProfileNumber() {
-      const profileIds = Object.keys(this.profiles);
-      const numbers = profileIds.map(id => parseInt(id)).filter(n => !isNaN(n));
-      return numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
-    }
-
-    handleSelectProfile(profileId) {
+    handleSelectProfile(commune, profileName) {
       try {
-        const success = window.profileManager.selectProfile(profileId);
+        const success = window.profileManager.selectProfile(commune, profileName);
         if (success) {
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
           this.refreshSystemAfterProfileChange();
-          showSuccess(`Đã chọn "Bộ hồ sơ ${profileId}"`);
+          showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);
         } else {
           showError("Không thể chọn hồ sơ này");
         }
@@ -342,21 +542,31 @@
           const selectedFolder = window.mainAppInstance.selectedFolder;
           
           if (selectedFile && selectedFolder) {
-            window.mainAppInstance.loadFormForFile(selectedFile).catch(err => {
+            window.mainAppInstance.loadFormForFile(selectedFile).catch(() => {
               showError('Lỗi khi reload form');
             });
           }
         }
-        window.dispatchEvent(new CustomEvent('profile-changed', {detail: { profileId: window.profileManager.getSelectedProfileId() }}));
+        
+        const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+        window.dispatchEvent(new CustomEvent('profile-changed', {
+          detail: { 
+            commune: currentProfile?.commune,
+            profile: currentProfile?.profile
+          }
+        }));
       } catch (error) {
         showError('Lỗi khi refresh hệ thống');
       }
     }
 
-    async handleDeleteProfile(profileId) {
+    async handleDeleteCommune(commune) {
+      const communeProfiles = window.profileManager?.getCommuneProfiles?.(commune) || {};
+      const profileCount = Object.keys(communeProfiles).length;
+      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
-          `Bạn có chắc muốn xóa "Bộ hồ sơ ${profileId}"?\n\nTất cả dữ liệu trong hồ sơ này sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
+          `Bạn có chắc muốn xóa xã "${commune}"?\n\nSẽ xóa ${profileCount} hồ sơ trong xã này. Tất cả dữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
           () => resolve(true),
           () => resolve(false)
         );
@@ -365,12 +575,38 @@
       if (!confirmed) return;
 
       try {
-        const success = window.profileManager.deleteProfile(profileId);
+        const profileNames = Object.keys(communeProfiles);
+        for (const profileName of profileNames) {
+          window.profileManager.deleteProfile(commune, profileName);
+        }
+        
+        this.loadProfiles();
+        this.renderProfileList();
+        updateProfileIndicator();
+        showSuccess(`Đã xóa xã "${commune}" và ${profileCount} hồ sơ`);
+      } catch (error) {
+        showError(`Lỗi khi xóa xã: ${error.message}`);
+      }
+    }
+
+    async handleDeleteProfile(commune, profileName) {
+      const confirmed = await new Promise((resolve) => {
+        showConfirm(
+          `Bạn có chắc muốn xóa hồ sơ "${commune} - ${profileName}"?\n\nTất cả dữ liệu trong hồ sơ này sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
+          () => resolve(true),
+          () => resolve(false)
+        );
+      });
+
+      if (!confirmed) return;
+
+      try {
+        const success = window.profileManager.deleteProfile(commune, profileName);
         if (success) {
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
-          showSuccess(`Đã xóa "Bộ hồ sơ ${profileId}"`);
+          showSuccess(`Đã xóa hồ sơ: ${commune} - ${profileName}`);
         } else {
           showError("Không thể xóa hồ sơ này");
         }
@@ -379,18 +615,26 @@
       }
     }
 
-    async handleExportProfile(profileId) {
+    async handleExportProfile(commune, profileName) {
       try {
-        const profileData = window.profileManager.getProfileData(profileId);
+        const profileData = window.profileManager.getProfileData(commune, profileName);
         const metadata = window.profileManager.getProfileMetadata();
         
         const exportData = {
-          theword_profiles: {[profileId]: profileData},
-          theword_profiles_metadata: {[profileId]: metadata[profileId] || {}}
+          theword_profiles: {
+            [commune]: {
+              [profileName]: profileData
+            }
+          },
+          theword_profiles_metadata: {
+            [commune]: {
+              [profileName]: metadata[commune]?.[profileName] || {}
+            }
+          }
         };
 
         const result = await window.ipcRenderer.invoke('profile-export', {
-          profileId: profileId,
+          profileId: `${commune}_${profileName}`,
           exportData: exportData
         });
 
@@ -412,24 +656,27 @@
     }
   }
 
-  if (typeof window !== "undefined") {window.profileManagerUI = new ProfileManagerUI();}
+  if (typeof window !== "undefined") {
+    window.profileManagerUI = new ProfileManagerUI();
+  }
 })();
 
 function updateProfileIndicator() {
-  const selectedProfileId = window.profileManager.getSelectedProfileId();
+  const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
   const indicator = document.getElementById("activeProfileIndicator");
 
   if (!indicator) return;
-  if (selectedProfileId) {
+  
+  if (currentProfile) {
     indicator.innerHTML = `
       <span class="profile-icon">📁</span>
-      <span class="profile-name">Bộ hồ sơ ${selectedProfileId}</span>
+      <span class="profile-name">${currentProfile.displayName}</span>
     `;
     indicator.style.display = "flex";
   } else {
     indicator.innerHTML = `
       <button class="btn btn-primary btn-sm" onclick="openProfileManagement()">
-        Chọn bộ hồ sơ
+        Chọn hồ sơ
       </button>
     `;
     indicator.style.display = "flex";
@@ -437,7 +684,9 @@ function updateProfileIndicator() {
 }
 
 function openProfileManagement() {
-  if (window.managementPage) {window.managementPage.openProfileManagement();}
+  if (window.managementPage) {
+    window.managementPage.openProfileManagement();
+  }
 }
 
 if (typeof window !== "undefined") {

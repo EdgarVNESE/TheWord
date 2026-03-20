@@ -426,13 +426,13 @@
             const refProfile = sourceData.fromProfile;
             const refGroup = sourceData.sourceGroup;
             
-            if (refProfile === currentProfileId) {
+            if (refProfile.commune === currentProfileId.commune && refProfile.profile === currentProfileId.profile) {
               sourceData = allDataGroups[refGroup];
             } else {
-              const refProfileData = window.profileManager?.getProfileData?.(refProfile);
+              const refProfileData = window.profileManager?.getProfileData?.(refProfile.commune, refProfile.profile);
               sourceData = refProfileData?.[refGroup];
             }
-            sourceFileName = refProfile;
+            sourceFileName = `${refProfile.commune}/${refProfile.profile}`;
             sourceGroupKey = refGroup;
           }
           
@@ -441,7 +441,7 @@
             return;
           }
           
-          const isSameProfile = !sourceFileName || sourceFileName === currentProfileId;
+          const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId.commune}/${currentProfileId.profile}`;
           const newData = dataGroups[groupKey];
           
           if (!newData) {
@@ -473,7 +473,8 @@
             }
           } else {
             if (onlySpecialChanged) {
-              const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+              const [commune, profile] = sourceFileName.split('/');
+              const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
                 
@@ -482,17 +483,20 @@
                 });
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
               }
               
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && 
+                       data.fromProfile.commune === commune && 
+                       data.fromProfile.profile === profile && 
+                       data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
                 const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
                 allDataGroups[newGroupKey] = {
-                  fromProfile: sourceFileName,
+                  fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
               }
@@ -500,14 +504,18 @@
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "IDENTICAL") {
+              const [commune, profile] = sourceFileName.split('/');
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && 
+                       data.fromProfile.commune === commune && 
+                       data.fromProfile.profile === profile && 
+                       data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
                 const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
                 allDataGroups[newGroupKey] = {
-                  fromProfile: sourceFileName,
+                  fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
               }
@@ -515,23 +523,27 @@
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "ONLY_ADDITIONS") {
-              const targetProfileData = window.profileManager?.getProfileData?.(sourceFileName);
+              const [commune, profile] = sourceFileName.split('/');
+              const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
               
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
                 Object.keys(newData).forEach(key => {targetProfileData[sourceGroupKey][key] = newData[key];});
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                const saveResult = window.profileManager?.saveToProfile?.(sourceFileName, targetProfileData);
+                const saveResult = window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
               } else {}
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile === sourceFileName && data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && 
+                       data.fromProfile.commune === commune && 
+                       data.fromProfile.profile === profile && 
+                       data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
                 const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
                 allDataGroups[newGroupKey] = {
-                  fromProfile: sourceFileName,
+                  fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
               }
@@ -577,8 +589,11 @@
       }
       
       if (window.profileManager && currentProfileId) {
-        window.profileManager.saveToProfile(currentProfileId, allDataGroups);
-        return true;
+        const selectedId = window.profileManager.getSelectedProfileId();
+        if (selectedId.commune && selectedId.profile) {
+          window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
+          return true;
+        }
       }
       
       return false;
@@ -617,10 +632,10 @@
         const sourceGroup = groupData.sourceGroup;
         let sourceData = null;
         
-        if (sourceProfile === currentProfileId) {
+        if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
         } else {
-          const profileData = window.profileManager?.getProfileData?.(sourceProfile);
+          const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
         }
         
@@ -657,7 +672,15 @@
       }
       
       if (isReference) {displayName += " 🔗";}
-      available.push({groupKey, menKey: groupKey, fileName: currentProfileId, data: displayData, displayName, timestamp: timestampMatch ? timestampMatch[2] : null,isReference: isReference});
+      available.push({
+        groupKey, 
+        menKey: groupKey, 
+        fileName: `${currentProfileId.commune}/${currentProfileId.profile}`, 
+        data: displayData, 
+        displayName, 
+        timestamp: timestampMatch ? timestampMatch[2] : null,
+        isReference: isReference
+      });
     });
     
     available.sort((a, b) => {
@@ -681,10 +704,11 @@
         const sourceGroup = data.sourceGroup;
         let sourceData = null;
         
-        if (sourceProfile === window.profileManager?.getSelectedProfileId?.()) {
+        const currentProfileId = window.profileManager?.getSelectedProfileId?.();
+        if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
         } else {
-          const profileData = window.profileManager?.getProfileData?.(sourceProfile);
+          const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
         }
         
@@ -698,8 +722,8 @@
   function clearAllSessionData() {
     if (window.profileManager) {
       const selectedProfileId = window.profileManager.getSelectedProfileId();
-      if (selectedProfileId) {
-        window.profileManager.saveToProfile(selectedProfileId, {});
+      if (selectedProfileId.commune && selectedProfileId.profile) {
+        window.profileManager.saveToProfile(selectedProfileId.commune, selectedProfileId.profile, {});
       }
     }
   }

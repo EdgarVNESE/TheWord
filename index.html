@@ -169,6 +169,7 @@
     <script src="renderer/core/fileStorage.js"></script>
     <script src="renderer/core/storageInit.js"></script>
     <script src="renderer/core/profileManager.js"></script>
+    <script src="renderer/core/profileHelper.js"></script>
     <script src="renderer/core/stateManager.js"></script>
     <script src="renderer/core/landPriceManager.js"></script>
     <script src="renderer/core/notificationManager.js"></script>
@@ -230,21 +231,7 @@
 
         document.addEventListener('DOMContentLoaded', async function() {
             if (window.fileStorage?.session) {await window.fileStorage.session.init();}
-
-            if (window.profileManager) {
-                const profiles = window.profileManager.getAllProfiles();
-                if (Object.keys(profiles).length > 0 && !window.profileManager.getSelectedProfileId()) {
-                    const metadata = window.profileManager.getProfileMetadata();
-                    const profileIds = Object.keys(profiles);
-                    profileIds.sort((a, b) => {
-                        const timeA = metadata[a]?.lastUsed || 0;
-                        const timeB = metadata[b]?.lastUsed || 0;
-                        return timeB - timeA;
-                    });
-                    const mostRecentProfileId = profileIds[0];
-                    window.profileManager.selectProfile(mostRecentProfileId);
-                }
-            }
+            
             if (window.updateProfileIndicator) {window.updateProfileIndicator();}
             if (window.MainApp) {
                 const app = new window.MainApp();
