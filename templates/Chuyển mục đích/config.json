@@ -11,18 +11,6 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
-    },
-    {
-      "id": "test3",
-      "filename": "Test3.docx",
-      "name": "Test3",
-      "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
     }
   ]
 }
