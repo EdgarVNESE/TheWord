@@ -6,59 +6,82 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    Object.keys(allProfiles).forEach(profileId => {
-      if (profileId === currentProfileId) return;
-      const profileData = allProfiles[profileId];
-      if (!profileData || typeof profileData !== 'object') return;
-      Object.keys(profileData).forEach(groupKey => {
-        const groupData = profileData[groupKey];
-        if (!groupData || typeof groupData !== 'object') return;
-        if (!groupKey.startsWith('MEN')) return;
-        let actualData = groupData;
-        let sourceProfileId = profileId;
-        let sourceGroupKey = groupKey;
-        if (groupData.fromProfile && groupData.sourceGroup) {
-          sourceProfileId = groupData.fromProfile;
-          sourceGroupKey = groupData.sourceGroup;
-          if (sourceProfileId === currentProfileId) return;
-          const refProfileData = allProfiles[sourceProfileId];
-          if (refProfileData && refProfileData[sourceGroupKey]) {
-            actualData = refProfileData[sourceGroupKey];
-          } else {return;}
-        }
-        const name = actualData.Name || '';
-        if (!name) return;
-        const nameLower = name.toLowerCase().trim();
-        let similarity = 0;
-        if (nameLower === searchLower) {
-          similarity = 100;
-        } else if (nameLower.includes(searchLower)) {
-          similarity = 80;
-        } else if (searchLower.includes(nameLower)) {
-          similarity = 70;
-        } else {
-          const searchWords = searchLower.split(/\s+/);
-          const nameWords = nameLower.split(/\s+/);
-          const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
-          similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
-        }
-        if (similarity > 50) {
-          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
-          if (!dataSourceMap.has(sourceKey)) {
-            dataSourceMap.set(sourceKey, {
-              profileId: sourceProfileId,
-              groupKey: sourceGroupKey,
-              data: actualData,
-              similarity,
-              matchField: 'Name',
-              matchValue: name,
-              usedInProfiles: []
-            });
+    
+    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
+    Object.keys(allProfiles).forEach(commune => {
+      const communeData = allProfiles[commune];
+      if (!communeData || typeof communeData !== 'object') return;
+      
+      Object.keys(communeData).forEach(profile => {
+        // Bỏ qua profile hiện tại
+        if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
+        
+        const profileData = communeData[profile];
+        if (!profileData || typeof profileData !== 'object') return;
+        
+        Object.keys(profileData).forEach(groupKey => {
+          const groupData = profileData[groupKey];
+          if (!groupData || typeof groupData !== 'object') return;
+          if (!groupKey.startsWith('MEN')) return;
+          
+          let actualData = groupData;
+          let sourceCommune = commune;
+          let sourceProfile = profile;
+          let sourceGroupKey = groupKey;
+          
+          if (groupData.fromProfile && groupData.sourceGroup) {
+            sourceCommune = groupData.fromProfile.commune;
+            sourceProfile = groupData.fromProfile.profile;
+            sourceGroupKey = groupData.sourceGroup;
+            
+            // Bỏ qua nếu tham chiếu đến profile hiện tại
+            if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
+            
+            const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
+            if (refProfileData && refProfileData[sourceGroupKey]) {
+              actualData = refProfileData[sourceGroupKey];
+            } else {return;}
           }
-          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
-        }
+          
+          const name = actualData.Name || '';
+          if (!name) return;
+          
+          const nameLower = name.toLowerCase().trim();
+          let similarity = 0;
+          
+          if (nameLower === searchLower) {
+            similarity = 100;
+          } else if (nameLower.includes(searchLower)) {
+            similarity = 80;
+          } else if (searchLower.includes(nameLower)) {
+            similarity = 70;
+          } else {
+            const searchWords = searchLower.split(/\s+/);
+            const nameWords = nameLower.split(/\s+/);
+            const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
+            similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
+          }
+          
+          if (similarity > 50) {
+            const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
+            if (!dataSourceMap.has(sourceKey)) {
+              dataSourceMap.set(sourceKey, {
+                commune: sourceCommune,
+                profile: sourceProfile,
+                groupKey: sourceGroupKey,
+                data: actualData,
+                similarity,
+                matchField: 'Name',
+                matchValue: name,
+                usedInProfiles: []
+              });
+            }
+            dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
+          }
+        });
       });
     });
+    
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
@@ -71,54 +94,77 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    Object.keys(allProfiles).forEach(profileId => {
-      if (profileId === currentProfileId) return;
-      const profileData = allProfiles[profileId];
-      if (!profileData || typeof profileData !== 'object') return;
-      Object.keys(profileData).forEach(groupKey => {
-        const groupData = profileData[groupKey];
-        if (!groupData || typeof groupData !== 'object') return;
-        if (!groupKey.startsWith('INFO')) return;
-        let actualData = groupData;
-        let sourceProfileId = profileId;
-        let sourceGroupKey = groupKey;
-        if (groupData.fromProfile && groupData.sourceGroup) {
-          sourceProfileId = groupData.fromProfile;
-          sourceGroupKey = groupData.sourceGroup; 
-          if (sourceProfileId === currentProfileId) return;
-          const refProfileData = allProfiles[sourceProfileId];
-          if (refProfileData && refProfileData[sourceGroupKey]) {
-            actualData = refProfileData[sourceGroupKey];
-          } else {return;}
-        }        
-        const qsh = actualData.QSH || '';
-        if (!qsh) return;
-        const qshTrim = qsh.trim();
-        let similarity = 0;
-        if (qshTrim === searchTrim) {
-          similarity = 100;
-        } else if (qshTrim.includes(searchTrim)) {
-          similarity = 80;
-        } else if (searchTrim.includes(qshTrim)) {
-          similarity = 70;
-        }
-        if (similarity > 50) {
-          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
-          if (!dataSourceMap.has(sourceKey)) {
-            dataSourceMap.set(sourceKey, {
-              profileId: sourceProfileId,
-              groupKey: sourceGroupKey,
-              data: actualData,
-              similarity,
-              matchField: 'QSH',
-              matchValue: qsh,
-              usedInProfiles: []
-            });
+    
+    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
+    Object.keys(allProfiles).forEach(commune => {
+      const communeData = allProfiles[commune];
+      if (!communeData || typeof communeData !== 'object') return;
+      
+      Object.keys(communeData).forEach(profile => {
+        // Bỏ qua profile hiện tại
+        if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
+        
+        const profileData = communeData[profile];
+        if (!profileData || typeof profileData !== 'object') return;
+        
+        Object.keys(profileData).forEach(groupKey => {
+          const groupData = profileData[groupKey];
+          if (!groupData || typeof groupData !== 'object') return;
+          if (!groupKey.startsWith('INFO')) return;
+          
+          let actualData = groupData;
+          let sourceCommune = commune;
+          let sourceProfile = profile;
+          let sourceGroupKey = groupKey;
+          
+          if (groupData.fromProfile && groupData.sourceGroup) {
+            sourceCommune = groupData.fromProfile.commune;
+            sourceProfile = groupData.fromProfile.profile;
+            sourceGroupKey = groupData.sourceGroup;
+            
+            // Bỏ qua nếu tham chiếu đến profile hiện tại
+            if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
+            
+            const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
+            if (refProfileData && refProfileData[sourceGroupKey]) {
+              actualData = refProfileData[sourceGroupKey];
+            } else {return;}
           }
-          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
-        }
+          
+          const qsh = actualData.QSH || '';
+          if (!qsh) return;
+          
+          const qshTrim = qsh.trim();
+          let similarity = 0;
+          
+          if (qshTrim === searchTrim) {
+            similarity = 100;
+          } else if (qshTrim.includes(searchTrim)) {
+            similarity = 80;
+          } else if (searchTrim.includes(qshTrim)) {
+            similarity = 70;
+          }
+          
+          if (similarity > 50) {
+            const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
+            if (!dataSourceMap.has(sourceKey)) {
+              dataSourceMap.set(sourceKey, {
+                commune: sourceCommune,
+                profile: sourceProfile,
+                groupKey: sourceGroupKey,
+                data: actualData,
+                similarity,
+                matchField: 'QSH',
+                matchValue: qsh,
+                usedInProfiles: []
+              });
+            }
+            dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
+          }
+        });
       });
-    }); 
+    });
+    
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
@@ -131,59 +177,82 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    Object.keys(allProfiles).forEach(profileId => {
-      if (profileId === currentProfileId) return;
-      const profileData = allProfiles[profileId];
-      if (!profileData || typeof profileData !== 'object') return;
-      Object.keys(profileData).forEach(groupKey => {
-        const groupData = profileData[groupKey];
-        if (!groupData || typeof groupData !== 'object') return;
-        if (groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
-        let actualData = groupData;
-        let sourceProfileId = profileId;
-        let sourceGroupKey = groupKey;
-        if (groupData.fromProfile && groupData.sourceGroup) {
-          sourceProfileId = groupData.fromProfile;
-          sourceGroupKey = groupData.sourceGroup;
-          if (sourceProfileId === currentProfileId) return;
-          const refProfileData = allProfiles[sourceProfileId];
-          if (refProfileData && refProfileData[sourceGroupKey]) {
-            actualData = refProfileData[sourceGroupKey];
-          } else {return;}
-        }
-        const namePG = actualData.NamePG || '';
-        if (!namePG) return;
-        const namePGLower = namePG.toLowerCase().trim();
-        let similarity = 0;
-        if (namePGLower === searchLower) {
-          similarity = 100;
-        } else if (namePGLower.includes(searchLower)) {
-          similarity = 80;
-        } else if (searchLower.includes(namePGLower)) {
-          similarity = 70;
-        } else {
-          const searchWords = searchLower.split(/\s+/);
-          const nameWords = namePGLower.split(/\s+/);
-          const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
-          similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
-        }
-        if (similarity > 50) {
-          const sourceKey = `${sourceProfileId}|${sourceGroupKey}`;
-          if (!dataSourceMap.has(sourceKey)) {
-            dataSourceMap.set(sourceKey, {
-              profileId: sourceProfileId,
-              groupKey: sourceGroupKey,
-              data: actualData,
-              similarity,
-              matchField: 'NamePG',
-              matchValue: namePG,
-              usedInProfiles: []
-            });
+    
+    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
+    Object.keys(allProfiles).forEach(commune => {
+      const communeData = allProfiles[commune];
+      if (!communeData || typeof communeData !== 'object') return;
+      
+      Object.keys(communeData).forEach(profile => {
+        // Bỏ qua profile hiện tại
+        if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
+        
+        const profileData = communeData[profile];
+        if (!profileData || typeof profileData !== 'object') return;
+        
+        Object.keys(profileData).forEach(groupKey => {
+          const groupData = profileData[groupKey];
+          if (!groupData || typeof groupData !== 'object') return;
+          if (groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
+          
+          let actualData = groupData;
+          let sourceCommune = commune;
+          let sourceProfile = profile;
+          let sourceGroupKey = groupKey;
+          
+          if (groupData.fromProfile && groupData.sourceGroup) {
+            sourceCommune = groupData.fromProfile.commune;
+            sourceProfile = groupData.fromProfile.profile;
+            sourceGroupKey = groupData.sourceGroup;
+            
+            // Bỏ qua nếu tham chiếu đến profile hiện tại
+            if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
+            
+            const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
+            if (refProfileData && refProfileData[sourceGroupKey]) {
+              actualData = refProfileData[sourceGroupKey];
+            } else {return;}
           }
-          dataSourceMap.get(sourceKey).usedInProfiles.push(profileId);
-        }
+          
+          const namePG = actualData.NamePG || '';
+          if (!namePG) return;
+          
+          const namePGLower = namePG.toLowerCase().trim();
+          let similarity = 0;
+          
+          if (namePGLower === searchLower) {
+            similarity = 100;
+          } else if (namePGLower.includes(searchLower)) {
+            similarity = 80;
+          } else if (searchLower.includes(namePGLower)) {
+            similarity = 70;
+          } else {
+            const searchWords = searchLower.split(/\s+/);
+            const nameWords = namePGLower.split(/\s+/);
+            const matchCount = searchWords.filter(w => nameWords.includes(w)).length;
+            similarity = (matchCount / Math.max(searchWords.length, nameWords.length)) * 60;
+          }
+          
+          if (similarity > 50) {
+            const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
+            if (!dataSourceMap.has(sourceKey)) {
+              dataSourceMap.set(sourceKey, {
+                commune: sourceCommune,
+                profile: sourceProfile,
+                groupKey: sourceGroupKey,
+                data: actualData,
+                similarity,
+                matchField: 'NamePG',
+                matchValue: namePG,
+                usedInProfiles: []
+              });
+            }
+            dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
+          }
+        });
       });
     });
+    
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
@@ -269,6 +338,7 @@
       : matchField === 'QSH'
       ? ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD']
       : ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
+    
     const fieldsHTML = displayFields
       .filter(field => data[field])
       .map(field => {
@@ -283,13 +353,17 @@
         `;
       })
       .join('');
-    const profileList = [...new Set(result.usedInProfiles)].sort((a, b) => a - b).join(', ');
+    
+    // Hiển thị thông tin commune/profile với cấu trúc mới
+    const profileList = [...new Set(result.usedInProfiles)].sort().join(', ');
+    const sourceInfo = `${result.commune}/${result.profile}`;
+    
     return `
       <div class="data-suggestion-item">
         <div class="data-suggestion-item-header">
           <span class="data-suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
           <span class="data-suggestion-source">
-            <span class="data-suggestion-profile-badge">📁 Bộ ${profileList}</span>
+            <span class="data-suggestion-profile-badge">📁 ${sourceInfo}</span>
           </span>
         </div>
         <div class="data-suggestion-item-fields">
@@ -333,19 +407,24 @@
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
+    
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
-        sourceFileName: result.profileId,
+        sourceFileName: `${result.commune}/${result.profile}`,
         sourceGroupKey: result.groupKey,
-        sourceData: data
+        sourceData: {
+          fromProfile: { commune: result.commune, profile: result.profile },
+          sourceGroup: result.groupKey
+        }
       });
     }
+    
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : 
                        result.matchField === 'QSH' ? 'thửa đất' : 'MEN';
-      showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.groupKey}`);
+      showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
     }
   }
 
