@@ -106,10 +106,14 @@ class PreviewHandler {
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
         if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
+        
+        // Tạo dữ liệu riêng cho lưu session (loại bỏ Ngay_Full mặc định)
+        const sessionFormData = this.createSessionFormData(exportData.formData);
+        
         if (window.sessionStorageManager && window.mainAppInstance) {
           const saved = window.sessionStorageManager.saveFormData(
             exportData.fileName,
-            exportData.formData,
+            sessionFormData,
             window.stateManager.getReusedGroups(),
             window.stateManager.getReusedGroupSources(),
             window.mainAppInstance.currentConfig
@@ -141,6 +145,24 @@ class PreviewHandler {
     } finally {
       await this.cleanupPreview();
     }
+  }
+
+  // Hàm helper để tạo dữ liệu cho session (loại bỏ Ngay_Full mặc định)
+  createSessionFormData(formData) {
+    const sessionData = { ...formData };
+    
+    // Kiểm tra và loại bỏ Ngay_Full nếu nó chỉ là giá trị mặc định
+    if (sessionData.Ngay_Full) {
+      const diaChi = sessionData.Dia_Chi ? sessionData.Dia_Chi.trim() : '';
+      const ngay = sessionData.Ngay ? sessionData.Ngay.trim() : '';
+      
+      // Nếu không có Dia_Chi và Ngay thực sự thì loại bỏ Ngay_Full
+      if (!diaChi && !ngay) {
+        delete sessionData.Ngay_Full;
+      }
+    }
+    
+    return sessionData;
   }
 
   async closePreview() {

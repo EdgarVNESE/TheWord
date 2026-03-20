@@ -292,6 +292,13 @@
   function showSuggestionModal(inputElement, results) {
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
+    
+    // Lấy danh sách các xã từ results
+    const communes = [...new Set(results.map(r => r.commune))].sort();
+    const communeOptions = communes.map(commune => 
+      `<option value="${commune}">${commune}</option>`
+    ).join('');
+    
     const modalHTML = `
       <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
         <div class="data-suggestion-modal">
@@ -301,7 +308,18 @@
           </div>
           <div class="data-suggestion-modal-body">
             <p class="suggestion-hint">Tìm thấy ${results.length} dữ liệu tương tự. Chọn dữ liệu để điền vào form:</p>
-            <div class="suggestion-list">
+            
+            <div class="suggestion-filter">
+              <label for="communeFilter">🏘️ Lọc theo xã:</label>
+              <select id="communeFilter" class="commune-filter-select">
+                <option value="">-- Tất cả các xã --</option>
+                ${communeOptions}
+              </select>
+              
+              <span class="filter-count" id="filterCount">(${results.length} kết quả)</span>
+            </div>
+            
+            <div class="suggestion-list" id="suggestionList">
               ${results.map((result, index) => renderSuggestionItem(result, index, matchField)).join('')}
             </div>
           </div>
@@ -315,20 +333,47 @@
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
+    
     const overlay = document.getElementById('dataSuggestionModalOverlay');
     const closeBtn = document.getElementById('closeSuggestionModal');
     const cancelBtn = document.getElementById('cancelSuggestion');
+    const communeFilter = document.getElementById('communeFilter');
+    const suggestionList = document.getElementById('suggestionList');
+    const filterCount = document.getElementById('filterCount');
+    
+    let filteredResults = results;
+    
+    const updateSuggestionList = () => {
+      let filtered = results;
+      const selectedCommune = communeFilter.value;
+      if (selectedCommune !== '') {
+        filtered = results.filter(result => result.commune === selectedCommune);
+      }
+      
+      filteredResults = filtered;
+      
+      suggestionList.innerHTML = filteredResults.map((result, index) => 
+        renderSuggestionItem(result, index, matchField)
+      ).join('');
+      
+      filterCount.textContent = `(${filteredResults.length} kết quả)`;
+    
+      const selectButtons = suggestionList.querySelectorAll('.data-suggestion-select-btn');
+      selectButtons.forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+          selectSuggestion(inputElement, filteredResults[index]);
+          closeModal();
+        });
+      });
+    };
+    
+    communeFilter.addEventListener('change', updateSuggestionList);
+    
     const closeModal = () => {modalContainer.remove();};
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
     overlay.addEventListener('click', (e) => {if (e.target === overlay) closeModal();});
-    const selectButtons = modalContainer.querySelectorAll('.data-suggestion-select-btn');
-    selectButtons.forEach((btn, index) => {
-      btn.addEventListener('click', () => {
-        selectSuggestion(inputElement, results[index]);
-        closeModal();
-      });
-    });
+    updateSuggestionList();
   }
   
   function renderSuggestionItem(result, index, matchField) {
@@ -354,7 +399,6 @@
       })
       .join('');
     
-    // Hiển thị thông tin commune/profile với cấu trúc mới
     const profileList = [...new Set(result.usedInProfiles)].sort().join(', ');
     const sourceInfo = `${result.commune}/${result.profile}`;
     
@@ -413,10 +457,7 @@
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
         sourceFileName: `${result.commune}/${result.profile}`,
         sourceGroupKey: result.groupKey,
-        sourceData: {
-          fromProfile: { commune: result.commune, profile: result.profile },
-          sourceGroup: result.groupKey
-        }
+        sourceData: data
       });
     }
     

@@ -440,6 +440,15 @@
           let sourceGroupKey = sourceInfo.sourceGroupKey;
           let sourceFileName = sourceInfo.sourceFileName;
           
+          // Đảm bảo sourceFileName luôn là string
+          if (typeof sourceFileName === 'object' && sourceFileName !== null) {
+            if (sourceFileName.commune && sourceFileName.profile) {
+              sourceFileName = `${sourceFileName.commune}/${sourceFileName.profile}`;
+            } else {
+              sourceFileName = JSON.stringify(sourceFileName);
+            }
+          }
+          
           if (sourceData.fromProfile && sourceData.sourceGroup) {
             const refProfile = sourceData.fromProfile;
             const refGroup = sourceData.sourceGroup;
@@ -475,7 +484,6 @@
           const onlySpecialChanged = onlySpecialFieldsChanged(sourceData, newData);
           
           if (isSameProfile) {
-
             if (comparisonResult === "IDENTICAL") {
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
@@ -546,11 +554,14 @@
               
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
-                Object.keys(newData).forEach(key => {targetProfileData[sourceGroupKey][key] = newData[key];});
+                Object.keys(newData).forEach(key => {
+                  targetProfileData[sourceGroupKey][key] = newData[key];
+                });
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
-                const saveResult = window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
-              } else {}
+                window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
+              }
+              
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
                 return data && data.fromProfile && 
                        data.fromProfile.commune === commune && 
@@ -568,7 +579,48 @@
               
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
-            } else {}
+            } else if (comparisonResult === "HAS_CHANGES") {
+              // Trường hợp có thay đổi dữ liệu thông thường - cập nhật vào profile gốc
+              const [commune, profile] = sourceFileName.split('/');
+              const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
+              
+              if (targetProfileData && targetProfileData[sourceGroupKey]) {
+                const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
+                // Cập nhật tất cả dữ liệu mới vào profile gốc
+                Object.keys(newData).forEach(key => {
+                  targetProfileData[sourceGroupKey][key] = newData[key];
+                });
+                updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
+                syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
+                window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
+              }
+              
+              const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+                return data && data.fromProfile && 
+                       data.fromProfile.commune === commune && 
+                       data.fromProfile.profile === profile && 
+                       data.sourceGroup === sourceGroupKey;
+              });
+              
+              if (!existingReference) {
+                const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+                allDataGroups[newGroupKey] = {
+                  fromProfile: { commune, profile },
+                  sourceGroup: sourceGroupKey
+                };
+              }
+              
+              delete dataGroups[groupKey];
+              processedGroups.add(groupKey);
+            } else {
+              // Trường hợp khác - tạo nhóm mới
+              const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
+              allDataGroups[newGroupKey] = newData;
+              updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
+              syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
+              delete dataGroups[groupKey];
+              processedGroups.add(groupKey);
+            }
           }
         });
       }

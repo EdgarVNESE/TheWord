@@ -196,15 +196,17 @@
 
           html += `
             <div class="profile-item-card ${isSelected ? "selected" : ""}">
-              <div class="profile-item-icon">📋</div>
-              <div class="profile-item-info">
-                <div class="profile-item-name">${profile.profile}</div>
-                <div class="profile-item-desc">${lastUsedText}</div>
+              <div class="profile-item-header">
+                <div class="profile-item-icon">📋</div>
+                <div class="profile-item-info">
+                  <div class="profile-item-name">${profile.profile}</div>
+                  <div class="profile-item-desc">${lastUsedText}</div>
+                </div>
               </div>
               <div class="profile-item-actions">
                 ${
                   isSelected
-                    ? '<span class="profile-item-badge">Đang sử dụng</span>'
+                    ? '<span class="profile-item-badge">Đã chọn</span>'
                     : `<button class="profile-item-btn profile-select-btn" 
                          data-commune="${profile.commune}" 
                          data-profile-name="${profile.profile}" 
