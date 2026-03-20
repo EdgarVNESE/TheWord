@@ -101,14 +101,6 @@
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".commune-delete-btn", "click",
-          function () {
-            const commune = this.getAttribute("data-commune");
-            if (commune) {
-              window.profileManagerUI.handleDeleteCommune(commune);
-            }
-          }
-        );
 
         this.addDelegatedListener(profileContainer, ".commune-toggle", "click",
           function () {
@@ -190,13 +182,6 @@
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${communeProfiles.length} hồ sơ</span>
-                <button class="commune-delete-btn" 
-                        data-commune="${commune}" 
-                        title="Xóa xã và tất cả hồ sơ"
-                        onclick="event.stopPropagation()"
-                        ${communeProfiles.some(p => currentProfile && currentProfile.commune === p.commune && currentProfile.profile === p.profile) ? 'disabled' : ''}>
-                  🗑️
-                </button>
               </div>
             </div>
             <div class="commune-profiles collapsed" data-commune-profiles="${commune}">

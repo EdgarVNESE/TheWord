@@ -1197,7 +1197,9 @@ function collectGenericFormData() {
   
   const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
-  let diaChiPart = diaChi || '....';
+  
+  // Luôn tạo Ngay_Full cho việc xuất Word (ngay cả khi không có dữ liệu)
+  let diaChiPart = diaChi || '............';
   if (diaChi && window.toTitleCase) {
     diaChiPart = window.toTitleCase(diaChi);
   }

@@ -228,6 +228,24 @@
     const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
     if (!baseGroupType.startsWith('INFO')) {return false;}
     
+    // Kiểm tra xem nhóm có dữ liệu thực sự không (không chỉ là HTSD và Ngay_Full mặc định)
+    const hasRealData = Object.keys(targetData).some(key => {
+      if (key === 'HTSD' || (key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', '')))) return false;
+      
+      // Kiểm tra Ngay_Full có phải là giá trị mặc định không
+      if (key === 'Ngay_Full') {
+        const value = targetData[key];
+        const currentYear = new Date().getFullYear();
+        const defaultPattern = new RegExp(`^[.\s,]*ngày[.\s]*tháng[.\s]*năm\\s*${currentYear}$`);
+        if (defaultPattern.test(value)) return false;
+      }
+      
+      return true;
+    });
+    
+    // Nếu không có dữ liệu thực sự, không tạo trường HTSD
+    if (!hasRealData) return false;
+    
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
     const inputFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
@@ -559,6 +577,30 @@
         if (processedGroups.has(groupKey)) continue;
         
         const newData = dataGroups[groupKey];
+        
+        // Kiểm tra xem nhóm có dữ liệu thực sự không (không chỉ là các trường tự động tạo)
+        const hasRealData = Object.keys(newData).some(key => {
+          // Bỏ qua các trường tự động tạo
+          if (key === 'HTSD' || key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', ''))) return false;
+          
+          // Kiểm tra Ngay_Full có phải là giá trị mặc định không
+          if (key === 'Ngay_Full') {
+            const value = newData[key];
+            // Nếu Ngay_Full chỉ chứa dấu chấm và năm hiện tại thì coi như không có dữ liệu thực sự
+            const currentYear = new Date().getFullYear();
+            const defaultPattern = new RegExp(`^[.\s,]*ngày[.\s]*tháng[.\s]*năm\\s*${currentYear}$`);
+            if (defaultPattern.test(value)) return false;
+          }
+          
+          return true;
+        });
+        
+        // Nếu không có dữ liệu thực sự, bỏ qua nhóm này
+        if (!hasRealData) {
+          delete dataGroups[groupKey];
+          continue;
+        }
+        
         const currentType = getGroupType(groupKey);
         let foundMatch = false;
         
