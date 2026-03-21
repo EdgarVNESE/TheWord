@@ -54,6 +54,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
           return false;
         } else {
           const hasNumericSuffix = /\d+$/.test(ph);
+          const matches = !hasNumericSuffix && phDef.subgroup === subId;
           if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
           return false;
         }

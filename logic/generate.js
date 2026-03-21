@@ -283,6 +283,21 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         if (resolvedName !== ph) {
           aliasMap[ph] = resolvedName;
         }
+        
+        if (ph.endsWith('TXT')) {
+          const baseWithSuffix = ph.slice(0, -3); 
+          const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d*)$/);
+          if (match) {
+            const baseName = match[1];
+            const suffix = match[2] || '';
+            
+            const resolvedBase = resolveAliasToFieldName(baseName, baseConfig);
+            if (resolvedBase !== baseName) {
+              const txtAlias = resolvedBase + suffix + 'TXT';
+              aliasMap[ph] = txtAlias;
+            }
+          }
+        }
       });
     }
     
@@ -335,14 +350,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       if (match && match[2]) suffixes.add(match[2]);
     });
     
-    const originalLoaiDatValues = {};
-    suffixes.forEach(suffix => {
-      const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
-      if (data[loaiDatKey]) {
-        originalLoaiDatValues[loaiDatKey] = data[loaiDatKey];
-      }
-    });
-    
     const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
     let landPricesData = [];
     try {
@@ -371,14 +378,17 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       processTDCSPLField(data, suffix);
     });
     
+    const phMapping = options.phMapping || {};
+    Object.keys(phMapping).forEach(ph => {
+      const fieldDef = phMapping[ph];
+      if (fieldDef.type === 'land_type' && data[ph]) {
+        processLandTypeToText(data, ph, landTypeMap);
+      }
+    });
+    
     const fullData = {};
     templatePhs.forEach(ph => {
-      const ldMatch = ph.match(/^LD(\d*)$/);
-      if (ldMatch) {
-        const suffix = ldMatch[1];
-        const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
-        fullData[ph] = originalLoaiDatValues[loaiDatKey] || '';
-      } else if (aliasMap[ph]) {
+      if (aliasMap[ph]) {
         const realFieldName = aliasMap[ph];
         fullData[ph] = data[realFieldName] !== undefined ? data[realFieldName] : '';
       } else {
@@ -462,12 +472,6 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
   const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
   const loaiDatDKey = suffix ? `Loai_Dat_D${suffix}` : 'Loai_Dat_D';
   
-  if (data[loaiDatKey] && data[loaiDatKey].trim()) {
-    try {
-      const expandedNames = data[loaiDatKey].split('+').map(s => s.trim().toUpperCase()).filter(Boolean).map(code => landTypeMap[code] || code).join(' và ');
-      data[loaiDatKey] = expandedNames;
-    } catch (e) {}
-  }
   
   if (data[loaiDatFKey] && data[loaiDatFKey].trim()) {
     try {
@@ -516,6 +520,28 @@ function processTDCSPLField(data, suffix) {
   const tdcsplKey = suffix ? `TDCSPL${suffix}` : 'TDCSPL';
   if (data[tdcsplKey] && data[tdcsplKey].trim()) {
     data[tdcsplKey] = `. Thay đổi cơ sở pháp lý ngày ${data[tdcsplKey].trim()}`;
+  }
+}
+
+function processLandTypeToText(data, fieldKey, landTypeMap) {
+  const txtKey = `${fieldKey}TXT`;
+  
+  if (data[fieldKey] && data[fieldKey].trim()) {
+    try {
+      const expandedNames = data[fieldKey]
+        .split('+')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(code => {
+          const upperCode = code.toUpperCase();
+          return landTypeMap[upperCode] || code;
+        })
+        .join(' và ');
+      
+      data[txtKey] = expandedNames;
+    } catch (e) {
+      data[txtKey] = data[fieldKey];
+    }
   }
 }
 

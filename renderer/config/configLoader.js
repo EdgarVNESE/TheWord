@@ -120,6 +120,11 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
     });
 
     normalizedPlaceholders = [...new Set(normalizedPlaceholders)];
+    
+    const baseFieldsToAdd = window.processTXTPlaceholders(normalizedPlaceholders, config);
+    if (baseFieldsToAdd.length > 0) {
+      normalizedPlaceholders = [...normalizedPlaceholders, ...baseFieldsToAdd];
+    }
   }
 
   const actualPhSet = normalizedPlaceholders ? new Set(normalizedPlaceholders) : null;
@@ -146,7 +151,9 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         const suffix = (suffixes && suffixes[subIndex]) ? suffixes[subIndex] : '';
         schemaDef.fields.forEach(fieldDef => {
           const placeholder = `${fieldDef.name}${suffix}`;
-          if (actualPhSet && !actualPhSet.has(placeholder)) {return;}
+          if (actualPhSet && !actualPhSet.has(placeholder)) {
+            return;
+          }
 
           const baseFieldName = fieldDef.name;
 
@@ -192,14 +199,20 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
     const sortedPlaceholders = [...normalizedPlaceholders].sort((a, b) => {
       const aIsNameT = /^NameT\d+$/.test(a);
       const bIsNameT = /^NameT\d+$/.test(b);
+      const aIsTXT = a.endsWith('TXT');
+      const bIsTXT = b.endsWith('TXT');
+      
+      if (aIsTXT && !bIsTXT) return 1;
+      if (!aIsTXT && bIsTXT) return -1;
+      
       if (aIsNameT && !bIsNameT) return 1;
       if (!aIsNameT && bIsNameT) return -1;
+      
       return 0;
     });
 
     sortedPlaceholders.forEach(placeholder => {
       if (mapping[placeholder]) return;
-
       const baseName = placeholder.replace(/\d+$/, '');
       if (baseName === 'gt') {
         const suffix = placeholder.replace('gt', '');
@@ -391,20 +404,32 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 hidden: true
               };
             } else {
-              const isTXTField = placeholder.endsWith('TXT');
-
               let autoLabel = placeholder;
               autoLabel = autoLabel.replace(/[0-9_]+$/, '');
               autoLabel = autoLabel.replace(/([A-Z])/g, ' $1').trim();
               autoLabel = autoLabel.charAt(0).toUpperCase() + autoLabel.slice(1);
 
+              let group = 'UNKNOWN';
+              let subgroup = 'INFO';
+              let subgroupLabel = undefined;
+              
+              if (placeholder.endsWith('TXT')) {
+                const baseFieldName = placeholder.slice(0, -3);
+                if (mapping[baseFieldName]) {
+                  group = mapping[baseFieldName].group;
+                  subgroup = mapping[baseFieldName].subgroup;
+                  subgroupLabel = mapping[baseFieldName].subgroupLabel;
+                }
+              }
+
               mapping[placeholder] = {
                 type: placeholder.includes("Address") ? "address-select" : "text",
                 label: autoLabel,
-                group: 'UNKNOWN',
-                subgroup: 'INFO',
+                group: group,
+                subgroup: subgroup,
+                subgroupLabel: subgroupLabel,
                 required: false,
-                hidden: isTXTField
+                hidden: placeholder.endsWith('TXT')
               };
             }
           }
@@ -431,52 +456,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       if (validatedDotPlaceholder !== undefined) {mapping[placeholder].dotPlaceholder = validatedDotPlaceholder;}
     });
   }
-
-  Object.keys(mapping).forEach(placeholder => {
-    const fieldMapping = mapping[placeholder];
-
-    if (fieldMapping.type === 'compass' || fieldMapping.type === 'currency') {
-      const textKey = `${placeholder}TXT`;
-      if (!mapping[textKey]) {
-        const label = fieldMapping.type === 'compass'
-          ? `${fieldMapping.label} (chữ)`
-          : `${fieldMapping.label} (chữ)`;
-
-        mapping[textKey] = {
-          type: 'text',
-          label: label,
-          group: fieldMapping.group,
-          subgroup: fieldMapping.subgroup,
-          subgroupLabel: fieldMapping.subgroupLabel,
-          required: false,
-          hidden: true
-        };
-      }
-
-      if (fieldMapping.aliases) {
-        const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
-        const suffix = match ? match[2] : '';
-        const aliasTextKey = `${fieldMapping.aliases}${suffix}TXT`;
-
-        if (!mapping[aliasTextKey]) {
-          const aliasLabel = fieldMapping.type === 'compass'
-            ? `${fieldMapping.label} (chữ)`
-            : `${fieldMapping.label} (chữ)`;
-
-          mapping[aliasTextKey] = {
-            type: 'text',
-            label: aliasLabel,
-            group: fieldMapping.group,
-            subgroup: fieldMapping.subgroup,
-            subgroupLabel: fieldMapping.subgroupLabel,
-            required: false,
-            hidden: true,
-            aliases: `${placeholder}TXT`
-          };
-        }
-      }
-    }
-  });
 
   if (normalizedPlaceholders) {
     normalizedPlaceholders.forEach(placeholder => {
@@ -509,6 +488,11 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         }
       }
     });
+  }
+
+  const loaiDatFields = Object.keys(mapping).filter(k => k.includes('Loai_Dat') || k.includes('LD'));
+  if (loaiDatFields.length > 0) {
+    // Debug logging removed
   }
 
   return mapping;

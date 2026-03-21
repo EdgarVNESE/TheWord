@@ -76,6 +76,15 @@
   }
 
     parsePlaceholder(placeholder) {
+    if (placeholder.endsWith('TXT')) {
+      const baseWithSuffix = placeholder.slice(0, -3);
+      const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d+)$/);
+      if (match) {
+        return { baseName: match[1], suffix: match[2] };
+      }
+      return { baseName: baseWithSuffix, suffix: null };
+    }
+    
     const match = placeholder.match(/^([A-Za-z_]+?)(\d+)$/);
     if (match) {
       return { baseName: match[1], suffix: match[2] };

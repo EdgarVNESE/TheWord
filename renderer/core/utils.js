@@ -8,6 +8,43 @@ let landTypeMap = {};
   } catch (error) {}
 })();
 
+
+function processTXTPlaceholders(placeholders, config) {
+  const txtPlaceholders = placeholders.filter(p => p.endsWith('TXT'));
+  const baseFieldsToAdd = [];
+  
+  txtPlaceholders.forEach(txtPh => {
+    const baseWithSuffix = txtPh.slice(0, -3);
+    const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return;
+    
+    const baseFieldName = match[1];
+    const suffix = match[2] || ''; 
+    
+    let realFieldName = baseFieldName;
+    if (config && config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        for (const field of schema.fields) {
+          if (field.aliases === baseFieldName) {
+            realFieldName = field.name;
+            break;
+          }
+        }
+        if (realFieldName !== baseFieldName) break;
+      }
+    }
+    
+    const fieldWithSuffix = realFieldName + suffix;
+    
+    if (!placeholders.includes(fieldWithSuffix) && !baseFieldsToAdd.includes(fieldWithSuffix)) {
+      baseFieldsToAdd.push(fieldWithSuffix);
+    }
+  });
+  
+  return baseFieldsToAdd;
+}
+
 function expandLandType(raw) {
   if (!raw) return "";
   return raw.split("+").map((s) => s.trim()).filter(Boolean)
@@ -229,3 +266,4 @@ window.formatWithCommas = formatWithCommas;
 window.numberToVietnameseWords = numberToVietnameseWords;
 window.numberToAreaWords = numberToAreaWords;
 window.toTitleCase = toTitleCase;
+window.processTXTPlaceholders = processTXTPlaceholders;

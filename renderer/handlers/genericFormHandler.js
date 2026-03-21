@@ -120,6 +120,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
+  const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
+  baseFieldsFromTXT.forEach(field => {
+    if (!expandedPlaceholders.includes(field)) {
+      expandedPlaceholders.push(field);
+    }
+  });
   
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
@@ -134,7 +140,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         if (!schema.fields) continue;
         
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
-        if (field && (field.type === 'compass' || field.type === 'currency')) {
+        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type')) {
           const textKey = `${ph}TXT`;
           if (!dependentFields.includes(textKey)) {
             dependentFields.push(textKey);
@@ -1198,7 +1204,6 @@ function collectGenericFormData() {
   const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
   
-  // Luôn tạo Ngay_Full cho việc xuất Word (ngay cả khi không có dữ liệu)
   let diaChiPart = diaChi || '............';
   if (diaChi && window.toTitleCase) {
     diaChiPart = window.toTitleCase(diaChi);
