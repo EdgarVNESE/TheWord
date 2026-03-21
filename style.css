@@ -4720,6 +4720,127 @@ body.dark-mode .profile-name {
   color: #666;
 }
 
+/* Pagination Styles */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  margin-top: 15px;
+  border-top: 1px solid #e0e0e0;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #666;
+  font-weight: 500;
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.pagination-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e0e0e0;
+  background: white;
+  color: #333;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pagination-btn:hover:not(.active) {
+  background: #f5f5f5;
+  border-color: #2196F3;
+  color: #2196F3;
+}
+
+.pagination-btn.active {
+  background: #2196F3;
+  color: white;
+  border-color: #2196F3;
+  cursor: default;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Commune Pagination Styles */
+.commune-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  margin: 10px 0 0 0;
+  background: #f8f9fa;
+  border-radius: 6px;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
+.commune-pagination-info {
+  font-size: 13px;
+  color: #666;
+  font-weight: 500;
+}
+
+.commune-pagination-buttons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.commune-pagination-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #d0d5dd;
+  background: white;
+  color: #333;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.commune-pagination-btn:hover:not(.active) {
+  background: #f5f5f5;
+  border-color: #2196F3;
+  color: #2196F3;
+}
+
+.commune-pagination-btn.active {
+  background: #2196F3;
+  color: white;
+  border-color: #2196F3;
+  cursor: default;
+}
+
+.commune-pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Create Profile Modal */
 .create-profile-modal-overlay {
   position: fixed;
@@ -5742,6 +5863,60 @@ body.dark-mode .profile-list-footer {
 
 body.dark-mode .profile-hidden-count {
   color: #94a3b8;
+}
+
+/* Pagination Dark Mode */
+body.dark-mode .pagination-container {
+  border-top-color: #3d4458;
+}
+
+body.dark-mode .pagination-info {
+  color: #94a3b8;
+}
+
+body.dark-mode .pagination-btn {
+  background: #2d3348;
+  border-color: #3d4458;
+  color: #e2e8f0;
+}
+
+body.dark-mode .pagination-btn:hover:not(.active) {
+  background: #3d4458;
+  border-color: #2196F3;
+  color: #2196F3;
+}
+
+body.dark-mode .pagination-btn.active {
+  background: #2196F3;
+  color: white;
+  border-color: #2196F3;
+}
+
+/* Commune Pagination Dark Mode */
+body.dark-mode .commune-pagination {
+  background: #1e2230;
+}
+
+body.dark-mode .commune-pagination-info {
+  color: #94a3b8;
+}
+
+body.dark-mode .commune-pagination-btn {
+  background: #2d3348;
+  border-color: #3d4458;
+  color: #e2e8f0;
+}
+
+body.dark-mode .commune-pagination-btn:hover:not(.active) {
+  background: #3d4458;
+  border-color: #2196F3;
+  color: #2196F3;
+}
+
+body.dark-mode .commune-pagination-btn.active {
+  background: #2196F3;
+  color: white;
+  border-color: #2196F3;
 }
 
 body.dark-mode .profile-item-card {

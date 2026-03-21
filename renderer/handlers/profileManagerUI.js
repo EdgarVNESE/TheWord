@@ -11,8 +11,11 @@
       });
       this.profiles = {};
       this.selectedProfileId = null;
-      this.showAll = false;
       this.searchQuery = "";
+      this.communePages = {};
+      this.expandedCommunes = new Set();
+      this.showAll = false;
+      this.itemsPerPage = 20;
     }
 
     async onInit() {
@@ -23,8 +26,10 @@
     onCleanup() {
       this.profiles = {};
       this.selectedProfileId = null;
-      this.showAll = false;
       this.searchQuery = "";
+      this.communePages = {};
+      this.expandedCommunes = new Set();
+      this.showAll = false;
     }
 
     loadProfiles() {
@@ -66,7 +71,10 @@
 
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
-        this.addEventListener(searchInput, "input", (e) => this.handleSearch(e.target.value));
+        this.addEventListener(searchInput, "input", (e) => {
+          this.handleSearch(e.target.value);
+          this.communePages = {};
+        });
       }
 
       const profileContainer = this.querySelector("#profileListContainer");
@@ -101,12 +109,22 @@
           }
         );
 
-
         this.addDelegatedListener(profileContainer, ".commune-toggle", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             if (commune) {
               window.profileManagerUI.handleCommuneToggle(commune);
+            }
+          }
+        );
+
+        this.addDelegatedListener(profileContainer, ".commune-pagination-btn", "click",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            const page = parseInt(this.getAttribute("data-page"));
+            if (commune && page) {
+              window.profileManagerUI.communePages[commune] = page;
+              window.profileManagerUI.renderProfileList();
             }
           }
         );
@@ -146,10 +164,7 @@
         return timeB - timeA;
       });
 
-      const displayProfiles = this.showAll ? filteredProfiles : filteredProfiles.slice(0, 10);
-      const hiddenCount = filteredProfiles.length - displayProfiles.length;
-
-      if (displayProfiles.length === 0) {
+      if (filteredProfiles.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
             <div class="profile-empty-state-icon">🔍</div>
@@ -158,6 +173,9 @@
         `;
         return;
       }
+
+      const displayProfiles = this.showAll ? filteredProfiles : filteredProfiles.slice(0, 10);
+      const hiddenCount = filteredProfiles.length - displayProfiles.length;
 
       const groupedByCommune = {};
       displayProfiles.forEach(profile => {
@@ -171,20 +189,47 @@
       
       let html = '';
       Object.keys(groupedByCommune).forEach(commune => {
-        const communeProfiles = groupedByCommune[commune];
+        const allCommuneProfiles = groupedByCommune[commune];
+        const totalProfiles = allCommuneProfiles.length;
+        
+        let communeProfiles = allCommuneProfiles;
+        let paginationHtml = '';
+        
+        if (this.showAll && totalProfiles > this.itemsPerPage) {
+          const totalPages = Math.ceil(totalProfiles / this.itemsPerPage);
+          
+          if (!this.communePages[commune]) {
+            this.communePages[commune] = 1;
+          }
+          
+          const currentPage = this.communePages[commune];
+          if (currentPage > totalPages && totalPages > 0) {
+            this.communePages[commune] = totalPages;
+          }
+          
+          const startIndex = (this.communePages[commune] - 1) * this.itemsPerPage;
+          const endIndex = startIndex + this.itemsPerPage;
+          communeProfiles = allCommuneProfiles.slice(startIndex, endIndex);
+          
+          paginationHtml = this.renderCommunePagination(commune, totalProfiles, totalPages, this.communePages[commune]);
+        }
+        
+        const isExpanded = this.expandedCommunes.has(commune);
+        const expandClass = isExpanded ? 'expanded' : 'collapsed';
+        const toggleIcon = isExpanded ? '▼' : '▶';
         
         html += `
           <div class="commune-group">
             <div class="commune-header commune-toggle" data-commune="${commune}">
               <div class="commune-header-left">
-                <span class="commune-toggle-icon">▶</span>
+                <span class="commune-toggle-icon">${toggleIcon}</span>
                 <h4>🏘️ ${commune}</h4>
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${communeProfiles.length} hồ sơ</span>
               </div>
             </div>
-            <div class="commune-profiles collapsed" data-commune-profiles="${commune}">
+            <div class="commune-profiles ${expandClass}" data-commune-profiles="${commune}">
         `;
         
         communeProfiles.forEach(profile => {
@@ -231,22 +276,23 @@
           `;
         });
         
+        html += paginationHtml;
+        
         html += `
             </div>
           </div>
         `;
       });
-
-      let footerHtml = '';
+      
       if (hiddenCount > 0 && !this.showAll) {
-        footerHtml = `
+        html += `
           <div class="profile-list-footer">
             <p class="profile-hidden-count">Còn ${hiddenCount} hồ sơ khác. Nhấn "Hiển thị tất cả" để xem.</p>
           </div>
         `;
       }
       
-      container.innerHTML = html + footerHtml;
+      container.innerHTML = html;
       
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
@@ -256,6 +302,56 @@
           toggleBtn.textContent = "📋 Hiển thị tất cả";
         }
       }
+    }
+
+    renderCommunePagination(commune, totalProfiles, totalPages, currentPage) {
+      const maxVisiblePages = 5;
+      
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      
+      if (endPage - startPage < maxVisiblePages - 1) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+      }
+      
+      const startIndex = (currentPage - 1) * this.itemsPerPage + 1;
+      const endIndex = Math.min(currentPage * this.itemsPerPage, totalProfiles);
+      
+      let paginationHTML = `
+        <div class="commune-pagination">
+          <div class="commune-pagination-info">
+            Hiển thị ${startIndex}-${endIndex} / ${totalProfiles} hồ sơ
+          </div>
+          <div class="commune-pagination-buttons">
+      `;
+      
+      if (currentPage > 1) {
+        paginationHTML += `
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="1" title="Trang đầu">«</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage - 1}" title="Trang trước">‹</button>
+        `;
+      }
+      
+      for (let i = startPage; i <= endPage; i++) {
+        const activeClass = i === currentPage ? 'active' : '';
+        paginationHTML += `
+          <button class="commune-pagination-btn ${activeClass}" data-commune="${commune}" data-page="${i}">${i}</button>
+        `;
+      }
+      
+      if (currentPage < totalPages) {
+        paginationHTML += `
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage + 1}" title="Trang sau">›</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${totalPages}" title="Trang cuối">»</button>
+        `;
+      }
+      
+      paginationHTML += `
+          </div>
+        </div>
+      `;
+      
+      return paginationHTML;
     }
 
     formatLastUsed(timestamp) {
@@ -272,13 +368,13 @@
       return date.toLocaleDateString('vi-VN');
     }
 
-    handleToggleShowAll() {
-      this.showAll = !this.showAll;
+    handleSearch(query) {
+      this.searchQuery = query.trim();
       this.renderProfileList();
     }
 
-    handleSearch(query) {
-      this.searchQuery = query.trim();
+    handleToggleShowAll() {
+      this.showAll = !this.showAll;
       this.renderProfileList();
     }
     handleCommuneToggle(commune) {
@@ -289,15 +385,15 @@
         const isCollapsed = communeProfiles.classList.contains('collapsed');
 
         if (isCollapsed) {
-          // Expand
           communeProfiles.classList.remove('collapsed');
           communeProfiles.classList.add('expanded');
           toggleIcon.textContent = '▼';
+          this.expandedCommunes.add(commune);
         } else {
-          // Collapse
           communeProfiles.classList.remove('expanded');
           communeProfiles.classList.add('collapsed');
           toggleIcon.textContent = '▶';
+          this.expandedCommunes.delete(commune);
         }
       }
     }
@@ -634,7 +730,6 @@
           throw new Error(result.error || 'Export failed');
         }
       } catch (error) {
-        console.error('Export profile error:', error);
         window.notificationManager.show(
           `Lỗi khi xuất hồ sơ: ${error.message}`,
           'error'

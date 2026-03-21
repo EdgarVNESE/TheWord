@@ -219,16 +219,37 @@ function generateProfile(profileId, allProfiles) {
 
 function generateTestData(numProfiles) {
   console.log(`Generating ${numProfiles} test profiles...`);
+  
+  // Cấu trúc 3 tầng: commune -> profile -> data
+  const communes = ['Xã Ea Kar', 'Xã Ea Knốp', 'Xã C', 'Xã D', 'Xã E'];
+  
   const data = {
     theword_profiles: {},
     theword_profiles_metadata: {}
   };
+  
+  // Khởi tạo communes
+  communes.forEach(commune => {
+    data.theword_profiles[commune] = {};
+    data.theword_profiles_metadata[commune] = {};
+  });
+  
   const startTime = Date.now();
+  const allProfiles = {}; // Để track references
+  
   for (let i = 1; i <= numProfiles; i++) {
-    data.theword_profiles[String(i)] = generateProfile(i, data.theword_profiles);
-    data.theword_profiles_metadata[String(i)] = {
+    const commune = communes[i % communes.length]; // Phân bổ đều profiles vào các xã
+    const profileName = `Hồ sơ ${i}`;
+    
+    const profileData = generateProfile(i, allProfiles);
+    data.theword_profiles[commune][profileName] = profileData;
+    data.theword_profiles_metadata[commune][profileName] = {
       lastUsed: Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000)
     };
+    
+    // Track profile cho references
+    allProfiles[`${commune}/${profileName}`] = profileData;
+    
     if (i % 1000 === 0) {
       console.log(`Generated ${i}/${numProfiles} profiles...`);
     }
@@ -236,34 +257,45 @@ function generateTestData(numProfiles) {
   
   const endTime = Date.now();
   console.log(`\nGeneration completed in ${(endTime - startTime) / 1000}s`);
+  
   let totalSessions = 0;
   let totalReferences = 0;
   let menSessions = 0;
   let infoSessions = 0;
   let homeSessions = 0;
   
-  Object.values(data.theword_profiles).forEach(profile => {
-    const sessions = Object.keys(profile);
-    totalSessions += sessions.length;
-    sessions.forEach(key => {
-      const session = profile[key];
-      if (key.startsWith('MEN')) menSessions++;
-      else if (key.startsWith('INFO')) infoSessions++;
-      else if (key.startsWith('HOME')) homeSessions++;
-      if (session && session.fromProfile && session.sourceGroup) {
-        totalReferences++;
-      }
+  // Đếm statistics
+  communes.forEach(commune => {
+    Object.values(data.theword_profiles[commune]).forEach(profile => {
+      const sessions = Object.keys(profile);
+      totalSessions += sessions.length;
+      sessions.forEach(key => {
+        const session = profile[key];
+        if (key.startsWith('MEN')) menSessions++;
+        else if (key.startsWith('INFO')) infoSessions++;
+        else if (key.startsWith('HOME')) homeSessions++;
+        if (session && session.fromProfile && session.sourceGroup) {
+          totalReferences++;
+        }
+      });
     });
   });
   
   console.log(`\nStatistics:`);
+  console.log(`- Total communes: ${communes.length}`);
   console.log(`- Total profiles: ${numProfiles}`);
+  console.log(`- Profiles per commune:`);
+  communes.forEach(commune => {
+    const count = Object.keys(data.theword_profiles[commune]).length;
+    console.log(`  + ${commune}: ${count} profiles`);
+  });
   console.log(`- Total sessions: ${totalSessions}`);
   console.log(`  + MEN sessions: ${menSessions}`);
   console.log(`  + INFO sessions: ${infoSessions}`);
   console.log(`  + HOME sessions: ${homeSessions}`);
   console.log(`- References: ${totalReferences} (${((totalReferences / totalSessions) * 100).toFixed(1)}%)`);
   console.log(`- Avg sessions/profile: ${(totalSessions / numProfiles).toFixed(2)}`);
+  
   return data;
 }
 
