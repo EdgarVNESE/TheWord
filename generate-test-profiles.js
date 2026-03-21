@@ -4,6 +4,7 @@ const addressData = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 
 const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương'];
 const middleNames = ['Văn', 'Thị', 'Hữu', 'Đức', 'Minh', 'Anh', 'Thanh', 'Quang', 'Hồng', 'Kim'];
 const lastNames = ['Nga', 'Hiền', 'Chung', 'Diệp', 'Giang', 'Hòa', 'Kiên', 'Liên', 'Phong', 'Quốc', 'Siêu', 'Tùng', 'Vũ', 'Yến', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
+const shortNames = ['Tùng', 'Long', 'Hùng', 'Dũng', 'Nam', 'Bình', 'Cường', 'Tuấn', 'Vinh', 'Sơn', 'Quân', 'Tài', 'Phong', 'An', 'Kiên', 'Nga', 'Hiền', 'Giang', 'Hòa', 'Liên'];
 
 function randomInt(min, max) {return Math.floor(Math.random() * (max - min + 1)) + min;}
 function randomItem(array) {return array[randomInt(0, array.length - 1)];}
@@ -239,7 +240,12 @@ function generateTestData(numProfiles) {
   
   for (let i = 1; i <= numProfiles; i++) {
     const commune = communes[i % communes.length]; // Phân bổ đều profiles vào các xã
-    const profileName = `Hồ sơ ${i}`;
+    
+    // Tạo tên profile theo format: "Tên-Tháng/Năm"
+    const shortName = randomItem(shortNames);
+    const month = randomInt(1, 12);
+    const year = randomInt(2024, 2027);
+    const profileName = `${shortName}-${month}/${year}`;
     
     const profileData = generateProfile(i, allProfiles);
     data.theword_profiles[commune][profileName] = profileData;

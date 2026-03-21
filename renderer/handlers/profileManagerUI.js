@@ -52,7 +52,7 @@
             </button>
           </div>
           <div id="profileListContainer" class="profile-list-container">
-            <!-- Profile list will be rendered here -->
+            <!-- Danh sách hồ sơ sẽ được hiển thị tại đây -->
           </div>
         </div>
       `;
@@ -151,11 +151,22 @@
 
       let filteredProfiles = allProfilesList;
       if (this.searchQuery) {
-        filteredProfiles = allProfilesList.filter(profile => 
-          profile.commune.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-          profile.profile.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-          profile.displayName.toLowerCase().includes(this.searchQuery.toLowerCase())
-        );
+        const searchLower = this.searchQuery.toLowerCase();
+        const searchTerms = searchLower.split(/\s+/).filter(term => term.length > 0);
+        
+        filteredProfiles = allProfilesList.filter(profile => {
+          const communeLower = profile.commune.toLowerCase();
+          const profileLower = profile.profile.toLowerCase();
+          const displayLower = profile.displayName.toLowerCase();
+          const profileNormalized = profileLower.replace(/[-\/]/g, ' ');
+          
+          return searchTerms.every(term => 
+            communeLower.includes(term) ||
+            profileLower.includes(term) ||
+            displayLower.includes(term) ||
+            profileNormalized.includes(term)
+          );
+        });
       }
 
       filteredProfiles.sort((a, b) => {
