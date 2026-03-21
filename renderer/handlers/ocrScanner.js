@@ -72,10 +72,12 @@
               </button>
             </div>
           </div>
+
           <div class="ocr-progress-area" id="ocrProgressArea" style="display: none;">
             <div class="ocr-progress-spinner"></div>
             <p id="ocrProgressText">Đang xử lý...</p>
           </div>
+          
           <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
             <div class="ocr-stats" id="ocrStats"></div>
             <h4>Kết quả quét:</h4>

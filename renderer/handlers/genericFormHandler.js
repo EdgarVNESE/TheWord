@@ -529,7 +529,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   } catch (error) {
     console.error('[Form] Error in renderGenericForm:', error);
-    
     const area = window.stateManager.getElement("formArea");
     if (area) {
       area.innerHTML = `
