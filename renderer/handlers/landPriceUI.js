@@ -313,54 +313,82 @@ class LandPriceUI {
         </thead>
         <tbody>
           ${groupedData.map(group => {
-            return group.items.map((lp, index) => {
-              const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
-              const roadFromValue = lp.roadFrom?.trim();
-              const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
-              const roadToValue = lp.roadTo?.trim();
-              const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
+            // Gộp các item có cùng subUnit
+            const subUnitGroups = [];
+            let currentSubUnitGroup = null;
+            
+            group.items.forEach(lp => {
+              const subUnit = lp.subUnit || lp.commune;
               
-              const sttCell = index === 0 && group.items.length > 1 
-                ? `<td rowspan="${group.items.length}" style="vertical-align: middle; font-weight: 600;">${group.mainStt}</td>`
-                : (group.items.length === 1 ? `<td>${lp.stt || ''}</td>` : '');
-
-              if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
-                return `
-                <tr>
-                  ${sttCell}
-                  <td colspan="${1 + roadColumnsCount}" style="text-align: left;">${displayUnit || ''}</td>
-                  <td>${lp.vt1 || ''}</td>
-                  <td>${lp.vt2 || ''}</td>
-                  <td>${lp.vt3 || ''}</td>
-                  <td>${lp.vt4 || ''}</td>
-                  <td class="action-cell">
-                    <div>
-                      <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
-                      <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-              } else {
-                return `
-                <tr>
-                  ${sttCell}
-                  <td style="text-align: left;">${displayUnit || ''}</td>
-                  ${hasAnyRoadFrom ? `<td style="text-align: left;">${hasRoadFromValue ? lp.roadFrom : ''}</td>` : ''}
-                  ${hasAnyRoadTo ? `<td style="text-align: left;">${hasRoadToValue ? lp.roadTo : ''}</td>` : ''}
-                  <td>${lp.vt1 || ''}</td>
-                  <td>${lp.vt2 || ''}</td>
-                  <td>${lp.vt3 || ''}</td>
-                  <td>${lp.vt4 || ''}</td>
-                  <td class="action-cell">
-                    <div>
-                      <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
-                      <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
+              if (!currentSubUnitGroup || currentSubUnitGroup.subUnit !== subUnit) {
+                currentSubUnitGroup = {
+                  subUnit: subUnit,
+                  items: []
+                };
+                subUnitGroups.push(currentSubUnitGroup);
               }
+              currentSubUnitGroup.items.push(lp);
+            });
+            
+            let rowIndex = 0;
+            return subUnitGroups.map(subGroup => {
+              return subGroup.items.map((lp, subIndex) => {
+                const displayUnit = lp.subUnit ? lp.subUnit : lp.commune;
+                const roadFromValue = lp.roadFrom?.trim();
+                const hasRoadFromValue = roadFromValue && roadFromValue !== '-' && roadFromValue !== '';
+                const roadToValue = lp.roadTo?.trim();
+                const hasRoadToValue = roadToValue && roadToValue !== '-' && roadToValue !== '';
+                
+                // STT cell - chỉ hiện ở hàng đầu tiên của group
+                const sttCell = rowIndex === 0 && group.items.length > 1 
+                  ? `<td rowspan="${group.items.length}" style="vertical-align: middle; font-weight: 600;">${group.mainStt}</td>`
+                  : (group.items.length === 1 ? `<td>${lp.stt || ''}</td>` : '');
+                
+                // SubUnit cell - chỉ hiện ở hàng đầu tiên của subGroup
+                const subUnitCell = subIndex === 0 && subGroup.items.length > 1
+                  ? `<td rowspan="${subGroup.items.length}" style="text-align: left; vertical-align: middle;">${displayUnit || ''}</td>`
+                  : (subGroup.items.length === 1 ? `<td style="text-align: left;">${displayUnit || ''}</td>` : '');
+                
+                rowIndex++;
+
+                if (roadColumnsCount > 0 && !hasRoadFromValue && !hasRoadToValue) {
+                  return `
+                  <tr>
+                    ${sttCell}
+                    ${subIndex === 0 ? `<td colspan="${1 + roadColumnsCount}" style="text-align: left;">${displayUnit || ''}</td>` : ''}
+                    <td>${lp.vt1 || ''}</td>
+                    <td>${lp.vt2 || ''}</td>
+                    <td>${lp.vt3 || ''}</td>
+                    <td>${lp.vt4 || ''}</td>
+                    <td class="action-cell">
+                      <div>
+                        <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
+                        <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+                } else {
+                  return `
+                  <tr>
+                    ${sttCell}
+                    ${subIndex === 0 ? subUnitCell : ''}
+                    ${hasAnyRoadFrom ? `<td style="text-align: left;">${hasRoadFromValue ? lp.roadFrom : ''}</td>` : ''}
+                    ${hasAnyRoadTo ? `<td style="text-align: left;">${hasRoadToValue ? lp.roadTo : ''}</td>` : ''}
+                    <td>${lp.vt1 || ''}</td>
+                    <td>${lp.vt2 || ''}</td>
+                    <td>${lp.vt3 || ''}</td>
+                    <td>${lp.vt4 || ''}</td>
+                    <td class="action-cell">
+                      <div>
+                        <button class="btn-copy-id" onclick="window.landPriceUI.copyLandPriceId('${lp.id}')" title="Copy ID">📋</button>
+                        <button class="btn-edit" onclick="window.landPriceUI.openEditForm('${lp.id}')" title="Chỉnh sửa">✏️</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+                }
+              }).join('');
             }).join('');
           }).join('')}
         </tbody>
@@ -680,38 +708,152 @@ class LandPriceUI {
     try {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.json';
+      input.accept = '.json,.xlsx,.xls';
       
       input.onchange = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-          try {
-            const importedData = JSON.parse(event.target.result);
-            
-            if (!Array.isArray(importedData)) {
-              showError('File không đúng định dạng');
-              return;
-            }
-            
-            window.landPriceManager.landPrices = importedData;
-            await window.landPriceManager.saveToStorage();
-            
-            showSuccess(`Nhập dữ liệu thành công!`);
-            this.renderList();
-          } catch (error) {
-            showError('Lỗi khi đọc file: ' + error.message);
-          }
-        };
+        const fileName = file.name.toLowerCase();
         
-        reader.readAsText(file);
+        if (fileName.endsWith('.json')) {
+          const reader = new FileReader();
+          reader.onload = async (event) => {
+            try {
+              const importedData = JSON.parse(event.target.result);
+              
+              if (!Array.isArray(importedData)) {
+                showError('File không đúng định dạng');
+                return;
+              }
+              
+              window.landPriceManager.landPrices = importedData;
+              await window.landPriceManager.saveToStorage();
+              
+              showSuccess(`Nhập dữ liệu thành công!`);
+              this.renderList();
+            } catch (error) {
+              showError('Lỗi khi đọc file: ' + error.message);
+            }
+          };
+          reader.readAsText(file);
+        } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+          await this.importFromExcel(file);
+        } else {
+          showError('Định dạng file không được hỗ trợ');
+        }
       };
       
       input.click();
     } catch (error) {
       showError('Lỗi khi nhập dữ liệu: ' + error.message);
+    }
+  }
+
+  async importFromExcel(file) {
+    try {
+      const XLSX = require('xlsx');
+      const reader = new FileReader();
+      
+      reader.onload = async (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          
+          const importedData = [];
+          let totalSheets = 0;
+          
+          // Duyệt qua tất cả các sheet (mỗi sheet là một xã)
+          for (const sheetName of workbook.SheetNames) {
+            totalSheets++;
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            
+            if (rows.length < 2) continue; // Bỏ qua sheet không có dữ liệu
+            
+            const communeName = sheetName.trim(); // Tên sheet = tên xã
+            let currentStt = '';
+            let currentSubUnit = ''; // Lưu subUnit hiện tại
+            
+            // Bắt đầu từ hàng 1 (bỏ qua header ở hàng 0)
+            for (let i = 1; i < rows.length; i++) {
+              const row = rows[i];
+              if (!row || row.length === 0) continue;
+              
+              const sttValue = row[0] ? String(row[0]).trim() : '';
+              const unitName = row[1] ? String(row[1]).trim() : '';
+              const roadFrom = row[2] ? String(row[2]).trim() : '';
+              const roadTo = row[3] ? String(row[3]).trim() : '';
+              
+              // Xử lý giá trị số (loại bỏ dấu phân cách nghìn, chuyển dấu phẩy thành chấm)
+              const vt1 = row[4] ? String(row[4]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
+              const vt2 = row[5] ? String(row[5]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
+              const vt3 = row[6] ? String(row[6]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
+              const vt4 = row[7] ? String(row[7]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
+              
+              // Bỏ qua hàng không có cả unitName và roadFrom/roadTo
+              if (!unitName && !roadFrom && !roadTo) continue;
+              
+              // Nếu có STT mới, cập nhật currentStt và currentSubUnit
+              if (sttValue) {
+                currentStt = sttValue;
+                currentSubUnit = unitName; // Lưu subUnit từ hàng đầu tiên của STT
+              }
+              
+              // Xác định subUnit: nếu hàng hiện tại có unitName thì dùng, không thì dùng currentSubUnit
+              let subUnit = unitName || currentSubUnit;
+              
+              const landPriceData = {
+                id: window.landPriceManager.generateId(),
+                stt: currentStt,
+                landType: this.filterLandType || 'ONT',
+                commune: communeName, // Tên xã lấy từ tên sheet
+                subUnit: subUnit,
+                roadFrom: roadFrom,
+                roadTo: roadTo,
+                vt1: vt1,
+                vt2: vt2,
+                vt3: vt3,
+                vt4: vt4
+              };
+              
+              importedData.push(landPriceData);
+            }
+          }
+          
+          if (importedData.length === 0) {
+            showError('Không tìm thấy dữ liệu hợp lệ trong file Excel');
+            return;
+          }
+          
+          const confirmed = await showConfirm(`Tìm thấy ${importedData.length} bản ghi từ ${totalSheets} sheet (xã).\n\nBạn muốn:\n- Thêm vào dữ liệu hiện có (OK)\n- Thay thế toàn bộ (Cancel)`);
+          
+          if (confirmed) {
+            // Thêm vào dữ liệu hiện có
+            window.landPriceManager.landPrices.push(...importedData);
+          } else {
+            const replaceConfirmed = await showConfirm('Xác nhận THAY THẾ toàn bộ dữ liệu hiện có?');
+            if (replaceConfirmed) {
+              window.landPriceManager.landPrices = importedData;
+            } else {
+              return;
+            }
+          }
+          
+          await window.landPriceManager.saveToStorage();
+          showSuccess(`Đã nhập ${importedData.length} bản ghi từ ${totalSheets} xã thành công!`);
+          this.renderList();
+          
+        } catch (error) {
+          console.error('Error parsing Excel:', error);
+          showError('Lỗi khi đọc file Excel: ' + error.message);
+        }
+      };
+      
+      reader.readAsArrayBuffer(file);
+    } catch (error) {
+      console.error('Error importing Excel:', error);
+      showError('Lỗi khi nhập Excel: ' + error.message);
     }
   }
 
@@ -747,7 +889,7 @@ class LandPriceUI {
         return;
       }
       
-      listContainer.innerHTML = landPrices.map((lp, index) => {
+      listContainer.innerHTML = landPrices.map((lp) => {
         const parts = [];
         if (lp.subUnit) parts.push(lp.subUnit);
         if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
@@ -757,11 +899,12 @@ class LandPriceUI {
           parts.push(`đến ${lp.roadTo}`);
         }
         const text = parts.join(' ');
+        const position = lp.position || 1;
         
         return `
           <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 4px;">
-            <span style="flex: 1;">Vị trí ${index + 1}: ${text}</span>
-            <button onclick="window.landPriceUI.removeSelectedItem(${index})" style="padding: 2px 6px; background: var(--accent-red); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em;" title="Xóa">✕</button>
+            <span style="flex: 1;">Vị trí ${position}: ${text}</span>
+            <button onclick="window.landPriceUI.removeSelectedItemByPosition(${position})" style="padding: 2px 6px; background: var(--accent-red); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em;" title="Xóa">✕</button>
           </div>
         `;
       }).join('');
@@ -770,43 +913,68 @@ class LandPriceUI {
     }
   }
 
-  removeSelectedItem(index) {
+  removeSelectedItemByPosition(position) {
     if (!window._landPriceRefTargetInput) return;
     
     try {
       let landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
-      landPrices.splice(index, 1);
+      landPrices = landPrices.filter(lp => lp.position !== position);
       
       window._landPriceRefTargetInput.dataset.landPriceData = JSON.stringify(landPrices);
-      const ids = landPrices.map(lp => lp.id);
-      window._landPriceRefTargetInput.value = JSON.stringify(ids);
+      const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
+      window._landPriceRefTargetInput.value = JSON.stringify(dataToSave);
       
+      // Cập nhật display container
       const inputId = window._landPriceRefTargetInput.id;
-      const displayTextarea = document.getElementById(`${inputId}_display`);
-      if (displayTextarea) {
+      const displayContainer = document.getElementById(`${inputId}_display`);
+      if (displayContainer) {
         if (landPrices.length === 0) {
-          displayTextarea.value = '';
-          displayTextarea.placeholder = 'Click để chọn từ bảng giá đất... (Nhấn Delete để xóa tất cả)';
+          displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
         } else {
-          const fullText = landPrices.map((lp, idx) => {
+          const chipsHtml = landPrices.map((lp) => {
             const parts = [];
             if (lp.subUnit) parts.push(lp.subUnit);
             if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-              parts.push(`đoạn từ ${lp.roadFrom}`);
+              parts.push(`từ ${lp.roadFrom}`);
             }
             if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
               parts.push(`đến ${lp.roadTo}`);
             }
             const text = parts.join(' ');
-            return `Vị trí ${idx + 1}: ${text}`;
-          }).join('\n');
-          displayTextarea.value = fullText;
-          displayTextarea.placeholder = `${landPrices.length} vị trí đã chọn. Click để thêm, Delete để xóa tất cả`;
+            const pos = lp.position || 1;
+            
+            return `
+              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+                <span style="font-weight: 600;">VT${pos}:</span>
+                <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+                <button 
+                  onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${pos})" 
+                  style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                  title="Xóa vị trí này"
+                >×</button>
+              </div>
+            `;
+          }).join('');
+          displayContainer.innerHTML = chipsHtml;
         }
       }
       
       window._landPriceRefTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
       this.updateSelectedItemsList();
+    } catch (e) {
+      console.error('Error removing selected item:', e);
+    }
+  }
+
+  removeSelectedItem(index) {
+    if (!window._landPriceRefTargetInput) return;
+    
+    try {
+      let landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
+      const position = landPrices[index]?.position;
+      if (position) {
+        this.removeSelectedItemByPosition(position);
+      }
     } catch (e) {
       console.error('Error removing selected item:', e);
     }

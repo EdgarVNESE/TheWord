@@ -1604,14 +1604,6 @@ function setupLandPriceRefInput(input, inputId) {
     
     await window.landPriceUI.open();
     
-    const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
-    window.landPriceUI.hide = function() {
-      window._landPriceRefSelectMode = false;
-      window._landPriceRefTargetInput = null;
-      originalHide();
-      window.landPriceUI.hide = originalHide;
-    };
-    
     const modal = document.getElementById('landPriceModal');
     if (modal) {
       const handleRowClick = (e) => {
@@ -1664,12 +1656,21 @@ function setupLandPriceRefInput(input, inputId) {
               }
             });
           }
-          
-          modal.removeEventListener('click', handleRowClick);
+          // Không remove listener ngay để có thể chọn nhiều lần
         }
       };
       
       modal.addEventListener('click', handleRowClick);
+      
+      // Override hide để cleanup khi đóng modal
+      const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
+      window.landPriceUI.hide = function() {
+        modal.removeEventListener('click', handleRowClick);
+        window._landPriceRefSelectMode = false;
+        window._landPriceRefTargetInput = null;
+        originalHide();
+        window.landPriceUI.hide = originalHide;
+      };
     }
   };
   
