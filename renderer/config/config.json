@@ -21,11 +21,6 @@
       "icon": "📋"
     },
     {
-      "name": "Đo đạc - cung cấp thông tin",
-      "path": "templates/Cung cấp thông tin",
-      "icon": "ℹ️"
-    },
-    {
       "name": "Chuyển mục đích",
       "path": "templates/Chuyển mục đích",
       "icon": "🏗️"
@@ -34,6 +29,11 @@
       "name": "Đăng ký cấp mới",
       "path": "templates/Đăng ký cấp mới",
       "icon": "📄"
+    },
+       {
+      "name": "Cung cấp thông tin",
+      "path": "templates/Cung cấp thông tin",
+      "icon": "ℹ️"
     },
     {
       "name": "Đăng ký cấp lại - cấp đổi",
@@ -46,9 +46,9 @@
       "icon": "📋"
     },
     {
-      "name": "Hôn nhân",
-      "path": "templates/Hôn nhân",
-      "icon": "👩‍❤️‍👨"
+      "name": "Biên nhận - Hợp đồng",
+      "path": "templates/Biên nhận - Hợp đồng",
+      "icon": "📕"
     },
     {
       "name": "Thông báo thuế",

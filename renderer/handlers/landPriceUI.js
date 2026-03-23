@@ -69,6 +69,16 @@ class LandPriceUI {
           </div>
         </div>
         
+        ${window._landPriceRefSelectMode ? `
+        <div class="land-price-selected-items" style="padding: 8px 12px; background: var(--bg-tertiary); border-bottom: 2px solid var(--border-primary);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong style="font-size: 0.9em;">Đã chọn:</strong>
+            <button onclick="window.landPriceUI.finishSelection()" style="padding: 4px 12px; background: var(--accent-green); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85em;">✓ Xong</button>
+          </div>
+          <div id="selectedLandPricesList" style="max-height: 100px; overflow-y: auto; font-size: 0.85em;"></div>
+        </div>
+        ` : ''}
+        
         <div class="land-price-toolbar">
           <div class="filter-row">
             <div class="filter-group">
@@ -127,6 +137,10 @@ class LandPriceUI {
     if (this.filterCommune) {
       const communeSelect = document.getElementById('communeFilter');
       if (communeSelect) communeSelect.value = this.filterCommune;
+    }
+    
+    if (window._landPriceRefSelectMode) {
+      this.updateSelectedItemsList();
     }
     
     this.renderList();
@@ -719,6 +733,87 @@ class LandPriceUI {
       document.body.removeChild(tempInput);
       showSuccess('Đã copy ID giá đất');
     });
+  }
+
+  updateSelectedItemsList() {
+    const listContainer = document.getElementById('selectedLandPricesList');
+    if (!listContainer || !window._landPriceRefTargetInput) return;
+    
+    try {
+      const landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
+      
+      if (landPrices.length === 0) {
+        listContainer.innerHTML = '<div style="color: var(--text-secondary); padding: 4px;">Chưa chọn vị trí nào</div>';
+        return;
+      }
+      
+      listContainer.innerHTML = landPrices.map((lp, index) => {
+        const parts = [];
+        if (lp.subUnit) parts.push(lp.subUnit);
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+          parts.push(`đoạn từ ${lp.roadFrom}`);
+        }
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+          parts.push(`đến ${lp.roadTo}`);
+        }
+        const text = parts.join(' ');
+        
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 4px;">
+            <span style="flex: 1;">Vị trí ${index + 1}: ${text}</span>
+            <button onclick="window.landPriceUI.removeSelectedItem(${index})" style="padding: 2px 6px; background: var(--accent-red); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em;" title="Xóa">✕</button>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      console.error('Error updating selected items list:', e);
+    }
+  }
+
+  removeSelectedItem(index) {
+    if (!window._landPriceRefTargetInput) return;
+    
+    try {
+      let landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
+      landPrices.splice(index, 1);
+      
+      window._landPriceRefTargetInput.dataset.landPriceData = JSON.stringify(landPrices);
+      const ids = landPrices.map(lp => lp.id);
+      window._landPriceRefTargetInput.value = JSON.stringify(ids);
+      
+      const inputId = window._landPriceRefTargetInput.id;
+      const displayTextarea = document.getElementById(`${inputId}_display`);
+      if (displayTextarea) {
+        if (landPrices.length === 0) {
+          displayTextarea.value = '';
+          displayTextarea.placeholder = 'Click để chọn từ bảng giá đất... (Nhấn Delete để xóa tất cả)';
+        } else {
+          const fullText = landPrices.map((lp, idx) => {
+            const parts = [];
+            if (lp.subUnit) parts.push(lp.subUnit);
+            if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+              parts.push(`đoạn từ ${lp.roadFrom}`);
+            }
+            if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+              parts.push(`đến ${lp.roadTo}`);
+            }
+            const text = parts.join(' ');
+            return `Vị trí ${idx + 1}: ${text}`;
+          }).join('\n');
+          displayTextarea.value = fullText;
+          displayTextarea.placeholder = `${landPrices.length} vị trí đã chọn. Click để thêm, Delete để xóa tất cả`;
+        }
+      }
+      
+      window._landPriceRefTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
+      this.updateSelectedItemsList();
+    } catch (e) {
+      console.error('Error removing selected item:', e);
+    }
+  }
+
+  finishSelection() {
+    this.hide();
   }
 }
 

@@ -357,18 +357,49 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     } catch (e) {}
     
     Object.keys(data).forEach(key => {
-      if (typeof data[key] === 'string' && data[key].startsWith('lp_')) {
-        const landPrice = landPricesData.find(lp => lp.id === data[key]);
-        if (landPrice) {
-          const parts = [];
-          if (landPrice.subUnit) parts.push(landPrice.subUnit);
-          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-            parts.push(`đoạn từ ${landPrice.roadFrom}`);
+      const value = data[key];
+      
+      if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
+        let dataArray = [];
+        
+        if (value.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(value);
+            if (parsed.length > 0) {
+              if (typeof parsed[0] === 'string') {
+                dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
+              } else if (parsed[0].id) {
+                dataArray = parsed;
+              }
+            }
+          } catch (e) {
+            dataArray = [];
           }
-          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-            parts.push(`đến ${landPrice.roadTo}`);
-          }
-          data[key] = parts.join(' ');
+        } else if (value.startsWith('lp_')) {
+          dataArray = [{ id: value, position: 1 }];
+        }
+        
+        const landPrices = dataArray.map(item => {
+          const lp = landPricesData.find(lp => lp.id === item.id);
+          return lp ? { ...lp, position: item.position } : null;
+        }).filter(Boolean);
+        
+        if (landPrices.length > 0) {
+          const formatted = landPrices.map((landPrice) => {
+            const parts = [];
+            if (landPrice.subUnit) parts.push(landPrice.subUnit);
+            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+              parts.push(`đoạn từ ${landPrice.roadFrom}`);
+            }
+            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+              parts.push(`đến ${landPrice.roadTo}`);
+            }
+            const text = parts.join(' ');
+            const position = landPrice.position || 1;
+            return landPrices.length > 1 ? `Vị trí ${position}: ${text}` : text;
+          }).join('\n');
+          
+          data[key] = formatted;
         }
       }
     });

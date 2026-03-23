@@ -231,15 +231,14 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="land_price_ref" />
-      <textarea 
+      <div 
         id="${safeId}_display" 
-        rows="3" 
-        class="input-field land-price-ref-display" 
-        placeholder="Click để chọn từ bảng giá đất... (Nhấn Delete để xóa)" 
-        readonly
-        spellcheck="false"
-        style="cursor: pointer; resize: vertical;"
-      ></textarea>
+        class="land-price-ref-chips-container" 
+        style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
+        title="Click để chọn từ bảng giá đất"
+      >
+        <span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>
+      </div>
       ${wrapperEnd}
     `;
   } else if (type === "select-or-textarea") {

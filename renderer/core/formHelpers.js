@@ -1542,34 +1542,72 @@ if (typeof window !== 'undefined') {
 }
 
 function setupLandPriceRefInput(input, inputId) {
-  const displayTextarea = document.getElementById(`${inputId}_display`);
+  const displayContainer = document.getElementById(`${inputId}_display`);
   
-  if (!displayTextarea) return;
+  if (!displayContainer) return;
   
-  const updateDisplay = (landPrice) => {
-    if (!landPrice) {
-      displayTextarea.value = '';
-      displayTextarea.placeholder = 'Click để chọn từ bảng giá đất... (Nhấn Delete để xóa)';
-      return;
+  if (!input.dataset.landPriceData) {
+    input.dataset.landPriceData = JSON.stringify([]);
+  }
+  
+  const updateDisplay = () => {
+    try {
+      const landPrices = JSON.parse(input.dataset.landPriceData || '[]');
+      
+      if (!landPrices || landPrices.length === 0) {
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+        return;
+      }
+      
+      const chipsHtml = landPrices.map((lp) => {
+        const parts = [];
+        if (lp.subUnit) parts.push(lp.subUnit);
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+          parts.push(`từ ${lp.roadFrom}`);
+        }
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+          parts.push(`đến ${lp.roadTo}`);
+        }
+        const text = parts.join(' ');
+        const position = lp.position || 1;
+        
+        return `
+          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+            <span style="font-weight: 600;">VT${position}:</span>
+            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+            <button 
+              onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
+              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+              title="Xóa vị trí này"
+            >×</button>
+          </div>
+        `;
+      }).join('');
+      
+      displayContainer.innerHTML = chipsHtml;
+    } catch (e) {
+      console.error('Error updating display:', e);
+      displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
     }
-    
-    const fullText = formatLandPriceDisplay(landPrice);
-    displayTextarea.value = fullText;
   };
   
   const handleClick = async (e) => {
+    if (e.target.closest('button')) return;
+    
     if (!window.landPriceUI) {
       showError('Land Price UI chưa được khởi tạo');
       return;
     }
     
     window._landPriceRefSelectMode = true;
+    window._landPriceRefTargetInput = input;
     
     await window.landPriceUI.open();
     
     const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
     window.landPriceUI.hide = function() {
       window._landPriceRefSelectMode = false;
+      window._landPriceRefTargetInput = null;
       originalHide();
       window.landPriceUI.hide = originalHide;
     };
@@ -1597,16 +1635,34 @@ function setupLandPriceRefInput(input, inputId) {
           const landPrice = window.landPriceManager.getLandPriceById(landPriceId);
           
           if (landPrice) {
-            input.value = landPriceId;
-            input.dataset.landPriceData = JSON.stringify(landPrice);
-            
-            updateDisplay(landPrice);
-            
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            
-            setTimeout(() => {
-              window.landPriceUI.hide();
-            }, 100);
+            showPositionInputModal((position) => {
+              if (!position || position < 1) {
+                return;
+              }
+              
+              let landPrices = [];
+              try {
+                landPrices = JSON.parse(input.dataset.landPriceData || '[]');
+              } catch (e) {
+                landPrices = [];
+              }
+              
+              const existingIndex = landPrices.findIndex(lp => lp.position === position);
+              if (existingIndex !== -1) {
+                showConfirmModal(
+                  `Vị trí ${position} đã tồn tại. Bạn có muốn thay thế không?`,
+                  (confirmed) => {
+                    if (confirmed) {
+                      landPrices[existingIndex] = { ...landPrice, position };
+                      saveLandPriceSelection(input, landPrices, position);
+                    }
+                  }
+                );
+              } else {
+                landPrices.push({ ...landPrice, position });
+                saveLandPriceSelection(input, landPrices, position);
+              }
+            });
           }
           
           modal.removeEventListener('click', handleRowClick);
@@ -1617,33 +1673,128 @@ function setupLandPriceRefInput(input, inputId) {
     }
   };
   
+  const saveLandPriceSelection = (input, landPrices, position) => {
+    landPrices.sort((a, b) => a.position - b.position);
+    
+    input.dataset.landPriceData = JSON.stringify(landPrices);
+    
+    const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
+    input.value = JSON.stringify(dataToSave);
+    
+    updateDisplay();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    
+    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {
+      window.landPriceUI.updateSelectedItemsList();
+    }
+    
+    showSuccess(`Đã thêm vị trí ${position}`);
+  };
+  
   const handleKeyDown = (e) => {
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       input.value = '';
-      input.dataset.landPriceData = '';
-      displayTextarea.value = '';
-      displayTextarea.placeholder = 'Click để chọn từ bảng giá đất... (Nhấn Delete để xóa)';
+      input.dataset.landPriceData = JSON.stringify([]);
+      updateDisplay();
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
   };
   
-  displayTextarea.addEventListener('click', handleClick);
-  displayTextarea.addEventListener('keydown', handleKeyDown);
+  displayContainer.addEventListener('click', handleClick);
+  displayContainer.addEventListener('keydown', handleKeyDown);
+  displayContainer.setAttribute('tabindex', '0');
   
-  if (input.value && input.dataset.landPriceData) {
+  if (input.value) {
     try {
-      const landPrice = JSON.parse(input.dataset.landPriceData);
-      updateDisplay(landPrice);
-    } catch (e) {}
+      let dataArray = [];
+      if (input.value.startsWith('[')) {
+        const parsed = JSON.parse(input.value);
+        if (parsed.length > 0) {
+          if (typeof parsed[0] === 'string') {
+            dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
+          } else if (parsed[0].id) {
+            dataArray = parsed;
+          }
+        }
+      } else if (input.value.startsWith('lp_')) {
+        dataArray = [{ id: input.value, position: 1 }];
+      }
+      
+      const landPrices = dataArray.map(item => {
+        const lp = window.landPriceManager?.getLandPriceById(item.id);
+        return lp ? { ...lp, position: item.position } : null;
+      }).filter(Boolean);
+      
+      if (landPrices.length > 0) {
+        input.dataset.landPriceData = JSON.stringify(landPrices);
+        updateDisplay();
+      }
+    } catch (e) {
+      console.error('Error loading land price data:', e);
+    }
   }
   
   if (!input._cleanupFunctions) input._cleanupFunctions = [];
   input._cleanupFunctions.push(() => {
-    displayTextarea.removeEventListener('click', handleClick);
-    displayTextarea.removeEventListener('keydown', handleKeyDown);
+    displayContainer.removeEventListener('click', handleClick);
+    displayContainer.removeEventListener('keydown', handleKeyDown);
   });
 }
+
+window.removeLandPriceChipByPosition = function(inputId, position) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  
+  try {
+    let landPrices = JSON.parse(input.dataset.landPriceData || '[]');
+    landPrices = landPrices.filter(lp => lp.position !== position);
+    
+    input.dataset.landPriceData = JSON.stringify(landPrices);
+    const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
+    input.value = JSON.stringify(dataToSave);
+    
+    const displayContainer = document.getElementById(`${inputId}_display`);
+    if (displayContainer) {
+      if (landPrices.length === 0) {
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+      } else {
+        const chipsHtml = landPrices.map((lp) => {
+          const parts = [];
+          if (lp.subUnit) parts.push(lp.subUnit);
+          if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+            parts.push(`từ ${lp.roadFrom}`);
+          }
+          if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+            parts.push(`đến ${lp.roadTo}`);
+          }
+          const text = parts.join(' ');
+          const pos = lp.position || 1;
+          
+          return `
+            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+              <span style="font-weight: 600;">VT${pos}:</span>
+              <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+              <button 
+                onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${pos})" 
+                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                title="Xóa vị trí này"
+              >×</button>
+            </div>
+          `;
+        }).join('');
+        displayContainer.innerHTML = chipsHtml;
+      }
+    }
+    
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {
+      window.landPriceUI.updateSelectedItemsList();
+    }
+  } catch (e) {
+    console.error('Error removing chip:', e);
+  }
+};
 
 function formatLandPriceDisplay(landPrice) {
   const parts = [];
@@ -1663,6 +1814,15 @@ function formatLandPriceDisplay(landPrice) {
   return parts.join(' ');
 }
 
+function formatMultipleLandPrices(landPrices) {
+  if (!Array.isArray(landPrices) || landPrices.length === 0) return '';
+  
+  return landPrices.map((lp, index) => {
+    const text = formatLandPriceDisplay(lp);
+    return `Vị trí ${index + 1}: ${text}`;
+  }).join('\n');
+}
+
 
 function fillLandPriceRefFields(groupData, targetSuffix) {
   Object.keys(groupData).forEach(fieldName => {
@@ -1672,33 +1832,240 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
     const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"][data-type="land_price_ref"]`);
     if (!hiddenInput) return;
     
-    if (!value || typeof value !== 'string' || !value.startsWith('lp_')) return;
-    
     const inputId = hiddenInput.id;
-    const displayTextarea = document.getElementById(`${inputId}_display`);
+    const displayContainer = document.getElementById(`${inputId}_display`);
     
-    if (!displayTextarea) return;
+    if (!displayContainer) return;
     
     if (!window.landPriceManager) {
       console.warn('landPriceManager not available');
       return;
     }
     
-    const landPrice = window.landPriceManager.getLandPriceById(value);
+    let dataArray = [];
+    if (!value) {
+      dataArray = [];
+    } else if (typeof value === 'string') {
+      if (value.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed.length > 0) {
+            if (typeof parsed[0] === 'string') {
+              dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
+            } else if (parsed[0].id) {
+              dataArray = parsed;
+            }
+          }
+        } catch (e) {
+          dataArray = value.startsWith('lp_') ? [{ id: value, position: 1 }] : [];
+        }
+      } else if (value.startsWith('lp_')) {
+        dataArray = [{ id: value, position: 1 }];
+      }
+    } else if (Array.isArray(value)) {
+      if (value.length > 0 && typeof value[0] === 'object' && value[0].id) {
+        dataArray = value;
+      } else {
+        dataArray = value.map((id, index) => ({ id, position: index + 1 }));
+      }
+    }
     
-    if (landPrice) {
-      hiddenInput.value = value;
-      hiddenInput.dataset.landPriceData = JSON.stringify(landPrice);
+    if (dataArray.length === 0) {
+      hiddenInput.value = '';
+      hiddenInput.dataset.landPriceData = JSON.stringify([]);
+      displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+      return;
+    }
+    
+    const landPrices = dataArray.map(item => {
+      const lp = window.landPriceManager.getLandPriceById(item.id);
+      return lp ? { ...lp, position: item.position } : null;
+    }).filter(Boolean);
+    
+    if (landPrices.length > 0) {
+      hiddenInput.value = JSON.stringify(dataArray);
+      hiddenInput.dataset.landPriceData = JSON.stringify(landPrices);
       
-      const fullText = formatLandPriceDisplay(landPrice);
-      displayTextarea.value = fullText;
+      const chipsHtml = landPrices.map((lp) => {
+        const parts = [];
+        if (lp.subUnit) parts.push(lp.subUnit);
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+          parts.push(`từ ${lp.roadFrom}`);
+        }
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+          parts.push(`đến ${lp.roadTo}`);
+        }
+        const text = parts.join(' ');
+        const position = lp.position || 1;
+        
+        return `
+          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+            <span style="font-weight: 600;">VT${position}:</span>
+            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+            <button 
+              onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
+              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+              title="Xóa vị trí này"
+            >×</button>
+          </div>
+        `;
+      }).join('');
       
+      displayContainer.innerHTML = chipsHtml;
       hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     } else {
-      hiddenInput.value = value;
-      displayTextarea.value = value;
+      hiddenInput.value = typeof value === 'string' ? value : JSON.stringify(value);
+      displayContainer.innerHTML = `<span style="color: var(--text-secondary);">${typeof value === 'string' ? value : JSON.stringify(value)}</span>`;
     }
   });
 }
 
 window.fillLandPriceRefFields = fillLandPriceRefFields;
+
+function showPositionInputModal(callback) {
+  const existingModal = document.getElementById('positionInputModal');
+  if (existingModal) existingModal.remove();
+  
+  const modal = document.createElement('div');
+  modal.id = 'positionInputModal';
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+  `;
+  
+  modal.innerHTML = `
+    <div style="background: var(--bg-primary); padding: 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 320px;">
+      <h3 style="margin: 0 0 16px 0; color: var(--text-primary); font-size: 1.1em;">Chọn số vị trí</h3>
+      <input 
+        type="number" 
+        id="positionInput" 
+        min="1" 
+        placeholder="Nhập số vị trí (1, 2, 3...)" 
+        style="width: 100%; padding: 10px; border: 2px solid var(--border-primary); border-radius: 6px; font-size: 1em; background: var(--bg-secondary); color: var(--text-primary); box-sizing: border-box;"
+        autofocus
+      />
+      <div style="display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end;">
+        <button id="positionCancelBtn" style="padding: 8px 16px; border: 2px solid var(--border-primary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 6px; cursor: pointer; font-size: 0.9em;">Hủy</button>
+        <button id="positionOkBtn" style="padding: 8px 16px; border: none; background: var(--accent-blue); color: white; border-radius: 6px; cursor: pointer; font-size: 0.9em; font-weight: 600;">Xác nhận</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  const input = document.getElementById('positionInput');
+  const okBtn = document.getElementById('positionOkBtn');
+  const cancelBtn = document.getElementById('positionCancelBtn');
+  
+  input.focus();
+  
+  const handleOk = () => {
+    const value = parseInt(input.value);
+    if (isNaN(value) || value < 1) {
+      showError('Vui lòng nhập số vị trí hợp lệ (từ 1 trở lên)');
+      input.focus();
+      return;
+    }
+    modal.remove();
+    callback(value);
+  };
+  
+  const handleCancel = () => {
+    modal.remove();
+  };
+  
+  okBtn.addEventListener('click', handleOk);
+  cancelBtn.addEventListener('click', handleCancel);
+  
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleOk();
+    } else if (e.key === 'Escape') {
+      handleCancel();
+    }
+  });
+  
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      handleCancel();
+    }
+  });
+}
+
+function showConfirmModal(message, callback) {
+  const existingModal = document.getElementById('confirmModal');
+  if (existingModal) existingModal.remove();
+  
+  const modal = document.createElement('div');
+  modal.id = 'confirmModal';
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+  `;
+  
+  modal.innerHTML = `
+    <div style="background: var(--bg-primary); padding: 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 320px; max-width: 480px;">
+      <h3 style="margin: 0 0 16px 0; color: var(--text-primary); font-size: 1.1em;">Xác nhận</h3>
+      <p style="margin: 0 0 20px 0; color: var(--text-secondary); line-height: 1.5;">${message}</p>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button id="confirmNoBtn" style="padding: 8px 16px; border: 2px solid var(--border-primary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 6px; cursor: pointer; font-size: 0.9em;">Không</button>
+        <button id="confirmYesBtn" style="padding: 8px 16px; border: none; background: var(--accent-blue); color: white; border-radius: 6px; cursor: pointer; font-size: 0.9em; font-weight: 600;">Có</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  const yesBtn = document.getElementById('confirmYesBtn');
+  const noBtn = document.getElementById('confirmNoBtn');
+  
+  yesBtn.focus();
+  
+  const handleYes = () => {
+    modal.remove();
+    callback(true);
+  };
+  
+  const handleNo = () => {
+    modal.remove();
+    callback(false);
+  };
+  
+  yesBtn.addEventListener('click', handleYes);
+  noBtn.addEventListener('click', handleNo);
+  
+  document.addEventListener('keydown', function handleKeydown(e) {
+    if (e.key === 'Enter') {
+      handleYes();
+      document.removeEventListener('keydown', handleKeydown);
+    } else if (e.key === 'Escape') {
+      handleNo();
+      document.removeEventListener('keydown', handleKeydown);
+    }
+  });
+  
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      handleNo();
+    }
+  });
+}
+
+window.showPositionInputModal = showPositionInputModal;
+window.showConfirmModal = showConfirmModal;
