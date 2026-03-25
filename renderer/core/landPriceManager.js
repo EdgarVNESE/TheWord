@@ -98,6 +98,18 @@ class LandPriceManager {
     }
   }
 
+  async deleteBulk(ids) {
+    try {
+      const idsSet = new Set(ids);
+      this.landPrices = this.landPrices.filter(lp => !idsSet.has(lp.id));
+      await this.saveToStorage();
+      return true;
+    } catch (error) {
+      console.error('Failed to delete land prices in bulk:', error);
+      throw error;
+    }
+  }
+
   getAllLandPrices() {return [...this.landPrices];}
   getLandPriceById(id) {return this.landPrices.find(lp => lp.id === id);}
   search(keyword) {
