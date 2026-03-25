@@ -214,7 +214,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   } else if (type === "text-or-dots") {
-    const dotPlaceholder = fieldDef.dotPlaceholder || "...........";
+    const dotPlaceholder = fieldDef.dotPlaceholder || ".................";
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
