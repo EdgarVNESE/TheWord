@@ -227,11 +227,16 @@
         let maxOrder = 0;
         schemaFields.fields.forEach(field => {
           if (field.type === type && field.order) {
-            maxOrder = Math.max(maxOrder, field.order);
+            // Với textarea, chỉ lấy order < 20
+            if (type === 'textarea' && field.order < 20) {
+              maxOrder = Math.max(maxOrder, field.order);
+            } else if (type !== 'textarea') {
+              maxOrder = Math.max(maxOrder, field.order);
+            }
           }
         });
 
-        return maxOrder > 0 ? maxOrder + 1 : 1;
+        return maxOrder > 0 ? maxOrder : 1;
       } catch (error) {
         console.error('Error calculating auto order:', error);
         return 999;
