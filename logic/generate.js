@@ -185,28 +185,92 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
   });
 }
 
-function processDuplicateAddresses(data) {
-  const addressMap = new Map();
+function processDuplicateAddresses(data, phMapping = {}) {
+  const addressByGroup = new Map();
   
   Object.keys(data).forEach(key => {
-    const match = key.match(/^Address(\d+)$/);
-    if (match && data[key] && data[key].trim()) {
-      const number = parseInt(match[1]);
-      const address = data[key].trim();
-      if (!addressMap.has(address)) {
-        addressMap.set(address, []);
+    const match = key.match(/^(Address|TT_tai)(\d+)$/);
+    if (match) {
+      const fieldName = match[1];
+      const number = parseInt(match[2]);
+      const address = data[key] && data[key].trim() ? data[key].trim() : null;
+      
+      let groupKey = 'default';
+      let phDef = phMapping[key];
+      
+      if (!phDef && fieldName === 'TT_tai') {
+        const addressKey = `Address${number}`;
+        phDef = phMapping[addressKey];
       }
-      addressMap.get(address).push(number);
+      
+      if (phDef && phDef.group) {
+        groupKey = phDef.group;
+      }
+      
+      if (!addressByGroup.has(groupKey)) {
+        addressByGroup.set(groupKey, []);
+      }
+      
+      addressByGroup.get(groupKey).push({
+        number: number,
+        address: address,
+        key: key,
+        fieldName: fieldName
+      });
     }
   });
   
-  addressMap.forEach((numbers, address) => {
-    if (numbers.length > 1) {
-      const maxNumber = Math.max(...numbers);
-      numbers.forEach(num => {
-        if (num < maxNumber) {
-          const key = `Address${num}`;
-          data[key] = '';
+  addressByGroup.forEach((addresses, groupKey) => {
+    if (addresses.length === 0) return;
+    
+    addresses.sort((a, b) => a.number - b.number);
+    
+    let baseAddress = null;
+    let baseNumber = null;
+    
+    for (const item of addresses) {
+      if (item.address) {
+        baseAddress = item.address;
+        baseNumber = item.number;
+        break;
+      }
+    }
+    
+    if (!baseAddress) return;
+    
+    const addressValues = new Set();
+    for (const item of addresses) {
+      if (item.address) {
+        addressValues.add(item.address);
+      }
+    }
+    
+    const hasDifferentAddress = addressValues.size > 1;
+    
+    if (hasDifferentAddress) {
+      for (const item of addresses) {
+        if (!item.address) {
+          data[item.key] = baseAddress;
+        }
+      }
+      return;
+    }
+    
+    const itemsToProcess = [];
+    for (const item of addresses) {
+      if (item.address === baseAddress) {
+        itemsToProcess.push(item);
+      } else if (!item.address && item.number > baseNumber) {
+        itemsToProcess.push(item);
+      }
+    }
+    
+    if (itemsToProcess.length > 1) {
+      const maxNumber = Math.max(...itemsToProcess.map(item => item.number));
+      
+      itemsToProcess.forEach(item => {
+        if (item.number < maxNumber) {
+          data[item.key] = '';
         }
       });
     }
@@ -214,10 +278,10 @@ function processDuplicateAddresses(data) {
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data) {
-  const addressPlaceholders = placeholders.filter(ph => ph.match(/^Address\d+$/));
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|TT_tai)\d+$/));
   if (addressPlaceholders.length === 0) return false;
   
-  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^Address\d+$/));
+  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|TT_tai)\d+$/));
   if (nonAddressPlaceholders.length > 0) {
     return false;
   }
@@ -456,7 +520,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             }
             const text = parts.join(' ');
             const position = landPrice.position || 1;
-            return landPrices.length > 1 ? `Vị trí ${position}: ${text}` : text;
+            return `Vị trí ${position}: ${text}`;
           }).join('\n');
           
           data[key] = formatted;
@@ -503,12 +567,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
-    processDuplicateAddresses(data);
+    processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
-    processDuplicateAddresses(fullData);
+    processDuplicateAddresses(fullData, options.phMapping);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
     try {

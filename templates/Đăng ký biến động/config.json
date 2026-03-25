@@ -22,18 +22,6 @@
         "BD": ["MEN1"],
         "PAGE": ["HOME"]
       }
-    },
-    {
-      "id": "danh-s-ch-ck",
-      "filename": "Danh sách CK.docx",
-      "name": "Danh sách CK",
-      "description": "",
-      "groups": ["BD","LAND","PAGE"],
-      "placeholders": {
-        "BD": ["MEN1"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
     }
   ]
 }

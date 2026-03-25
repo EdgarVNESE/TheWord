@@ -1,6 +1,42 @@
 {
   "templates": [
     {
+      "id": "phi-u-y-u-c-u-cctt-cnhanh",
+      "filename": "Phiếu yêu cầu CCTT- CNhanh.docx",
+      "name": "Phiếu yêu cầu CCTT- CNhanh",
+      "description": "",
+      "groups": ["LAND","PAGE","BD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "BD": ["MEN1"]
+      }
+    },
+    {
+      "id": "phi-u-y-u-c-u-o-c",
+      "filename": "Phiếu yêu cầu Đo Đạc.docx",
+      "name": "Phiếu yêu cầu Đo Đạc",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "phi-u-yc-ki-m-tra",
+      "filename": "Phiếu YC kiểm tra.docx",
+      "name": "Phiếu YC kiểm tra",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
       "id": "n-ngh-kt-th-c-a",
       "filename": "Đơn Đề Nghị KT Thực Địa.docx",
       "name": "Đơn Đề Nghị KT Thực Địa",
