@@ -20,8 +20,16 @@ class LandPriceUI {
         this.XLSX = window.XLSX;
         console.log('XLSX loaded from window');
       }
+      
+      if (!this.XLSX) {
+        console.error('XLSX library not available');
+      }
     } catch (e) {
       console.error('Failed to load XLSX:', e);
+      if (window.XLSX) {
+        this.XLSX = window.XLSX;
+        console.log('Fallback to window.XLSX');
+      }
     }
   }
 
@@ -856,17 +864,34 @@ class LandPriceUI {
         });
       }
 
-      const fileName = this.filterCommune 
-        ? `BangGiaDat_${this.filterLandType}_${this.filterCommune}_${new Date().getTime()}.xlsx`
-        : `BangGiaDat_${this.filterLandType}_TatCaXa_${new Date().getTime()}.xlsx`;
+      const defaultFileName = this.filterCommune 
+        ? `BangGiaDat_${this.filterLandType}_${this.filterCommune}.xlsx`
+        : `BangGiaDat_${this.filterLandType}_TatCaXa.xlsx`;
 
-      XLSX.writeFile(workbook, fileName);
-      
-      const exportInfo = this.filterCommune
-        ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
-        : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
-      
-      showSuccess(exportInfo);
+      if (window.ipcRenderer) {
+        const { filePath, canceled } = await window.ipcRenderer.invoke('save-excel-dialog', defaultFileName);
+        
+        if (canceled || !filePath) {
+          return;
+        }
+
+        const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+        await window.ipcRenderer.invoke('save-excel-file', filePath, Array.from(buffer));
+        
+        const exportInfo = this.filterCommune
+          ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
+          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
+        
+        showSuccess(exportInfo + `\n\nFile: ${filePath}`);
+      } else {
+        XLSX.writeFile(workbook, defaultFileName);
+        
+        const exportInfo = this.filterCommune
+          ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
+          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
+        
+        showSuccess(exportInfo);
+      }
     } catch (error) {
       showError('Lỗi khi xuất dữ liệu: ' + error.message);
       console.error('Export error:', error);
@@ -937,7 +962,11 @@ class LandPriceUI {
 
   async importFromExcel(file) {
     try {
-      const XLSX = require('xlsx');
+      if (!this.XLSX) {
+        showError('Thư viện XLSX chưa được tải. Vui lòng khởi động lại ứng dụng.');
+        return;
+      }
+      const XLSX = this.XLSX;
       const reader = new FileReader();
       
       reader.onload = async (e) => {

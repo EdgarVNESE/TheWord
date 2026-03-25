@@ -416,6 +416,40 @@ ipcMain.handle("land-price-write", async (event, data) => {
   }
 });
 
+ipcMain.handle("save-excel-dialog", async (event, defaultFileName) => {
+  try {
+    const result = await dialog.showSaveDialog({
+      title: 'Chọn nơi lưu file Excel',
+      defaultPath: defaultFileName,
+      filters: [
+        { name: 'Excel Files', extensions: ['xlsx'] },
+        { name: 'All Files', extensions: ['*'] }
+      ]
+    });
+    
+    return {
+      filePath: result.filePath,
+      canceled: result.canceled
+    };
+  } catch (error) {
+    return {
+      filePath: null,
+      canceled: true,
+      error: error.message
+    };
+  }
+});
+
+ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
+  try {
+    const buffer = Buffer.from(bufferArray);
+    fs.writeFileSync(filePath, buffer);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureLocalStorage();

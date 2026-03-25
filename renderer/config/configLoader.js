@@ -491,9 +491,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
   }
 
   const loaiDatFields = Object.keys(mapping).filter(k => k.includes('Loai_Dat') || k.includes('LD'));
-  if (loaiDatFields.length > 0) {
-    // Debug logging removed
-  }
+  if (loaiDatFields.length > 0) {}
 
   return mapping;
 }
