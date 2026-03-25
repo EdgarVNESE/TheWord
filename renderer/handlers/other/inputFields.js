@@ -22,10 +22,22 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <select id="${safeId}" data-ph="${ph}" class="input-field" data-default="${defaultValue}">
-        <option value="">-- Chọn --</option>
-        ${options.map((opt) => `<option value="${opt}" ${opt === defaultValue ? 'selected' : ''}>${opt}</option>`).join("")}
-      </select>
+      <div class="custom-select-wrapper" style="position: relative;">
+        <input 
+          type="text" 
+          id="${safeId}" 
+          data-ph="${ph}" 
+          class="input-field custom-select-input" 
+          placeholder="-- Chọn --"
+          readonly
+          autocomplete="off"
+          data-options='${JSON.stringify(options)}'
+          data-default="${defaultValue}"
+          value="${defaultValue}"
+        />
+        <span class="custom-select-arrow">▼</span>
+        <div class="custom-select-dropdown" style="display: none;"></div>
+      </div>
       ${wrapperEnd}
     `;
   } else if (type === "date") {
@@ -252,21 +264,20 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <div class="select-or-textarea-container" id="${safeId}_container">
-        <select id="${safeId}_select" class="input-field select-or-textarea-select" data-target="${safeId}">
-          <option value="">-- Chọn hoặc nhập tay --</option>
-          ${options.map((opt) => `<option value="${opt}">${opt}</option>`).join("")}
-        </select>
+      <div class="editable-select-wrapper" style="position: relative;">
         <textarea 
           id="${safeId}" 
           data-ph="${ph}" 
           data-type="select-or-textarea"
           rows="${rows}" 
-          class="input-field select-or-textarea-input" 
-          placeholder="${placeholder || 'Nhập nội dung...'}" 
+          class="input-field editable-select-input" 
+          placeholder="${placeholder || 'Chọn hoặc nhập...'}" 
           spellcheck="false"
-          style="margin-top: 8px; resize: vertical;"
+          autocomplete="off"
+          data-options='${JSON.stringify(options)}'
+          style="resize: vertical;"
         ></textarea>
+        <div class="editable-select-dropdown" style="display: none;"></div>
       </div>
       ${wrapperEnd}
     `;

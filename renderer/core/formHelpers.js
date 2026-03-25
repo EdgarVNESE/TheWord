@@ -253,33 +253,218 @@ function setupDiaChiInput(el) {
 }
 
 function setupSelectOrTextareaInput(selectEl) {
-  const targetId = selectEl.getAttribute('data-target');
-  const textarea = document.getElementById(targetId);
-  
-  if (!textarea) return;
-  
-  selectEl.addEventListener('change', (e) => {
-    const selectedValue = e.target.value;
-    if (selectedValue) {
-      textarea.value = selectedValue;
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  });
-  
-  textarea.addEventListener('input', (e) => {
-    const textareaValue = e.target.value.trim();
-    const selectOptions = Array.from(selectEl.options).map(opt => opt.value);
-    
-    if (selectOptions.includes(textareaValue)) {
-      selectEl.value = textareaValue;
-    } else if (textareaValue === '') {
-      selectEl.value = '';
-    } else {
-      selectEl.value = '';
-    }
-  });
+  // Old function - no longer used, replaced by setupEditableSelectInput
 }
+
+function setupEditableSelectInput(textarea) {
+  const wrapper = textarea.closest('.editable-select-wrapper');
+  if (!wrapper) return;
+  
+  const dropdown = wrapper.querySelector('.editable-select-dropdown');
+  if (!dropdown) return;
+  
+  const options = JSON.parse(textarea.getAttribute('data-options') || '[]');
+  let selectedIndex = -1;
+  
+  // Show dropdown on focus
+  textarea.addEventListener('focus', () => {
+    showDropdown();
+  });
+  
+  // Filter and show dropdown on input
+  textarea.addEventListener('input', () => {
+    showDropdown();
+  });
+  
+  // Handle keyboard navigation
+  textarea.addEventListener('keydown', (e) => {
+    const items = dropdown.querySelectorAll('.dropdown-item');
+    
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+      updateSelection(items);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIndex = Math.max(selectedIndex - 1, -1);
+      updateSelection(items);
+    } else if (e.key === 'Enter' && selectedIndex >= 0) {
+      e.preventDefault();
+      items[selectedIndex]?.click();
+    } else if (e.key === 'Escape') {
+      hideDropdown();
+    }
+  });
+  
+  // Hide dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!wrapper.contains(e.target)) {
+      hideDropdown();
+    }
+  });
+  
+  function showDropdown() {
+    const searchText = textarea.value.toLowerCase();
+    const filteredOptions = options.filter(opt => 
+      opt.toLowerCase().includes(searchText)
+    );
+    
+    if (filteredOptions.length === 0) {
+      hideDropdown();
+      return;
+    }
+    
+    dropdown.innerHTML = filteredOptions.map((opt, index) => `
+      <div class="dropdown-item" data-value="${opt}" data-index="${index}">
+        ${opt}
+      </div>
+    `).join('');
+    
+    dropdown.style.display = 'block';
+    selectedIndex = -1;
+    
+    // Add click handlers
+    dropdown.querySelectorAll('.dropdown-item').forEach(item => {
+      item.addEventListener('click', () => {
+        textarea.value = item.getAttribute('data-value');
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.dispatchEvent(new Event('change', { bubbles: true }));
+        hideDropdown();
+      });
+    });
+  }
+  
+  function hideDropdown() {
+    dropdown.style.display = 'none';
+    selectedIndex = -1;
+  }
+  
+  function updateSelection(items) {
+    items.forEach((item, index) => {
+      if (index === selectedIndex) {
+        item.classList.add('selected');
+        item.scrollIntoView({ block: 'nearest' });
+      } else {
+        item.classList.remove('selected');
+      }
+    });
+  }
+}
+
+function setupCustomSelectInput(input) {
+  const wrapper = input.closest('.custom-select-wrapper');
+  if (!wrapper) return;
+  
+  const dropdown = wrapper.querySelector('.custom-select-dropdown');
+  const arrow = wrapper.querySelector('.custom-select-arrow');
+  if (!dropdown) return;
+  
+  const options = JSON.parse(input.getAttribute('data-options') || '[]');
+  let selectedIndex = -1;
+  let isOpen = false;
+  
+  // Toggle dropdown on click
+  input.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isOpen) {
+      hideDropdown();
+    } else {
+      showDropdown();
+    }
+  });
+  
+  // Handle keyboard navigation
+  input.addEventListener('keydown', (e) => {
+    if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      showDropdown();
+      return;
+    }
+    
+    const items = dropdown.querySelectorAll('.select-option');
+    
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+      updateSelection(items);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIndex = Math.max(selectedIndex - 1, 0);
+      updateSelection(items);
+    } else if (e.key === 'Enter' && selectedIndex >= 0) {
+      e.preventDefault();
+      items[selectedIndex]?.click();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      hideDropdown();
+    }
+  });
+  
+  // Hide dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!wrapper.contains(e.target)) {
+      hideDropdown();
+    }
+  });
+  
+  function showDropdown() {
+    const currentValue = input.value;
+    
+    dropdown.innerHTML = options.map((opt, index) => {
+      const isSelected = opt === currentValue;
+      return `
+        <div class="select-option ${isSelected ? 'selected' : ''}" data-value="${opt}" data-index="${index}">
+          ${opt}
+        </div>
+      `;
+    }).join('');
+    
+    dropdown.style.display = 'block';
+    wrapper.classList.add('open');
+    isOpen = true;
+    
+    // Find selected index
+    selectedIndex = options.findIndex(opt => opt === currentValue);
+    if (selectedIndex < 0) selectedIndex = 0;
+    
+    // Scroll to selected item
+    const items = dropdown.querySelectorAll('.select-option');
+    if (items[selectedIndex]) {
+      items[selectedIndex].scrollIntoView({ block: 'nearest' });
+    }
+    
+    // Add click handlers
+    dropdown.querySelectorAll('.select-option').forEach(item => {
+      item.addEventListener('click', () => {
+        const value = item.getAttribute('data-value');
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        hideDropdown();
+      });
+    });
+  }
+  
+  function hideDropdown() {
+    dropdown.style.display = 'none';
+    wrapper.classList.remove('open');
+    isOpen = false;
+    selectedIndex = -1;
+  }
+  
+  function updateSelection(items) {
+    items.forEach((item, index) => {
+      if (index === selectedIndex) {
+        item.classList.add('active');
+        item.scrollIntoView({ block: 'nearest' });
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  }
+}
+
+
 
 function setupCurrencyLikeInput(el, textKey) {
   const handleInput = (e) => {
@@ -1438,11 +1623,17 @@ function reSetupAllInputs() {
     }
   });
   
-  document.querySelectorAll('.select-or-textarea-container').forEach(container => {
-    const select = container.querySelector('.select-or-textarea-select');
-    if (select && !select.dataset.selectOrTextareaSetup) {
-      setupSelectOrTextareaInput(select);
-      select.dataset.selectOrTextareaSetup = 'true';
+  document.querySelectorAll('.editable-select-input').forEach(textarea => {
+    if (!textarea.dataset.editableSelectSetup) {
+      setupEditableSelectInput(textarea);
+      textarea.dataset.editableSelectSetup = 'true';
+    }
+  });
+  
+  document.querySelectorAll('.custom-select-input').forEach(input => {
+    if (!input.dataset.customSelectSetup) {
+      setupCustomSelectInput(input);
+      input.dataset.customSelectSetup = 'true';
     }
   });
   
@@ -2188,3 +2379,6 @@ function setupAddressCopyPaste() {
 }
 
 window.setupAddressCopyPaste = setupAddressCopyPaste;
+
+window.setupEditableSelectInput = setupEditableSelectInput;
+window.setupCustomSelectInput = setupCustomSelectInput;
