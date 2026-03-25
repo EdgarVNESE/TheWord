@@ -631,14 +631,18 @@
           });
         }
 
-        if (window.mainAppInstance && window.mainAppInstance.selectedFile) {
-          const selectedFile = window.mainAppInstance.selectedFile;
-          const selectedFolder = window.mainAppInstance.selectedFolder;
+        if (window.mainAppInstance) {
+          window.mainAppInstance.renderTemplates();
           
-          if (selectedFile && selectedFolder) {
-            window.mainAppInstance.loadFormForFile(selectedFile).catch(() => {
-              showError('Lỗi khi reload form');
-            });
+          if (window.mainAppInstance.selectedFile) {
+            const selectedFile = window.mainAppInstance.selectedFile;
+            const selectedFolder = window.mainAppInstance.selectedFolder;
+            
+            if (selectedFile && selectedFolder) {
+              window.mainAppInstance.loadFormForFile(selectedFile).catch(() => {
+                showError('Lỗi khi reload form');
+              });
+            }
           }
         }
         

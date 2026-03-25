@@ -185,6 +185,53 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
   });
 }
 
+function processDuplicateAddresses(data) {
+  const addressMap = new Map();
+  
+  Object.keys(data).forEach(key => {
+    const match = key.match(/^Address(\d+)$/);
+    if (match && data[key] && data[key].trim()) {
+      const number = parseInt(match[1]);
+      const address = data[key].trim();
+      if (!addressMap.has(address)) {
+        addressMap.set(address, []);
+      }
+      addressMap.get(address).push(number);
+    }
+  });
+  
+  addressMap.forEach((numbers, address) => {
+    if (numbers.length > 1) {
+      const maxNumber = Math.max(...numbers);
+      numbers.forEach(num => {
+        if (num < maxNumber) {
+          const key = `Address${num}`;
+          data[key] = '';
+        }
+      });
+    }
+  });
+}
+
+function shouldRemoveDuplicateAddressLine(placeholders, data) {
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^Address\d+$/));
+  if (addressPlaceholders.length === 0) return false;
+  
+  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^Address\d+$/));
+  if (nonAddressPlaceholders.length > 0) {
+    return false;
+  }
+  
+  if (addressPlaceholders.length === 1) {
+    const ph = addressPlaceholders[0];
+    if (data[ph] === '' || !data[ph]) {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
 function processXmlWithMarkers(xmlString, data, options) {
   return xmlString.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
     const markerMatch = paraContent.match(/^<!--TNG_PH:([^:]*):([^:]*)-->/);
@@ -197,6 +244,10 @@ function processXmlWithMarkers(xmlString, data, options) {
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
       if (shouldRemove) return '';
+    }
+    
+    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {
+      return '';
     }
     
     const textNodes = [];
@@ -231,6 +282,11 @@ function processXmlWithTextboxMarkers(xmlString, data, options) {
         const shouldRemove = checkRemovalPolicy(new Set(subgroupList), placeholderList, options, data);
         if (shouldRemove) return '';
       }
+      
+      if (shouldRemoveDuplicateAddressLine(placeholderList, data)) {
+        return '';
+      }
+      
       return `<mc:AlternateContent${attrs}>${content}</mc:AlternateContent>`;
     });
 }
@@ -246,6 +302,10 @@ function processXmlWithTableMarkers(xmlString, data, options) {
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
       if (shouldRemove) return '';
+    }
+    
+    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {
+      return '';
     }
     
     const contentWithoutMarker = trContent.replace(/^<!--TNG_TR:[^>]*-->/, '');
@@ -443,10 +503,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
+    processDuplicateAddresses(data);
     processHTSDFields(fullData);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
+    processDuplicateAddresses(fullData);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
     try {

@@ -45,8 +45,13 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   } else if (type === "address-select") {
     inputHtml = `
       ${wrapperStart}
-      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <div class="address-group" id="${safeId}_address_group">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+        <button type="button" class="copy-address-btn" data-address-group="${safeId}_address_group" title="Copy địa chỉ" style="padding: 4px 8px; font-size: 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+          📋
+        </button>
+      </div>
+      <div class="address-group" id="${safeId}_address_group" data-ph="${ph}">
         <div class="address-field-wrapper">
           <div class="editable-select-wrapper">
             <input type="text" id="${safeId}_province" data-main="${safeId}" data-level="province" class="editable-select-input input-field" placeholder="Chọn tỉnh/thành..." autocomplete="off" spellcheck="false"/>

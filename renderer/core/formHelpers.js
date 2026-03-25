@@ -1369,6 +1369,10 @@ function reSetupAllInputs() {
   setupDatetimeInputs();
   setupAddressSelects();
   setupTabNavigation();
+  
+  if (typeof window.setupAddressCopyPaste === 'function') {
+    window.setupAddressCopyPaste();
+  }
 
   document.querySelectorAll('input.number-only').forEach(input => {
     setupNumberOnlyInput(input);
@@ -2070,3 +2074,117 @@ function showConfirmModal(message, callback) {
 
 window.showPositionInputModal = showPositionInputModal;
 window.showConfirmModal = showConfirmModal;
+
+let copiedAddressData = null;
+let addressCopyPasteInitialized = false;
+
+function setupAddressCopyPaste() {
+  if (addressCopyPasteInitialized) return;
+  addressCopyPasteInitialized = true;
+  
+  document.addEventListener('click', (e) => {
+    if (e.target.classList.contains('copy-address-btn') || e.target.closest('.copy-address-btn')) {
+      const btn = e.target.classList.contains('copy-address-btn') ? e.target : e.target.closest('.copy-address-btn');
+      const groupId = btn.getAttribute('data-address-group');
+      const addressGroup = document.getElementById(groupId);
+      
+      if (!addressGroup) return;
+      
+      const provinceInput = addressGroup.querySelector('input[data-level="province"]');
+      const wardInput = addressGroup.querySelector('input[data-level="ward"]');
+      const villageInput = addressGroup.querySelector('input[data-level="village"]');
+      
+      if (!provinceInput) return;
+      
+      const provinceValue = provinceInput.value.trim();
+      const wardValue = wardInput ? wardInput.value.trim() : '';
+      const villageValue = villageInput ? villageInput.value.trim() : '';
+      
+      if (!provinceValue && !wardValue && !villageValue) {
+        showError('Không có dữ liệu địa chỉ để copy');
+        return;
+      }
+      
+      copiedAddressData = {
+        province: provinceValue,
+        ward: wardValue,
+        village: villageValue,
+        provinceSetup: provinceInput._addressSetup || null
+      };
+      
+      btn.style.background = '#2196F3';
+      btn.innerHTML = '✓';
+      
+      setTimeout(() => {
+        btn.style.background = '#4CAF50';
+        btn.innerHTML = '📋';
+      }, 1500);
+      
+      showSuccess('Đã copy địa chỉ! Nhấn Ctrl+V ở ô địa chỉ khác để dán');
+    }
+  });
+  
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+      const activeElement = document.activeElement;
+      
+      if (!activeElement) return;
+      
+      const addressGroup = activeElement.closest('.address-group');
+      if (!addressGroup || !copiedAddressData) return;
+      
+      const isAddressInput = activeElement.hasAttribute('data-level');
+      if (!isAddressInput) return;
+      
+      e.preventDefault();
+      
+      const provinceInput = addressGroup.querySelector('input[data-level="province"]');
+      const wardInput = addressGroup.querySelector('input[data-level="ward"]');
+      const villageInput = addressGroup.querySelector('input[data-level="village"]');
+      
+      if (!provinceInput) return;
+      
+      if (copiedAddressData.province) {
+        provinceInput.value = copiedAddressData.province;
+        provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
+        provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
+        
+        if (copiedAddressData.provinceSetup && provinceInput._addressSetup) {
+          provinceInput._addressSetup.selectedProvince = copiedAddressData.provinceSetup.selectedProvince;
+        }
+        
+        if (wardInput) {
+          wardInput.disabled = false;
+        }
+      }
+      
+      setTimeout(() => {
+        if (copiedAddressData.ward && wardInput) {
+          wardInput.value = copiedAddressData.ward;
+          wardInput.dispatchEvent(new Event('input', { bubbles: true }));
+          wardInput.dispatchEvent(new Event('change', { bubbles: true }));
+          
+          if (copiedAddressData.provinceSetup && wardInput._addressSetup) {
+            wardInput._addressSetup.selectedWard = copiedAddressData.provinceSetup.selectedWard;
+          }
+          
+          if (villageInput) {
+            villageInput.disabled = false;
+          }
+        }
+        
+        setTimeout(() => {
+          if (copiedAddressData.village && villageInput) {
+            villageInput.value = copiedAddressData.village;
+            villageInput.dispatchEvent(new Event('input', { bubbles: true }));
+            villageInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          
+          showSuccess('Đã dán địa chỉ');
+        }, 100);
+      }, 100);
+    }
+  });
+}
+
+window.setupAddressCopyPaste = setupAddressCopyPaste;

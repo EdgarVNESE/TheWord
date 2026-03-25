@@ -239,6 +239,10 @@
                 app.init();
             }
             
+            if (window.setupAddressCopyPaste) {
+                window.setupAddressCopyPaste();
+            }
+            
             const viewFieldListBtn = document.getElementById('viewFieldListBtn');
             if (viewFieldListBtn) {
                 viewFieldListBtn.addEventListener('click', () => {

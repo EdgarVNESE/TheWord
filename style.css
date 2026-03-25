@@ -504,6 +504,30 @@ body {
   color: white;
 }
 
+.file-item.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--bg-tertiary);
+}
+
+.file-item.disabled:hover {
+  background: var(--bg-tertiary);
+  transform: none;
+  box-shadow: none;
+  border-bottom-color: var(--border-primary);
+}
+
+.file-item.disabled .file-icon {
+  transform: none;
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
+.file-item.disabled .file-name {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 .file-icon {
   font-size: 0.875rem;
   flex-shrink: 0;

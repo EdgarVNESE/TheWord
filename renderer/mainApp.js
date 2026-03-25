@@ -114,6 +114,11 @@ class MainApp {
       }
     });
     this.setupTemplateListeners();
+    
+    window.addEventListener('profile-changed', () => {
+      this.renderTemplates();
+    });
+    
     window.addEventListener('templates-updated', async (e) => {
       const folderName = e.detail?.folderName;
       try {
@@ -154,13 +159,6 @@ class MainApp {
 
   async selectFolder(folderName) {
     try {
-      if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
-        showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
-        if (window.managementPage) {
-          setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
-        }
-        return;
-      }
       if (this.expandedFolder === folderName) {
         if (this.selectedFile) {
           this.expandedFolder = null;
@@ -188,7 +186,8 @@ class MainApp {
 
   async selectFile(fileName) {
     try {
-      if (!window.profileManager || !window.profileManager.getSelectedProfileId()) {
+      const profileId = window.profileManager?.getSelectedProfileId();
+      if (!profileId || !profileId.commune || !profileId.profile) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
         if (window.managementPage) {
           setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
@@ -431,22 +430,18 @@ class MainApp {
         }
       });
       
-      for (const [suffix, data] of Object.entries(groupedData)) {
+      for (const [, data] of Object.entries(groupedData)) {
         if (data.Name || data.GT) {
           const existingPerson = this.findExistingPerson(data);
           
           if (existingPerson) {
-            const updateResult = await window.personDataService.updatePerson(existingPerson.id, data);
+            await window.personDataService.updatePerson(existingPerson.id, data);
           } else {
-            const newPerson = await window.personDataService.addPerson(data);
-            if (!newPerson) {
-              console.error(`Failed to create person for ${data.Name}`);
-            }
+            await window.personDataService.addPerson(data);
           }
         }
       }
     } catch (error) {
-      console.warn('Không thể tự động lưu dữ liệu người dùng:', error);
     }
   }
 
@@ -502,7 +497,25 @@ class MainApp {
     const fileItems = document.querySelectorAll('.file-item[data-file-name]');
     fileItems.forEach(item => {
       item.addEventListener('click', (event) => {
-        event.stopPropagation(); 
+        event.stopPropagation();
+        
+        if (item.classList.contains('disabled')) {
+          showWarning('Vui lòng chọn bộ hồ sơ trước khi chọn file');
+          if (window.managementPage) {
+            setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
+          }
+          return;
+        }
+        
+        const profileId = window.profileManager?.getSelectedProfileId();
+        if (!profileId || !profileId.commune || !profileId.profile) {
+          showWarning('Vui lòng chọn bộ hồ sơ trước khi chọn file');
+          if (window.managementPage) {
+            setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
+          }
+          return;
+        }
+        
         const fileName = item.dataset.fileName;
         this.selectFile(fileName);
       });
@@ -523,6 +536,9 @@ class MainApp {
       return;
     }
 
+    const profileId = window.profileManager?.getSelectedProfileId();
+    const hasProfile = profileId && profileId.commune && profileId.profile;
+    
     templateList.innerHTML = this.templates.map(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
@@ -531,7 +547,7 @@ class MainApp {
         filesHtml = `
           <div class="folder-files">
             ${this.files.map(file => `
-              <div class="file-item ${this.selectedFile === file.name ? 'selected' : ''}" data-file-name="${file.name}">
+              <div class="file-item ${this.selectedFile === file.name ? 'selected' : ''} ${!hasProfile ? 'disabled' : ''}" data-file-name="${file.name}">
                 <div class="file-icon">${file.icon}</div>
                 <div class="file-name">${file.displayName}</div>
               </div>
@@ -668,7 +684,7 @@ class MainApp {
     this.updateExportButton();
   }
 
-  showSuccess(message) {
+  showSuccess() {
     const successModal = window.stateManager.getElement('successModal');
     if (successModal) {successModal.style.display = 'flex';}
   }
