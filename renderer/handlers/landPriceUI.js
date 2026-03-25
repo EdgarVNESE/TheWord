@@ -7,6 +7,22 @@ class LandPriceUI {
     this.landTypes = {};
     this.currentPage = 1;
     this.itemsPerPage = 10;
+    this.XLSX = null;
+    this.loadXLSX();
+  }
+
+  loadXLSX() {
+    try {
+      if (typeof require !== 'undefined') {
+        this.XLSX = require('xlsx');
+        console.log('XLSX loaded via require');
+      } else if (window.XLSX) {
+        this.XLSX = window.XLSX;
+        console.log('XLSX loaded from window');
+      }
+    } catch (e) {
+      console.error('Failed to load XLSX:', e);
+    }
   }
 
   async loadLandTypes() {
@@ -766,22 +782,111 @@ class LandPriceUI {
 
   async exportData() {
     try {
-      const allData = window.landPriceManager.getAllLandPrices();
-      const dataStr = JSON.stringify(allData, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `land_prices_${new Date().getTime()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      if (!this.filterLandType) {
+        showError('Vui lòng chọn loại đất trước khi xuất');
+        return;
+      }
+
+      if (!this.XLSX) {
+        showError('Thư viện XLSX chưa được tải. Vui lòng khởi động lại ứng dụng.');
+        console.error('XLSX is null');
+        return;
+      }
+
+      let filteredData = window.landPriceManager.getAllLandPrices();
+      filteredData = filteredData.filter(lp => lp.landType === this.filterLandType);
       
-      showSuccess('Xuất dữ liệu thành công');
+      if (this.filterCommune) {
+        filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);
+      }
+
+      if (filteredData.length === 0) {
+        showError('Không có dữ liệu để xuất');
+        return;
+      }
+
+      const landTypeName = this.landTypes[this.filterLandType] || this.filterLandType;
+      const XLSX = this.XLSX;
+      const workbook = XLSX.utils.book_new();
+
+      if (this.filterCommune) {
+        const sheetData = this.prepareSheetData(filteredData);
+        const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+        
+        const colWidths = [
+          { wch: 5 },
+          { wch: 30 },
+          { wch: 35 },
+          { wch: 35 },
+          { wch: 10 },
+          { wch: 10 },
+          { wch: 10 },
+          { wch: 10 }
+        ];
+        worksheet['!cols'] = colWidths;
+        
+        XLSX.utils.book_append_sheet(workbook, worksheet, this.filterCommune.substring(0, 31));
+      } else {
+        const groupedByCommune = {};
+        filteredData.forEach(item => {
+          if (!groupedByCommune[item.commune]) {
+            groupedByCommune[item.commune] = [];
+          }
+          groupedByCommune[item.commune].push(item);
+        });
+
+        Object.keys(groupedByCommune).sort().forEach(commune => {
+          const sheetData = this.prepareSheetData(groupedByCommune[commune]);
+          const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+          
+          const colWidths = [
+            { wch: 5 },
+            { wch: 30 },
+            { wch: 35 },
+            { wch: 35 },
+            { wch: 10 },
+            { wch: 10 },
+            { wch: 10 },
+            { wch: 10 }
+          ];
+          worksheet['!cols'] = colWidths;
+          
+          const sheetName = commune.substring(0, 31);
+          XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+        });
+      }
+
+      const fileName = this.filterCommune 
+        ? `BangGiaDat_${this.filterLandType}_${this.filterCommune}_${new Date().getTime()}.xlsx`
+        : `BangGiaDat_${this.filterLandType}_TatCaXa_${new Date().getTime()}.xlsx`;
+
+      XLSX.writeFile(workbook, fileName);
+      
+      const exportInfo = this.filterCommune
+        ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
+        : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
+      
+      showSuccess(exportInfo);
     } catch (error) {
       showError('Lỗi khi xuất dữ liệu: ' + error.message);
+      console.error('Export error:', error);
     }
+  }
+
+  prepareSheetData(data) {
+    const headers = ['STT', 'ĐƠN VỊ HÀNH CHÍNH', 'ĐOẠN ĐƯỜNG TỪ', 'ĐOẠN ĐƯỜNG ĐẾN', 'VT1', 'VT2', 'VT3', 'VT4'];
+    const rows = data.map((item, index) => [
+      item.stt || (index + 1),
+      item.subUnit || '',
+      item.roadFrom || '',
+      item.roadTo || '',
+      item.vt1 || '',
+      item.vt2 || '',
+      item.vt3 || '',
+      item.vt4 || ''
+    ]);
+    
+    return [headers, ...rows];
   }
 
   async importData() {
