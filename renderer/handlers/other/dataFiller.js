@@ -15,24 +15,17 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     }
   }
   
+  if (!groupType) {
+    return;
+  }
+  
   let subgroupContainer = null;
   const allSubgroups = document.querySelectorAll('.form-subgroup');
   for (const subgroup of allSubgroups) {
     const subgroupId = subgroup.getAttribute('data-subgroup-id');
-    let isMatch = false;
+    const expectedId = targetSuffix ? `${groupType}${targetSuffix}` : groupType;
     
-    if (groupType) {
-      const expectedId = targetSuffix ? `${groupType}${targetSuffix}` : groupType;
-      isMatch = subgroupId === expectedId;
-    } else {
-      if (targetSuffix) {
-        isMatch = subgroupId === `MEN${targetSuffix}` || subgroupId === `INFO${targetSuffix}` || subgroupId === `HOME${targetSuffix}`;
-      } else {
-        isMatch = subgroupId === 'MEN' || subgroupId === 'INFO' || subgroupId === 'HOME';
-      }
-    }
-    
-    if (isMatch) {
+    if (subgroupId === expectedId) {
       subgroupContainer = subgroup;
       break;
     }

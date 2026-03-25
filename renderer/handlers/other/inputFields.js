@@ -303,4 +303,3 @@ function renderDropdownOptions(dropdown, options, filterText) {
 }
 
 window.InputFields = {renderGenericInputField, renderDropdownOptions};
-
