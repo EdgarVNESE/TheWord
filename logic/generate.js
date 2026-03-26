@@ -187,6 +187,7 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   const addressByGroup = new Map();
+  const allAddresses = [];
   
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Address|TT_tai)(\d+)$/);
@@ -207,74 +208,61 @@ function processDuplicateAddresses(data, phMapping = {}) {
         groupKey = phDef.group;
       }
       
-      if (!addressByGroup.has(groupKey)) {
-        addressByGroup.set(groupKey, []);
-      }
-      
-      addressByGroup.get(groupKey).push({
+      const addressItem = {
         number: number,
         address: address,
         key: key,
-        fieldName: fieldName
-      });
+        fieldName: fieldName,
+        group: groupKey
+      };
+      
+      if (!addressByGroup.has(groupKey)) {
+        addressByGroup.set(groupKey, []);
+      }
+      addressByGroup.get(groupKey).push(addressItem);
+      allAddresses.push(addressItem);
     }
   });
   
-  addressByGroup.forEach((addresses, groupKey) => {
-    if (addresses.length === 0) return;
+  allAddresses.sort((a, b) => a.number - b.number);
+  const processedAddresses = new Set();
+  
+  for (let i = 0; i < allAddresses.length; i++) {
+    const current = allAddresses[i];
+    if (!current.address || processedAddresses.has(current.key)) continue;
+    const duplicates = allAddresses.filter(addr => 
+      addr.address === current.address && 
+      addr.number !== current.number &&
+      !processedAddresses.has(addr.key)
+    );
     
-    addresses.sort((a, b) => a.number - b.number);
-    
-    let baseAddress = null;
-    let baseNumber = null;
-    
-    for (const item of addresses) {
-      if (item.address) {
-        baseAddress = item.address;
-        baseNumber = item.number;
-        break;
-      }
-    }
-    
-    if (!baseAddress) return;
-    
-    const addressValues = new Set();
-    for (const item of addresses) {
-      if (item.address) {
-        addressValues.add(item.address);
-      }
-    }
-    
-    const hasDifferentAddress = addressValues.size > 1;
-    
-    if (hasDifferentAddress) {
-      for (const item of addresses) {
-        if (!item.address) {
-          data[item.key] = baseAddress;
+    if (duplicates.length > 0) {
+      const sameAddresses = [current, ...duplicates].sort((a, b) => a.number - b.number);
+      const groupedSameAddresses = new Map();
+      sameAddresses.forEach(addr => {
+        if (!groupedSameAddresses.has(addr.group)) {
+          groupedSameAddresses.set(addr.group, []);
         }
-      }
-      return;
-    }
-    
-    const itemsToProcess = [];
-    for (const item of addresses) {
-      if (item.address === baseAddress) {
-        itemsToProcess.push(item);
-      } else if (!item.address && item.number > baseNumber) {
-        itemsToProcess.push(item);
-      }
-    }
-    
-    if (itemsToProcess.length > 1) {
-      const maxNumber = Math.max(...itemsToProcess.map(item => item.number));
+        groupedSameAddresses.get(addr.group).push(addr);
+      });
       
-      itemsToProcess.forEach(item => {
-        if (item.number < maxNumber) {
-          data[item.key] = '';
+      groupedSameAddresses.forEach((groupAddresses, groupKey) => {
+        if (groupAddresses.length > 1) {
+          const maxNumber = Math.max(...groupAddresses.map(addr => addr.number));
+          groupAddresses.forEach(addr => {
+            if (addr.number < maxNumber) {
+              data[addr.key] = '';
+              processedAddresses.add(addr.key);
+            }
+          });
         }
       });
+    
+      sameAddresses.forEach(addr => processedAddresses.add(addr.key));
     }
-  });
+  }
+  
+
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data) {
@@ -533,7 +521,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       processTDCSPLField(data, suffix);
     });
     
-    // Calculate Tong_st from SLA to SLG
     const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
     const tongStKeys = Object.keys(data).filter(k => k.match(/^Tong_st\d*$/));
     

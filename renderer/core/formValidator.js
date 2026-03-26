@@ -264,6 +264,32 @@ function switchToTab(groupKey) {
   document.querySelectorAll('.form-section').forEach(section => {section.classList.remove('active');});
   const targetSection = document.getElementById(`section-${groupKey}`);
   if (targetSection) {targetSection.classList.add('active');}
+  
+  setTimeout(() => {
+    if (typeof window.setupReuseDataListeners === 'function') {
+      window.setupReuseDataListeners();
+    }
+    
+    if (typeof window.setupAllSuggestions === 'function') {
+      window.setupAllSuggestions();
+    }
+  
+    if (typeof window.setupLandTypeSync === 'function') {
+      window.setupLandTypeSync();
+    }
+    
+    if (typeof window.setupAddressSelects === 'function') {
+      window.setupAddressSelects();
+    }
+    
+    if (typeof window.setupPersonButtonListeners === 'function') {
+      window.setupPersonButtonListeners(groupKey);
+    }
+    
+    if (typeof window.setupInlineAddButtonListeners === 'function') {
+      window.setupInlineAddButtonListeners();
+    }
+  }, 50);
 }
 
 function validateField(fieldName, value) {

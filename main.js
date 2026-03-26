@@ -386,7 +386,7 @@ ipcMain.handle("land-price-write", async (event, data) => {
 ipcMain.handle("save-excel-dialog", async (event, defaultFileName) => {
   try {
     const result = await dialog.showSaveDialog({
-      title: 'Chọn nơi lưu file Excel',
+      title: 'Nơi lưu file Excel',
       defaultPath: defaultFileName,
       filters: [
         { name: 'Excel Files', extensions: ['xlsx'] },
