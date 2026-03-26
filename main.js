@@ -75,10 +75,20 @@ function ensureBaseConfig() {
   }
   
   if (!fs.existsSync(baseConfigPath)) {
-    const sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+    let sourceConfigPath;
+    
+    if (app.isPackaged) {
+      sourceConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'baseConfig.json');
+      if (!fs.existsSync(sourceConfigPath)) {
+        sourceConfigPath = path.join(process.resourcesPath, 'renderer', 'config', 'baseConfig.json');
+      }
+    } else {
+      sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+    }
+    
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
-    }
+    } else {}
   }
 }
 
@@ -130,9 +140,7 @@ function ensureTemplatesDir() {
     }
     try {
       deleteFolderRecursive(resourceTemplatesDir);
-    } catch (err) {
-      console.error('Không thể xóa templates trong resources:', err);
-    }
+    } catch (err) {}
   }
   return templatesDir;
 }
@@ -175,9 +183,7 @@ function mergeConfigJson(sourcePath, targetPath) {
     const oldConfig = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
     const mergedConfig = deepMergeConfig(oldConfig, newConfig);
     fs.writeFileSync(targetPath, formatConfig(mergedConfig), 'utf8');
-  } catch (err) {
-    console.error(`Không thể merge config ${sourcePath}:`, err);
-  }
+  } catch (err) {}
 }
 
 function formatConfig(obj, indent = 0) {
@@ -322,9 +328,7 @@ function cleanupTempFiles() {
     if (fs.existsSync(previewDir)) {
       try {
         deleteFolderRecursive(previewDir);
-      } catch (err) {
-        console.warn('Không thể xóa thư mục theword_preview:', err);
-      }
+      } catch (err) {}
     }
     
     const tempFiles = fs.readdirSync(tempDir);
@@ -339,9 +343,7 @@ function cleanupTempFiles() {
           if (now - stats.mtimeMs > maxAge) {
             fs.unlinkSync(filePath);
           }
-        } catch (err) {
-          console.warn(`Không thể xóa file tạm ${file}:`, err);
-        }
+        } catch (err) {}
       }
       
       if (file.endsWith('.tmp.json')) {
@@ -351,14 +353,10 @@ function cleanupTempFiles() {
           if (now - stats.mtimeMs > maxAge) {
             fs.unlinkSync(filePath);
           }
-        } catch (err) {
-          console.warn(`Không thể xóa file tạm ${file}:`, err);
-        }
+        } catch (err) {}
       }
     }
-  } catch (error) {
-    console.warn('Lỗi khi dọn dẹp file tạm:', error);
-  }
+  } catch (error) {}
 }
 
 let mainWindow = null;
@@ -1113,9 +1111,7 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     
     try {
       fs.unlinkSync(previewPath);
-    } catch (cleanupError) {
-      console.warn('Không thể xóa file preview tạm:', cleanupError.message);
-    }
+    } catch (cleanupError) {}
 
     return {
       success: true,
@@ -1149,89 +1145,105 @@ ipcMain.handle("read-base-config", async () => {
   }
 });
 
+ipcMain.handle("get-base-config-info", async () => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const isPackaged = app.isPackaged;
+    const exists = fs.existsSync(baseConfigPath);
+    
+    let writable = false;
+    let size = 0;
+    
+    if (exists) {
+      try {
+        fs.accessSync(baseConfigPath, fs.constants.W_OK);
+        writable = true;
+        const stats = fs.statSync(baseConfigPath);
+        size = stats.size;
+      } catch (err) {
+        writable = false;
+      }
+    }
+    
+    return {
+      path: baseConfigPath,
+      isPackaged,
+      exists,
+      writable,
+      size
+    };
+  } catch (error) {
+    return {
+      error: error.message
+    };
+  }
+});
+
 ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
   try {
     const baseConfigPath = getBaseConfigPath();
-    const originalContent = fs.readFileSync(baseConfigPath, 'utf-8');
-    const originalConfig = JSON.parse(originalContent);
+    
+    if (!fs.existsSync(baseConfigPath)) {
+      throw new Error(`baseConfig.json không tồn tại tại: ${baseConfigPath}`);
+    }
+    
+    try {
+      fs.accessSync(baseConfigPath, fs.constants.W_OK);
+    } catch (err) {
+      throw new Error(`Không có quyền ghi vào baseConfig.json tại: ${baseConfigPath}`);
+    }
+    
+    const content = fs.readFileSync(baseConfigPath, 'utf-8');
+    const config = JSON.parse(content);
     const placeholdersBySchema = {};
     
-    Object.entries(placeholderConfigs).forEach(([placeholder, config]) => {
-      const schema = config.schema;
+    Object.entries(placeholderConfigs).forEach(([placeholder, configData]) => {
+      const schema = configData.schema;
       
       if (!schema || schema === '') {
         throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/PageInfo).`);
       }
       
-      if (!originalConfig.fieldSchemas[schema]) {
+      if (!config.fieldSchemas[schema]) {
         throw new Error(`Schema "${schema}" không tồn tại trong baseConfig.`);
       }
       
       if (!placeholdersBySchema[schema]) {
         placeholdersBySchema[schema] = [];
       }
-      placeholdersBySchema[schema].push({ placeholder, config });
+      placeholdersBySchema[schema].push({ placeholder, config: configData });
     });
     
     let hasChanges = false;
-    let updatedContent = originalContent;
     
     Object.entries(placeholdersBySchema).forEach(([schemaName, placeholders]) => {
-      const oldFields = originalConfig.fieldSchemas[schemaName]?.fields || [];
+      const schema = config.fieldSchemas[schemaName];
+      const existingFields = schema.fields || [];
       
-      placeholders.forEach(({ placeholder, config }) => {
-        const fieldDef = createFieldDefinition(placeholder, config);
+      placeholders.forEach(({ placeholder, config: configData }) => {
+        const fieldDef = createFieldDefinition(placeholder, configData);
         
-        const exists = oldFields.some(oldField => oldField.name === fieldDef.name);
+        const exists = existingFields.some(field => field.name === fieldDef.name);
         if (!exists) {
           hasChanges = true;
-        
-          const schemaRegex = new RegExp(
-            `("${schemaName}"\\s*:\\s*{[^}]*?"fields"\\s*:\\s*\\[)([\\s\\S]*?)(\\n\\s*\\])`,
-            'm'
-          );
-          
-          const match = updatedContent.match(schemaRegex);
-          if (match) {
-            const beforeFields = match[1];
-            const fieldsContent = match[2];
-            const closingBracket = match[3];
-            
-            const indentMatch = fieldsContent.match(/\n(\s+)\{/);
-            const indent = indentMatch ? indentMatch[1] : '        ';
-            const needsComma = fieldsContent.trim().length > 0;
-          
-            const formattedFieldLines = [];
-            formattedFieldLines.push('{');
-            
-            const fieldKeys = Object.keys(fieldDef);
-            fieldKeys.forEach((key, index) => {
-              const value = JSON.stringify(fieldDef[key]);
-              const comma = index < fieldKeys.length - 1 ? ',' : '';
-              formattedFieldLines.push(`"${key}":${value}${comma}`);
-            });
-            formattedFieldLines.push('}');
-            
-            const formattedField = formattedFieldLines.join('');
-            
-            let newFieldsContent;
-            if (needsComma) {
-              newFieldsContent = fieldsContent.replace(/(\})(\s*)$/, '$1,$2') + `\n${indent}${formattedField}`;
-            } else {
-              newFieldsContent = fieldsContent + `\n${indent}${formattedField}`;
-            }
-            
-            updatedContent = updatedContent.replace(
-              schemaRegex,
-              `${beforeFields}${newFieldsContent}${closingBracket}`
-            );
-          }
+          existingFields.push(fieldDef);
         }
       });
+      
+      if (hasChanges) {
+        existingFields.sort((a, b) => {
+          const orderA = a.order !== undefined ? a.order : 999;
+          const orderB = b.order !== undefined ? b.order : 999;
+          return orderA - orderB;
+        });
+        
+        schema.fields = existingFields;
+      }
     });
     
     if (hasChanges) {
-      fs.writeFileSync(baseConfigPath, updatedContent, 'utf-8');
+      const formattedContent = formatConfig(config);
+      fs.writeFileSync(baseConfigPath, formattedContent, 'utf-8');
     }
     
     return { success: true };

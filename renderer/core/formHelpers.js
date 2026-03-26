@@ -49,6 +49,30 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
   el.addEventListener("blur", handleBlur);
 }
 
+function setupTongStCalculation() {
+  // Tong_st is automatically calculated when saving SLA-SLG to session storage
+  // This function just displays the value from session storage
+  
+  const tongStInputs = document.querySelectorAll('input[data-ph^="Tong_st"]');
+  if (tongStInputs.length === 0) return;
+  
+  // Get all session data
+  if (!window.sessionStorageManager) return;
+  
+  try {
+    const sessionData = window.sessionStorageManager.getAllSessionData() || {};
+    
+    tongStInputs.forEach(tongStInput => {
+      const ph = tongStInput.getAttribute('data-ph');
+      if (sessionData[ph]) {
+        tongStInput.value = sessionData[ph];
+      }
+    });
+  } catch (e) {
+    console.warn('Failed to display Tong_st:', e);
+  }
+}
+
 function setupNumberOnlyInput(el) {
   const handleInput = (e) => {
     e.target.value = cleanNumberValue(e.target.value);
@@ -1558,6 +1582,8 @@ function reSetupAllInputs() {
   if (typeof window.setupAddressCopyPaste === 'function') {
     window.setupAddressCopyPaste();
   }
+  
+  setupTongStCalculation();
 
   document.querySelectorAll('input.number-only').forEach(input => {
     setupNumberOnlyInput(input);

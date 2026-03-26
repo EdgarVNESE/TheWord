@@ -15,10 +15,8 @@ class LandPriceUI {
     try {
       if (typeof require !== 'undefined') {
         this.XLSX = require('xlsx');
-        console.log('XLSX loaded via require');
       } else if (window.XLSX) {
         this.XLSX = window.XLSX;
-        console.log('XLSX loaded from window');
       }
       
       if (!this.XLSX) {
@@ -28,7 +26,6 @@ class LandPriceUI {
       console.error('Failed to load XLSX:', e);
       if (window.XLSX) {
         this.XLSX = window.XLSX;
-        console.log('Fallback to window.XLSX');
       }
     }
   }

@@ -373,6 +373,45 @@
         filteredFormData[key] = formData[key];
       });
       
+      // Calculate Tong_st from SLA to SLG before saving
+      const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
+      const suffixes = new Set(['']);
+      
+      // Find all suffixes used in the form data
+      Object.keys(filteredFormData).forEach(key => {
+        slFields.forEach(field => {
+          if (key.startsWith(field)) {
+            const suffix = key.replace(field, '');
+            if (suffix === '' || /^\d+$/.test(suffix)) {
+              suffixes.add(suffix);
+            }
+          }
+        });
+      });
+      
+      // Calculate Tong_st for each suffix
+      suffixes.forEach(suffix => {
+        let total = 0;
+        let hasAnyValue = false;
+        
+        slFields.forEach(field => {
+          const fieldKey = `${field}${suffix}`;
+          if (filteredFormData[fieldKey]) {
+            const value = parseFloat(String(filteredFormData[fieldKey]).replace(/,/g, '.')) || 0;
+            if (value > 0) {
+              total += value;
+              hasAnyValue = true;
+            }
+          }
+        });
+        
+        // Only set Tong_st if we have at least one SL value
+        if (hasAnyValue && total > 0) {
+          const tongStKey = `Tong_st${suffix}`;
+          filteredFormData[tongStKey] = total.toString();
+        }
+      });
+      
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
       

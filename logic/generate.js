@@ -533,6 +533,31 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       processTDCSPLField(data, suffix);
     });
     
+    // Calculate Tong_st from SLA to SLG
+    const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
+    const tongStKeys = Object.keys(data).filter(k => k.match(/^Tong_st\d*$/));
+    
+    tongStKeys.forEach(tongStKey => {
+      const suffix = tongStKey.replace('Tong_st', '');
+      let total = 0;
+      let hasAnyValue = false;
+      
+      slFields.forEach(field => {
+        const fieldKey = `${field}${suffix}`;
+        if (data[fieldKey]) {
+          const value = parseFloat(String(data[fieldKey]).replace(/,/g, '.')) || 0;
+          if (value > 0) {
+            total += value;
+            hasAnyValue = true;
+          }
+        }
+      });
+      
+      if (hasAnyValue && total > 0) {
+        data[tongStKey] = total.toString();
+      }
+    });
+    
     const phMapping = options.phMapping || {};
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
