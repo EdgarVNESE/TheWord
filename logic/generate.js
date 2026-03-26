@@ -187,27 +187,26 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   const addressByGroup = new Map();
-  const allAddresses = [];
-  
+
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Address|TT_tai)(\d+)$/);
     if (match) {
       const fieldName = match[1];
       const number = parseInt(match[2]);
       const address = data[key] && data[key].trim() ? data[key].trim() : null;
-      
+
       let groupKey = 'default';
       let phDef = phMapping[key];
-      
+
       if (!phDef && fieldName === 'TT_tai') {
         const addressKey = `Address${number}`;
         phDef = phMapping[addressKey];
       }
-      
+
       if (phDef && phDef.group) {
         groupKey = phDef.group;
       }
-      
+
       const addressItem = {
         number: number,
         address: address,
@@ -215,55 +214,32 @@ function processDuplicateAddresses(data, phMapping = {}) {
         fieldName: fieldName,
         group: groupKey
       };
-      
+
       if (!addressByGroup.has(groupKey)) {
         addressByGroup.set(groupKey, []);
       }
       addressByGroup.get(groupKey).push(addressItem);
-      allAddresses.push(addressItem);
     }
   });
-  
-  allAddresses.sort((a, b) => a.number - b.number);
-  const processedAddresses = new Set();
-  
-  for (let i = 0; i < allAddresses.length; i++) {
-    const current = allAddresses[i];
-    if (!current.address || processedAddresses.has(current.key)) continue;
-    const duplicates = allAddresses.filter(addr => 
-      addr.address === current.address && 
-      addr.number !== current.number &&
-      !processedAddresses.has(addr.key)
-    );
-    
-    if (duplicates.length > 0) {
-      const sameAddresses = [current, ...duplicates].sort((a, b) => a.number - b.number);
-      const groupedSameAddresses = new Map();
-      sameAddresses.forEach(addr => {
-        if (!groupedSameAddresses.has(addr.group)) {
-          groupedSameAddresses.set(addr.group, []);
-        }
-        groupedSameAddresses.get(addr.group).push(addr);
-      });
-      
-      groupedSameAddresses.forEach((groupAddresses, groupKey) => {
-        if (groupAddresses.length > 1) {
-          const maxNumber = Math.max(...groupAddresses.map(addr => addr.number));
-          groupAddresses.forEach(addr => {
-            if (addr.number < maxNumber) {
-              data[addr.key] = '';
-              processedAddresses.add(addr.key);
-            }
-          });
-        }
-      });
-    
-      sameAddresses.forEach(addr => processedAddresses.add(addr.key));
-    }
-  }
-  
 
+  addressByGroup.forEach((addresses, groupKey) => {
+    if (addresses.length <= 1) return;
+    addresses.sort((a, b) => a.number - b.number);
+    const addressesWithValue = addresses.filter(addr => addr.address);
+
+    if (addressesWithValue.length <= 1) return;
+    const uniqueAddresses = new Set(addressesWithValue.map(addr => addr.address));
+    if (uniqueAddresses.size === 1) {
+      const maxNumber = Math.max(...addressesWithValue.map(addr => addr.number));
+      addressesWithValue.forEach(addr => {
+        if (addr.number < maxNumber) {
+          data[addr.key] = '';
+        }
+      });
+    }
+  });
 }
+
 
 function shouldRemoveDuplicateAddressLine(placeholders, data) {
   const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|TT_tai)\d+$/));

@@ -14,6 +14,7 @@ Var KeyInput
 Var RegisterButton
 Var CheckButton
 Var StatusLabel
+Var ShowKeyCheckbox
 
 !define API_URL "https://script.google.com/macros/s/AKfycbxDrM3yY7S49uDlLJ335va_nU11_pAY5_N4gFz2G-4iMdOmPmXeYTRdfJTrGSF74TeLzw/exec"
 
@@ -214,19 +215,46 @@ Pop $0
 
 ${NSD_CreateText} 0 55u 70% 12u ""
 Pop $KeyInput
+; Đặt password mode mặc định (ẩn key)
+SendMessage $KeyInput ${EM_SETPASSWORDCHAR} 42 0 ; 42 = '*'
+
+${NSD_CreateCheckbox} 0 72u 50% 10u "Hiện mã kích hoạt"
+Pop $ShowKeyCheckbox
+
+${NSD_OnClick} $ShowKeyCheckbox ToggleKeyVisibility
 
 ${NSD_CreateButton} 72% 54u 28% 14u "Kiểm tra"
 Pop $CheckButton
 
 ${NSD_OnClick} $CheckButton CheckLicense
 
-${NSD_CreateLabel} 0 80u 100% 20u ""
+${NSD_CreateLabel} 0 90u 100% 20u ""
 Pop $StatusLabel
 
 GetDlgItem $0 $HWNDPARENT 1
 EnableWindow $0 0
 
 nsDialogs::Show
+
+FunctionEnd
+
+; =========================================================
+
+Function ToggleKeyVisibility
+
+${NSD_GetState} $ShowKeyCheckbox $0
+
+${If} $0 == ${BST_CHECKED}
+    ; Hiện key - xóa password character
+    SendMessage $KeyInput ${EM_SETPASSWORDCHAR} 0 0
+${Else}
+    ; Ẩn key - đặt password character là '*'
+    SendMessage $KeyInput ${EM_SETPASSWORDCHAR} 42 0
+${EndIf}
+
+; Refresh để cập nhật hiển thị
+GetDlgItem $1 $LicenseDialog 0
+InvalidateRect $KeyInput 0 1
 
 FunctionEnd
 
