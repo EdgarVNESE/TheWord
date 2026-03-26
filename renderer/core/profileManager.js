@@ -36,7 +36,38 @@
   function getProfileMetadata() {
     try {
       const data = window.fileStorage?.session?.getItemSync(PROFILE_METADATA_KEY);
-      return data || {};
+      const metadata = data || {};
+      
+      // Migration: Add createdAt for existing profiles that don't have it
+      const profiles = getAllProfiles();
+      let needsUpdate = false;
+      
+      Object.keys(profiles).forEach(commune => {
+        Object.keys(profiles[commune]).forEach(profileName => {
+          if (!metadata[commune]) {
+            metadata[commune] = {};
+          }
+          
+          if (!metadata[commune][profileName]) {
+            // New profile without any metadata
+            metadata[commune][profileName] = {
+              createdAt: Date.now(),
+              lastUsed: Date.now()
+            };
+            needsUpdate = true;
+          } else if (!metadata[commune][profileName].createdAt) {
+            // Existing profile without createdAt
+            metadata[commune][profileName].createdAt = metadata[commune][profileName].lastUsed || Date.now();
+            needsUpdate = true;
+          }
+        });
+      });
+      
+      if (needsUpdate) {
+        window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
+      }
+      
+      return metadata;
     } catch {
       return {};
     }
@@ -82,15 +113,27 @@
     }
   }
 
-  function updateProfileMetadata(commune, profileName) {
+  function updateProfileMetadata(commune, profileName, isNewProfile = false) {
     try {
       const metadata = getProfileMetadata();
       if (!metadata[commune]) {
         metadata[commune] = {};
       }
-      metadata[commune][profileName] = {
-        lastUsed: Date.now()
-      };
+      
+      // Nếu là hồ sơ mới hoặc chưa có metadata, tạo mới với createdAt
+      if (isNewProfile || !metadata[commune][profileName]) {
+        metadata[commune][profileName] = {
+          createdAt: Date.now(),
+          lastUsed: Date.now()
+        };
+      } else {
+        // Chỉ cập nhật lastUsed, giữ nguyên createdAt
+        metadata[commune][profileName] = {
+          ...metadata[commune][profileName],
+          lastUsed: Date.now()
+        };
+      }
+      
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
       console.error('Lỗi cập nhật metadata:', error);
@@ -142,6 +185,9 @@
     
     profiles[commune][finalProfileName] = {};
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
+    
+    // Cập nhật metadata với createdAt cho hồ sơ mới
+    updateProfileMetadata(commune, finalProfileName, true);
     selectProfile(commune, finalProfileName);
     return { commune, profile: finalProfileName };
   }

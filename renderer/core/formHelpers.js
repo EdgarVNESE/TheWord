@@ -49,30 +49,6 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
   el.addEventListener("blur", handleBlur);
 }
 
-function setupTongStCalculation() {
-  // Tong_st is automatically calculated when saving SLA-SLG to session storage
-  // This function just displays the value from session storage
-  
-  const tongStInputs = document.querySelectorAll('input[data-ph^="Tong_st"]');
-  if (tongStInputs.length === 0) return;
-  
-  // Get all session data
-  if (!window.sessionStorageManager) return;
-  
-  try {
-    const sessionData = window.sessionStorageManager.getAllSessionData() || {};
-    
-    tongStInputs.forEach(tongStInput => {
-      const ph = tongStInput.getAttribute('data-ph');
-      if (sessionData[ph]) {
-        tongStInput.value = sessionData[ph];
-      }
-    });
-  } catch (e) {
-    console.warn('Failed to display Tong_st:', e);
-  }
-}
-
 function setupNumberOnlyInput(el) {
   const handleInput = (e) => {
     e.target.value = cleanNumberValue(e.target.value);
@@ -276,9 +252,7 @@ function setupDiaChiInput(el) {
   });
 }
 
-function setupSelectOrTextareaInput(selectEl) {
-  // Old function - no longer used, replaced by setupEditableSelectInput
-}
+function setupSelectOrTextareaInput(selectEl) {}
 
 function setupEditableSelectInput(textarea) {
   const wrapper = textarea.closest('.editable-select-wrapper');
@@ -290,17 +264,14 @@ function setupEditableSelectInput(textarea) {
   const options = JSON.parse(textarea.getAttribute('data-options') || '[]');
   let selectedIndex = -1;
   
-  // Show dropdown on focus
   textarea.addEventListener('focus', () => {
     showDropdown();
   });
   
-  // Filter and show dropdown on input
   textarea.addEventListener('input', () => {
     showDropdown();
   });
   
-  // Handle keyboard navigation
   textarea.addEventListener('keydown', (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item');
     
@@ -320,7 +291,6 @@ function setupEditableSelectInput(textarea) {
     }
   });
   
-  // Hide dropdown when clicking outside
   document.addEventListener('click', (e) => {
     if (!wrapper.contains(e.target)) {
       hideDropdown();
@@ -347,7 +317,6 @@ function setupEditableSelectInput(textarea) {
     dropdown.style.display = 'block';
     selectedIndex = -1;
     
-    // Add click handlers
     dropdown.querySelectorAll('.dropdown-item').forEach(item => {
       item.addEventListener('click', () => {
         textarea.value = item.getAttribute('data-value');
@@ -387,7 +356,6 @@ function setupCustomSelectInput(input) {
   let selectedIndex = -1;
   let isOpen = false;
   
-  // Toggle dropdown on click
   input.addEventListener('click', (e) => {
     e.stopPropagation();
     if (isOpen) {
@@ -397,7 +365,6 @@ function setupCustomSelectInput(input) {
     }
   });
   
-  // Handle keyboard navigation
   input.addEventListener('keydown', (e) => {
     if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
@@ -424,7 +391,6 @@ function setupCustomSelectInput(input) {
     }
   });
   
-  // Hide dropdown when clicking outside
   document.addEventListener('click', (e) => {
     if (!wrapper.contains(e.target)) {
       hideDropdown();
@@ -447,17 +413,14 @@ function setupCustomSelectInput(input) {
     wrapper.classList.add('open');
     isOpen = true;
     
-    // Find selected index
     selectedIndex = options.findIndex(opt => opt === currentValue);
     if (selectedIndex < 0) selectedIndex = 0;
     
-    // Scroll to selected item
     const items = dropdown.querySelectorAll('.select-option');
     if (items[selectedIndex]) {
       items[selectedIndex].scrollIntoView({ block: 'nearest' });
     }
     
-    // Add click handlers
     dropdown.querySelectorAll('.select-option').forEach(item => {
       item.addEventListener('click', () => {
         const value = item.getAttribute('data-value');
@@ -1582,8 +1545,6 @@ function reSetupAllInputs() {
   if (typeof window.setupAddressCopyPaste === 'function') {
     window.setupAddressCopyPaste();
   }
-  
-  setupTongStCalculation();
 
   document.querySelectorAll('input.number-only').forEach(input => {
     setupNumberOnlyInput(input);
@@ -1877,13 +1838,11 @@ function setupLandPriceRefInput(input, inputId) {
               }
             });
           }
-          // Không remove listener ngay để có thể chọn nhiều lần
         }
       };
       
       modal.addEventListener('click', handleRowClick);
       
-      // Override hide để cleanup khi đóng modal
       const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
       window.landPriceUI.hide = function() {
         modal.removeEventListener('click', handleRowClick);

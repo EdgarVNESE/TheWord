@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const addressData = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 'config', 'address.json'), 'utf8'));
-const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương'];
+const firstNames = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lưu'];
 const middleNames = ['Văn', 'Thị', 'Hữu', 'Đức', 'Minh', 'Anh', 'Thanh', 'Quang', 'Hồng', 'Kim'];
 const lastNames = ['Nga', 'Hiền', 'Chung', 'Diệp', 'Giang', 'Hòa', 'Kiên', 'Liên', 'Phong', 'Quốc', 'Siêu', 'Tùng', 'Vũ', 'Yến', 'An', 'Bình', 'Cường', 'Dũng', 'Hùng', 'Long', 'Nam', 'Phong', 'Quân', 'Sơn', 'Tài', 'Tuấn', 'Vinh'];
 const shortNames = ['Tùng', 'Long', 'Hùng', 'Dũng', 'Nam', 'Bình', 'Cường', 'Tuấn', 'Vinh', 'Sơn', 'Quân', 'Tài', 'Phong', 'An', 'Kiên', 'Nga', 'Hiền', 'Giang', 'Hòa', 'Liên'];
@@ -65,8 +65,8 @@ function generateMenData() {
     Name: name.name,
     Date: generateDate(1950, 2000),
     CCCD: generateCCCD(),
-    Noi_Cap: 'Cục Cảnh sát QLHC về TTXH',
-    Ngay_Cap: generateDate(2010, 2024),
+    Noi_cap: 'Cục Cảnh sát QLHC về TTXH',
+    Ngay_cap: generateDate(2010, 2024),
     Address: generateAddress(),
     SDT: generatePhone()
   };
@@ -82,8 +82,8 @@ function generateInfoData() {
   return {
     QSH: generateQSH(),
     So_so: `CH ${randomInt(10000, 99999)}`,
-    Ngay_CapD: generateDate(2015, 2024),
-    Noi_CapD: `UBND ${ward.name}`,
+    Ngay_capD: generateDate(2015, 2024),
+    Noi_capD: `UBND ${ward.name}`,
     TDS: String(randomInt(1, 500)),
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
@@ -200,13 +200,13 @@ function generateProfile(profileId, allProfiles) {
       const timestamp = generateTimestamp(baseTime, -randomInt(20000, 25000));
       const varSuffixes = ['2', '3', '4', '5'];
       const varSuffix = randomItem(varSuffixes);
-      const landTypes = ['NHK', 'CLN', 'BHK', 'NTS', 'LUA', 'TSC', 'SKC', 'RPH'];
+      const landTypes = ['NHK', 'CLN', 'BHK', 'NTS', 'LUA', 'TSC', 'SKC', 'RPH', "ONT"];
       const variantLandType = randomItem(landTypes);
       profile[`INFO${varSuffix}_${timestamp}`] = {
         ...baseInfo,
         HTSD: {
           value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
-          printMode: randomItem(['loai1', 'loai2'])
+          printMode: randomItem(['loai1'])
         },
         Loai_Dat: variantLandType,
         Loai_Dat_F: `${variantLandType}|${randomInt(100, 1000)}`,
@@ -220,28 +220,24 @@ function generateProfile(profileId, allProfiles) {
 
 function generateTestData(numProfiles) {
   console.log(`Generating ${numProfiles} test profiles...`);
-  
-  // Cấu trúc 3 tầng: commune -> profile -> data
-  const communes = ['Xã Ea Kar', 'Xã Ea Knốp', 'Xã C', 'Xã D', 'Xã E'];
+  const communes = ['Xã Ea Kar', 'Xã Ea Knốp', 'Xã ', 'Xã D', 'Xã E'];
   
   const data = {
     theword_profiles: {},
     theword_profiles_metadata: {}
   };
   
-  // Khởi tạo communes
   communes.forEach(commune => {
     data.theword_profiles[commune] = {};
     data.theword_profiles_metadata[commune] = {};
   });
   
   const startTime = Date.now();
-  const allProfiles = {}; // Để track references
+  const allProfiles = {};
   
   for (let i = 1; i <= numProfiles; i++) {
-    const commune = communes[i % communes.length]; // Phân bổ đều profiles vào các xã
+    const commune = communes[i % communes.length];
     
-    // Tạo tên profile theo format: "Tên-Tháng/Năm"
     const shortName = randomItem(shortNames);
     const month = randomInt(1, 12);
     const year = randomInt(2024, 2027);
@@ -249,11 +245,16 @@ function generateTestData(numProfiles) {
     
     const profileData = generateProfile(i, allProfiles);
     data.theword_profiles[commune][profileName] = profileData;
+    
+    // Tạo thời gian ngẫu nhiên trong khoảng 2 năm qua
+    const createdTime = Date.now() - randomInt(0, 2 * 365 * 24 * 60 * 60 * 1000);
+    const lastUsedTime = createdTime + randomInt(0, Date.now() - createdTime);
+    
     data.theword_profiles_metadata[commune][profileName] = {
-      lastUsed: Date.now() - randomInt(0, 30 * 24 * 60 * 60 * 1000)
+      createdAt: createdTime,
+      lastUsed: lastUsedTime
     };
     
-    // Track profile cho references
     allProfiles[`${commune}/${profileName}`] = profileData;
     
     if (i % 1000 === 0) {
@@ -270,7 +271,6 @@ function generateTestData(numProfiles) {
   let infoSessions = 0;
   let homeSessions = 0;
   
-  // Đếm statistics
   communes.forEach(commune => {
     Object.values(data.theword_profiles[commune]).forEach(profile => {
       const sessions = Object.keys(profile);

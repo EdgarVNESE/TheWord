@@ -93,13 +93,10 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     const isCCCD = fieldDef.name === 'CCCD';
     const inputClass = isCCCD ? 'input-field cccd-input number-only' : 'input-field number-only';
     const inputMaxLength = isCCCD ? '12' : maxLength;
-    const isReadonly = ph && ph.startsWith('Tong_st');
-    const readonlyAttr = isReadonly ? 'readonly' : '';
-    const readonlyClass = isReadonly ? ' readonly-field' : '';
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}${readonlyClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} ${readonlyAttr} spellcheck="false" inputmode="decimal" />
+      <input type="text" id="${safeId}" data-ph="${ph}" class="${inputClass}" placeholder="${placeholder}" ${inputMaxLength ? `maxlength="${inputMaxLength}"` : ''} spellcheck="false" inputmode="decimal" />
       ${wrapperEnd}
     `;
   } else if (type === "compass") {

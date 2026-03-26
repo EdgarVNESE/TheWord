@@ -563,6 +563,9 @@
                 <h3>📋 Danh sách tất cả trường dữ liệu</h3>
                 <button class="placeholder-info-modal-close" id="closePlaceholderInfoBtn" type="button">&times;</button>
               </div>
+              <div class="placeholder-info-search">
+                <input type="text" id="placeholderSearchInput" placeholder="🔍 Tìm kiếm trường dữ liệu..." />
+              </div>
               <div class="placeholder-info-tabs">
         `;
         
@@ -676,6 +679,64 @@
             });
           });
         });
+
+        // Thêm chức năng tìm kiếm
+        const searchInput = document.getElementById('placeholderSearchInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            const allItems = modal.querySelectorAll('.placeholder-info-item');
+            
+            allItems.forEach(item => {
+              const badge = item.querySelector('.placeholder-info-badge');
+              const label = item.querySelector('.placeholder-info-label-inner');
+              const alias = item.querySelector('.placeholder-info-alias');
+              
+              const badgeText = badge ? badge.textContent.toLowerCase() : '';
+              const labelText = label ? label.getAttribute('data-text').toLowerCase() : '';
+              const aliasText = alias ? alias.getAttribute('data-text').toLowerCase() : '';
+              
+              const matches = badgeText.includes(searchTerm) || 
+                            labelText.includes(searchTerm) || 
+                            aliasText.includes(searchTerm);
+              
+              if (matches || searchTerm === '') {
+                item.style.display = 'flex';
+              } else {
+                item.style.display = 'none';
+              }
+            });
+
+            // Ẩn/hiện tab nếu không có kết quả
+            const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
+            tabContents.forEach(content => {
+              const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
+              const hasVisibleItems = Array.from(visibleItems).some(item => 
+                !item.style.display || item.style.display === 'flex'
+              );
+              
+              if (searchTerm === '' || hasVisibleItems) {
+                content.style.display = '';
+              } else {
+                content.style.display = 'none';
+              }
+            });
+
+            // Cập nhật trạng thái tab
+            tabs.forEach(tab => {
+              const targetTab = tab.getAttribute('data-tab');
+              const targetContent = modal.querySelector(`[data-content="${targetTab}"]`);
+              
+              if (targetContent && targetContent.style.display === 'none') {
+                tab.style.opacity = '0.5';
+                tab.style.pointerEvents = 'none';
+              } else {
+                tab.style.opacity = '';
+                tab.style.pointerEvents = '';
+              }
+            });
+          });
+        }
         
         const deleteItems = modal.querySelectorAll('.placeholder-info-item-deletable');
         const self = this;
@@ -766,10 +827,16 @@
                 <h3>📝 Danh sách trường dữ liệu: ${folderName}</h3>
                 <button class="placeholder-info-modal-close" id="closePlaceholderInfoBtn" type="button">&times;</button>
               </div>
+              <div class="placeholder-info-search">
+                <input type="text" id="placeholderSearchInput" placeholder="🔍 Tìm kiếm trường dữ liệu..." />
+              </div>
         `;
         
         if (sortedSchemas.length === 0) {
           modalHTML += `
+              <div class="placeholder-info-search">
+                <input type="text" id="placeholderSearchInput" placeholder="🔍 Tìm kiếm trường dữ liệu..." disabled />
+              </div>
               <div class="placeholder-info-modal-body">
                 <p class="placeholder-info-empty">Không có trường dữ liệu nào được cấu hình</p>
               </div>
@@ -816,7 +883,7 @@
                     <div class="placeholder-info-item">
                       <span class="placeholder-info-badge">${field.name}</span>
                       <span class="placeholder-info-label">
-                        <span class="placeholder-info-label-inner">${fieldLabel} ${isRequired}</span>
+                        <span class="placeholder-info-label-inner" data-text="${fieldLabel} ${isRequired}">${fieldLabel} ${isRequired}</span>
                       </span>
                     </div>
               `;
@@ -879,6 +946,60 @@
             }
           });
         });
+
+        // Thêm chức năng tìm kiếm
+        const searchInput = document.getElementById('placeholderSearchInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            const allItems = modal.querySelectorAll('.placeholder-info-item');
+            
+            allItems.forEach(item => {
+              const badge = item.querySelector('.placeholder-info-badge');
+              const label = item.querySelector('.placeholder-info-label-inner');
+              
+              const badgeText = badge ? badge.textContent.toLowerCase() : '';
+              const labelText = label ? label.getAttribute('data-text').toLowerCase() : '';
+              
+              const matches = badgeText.includes(searchTerm) || labelText.includes(searchTerm);
+              
+              if (matches || searchTerm === '') {
+                item.style.display = 'flex';
+              } else {
+                item.style.display = 'none';
+              }
+            });
+
+            // Ẩn/hiện tab nếu không có kết quả
+            const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
+            tabContents.forEach(content => {
+              const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
+              const hasVisibleItems = Array.from(visibleItems).some(item => 
+                !item.style.display || item.style.display === 'flex'
+              );
+              
+              if (searchTerm === '' || hasVisibleItems) {
+                content.style.display = '';
+              } else {
+                content.style.display = 'none';
+              }
+            });
+
+            // Cập nhật trạng thái tab
+            tabs.forEach(tab => {
+              const targetTab = tab.getAttribute('data-tab');
+              const targetContent = modal.querySelector(`[data-content="${targetTab}"]`);
+              
+              if (targetContent && targetContent.style.display === 'none') {
+                tab.style.opacity = '0.5';
+                tab.style.pointerEvents = 'none';
+              } else {
+                tab.style.opacity = '';
+                tab.style.pointerEvents = '';
+              }
+            });
+          });
+        }
         
         modal.addEventListener('click', (e) => {
           if (e.target === modal) {

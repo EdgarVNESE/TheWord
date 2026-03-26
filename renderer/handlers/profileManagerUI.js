@@ -12,6 +12,7 @@
       this.profiles = {};
       this.selectedProfileId = null;
       this.searchQuery = "";
+      this.selectedYear = "";
       this.communePages = {};
       this.expandedCommunes = new Set();
       this.showAll = false;
@@ -35,6 +36,33 @@
     loadProfiles() {
       this.profiles = window.profileManager.getAllProfiles();
       this.selectedProfileId = window.profileManager.getSelectedProfileId();
+      this.populateYearFilter();
+    }
+
+    populateYearFilter() {
+      const yearFilter = this.querySelector("#yearFilterSelect");
+      if (!yearFilter) return;
+
+      const metadata = window.profileManager.getProfileMetadata();
+      const years = new Set();
+
+      Object.values(metadata).forEach(communeData => {
+        Object.values(communeData).forEach(profileData => {
+          if (profileData.createdAt) {
+            const year = new Date(profileData.createdAt).getFullYear();
+            years.add(year);
+          }
+        });
+      });
+
+      const sortedYears = Array.from(years).sort((a, b) => b - a);
+      let options = '<option value="">📅 Năm</option>';
+      sortedYears.forEach(year => {
+        const selected = this.selectedYear == year ? 'selected' : '';
+        options += `<option value="${year}" ${selected}>${year}</option>`;
+      });
+
+      yearFilter.innerHTML = options;
     }
 
     getModalBodyHTML() {
@@ -42,13 +70,18 @@
         <div class="profile-manager-content">
           <div class="profile-manager-header">
             <button id="createProfileBtn" class="btn btn-primary">
-              ➕ Tạo hồ sơ mới
+              ➕
             </button>
             <div class="profile-search-box">
               <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ..." />
             </div>
+            <div class="profile-filter-box">
+              <select id="yearFilterSelect">
+                <option value="">📅 Tất cả năm</option>
+              </select>
+            </div>
             <button id="toggleShowAllBtn" class="btn btn-secondary">
-              📋 Hiển thị tất cả
+              📋 Tất cả
             </button>
           </div>
           <div id="profileListContainer" class="profile-list-container">
@@ -73,6 +106,14 @@
       if (searchInput) {
         this.addEventListener(searchInput, "input", (e) => {
           this.handleSearch(e.target.value);
+          this.communePages = {};
+        });
+      }
+
+      const yearFilter = this.querySelector("#yearFilterSelect");
+      if (yearFilter) {
+        this.addEventListener(yearFilter, "change", (e) => {
+          this.handleYearFilter(e.target.value);
           this.communePages = {};
         });
       }
@@ -154,7 +195,7 @@
         const searchLower = this.searchQuery.toLowerCase();
         const searchTerms = searchLower.split(/\s+/).filter(term => term.length > 0);
         
-        filteredProfiles = allProfilesList.filter(profile => {
+        filteredProfiles = filteredProfiles.filter(profile => {
           const communeLower = profile.commune.toLowerCase();
           const profileLower = profile.profile.toLowerCase();
           const displayLower = profile.displayName.toLowerCase();
@@ -166,6 +207,17 @@
             displayLower.includes(term) ||
             profileNormalized.includes(term)
           );
+        });
+      }
+
+      if (this.selectedYear) {
+        filteredProfiles = filteredProfiles.filter(profile => {
+          const profileMeta = metadata[profile.commune]?.[profile.profile];
+          if (profileMeta && profileMeta.createdAt) {
+            const createdYear = new Date(profileMeta.createdAt).getFullYear();
+            return createdYear == this.selectedYear;
+          }
+          return false;
         });
       }
 
@@ -247,8 +299,12 @@
           const isSelected = currentProfile && 
                            currentProfile.commune === profile.commune && 
                            currentProfile.profile === profile.profile;
-          const lastUsed = metadata[profile.commune]?.[profile.profile]?.lastUsed;
+          const profileMeta = metadata[profile.commune]?.[profile.profile];
+          const lastUsed = profileMeta?.lastUsed;
+          const createdAt = profileMeta?.createdAt;
+          
           const lastUsedText = lastUsed ? this.formatLastUsed(lastUsed) : 'Chưa sử dụng';
+          const createdText = createdAt ? this.formatCreatedDate(createdAt) : '';
 
           html += `
             <div class="profile-item-card ${isSelected ? "selected" : ""}">
@@ -257,6 +313,7 @@
                 <div class="profile-item-info">
                   <div class="profile-item-name">${profile.profile}</div>
                   <div class="profile-item-desc">${lastUsedText}</div>
+                  ${createdText ? `<div class="profile-item-created">${createdText}</div>` : ''}
                 </div>
               </div>
               <div class="profile-item-actions">
@@ -379,8 +436,19 @@
       return date.toLocaleDateString('vi-VN');
     }
 
+    formatCreatedDate(timestamp) {
+      if (!timestamp) return '';
+      const date = new Date(timestamp);
+      return `Tạo: ${date.toLocaleDateString('vi-VN')}`;
+    }
+
     handleSearch(query) {
       this.searchQuery = query.trim();
+      this.renderProfileList();
+    }
+
+    handleYearFilter(year) {
+      this.selectedYear = year;
       this.renderProfileList();
     }
 
