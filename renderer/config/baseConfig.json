@@ -68,6 +68,7 @@
         {"name":"SLF","label":"Trên 3000m2-1ha","type":"number","order":"4","required":false},
         {"name":"SLG","label":"Trên 1ha-10ha","type":"number","order":"4","required":false},
         {"name":"Tong_st","label":"Tổng số thửa","type":"number","order":4,"required":false},
+        {"name":"AnhTEST","label":"Test","type":"number","order":4,"required":false},
         {"name":"TDCSPL","order":5,"label":"Thay đổi cơ sở pháp lý","type":"date"},
         {"name":"TDS","order":6,"label":"Thửa đất số","type":"text","required":true},
         {"name":"TDS_c","label":"Thừa đất số cũ","type":"text","order":6,"required":false},

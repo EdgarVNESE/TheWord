@@ -126,6 +126,9 @@ textarea {
   --accent-blue-hover: #2563eb;
   --accent-blue-light: #dbeafe;
   
+  --accent-green: #10b981;
+  --accent-green-hover: #059669;
+  
   --hover-bg-color: #f1f5f9;
   
   --status-success: #10b981;
@@ -160,6 +163,9 @@ body.dark-mode {
   --accent-blue-hover: #357abd;
   --accent-blue-light: #2d5a8a;
   
+  --accent-green: #10b981;
+  --accent-green-hover: #059669;
+  
   --hover-bg-color: #374151;
   
   --status-success: #10b981;
@@ -173,6 +179,43 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Force text color in light mode */
+body:not(.dark-mode) {
+  color: #1e293b !important;
+}
+
+/* Ensure all text elements inherit proper color in light mode */
+body:not(.dark-mode) * {
+  color: inherit;
+}
+
+/* Override for specific elements that should have different colors */
+body:not(.dark-mode) .btn-primary,
+body:not(.dark-mode) .export-btn,
+body:not(.dark-mode) .file-item.selected,
+body:not(.dark-mode) .template-badge,
+body:not(.dark-mode) .status-indicator.active,
+body:not(.dark-mode) .taskbar-btn.active,
+body:not(.dark-mode) .suggestion-item.selected {
+  color: white !important;
+}
+
+/* Specific fix for Land Price "Xong" button */
+button[onclick*="finishSelection"] {
+  background: var(--accent-green) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 4px !important;
+  padding: 4px 12px !important;
+  cursor: pointer !important;
+  font-size: 0.85em !important;
+}
+
+button[onclick*="finishSelection"]:hover {
+  background: var(--accent-green-hover) !important;
+  color: white !important;
 }
 
 .main-container {
