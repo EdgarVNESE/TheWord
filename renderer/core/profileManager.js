@@ -113,25 +113,38 @@
     }
   }
 
-  function updateProfileMetadata(commune, profileName, isNewProfile = false) {
+  function updateProfileMetadata(commune, profileName, isNewProfile = false, wordFileName = null, groupMappings = null) {
     try {
       const metadata = getProfileMetadata();
       if (!metadata[commune]) {
         metadata[commune] = {};
       }
       
-      // Nếu là hồ sơ mới hoặc chưa có metadata, tạo mới với createdAt
       if (isNewProfile || !metadata[commune][profileName]) {
         metadata[commune][profileName] = {
           createdAt: Date.now(),
-          lastUsed: Date.now()
+          lastUsed: Date.now(),
+          wordFiles: {}
         };
       } else {
-        // Chỉ cập nhật lastUsed, giữ nguyên createdAt
         metadata[commune][profileName] = {
           ...metadata[commune][profileName],
           lastUsed: Date.now()
         };
+      }
+      
+      if (wordFileName && metadata[commune][profileName]) {
+        if (!metadata[commune][profileName].wordFiles) {
+          metadata[commune][profileName].wordFiles = {};
+        }
+        
+        if (!metadata[commune][profileName].wordFiles[wordFileName]) {
+          metadata[commune][profileName].wordFiles[wordFileName] = {};
+        }
+        
+        if (groupMappings) {
+          metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;
+        }
       }
       
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
@@ -144,12 +157,12 @@
     return { commune: currentSelectedCommune, profile: currentSelectedProfile };
   }
 
-  function selectProfile(commune, profileName) {
+  function selectProfile(commune, profileName, wordFileName = null) {
     const profiles = getAllProfiles();
     if (profiles[commune] && profiles[commune][profileName]) {
       currentSelectedCommune = commune;
       currentSelectedProfile = profileName;
-      updateProfileMetadata(commune, profileName);
+      updateProfileMetadata(commune, profileName, false, wordFileName);
       return true;
     }
     return false;
@@ -234,6 +247,14 @@
     return true;
   }
 
+  function trackWordFileUsage(commune, profileName, wordFileName, groupMappings = null) {
+    try {
+      updateProfileMetadata(commune, profileName, false, wordFileName, groupMappings);
+    } catch (error) {
+      console.error('Lỗi tracking file Word:', error);
+    }
+  }
+
   if (typeof window !== "undefined") {
     window.profileManager = {
       getAllProfiles, 
@@ -248,7 +269,8 @@
       getProfileData,
       saveToProfile,
       profileExists,
-      autoSelectLastUsedProfile
+      autoSelectLastUsedProfile,
+      trackWordFileUsage
     };
   }
 })();

@@ -8,7 +8,7 @@
       "groups": ["NT","CG","LAND"],
       "placeholders": {
         "NT": ["MEN1"],
-        "CG": ["MEN11"],
+        "CG": ["MEN2"],
         "LAND": ["INFO"]
       }
     },

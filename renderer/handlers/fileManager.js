@@ -100,6 +100,11 @@
           const fileName = this.getAttribute('data-file-name');
           if (fileName) {window.fileManager.handleDeleteFile(fileName);}
         });
+
+        this.addDelegatedListener(fileContainer, '.file-export-excel-btn', 'click', function(e) {
+          const fileName = this.getAttribute('data-file-name');
+          if (fileName) {window.fileManager.handleExportExcel(fileName);}
+        });
       }
     }
 
@@ -149,6 +154,7 @@
       
       const addBtn = document.getElementById('addFileBtn');
       if (addBtn) addBtn.disabled = false;
+      
       const headerName = document.getElementById('currentFolderName');
       if (headerName) headerName.textContent = folder.name;
     }
@@ -186,6 +192,9 @@
               <div class="file-item-name">${fileName}</div>
             </div>
             <div class="file-item-actions">
+              <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}" title="Xuất Excel">
+                📊
+              </button>
               <button class="file-item-btn file-open-btn" data-file-name="${fileName}" title="Mở file">
                 📖
               </button>
@@ -680,7 +689,6 @@
           });
         });
 
-        // Thêm chức năng tìm kiếm
         const searchInput = document.getElementById('placeholderSearchInput');
         if (searchInput) {
           searchInput.addEventListener('input', (e) => {
@@ -707,7 +715,6 @@
               }
             });
 
-            // Ẩn/hiện tab nếu không có kết quả
             const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
             tabContents.forEach(content => {
               const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
@@ -722,7 +729,6 @@
               }
             });
 
-            // Cập nhật trạng thái tab
             tabs.forEach(tab => {
               const targetTab = tab.getAttribute('data-tab');
               const targetContent = modal.querySelector(`[data-content="${targetTab}"]`);
@@ -947,7 +953,6 @@
           });
         });
 
-        // Thêm chức năng tìm kiếm
         const searchInput = document.getElementById('placeholderSearchInput');
         if (searchInput) {
           searchInput.addEventListener('input', (e) => {
@@ -970,7 +975,6 @@
               }
             });
 
-            // Ẩn/hiện tab nếu không có kết quả
             const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
             tabContents.forEach(content => {
               const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
@@ -985,7 +989,6 @@
               }
             });
 
-            // Cập nhật trạng thái tab
             tabs.forEach(tab => {
               const targetTab = tab.getAttribute('data-tab');
               const targetContent = modal.querySelector(`[data-content="${targetTab}"]`);
@@ -1009,6 +1012,358 @@
         
       } catch (error) {
         showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
+      }
+    }
+
+    async handleExportExcel(fileName) {
+      if (!this.selectedFolder || !fileName) {
+        showError('Vui lòng chọn file Word');
+        return;
+      }
+
+      try {
+        const communes = window.profileManager ? window.profileManager.getAllCommunes() : [];
+        
+        if (communes.length === 0) {
+          showError('Không có xã nào trong hệ thống');
+          return;
+        }
+
+        await this.showCommuneSelectionModal(communes, fileName);
+      } catch (error) {
+        showError(`Không thể xuất Excel: ${error.message}`);
+      }
+    }
+
+    async showCommuneSelectionModal(communes, fileName) {
+      const modalHTML = `
+        <div class="excel-export-modal" id="excelExportModal">
+          <div class="excel-export-modal-content">
+            <div class="excel-export-modal-header">
+              <h3>📊 Xuất Excel - Chọn Xã</h3>
+              <button class="excel-export-modal-close" id="closeExcelExportBtn">&times;</button>
+            </div>
+            <div class="excel-export-modal-body">
+              <p class="excel-export-description">File: <strong>${fileName}</strong></p>
+              <p class="excel-export-description">Chọn xã để xuất danh sách hồ sơ ra Excel:</p>
+              <div class="commune-list">
+                ${communes.map(commune => `
+                  <div class="commune-item" data-commune="${commune}">
+                    <span class="commune-icon">📍</span>
+                    <span class="commune-name">${commune}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const existingModal = document.getElementById('excelExportModal');
+      if (existingModal) {
+        existingModal.remove();
+      }
+
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+      const modal = document.getElementById('excelExportModal');
+      modal.style.display = 'flex';
+
+      const closeModal = () => {
+        modal.style.display = 'none';
+        setTimeout(() => {
+          if (modal && modal.parentNode) {
+            modal.remove();
+          }
+        }, 300);
+      };
+
+      const closeBtn = document.getElementById('closeExcelExportBtn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeModal);
+      }
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+
+      const communeItems = modal.querySelectorAll('.commune-item');
+      communeItems.forEach(item => {
+        item.addEventListener('click', async () => {
+          const commune = item.getAttribute('data-commune');
+          closeModal();
+          await this.exportExcelForCommune(commune, fileName);
+        });
+      });
+    }
+
+    async exportExcelForCommune(commune, fileName) {
+      try {
+        showInfo('Đang xử lý...');
+        const profiles = window.profileManager.getCommuneProfiles(commune);
+        const metadata = window.profileManager.getProfileMetadata();
+
+        if (!profiles || Object.keys(profiles).length === 0) {
+          showError(`Không có hồ sơ nào trong xã "${commune}"`);
+          return;
+        }
+
+        const allProfiles = window.profileManager.getAllProfiles();
+        const filteredProfiles = [];
+        
+        Object.keys(profiles).forEach(profileName => {
+          const profileMeta = metadata[commune]?.[profileName];
+          if (profileMeta && profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
+            const flattenedData = {};
+            const profileData = profiles[profileName];
+            const wordFileMappings = profileMeta.wordFiles[fileName] || {};
+            
+            Object.keys(profileData).forEach(groupKey => {
+              const groupData = profileData[groupKey];
+              if (groupData && typeof groupData === 'object') {
+                let dataToFlatten = groupData;
+                let actualGroupKey = groupKey;
+                
+                if (groupData.fromProfile && groupData.sourceGroup) {
+                  const refCommune = groupData.fromProfile.commune || commune;
+                  const refProfileName = groupData.fromProfile.profile;
+                  const refSourceGroup = groupData.sourceGroup;
+                  const refProfile = allProfiles[refCommune]?.[refProfileName];
+                  
+                  if (refProfile && refProfile[refSourceGroup]) {
+                    dataToFlatten = refProfile[refSourceGroup];
+                    actualGroupKey = refSourceGroup;
+                  }
+                }
+                
+                const baseGroupType = actualGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                
+                let targetSuffix = null;
+                for (const [mappedGroup, sourceGroup] of Object.entries(wordFileMappings)) {
+                  if (typeof sourceGroup !== 'string') continue;
+                  
+                  const sourceBase = sourceGroup.replace(/_\d{8}_\d{6,9}$/, '');
+                  
+                  if (sourceBase === baseGroupType || sourceGroup === actualGroupKey) {
+                    const suffixMatch = mappedGroup.match(/^([A-Z]+)(\d*)$/);
+                    if (suffixMatch) {
+                      targetSuffix = suffixMatch[2];
+                      break;
+                    }
+                  }
+                }
+                
+                if (targetSuffix === null) {
+                  const groupMatch = baseGroupType.match(/^([A-Z]+)(\d*)$/);
+                  if (groupMatch) {
+                    targetSuffix = groupMatch[2];
+                  }
+                }
+                
+                Object.keys(dataToFlatten).forEach(fieldName => {
+                  if (fieldName === 'fromProfile' || fieldName === 'sourceGroup') {
+                    return;
+                  }
+                  
+                  const groupTypeMatch = baseGroupType.match(/^([A-Z]+)/);
+                  const groupType = groupTypeMatch ? groupTypeMatch[1] : null;
+                  
+                  if (groupType === 'MEN' || groupType === 'INFO') {
+                    if (targetSuffix) {
+                      flattenedData[`${fieldName}${targetSuffix}`] = dataToFlatten[fieldName];
+                    } else {
+                      flattenedData[fieldName] = dataToFlatten[fieldName];
+                    }
+                  } else {
+                    flattenedData[fieldName] = dataToFlatten[fieldName];
+                  }
+                });
+              }
+            });
+            
+            filteredProfiles.push({
+              name: profileName,
+              data: flattenedData
+            });
+          }
+        });
+
+        if (filteredProfiles.length === 0) {
+          showError(`Không có hồ sơ nào sử dụng file "${fileName}"`);
+          return;
+        }
+
+        const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+        const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+        const filePath = `${folderPath}\\${fileName}`;
+        const placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
+        
+        if (!placeholders || placeholders.length === 0) {
+          showError(`Không tìm thấy placeholder nào trong file "${fileName}"`);
+          return;
+        }
+
+        const config = await window.loadFolderConfig(folderPath);
+        const placeholderInfo = {};
+        const fieldOrder = {};
+        
+        if (config && config.fieldSchemas) {
+          Object.entries(config.fieldSchemas).forEach(([schemaName, schema]) => {
+            if (schema.fields) {
+              schema.fields.forEach(field => {
+                placeholderInfo[field.name] = {
+                  label: field.label || field.name,
+                  schema: schemaName
+                };
+                fieldOrder[field.name] = field.order || 999;
+              });
+            }
+          });
+        }
+
+        const localStorageSubgroups = new Set();
+        if (config && config.fieldMappings) {
+          Object.values(config.fieldMappings).forEach(mappingArray => {
+            if (Array.isArray(mappingArray)) {
+              mappingArray.forEach(mapping => {
+                if (mapping.source === 'localStorage' && mapping.subgroups) {
+                  mapping.subgroups.forEach(subgroup => {
+                    localStorageSubgroups.add(subgroup.id);
+                  });
+                }
+              });
+            }
+          });
+        }
+
+        const placeholdersWithLabels = [];
+        
+        placeholders.forEach(ph => {
+          const info = placeholderInfo[ph];
+          if (info && info.schema === 'PageInfo') {
+            return;
+          }
+          
+          const phMatch = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+          if (phMatch) {
+            const baseName = phMatch[1];
+            const number = phMatch[2];
+            const subgroupId = `MEN${number}`;
+            
+            if (localStorageSubgroups.has(subgroupId)) {
+              return;
+            }
+          }
+          
+          let label = ph;
+          let schema = 'Unknown';
+          
+          if (ph.endsWith('TXT')) {
+            const baseName = ph.slice(0, -3);
+            const baseInfo = placeholderInfo[baseName];
+            if (baseInfo) {
+              label = `${baseInfo.label} (chữ)`;
+              schema = baseInfo.schema;
+            } else {
+              label = `${baseName} (chữ)`;
+            }
+          }
+          else {
+            const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+            if (match) {
+              const baseName = match[1];
+              const number = match[2];
+              
+              const baseInfo = placeholderInfo[baseName];
+              if (baseInfo) {
+                schema = baseInfo.schema;
+              }
+              
+              if (baseName === 'Name') {
+                label = `Họ và tên ${number}`;
+              } else {
+                if (baseInfo) {
+                  label = baseInfo.label;
+                } else {
+                  label = baseName;
+                }
+              }
+            }
+            else {
+              if (info) {
+                label = info.label;
+                schema = info.schema;
+              }
+            }
+          }
+          
+          placeholdersWithLabels.push({
+            name: ph,
+            label: label,
+            schema: schema
+          });
+        });
+        
+        placeholdersWithLabels.sort((a, b) => {
+          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'PageInfo': 3, 'Unknown': 999 };
+          const orderA = schemaOrder[a.schema] || 999;
+          const orderB = schemaOrder[b.schema] || 999;
+          
+          if (orderA !== orderB) {
+            return orderA - orderB;
+          }
+          
+          const getNumericSuffix = (name) => {
+            const match = name.match(/(\d+)$/);
+            return match ? parseInt(match[1]) : 999999;
+          };
+          
+          const getBaseName = (name) => {
+            return name.replace(/\d+$/, '');
+          };
+          
+          const suffixA = getNumericSuffix(a.name);
+          const suffixB = getNumericSuffix(b.name);
+          
+          if (suffixA !== suffixB) {
+            return suffixA - suffixB;
+          }
+          
+          const baseA = getBaseName(a.name);
+          const baseB = getBaseName(b.name);
+          
+          const fieldOrderA = fieldOrder[baseA] || 999;
+          const fieldOrderB = fieldOrder[baseB] || 999;
+          
+          if (fieldOrderA !== fieldOrderB) {
+            return fieldOrderA - fieldOrderB;
+          }
+          
+          return baseA.localeCompare(baseB);
+        });
+
+        if (placeholdersWithLabels.length === 0) {
+          showError(`Không có placeholder hợp lệ để xuất Excel`);
+          return;
+        }
+
+        const result = await window.ipcRenderer.invoke('export-profiles-to-excel', {
+          commune: commune,
+          folderName: this.selectedFolder.name,
+          fileName: fileName,
+          profiles: filteredProfiles,
+          placeholders: placeholdersWithLabels
+        });
+
+        if (result.success) {
+          showSuccess(`Đã xuất ${filteredProfiles.length} hồ sơ ra Excel thành công!`);
+        } else {
+          showError(`Không thể xuất Excel: ${result.error}`);
+        }
+      } catch (error) {
+        showError(`Lỗi xuất Excel: ${error.message}`);
       }
     }
 

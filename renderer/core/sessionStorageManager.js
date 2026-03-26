@@ -750,7 +750,7 @@
         if (baseKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
-          displayName = `${displayData.QSH || "TT thửa đất"} (${formattedTime})`;
+          displayName = `${displayData.QSD || "TT thửa đất"} (${formattedTime})`;
         } else if (baseKey.startsWith("HOME")) {
           displayName = `Thông tin khác (${formattedTime})`;
         } else {
@@ -760,7 +760,7 @@
         if (groupKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"}`;
         } else if (groupKey.startsWith("INFO")) {
-          displayName = `${displayData.QSH || "TT thửa đất"}`;
+          displayName = `${displayData.QSD || "TT thửa đất"}`;
         } else if (groupKey.startsWith("HOME")) {
           displayName = `Thông tin khác`;
         } else {

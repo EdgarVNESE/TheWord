@@ -170,7 +170,7 @@
   }
   
   function getSessionDataForCurrentGroup(formData, suffix) {
-    const qshKey = suffix ? `QSH${suffix}` : 'QSH';
+    const qshKey = suffix ? `QSD${suffix}` : 'QSD';
     const tdsKey = suffix ? `TDS${suffix}` : 'TDS';
     const tbdKey = suffix ? `TBD${suffix}` : 'TBD';
     const qshValue = formData[qshKey];

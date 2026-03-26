@@ -80,10 +80,10 @@ function generateInfoData() {
   const loaiDatType = randomItem(landTypes);
   
   return {
-    QSH: generateQSH(),
+    QSD: generateQSH(),
     So_so: `CH ${randomInt(10000, 99999)}`,
-    Ngay_capD: generateDate(2015, 2024),
-    Noi_capD: `UBND ${ward.name}`,
+    Ngay_capG: generateDate(2015, 2024),
+    Noi_capG: `UBND ${ward.name}`,
     TDS: String(randomInt(1, 500)),
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
@@ -220,7 +220,7 @@ function generateProfile(profileId, allProfiles) {
 
 function generateTestData(numProfiles) {
   console.log(`Generating ${numProfiles} test profiles...`);
-  const communes = ['Xã Ea Kar', 'Xã Ea Knốp', 'Xã ', 'Xã D', 'Xã E'];
+  const communes = ['Xã Ea Kar', 'Xã Ea Knốp'];
   
   const data = {
     theword_profiles: {},
@@ -239,14 +239,12 @@ function generateTestData(numProfiles) {
     const commune = communes[i % communes.length];
     
     const shortName = randomItem(shortNames);
-    const month = randomInt(1, 12);
-    const year = randomInt(2024, 2027);
-    const profileName = `${shortName}-${month}/${year}`;
+    const number = randomInt(1, 999);
+    const profileName = `${shortName}-${number}`;
     
     const profileData = generateProfile(i, allProfiles);
     data.theword_profiles[commune][profileName] = profileData;
     
-    // Tạo thời gian ngẫu nhiên trong khoảng 2 năm qua
     const createdTime = Date.now() - randomInt(0, 2 * 365 * 24 * 60 * 60 * 1000);
     const lastUsedTime = createdTime + randomInt(0, Date.now() - createdTime);
     
@@ -261,7 +259,6 @@ function generateTestData(numProfiles) {
       console.log(`Generated ${i}/${numProfiles} profiles...`);
     }
   }
-  
   const endTime = Date.now();
   console.log(`\nGeneration completed in ${(endTime - startTime) / 1000}s`);
   

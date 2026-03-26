@@ -1261,3 +1261,119 @@ app.on('will-quit', async () => {
     });
   } catch (err) {}
 });
+
+ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, fileName, profiles, placeholders }) => {
+  try {
+    const ExcelJS = require('exceljs');
+    
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Danh sách hồ sơ');
+    
+    const headers = ['STT', ...placeholders.map(p => p.label)];
+    const headerRow = worksheet.addRow(headers);
+    
+    headerRow.font = { bold: true };
+    headerRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFD3D3D3' }
+    };
+    headerRow.alignment = {
+      wrapText: true,
+      vertical: 'middle',
+      horizontal: 'center'
+    };
+    headerRow.eachCell((cell) => {
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+    });
+    
+    const defaultAlignment = {
+      wrapText: true,
+      vertical: 'middle',
+      horizontal: 'center'
+    };
+    
+    const defaultBorder = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+    
+    profiles.forEach((profile, index) => {
+      const rowData = [index + 1];
+      
+      placeholders.forEach((placeholder) => {
+        let value = profile.data[placeholder.name];
+        
+        if ((value === null || value === undefined) && /\d+$/.test(placeholder.name)) {
+          const baseNameMatch = placeholder.name.match(/^([A-Za-z_]+?)(\d+)$/);
+          if (baseNameMatch) {
+            const baseName = baseNameMatch[1];
+            value = profile.data[baseName];
+          }
+        }
+        
+        if (value === null || value === undefined) {
+          value = '';
+        } else if (typeof value === 'object') {
+          if (value.value !== undefined) {
+            value = String(value.value);
+          } else {
+            value = JSON.stringify(value);
+          }
+        } else {
+          value = String(value);
+        }
+        
+        rowData.push(value);
+      });
+      
+      const row = worksheet.addRow(rowData);
+      row.alignment = defaultAlignment;
+      row.eachCell((cell) => {
+        cell.border = defaultBorder;
+      });
+    });
+    
+    worksheet.columns.forEach((column, index) => {
+      let maxLength = headers[index] ? headers[index].length : 10;
+      column.eachCell({ includeEmpty: false }, (cell) => {
+        const cellValue = cell.value ? String(cell.value) : '';
+        if (cellValue.length > maxLength) {
+          maxLength = cellValue.length;
+        }
+      });
+      column.width = Math.min(maxLength + 2, 50);
+    });
+    
+    const fileNameWithoutExt = path.basename(fileName, '.docx');
+    const defaultFileName = `${commune}_${fileNameWithoutExt}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    
+    const { filePath, canceled } = await dialog.showSaveDialog({
+      title: 'Chọn nơi lưu file Excel',
+      defaultPath: path.join(app.getPath('downloads'), defaultFileName),
+      filters: [
+        { name: 'Excel Files', extensions: ['xlsx'] },
+        { name: 'All Files', extensions: ['*'] }
+      ],
+      properties: ['createDirectory']
+    });
+    
+    if (canceled || !filePath) {
+      return { success: false, error: 'Đã hủy' };
+    }
+    
+    await workbook.xlsx.writeFile(filePath);
+    await shell.openPath(path.dirname(filePath));
+    
+    return { success: true, filePath: filePath };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});

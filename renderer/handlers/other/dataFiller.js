@@ -8,7 +8,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   if (groupData) {
     if (groupData.Name || groupData.CCCD || groupData.GT) {
       groupType = 'MEN';
-    } else if (groupData.QSH || groupData.TDS || groupData.TBD) {
+    } else if (groupData.QSD || groupData.TDS || groupData.TBD) {
       groupType = 'INFO';
     } else if (groupData.Kinh_Gui || groupData.NamePG || groupData.Chuc_Vu) {
       groupType = 'HOME';
