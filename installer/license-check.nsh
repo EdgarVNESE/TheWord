@@ -252,9 +252,9 @@ ${Else}
     SendMessage $KeyInput ${EM_SETPASSWORDCHAR} 42 0
 ${EndIf}
 
-; Refresh để cập nhật hiển thị
-GetDlgItem $1 $LicenseDialog 0
-InvalidateRect $KeyInput 0 1
+; Force redraw để cập nhật hiển thị
+ShowWindow $KeyInput ${SW_HIDE}
+ShowWindow $KeyInput ${SW_SHOW}
 
 FunctionEnd
 
