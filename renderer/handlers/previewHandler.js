@@ -130,14 +130,32 @@ class PreviewHandler {
             
             if (profileData && Object.keys(profileData).length > 0) {
               const groupMappings = {};
+              const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
               
-              for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                if (savedGroupData && typeof savedGroupData === 'object') {
-                  const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+              if (reusedGroupSources && reusedGroupSources.size > 0) {
+                reusedGroupSources.forEach((sourceInfo, groupKey) => {
+                  const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
                   
-                  if (baseGroupKey.startsWith('HOME')) continue;
+                  if (baseGroupKey.startsWith('HOME')) return;
                   
-                  groupMappings[baseGroupKey] = savedGroupKey;
+                  for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                    const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                    
+                    if (savedBaseKey === baseGroupKey) {
+                      groupMappings[baseGroupKey] = savedGroupKey;
+                      break;
+                    }
+                  }
+                });
+              } else {
+                for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                  if (savedGroupData && typeof savedGroupData === 'object') {
+                    const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                    
+                    if (baseGroupKey.startsWith('HOME')) continue;
+                    
+                    groupMappings[baseGroupKey] = savedGroupKey;
+                  }
                 }
               }
               
