@@ -100,11 +100,9 @@
               defaultValues[fieldName] && 
               defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
           
-          // Kiểm tra và loại bỏ Ngay_Full mặc định
           if (fieldName === 'Ngay_Full') {
             const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
             const ngay = formData.Ngay ? formData.Ngay.trim() : '';
-            // Nếu không có Dia_Chi và Ngay thực sự thì không lưu Ngay_Full
             if (!diaChi && !ngay) {
               return;
             }

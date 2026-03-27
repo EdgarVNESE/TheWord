@@ -37,8 +37,6 @@
     try {
       const data = window.fileStorage?.session?.getItemSync(PROFILE_METADATA_KEY);
       const metadata = data || {};
-      
-      // Migration: Add createdAt for existing profiles that don't have it
       const profiles = getAllProfiles();
       let needsUpdate = false;
       
@@ -49,14 +47,12 @@
           }
           
           if (!metadata[commune][profileName]) {
-            // New profile without any metadata
             metadata[commune][profileName] = {
               createdAt: Date.now(),
               lastUsed: Date.now()
             };
             needsUpdate = true;
           } else if (!metadata[commune][profileName].createdAt) {
-            // Existing profile without createdAt
             metadata[commune][profileName].createdAt = metadata[commune][profileName].lastUsed || Date.now();
             needsUpdate = true;
           }
@@ -199,7 +195,6 @@
     profiles[commune][finalProfileName] = {};
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
     
-    // Cập nhật metadata với createdAt cho hồ sơ mới
     updateProfileMetadata(commune, finalProfileName, true);
     selectProfile(commune, finalProfileName);
     return { commune, profile: finalProfileName };

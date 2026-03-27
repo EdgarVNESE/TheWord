@@ -373,11 +373,9 @@
         filteredFormData[key] = formData[key];
       });
       
-      // Calculate Tong_st from SLA to SLG before saving
       const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
       const suffixes = new Set(['']);
       
-      // Find all suffixes used in the form data
       Object.keys(filteredFormData).forEach(key => {
         slFields.forEach(field => {
           if (key.startsWith(field)) {
@@ -389,7 +387,6 @@
         });
       });
       
-      // Calculate Tong_st for each suffix
       suffixes.forEach(suffix => {
         let total = 0;
         let hasAnyValue = false;
@@ -405,7 +402,6 @@
           }
         });
         
-        // Only set Tong_st if we have at least one SL value
         if (hasAnyValue && total > 0) {
           const tongStKey = `Tong_st${suffix}`;
           filteredFormData[tongStKey] = total.toString();

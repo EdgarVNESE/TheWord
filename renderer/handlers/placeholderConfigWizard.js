@@ -227,7 +227,6 @@
         let maxOrder = 0;
         schemaFields.fields.forEach(field => {
           if (field.type === type && field.order) {
-            // Với textarea, chỉ lấy order < 20
             if (type === 'textarea' && field.order < 20) {
               maxOrder = Math.max(maxOrder, field.order);
             } else if (type !== 'textarea') {
