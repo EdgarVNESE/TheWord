@@ -81,7 +81,7 @@ function generateInfoData() {
   
   return {
     GCN_so: generateQSH(),
-    So_so: `CH ${randomInt(10000, 99999)}`,
+    S_vaoso: `CH ${randomInt(10000, 99999)}`,
     Ngay_capG: generateDate(2015, 2024),
     Noi_capG: `UBND ${ward.name}`,
     TDS: String(randomInt(1, 500)),

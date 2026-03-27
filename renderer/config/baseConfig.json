@@ -27,8 +27,7 @@
         {"name":"NameT","label":"Họ và tên","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
         {"name":"Date","order":3,"label":"Ngày sinh","type":"date","required":true,"aliases":"NS"},
         {"name":"QH","order":3,"label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
-        {"name":"SDT","order":4,"label":"Số điện thoại","type":"text","dotPlaceholder":"........................","required":false},
-        {"name":"Email","order":4,"label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false},
+        {"name":"MST","order":4,"label":"Mã số thuế","type":"number"},
         {"name":"Sex","order":5,"label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
         {"name":"Folk","order":6,"label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true,"aliases":"D_toc"},
         {"name":"CCCD","order":7,"label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
@@ -37,13 +36,14 @@
         {"name":"QDLHS","order":9,"label":"Quyết định ly hôn số","type":"text","required":true},
         {"name":"Ngay_capHN","order":9,"label":"Ngày cấp HN","type":"date","required":true},
         {"name":"Noi_capHN","order":9,"label":"Nơi cấp HN","type":"textarea","placeholder":"  ","required":true},
-        {"name":"MST","order":10,"label":"Mã số thuế","type":"number"},
-        {"name":"TLKT","order":10,"label":"Trích lục khai tử","type":"text","required":true},
-        {"name":"Noi_capTu","order":10,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
-        {"name":"Ngay_capTu","order":10,"label":"Ngày cấp giấy tử","type":"date","required":true},
-        {"name":"Date_Tu","order":10,"label":"Ngày mất","type":"date","required":true},
-        {"name":"STK","label":"Số tài khoản","type":"textarea","order":11,"required":false,"placeholder":"Nhập STK ngân hàng"},
-        {"name":"Address","order":11,"label":"Thường trú tại","type":"address-select","required":true,"aliases":"TT_tai"}
+        {"name":"TLKT","order":11,"label":"Trích lục khai tử","type":"text","required":true},
+        {"name":"Noi_capTu","order":11,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
+        {"name":"Ngay_capTu","order":11,"label":"Ngày cấp giấy tử","type":"date","required":true},
+        {"name":"Date_Tu","order":11,"label":"Ngày mất","type":"date","required":true},
+        {"name":"SDT","order":12,"label":"Số điện thoại","type":"text","dotPlaceholder":"........................","required":false},
+        {"name":"Email","order":12,"label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false},
+        {"name":"STK","label":"Số tài khoản","type":"textarea","order":13,"required":false,"placeholder":"Nhập STK ngân hàng"},
+        {"name":"Address","order":14,"label":"Thường trú tại","type":"address-select","required":true,"aliases":"TT_tai"}
       ]
     },
     "LandInfo": {
