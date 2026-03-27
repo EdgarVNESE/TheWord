@@ -968,19 +968,40 @@
         <div class="excel-export-modal" id="excelExportModal">
           <div class="excel-export-modal-content">
             <div class="excel-export-modal-header">
-              <h3>📊 Xuất Excel - Chọn Xã</h3>
+              <h3>📊 Xuất Excel</h3>
               <button class="excel-export-modal-close" id="closeExcelExportBtn">&times;</button>
             </div>
             <div class="excel-export-modal-body">
-              <p class="excel-export-description">File: <strong>${fileName}</strong></p>
-              <p class="excel-export-description">Chọn xã để xuất danh sách hồ sơ ra Excel:</p>
-              <div class="commune-list">
-                ${communes.map(commune => `
-                  <div class="commune-item" data-commune="${commune}">
-                    <span class="commune-icon">📍</span>
-                    <span class="commune-name">${commune}</span>
+              <div class="excel-file-info">
+                <span class="excel-file-label">File:</span>
+                <span class="excel-file-name">${fileName}</span>
+              </div>
+              
+              <div class="excel-date-filter">
+                <h4 class="excel-section-title">Lọc theo thời gian</h4>
+                <div class="excel-date-inputs">
+                  <div class="excel-date-field">
+                    <label>Từ tháng</label>
+                    <input type="text" id="excelDateFrom" class="excel-date-input" placeholder="Chọn tháng/năm">
                   </div>
-                `).join('')}
+                  <div class="excel-date-separator">→</div>
+                  <div class="excel-date-field">
+                    <label>Đến tháng</label>
+                    <input type="text" id="excelDateTo" class="excel-date-input" placeholder="Chọn tháng/năm">
+                  </div>
+                </div>
+                <p class="excel-hint">Để trống để xuất tất cả hồ sơ</p>
+              </div>
+              
+              <div class="excel-commune-filter">
+                <h4 class="excel-section-title">Chọn xã</h4>
+                <div class="excel-commune-grid">
+                  ${communes.map(commune => `
+                    <button class="excel-commune-btn" data-commune="${commune}">
+                      ${commune}
+                    </button>
+                  `).join('')}
+                </div>
               </div>
             </div>
           </div>
@@ -992,6 +1013,26 @@
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       const modal = document.getElementById('excelExportModal');
       modal.style.display = 'flex';
+      
+      const dateFromInput = document.getElementById('excelDateFrom');
+      const dateToInput = document.getElementById('excelDateTo');
+      
+      if (dateFromInput && window.flatpickr) {
+        window.flatpickr(dateFromInput, {
+          locale: 'vn',
+          dateFormat: 'm/Y',
+          plugins: [new window.monthSelectPlugin({ shorthand: true, dateFormat: 'm/Y', altFormat: 'F Y' })]
+        });
+      }
+      
+      if (dateToInput && window.flatpickr) {
+        window.flatpickr(dateToInput, {
+          locale: 'vn',
+          dateFormat: 'm/Y',
+          plugins: [new window.monthSelectPlugin({ shorthand: true, dateFormat: 'm/Y', altFormat: 'F Y' })]
+        });
+      }
+      
       const closeModal = () => {
         modal.style.display = 'none';
         setTimeout(() => {
@@ -1006,17 +1047,19 @@
         }
       });
 
-      const communeItems = modal.querySelectorAll('.commune-item');
-      communeItems.forEach(item => {
-        item.addEventListener('click', async () => {
-          const commune = item.getAttribute('data-commune');
+      const communeBtns = modal.querySelectorAll('.excel-commune-btn');
+      communeBtns.forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const commune = btn.getAttribute('data-commune');
+          const dateFrom = dateFromInput?.value;
+          const dateTo = dateToInput?.value;
           closeModal();
-          await this.exportExcelForCommune(commune, fileName);
+          await this.exportExcelForCommune(commune, fileName, dateFrom, dateTo);
         });
       });
     }
 
-    async exportExcelForCommune(commune, fileName) {
+    async exportExcelForCommune(commune, fileName, dateFrom, dateTo) {
       try {
         showInfo('Đang xử lý...');
         const profiles = window.profileManager.getCommuneProfiles(commune);
@@ -1030,8 +1073,37 @@
         const allProfiles = window.profileManager.getAllProfiles();
         const filteredProfiles = [];
         
+        let fromDate = null;
+        let toDate = null;
+        if (dateFrom) {
+          const [month, year] = dateFrom.split('/');
+          fromDate = new Date(parseInt(year), parseInt(month) - 1, 1);
+        }
+        if (dateTo) {
+          const [month, year] = dateTo.split('/');
+          toDate = new Date(parseInt(year), parseInt(month) - 1, 1);
+          toDate.setMonth(toDate.getMonth() + 1);
+          toDate.setDate(0);
+          toDate.setHours(23, 59, 59, 999); 
+        }
+        
         Object.keys(profiles).forEach(profileName => {
           const profileMeta = metadata[commune]?.[profileName];
+          
+          if (fromDate || toDate) {
+            if (profileMeta && profileMeta.createdAt) {
+              const createdDate = new Date(profileMeta.createdAt);
+              if (fromDate && createdDate < fromDate) {
+                return;
+              }
+              if (toDate && createdDate > toDate) {
+                return;
+              }
+            } else {
+              return;
+            }
+          }
+          
           if (profileMeta && profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
             const flattenedData = {};
             const profileData = profiles[profileName];
