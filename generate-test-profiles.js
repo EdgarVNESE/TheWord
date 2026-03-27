@@ -80,7 +80,7 @@ function generateInfoData() {
   const loaiDatType = randomItem(landTypes);
   
   return {
-    QSD: generateQSH(),
+    GCN_so: generateQSH(),
     So_so: `CH ${randomInt(10000, 99999)}`,
     Ngay_capG: generateDate(2015, 2024),
     Noi_capG: `UBND ${ward.name}`,
@@ -96,7 +96,7 @@ function generateInfoData() {
     },
     Resp: randomItem(['A', 'B']),
     Money: `${randomInt(10, 500)},000,000`,
-    NG: 'Công nhận QSDĐ như giao đất không thu tiền sử dụng đất',
+    NG: 'Công nhận QSĐ như giao đất không thu tiền sử dụng đất',
     THSD: `${randomInt(2040, 2070)}`,
     AddressD: generateAddress()
   };

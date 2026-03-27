@@ -50,7 +50,7 @@
       "description": "Thông tin đất đai",
       "applicableTo": ["LAND"],
       "fields": [
-        {"name":"QSD","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập QSD đất","required":true},
+        {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
         {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"textarea","required":true},
         {"name":"Noi_capTL","label":"Nơi cấp trích lục","type":"textarea","order":3,"required":false},
