@@ -1,6 +1,6 @@
 {
   "name": "TheWord",
-  "version": "7.8.0",
+  "version": "7.9.0",
   "description": "Hệ thống tự động hóa văn bản Word",
   "main": "main.js",
   "scripts": {

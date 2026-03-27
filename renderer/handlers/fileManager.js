@@ -1125,6 +1125,7 @@
               if (groupData && typeof groupData === 'object') {
                 let dataToFlatten = groupData;
                 let actualGroupKey = groupKey;
+                let isReference = false;
                 
                 if (groupData.fromProfile && groupData.sourceGroup) {
                   const refCommune = groupData.fromProfile.commune || commune;
@@ -1134,19 +1135,21 @@
                   
                   if (refProfile && refProfile[refSourceGroup]) {
                     dataToFlatten = refProfile[refSourceGroup];
-                    actualGroupKey = refSourceGroup;
+                    isReference = true;
                   }
                 }
                 
-                const baseGroupType = actualGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                
+                if (baseGroupType.startsWith('HOME')) {
+                  return;
+                }
                 
                 let targetSuffix = null;
                 for (const [mappedGroup, sourceGroup] of Object.entries(wordFileMappings)) {
                   if (typeof sourceGroup !== 'string') continue;
                   
-                  const sourceBase = sourceGroup.replace(/_\d{8}_\d{6,9}$/, '');
-                  
-                  if (sourceBase === baseGroupType || sourceGroup === actualGroupKey) {
+                  if (sourceGroup === groupKey) {
                     const suffixMatch = mappedGroup.match(/^([A-Z]+)(\d*)$/);
                     if (suffixMatch) {
                       targetSuffix = suffixMatch[2];
@@ -1173,8 +1176,22 @@
                   if (groupType === 'MEN' || groupType === 'INFO') {
                     if (targetSuffix) {
                       flattenedData[`${fieldName}${targetSuffix}`] = dataToFlatten[fieldName];
+                      
+                      if (fieldName.endsWith('TXT')) {
+                        const baseName = fieldName.slice(0, -3);
+                        if (dataToFlatten[baseName]) {
+                          flattenedData[`${baseName}${targetSuffix}TXT`] = dataToFlatten[baseName];
+                        }
+                      }
                     } else {
                       flattenedData[fieldName] = dataToFlatten[fieldName];
+                      
+                      if (fieldName.endsWith('TXT')) {
+                        const baseName = fieldName.slice(0, -3);
+                        if (dataToFlatten[baseName]) {
+                          flattenedData[`${baseName}TXT`] = dataToFlatten[baseName];
+                        }
+                      }
                     }
                   } else {
                     flattenedData[fieldName] = dataToFlatten[fieldName];

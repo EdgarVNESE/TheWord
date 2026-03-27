@@ -105,54 +105,39 @@ class PreviewHandler {
 
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
-        if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
+        const sessionFormData = this.createSessionFormData(exportData.formData);
+        
+        if (window.sessionStorageManager && window.mainAppInstance) {
+          const saved = window.sessionStorageManager.saveFormData(
+            exportData.fileName,
+            sessionFormData,
+            window.stateManager.getReusedGroups(),
+            window.stateManager.getReusedGroupSources(),
+            window.mainAppInstance.currentConfig
+          );
+        }
+        
+        if (window.saveStorage && typeof window.saveStorage === 'function') {
+          await window.saveStorage();
+        }
+        
+        await new Promise(resolve => setTimeout(resolve, 100));
         
         if (window.profileManager) {
           const profileId = window.profileManager.getSelectedProfileId();
           if (profileId && profileId.commune && profileId.profile) {
             const profileData = window.profileManager.getSelectedProfile();
-            if (profileData) {
+            
+            if (profileData && Object.keys(profileData).length > 0) {
               const groupMappings = {};
-              const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
               
-              if (reusedGroupSources && reusedGroupSources.size > 0) {
-                reusedGroupSources.forEach((sourceInfo, groupKey) => {
-                  const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
+              for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                if (savedGroupData && typeof savedGroupData === 'object') {
+                  const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
                   
-                  let foundSourceKey = null;
-                  if (sourceInfo && sourceInfo.sourceGroupKey) {
-                    const sourceBaseKey = sourceInfo.sourceGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    
-                    for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                      const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                      
-                      if (savedBaseKey === sourceBaseKey) {
-                        foundSourceKey = savedGroupKey;
-                        break;
-                      }
-                    }
-                    
-                    if (foundSourceKey) {
-                      groupMappings[baseGroupKey] = foundSourceKey;
-                    }
-                  } else {
-                    for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                      const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                      
-                      if (savedBaseKey === baseGroupKey) {
-                        groupMappings[baseGroupKey] = savedGroupKey;
-                        break;
-                      }
-                    }
-                  }
-                });
-              } else {
-                for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                  if (savedGroupData && typeof savedGroupData === 'object' && 
-                      !savedGroupData.fromProfile && !savedGroupData.sourceGroup) {
-                    const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    groupMappings[baseGroupKey] = savedGroupKey;
-                  }
+                  if (baseGroupKey.startsWith('HOME')) continue;
+                  
+                  groupMappings[baseGroupKey] = savedGroupKey;
                 }
               }
               
@@ -166,19 +151,6 @@ class PreviewHandler {
               }
             }
           }
-        }
-        
-        // Tạo dữ liệu riêng cho lưu session (loại bỏ Ngay_Full mặc định)
-        const sessionFormData = this.createSessionFormData(exportData.formData);
-        
-        if (window.sessionStorageManager && window.mainAppInstance) {
-          const saved = window.sessionStorageManager.saveFormData(
-            exportData.fileName,
-            sessionFormData,
-            window.stateManager.getReusedGroups(),
-            window.stateManager.getReusedGroupSources(),
-            window.mainAppInstance.currentConfig
-          );
         }
 
         if (window.mainAppInstance) {
@@ -208,16 +180,13 @@ class PreviewHandler {
     }
   }
 
-  // Hàm helper để tạo dữ liệu cho session (loại bỏ Ngay_Full mặc định)
   createSessionFormData(formData) {
     const sessionData = { ...formData };
     
-    // Kiểm tra và loại bỏ Ngay_Full nếu nó chỉ là giá trị mặc định
     if (sessionData.Ngay_Full) {
       const diaChi = sessionData.Dia_Chi ? sessionData.Dia_Chi.trim() : '';
       const ngay = sessionData.Ngay ? sessionData.Ngay.trim() : '';
       
-      // Nếu không có Dia_Chi và Ngay thực sự thì loại bỏ Ngay_Full
       if (!diaChi && !ngay) {
         delete sessionData.Ngay_Full;
       }

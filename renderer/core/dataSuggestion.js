@@ -7,13 +7,11 @@
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
     
-    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
     Object.keys(allProfiles).forEach(commune => {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') return;
       
       Object.keys(communeData).forEach(profile => {
-        // Bỏ qua profile hiện tại
         if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
         
         const profileData = communeData[profile];
@@ -33,10 +31,8 @@
             sourceCommune = groupData.fromProfile.commune;
             sourceProfile = groupData.fromProfile.profile;
             sourceGroupKey = groupData.sourceGroup;
-            
-            // Bỏ qua nếu tham chiếu đến profile hiện tại
+          
             if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
-            
             const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
             if (refProfileData && refProfileData[sourceGroupKey]) {
               actualData = refProfileData[sourceGroupKey];
@@ -87,21 +83,19 @@
     return results;
   }
 
-  function findSimilarByQSH(searchQSH) {
-    if (!searchQSH || searchQSH.trim().length < 1) return [];
-    const searchTrim = searchQSH.trim();
+  function findSimilarByQSD(searchQSD) {
+    if (!searchQSD || searchQSD.trim().length < 1) return [];
+    const searchTrim = searchQSD.trim();
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
     
-    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
     Object.keys(allProfiles).forEach(commune => {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') return;
       
       Object.keys(communeData).forEach(profile => {
-        // Bỏ qua profile hiện tại
         if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
         
         const profileData = communeData[profile];
@@ -121,27 +115,25 @@
             sourceCommune = groupData.fromProfile.commune;
             sourceProfile = groupData.fromProfile.profile;
             sourceGroupKey = groupData.sourceGroup;
-            
-            // Bỏ qua nếu tham chiếu đến profile hiện tại
+
             if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
-            
             const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
             if (refProfileData && refProfileData[sourceGroupKey]) {
               actualData = refProfileData[sourceGroupKey];
             } else {return;}
           }
           
-          const qsh = actualData.QSH || '';
-          if (!qsh) return;
+          const qsd = actualData.QSD || '';
+          if (!qsd) return;
           
-          const qshTrim = qsh.trim();
+          const qsdTrim = qsd.trim();
           let similarity = 0;
           
-          if (qshTrim === searchTrim) {
+          if (qsdTrim === searchTrim) {
             similarity = 100;
-          } else if (qshTrim.includes(searchTrim)) {
+          } else if (qsdTrim.includes(searchTrim)) {
             similarity = 80;
-          } else if (searchTrim.includes(qshTrim)) {
+          } else if (searchTrim.includes(qsdTrim)) {
             similarity = 70;
           }
           
@@ -154,8 +146,8 @@
                 groupKey: sourceGroupKey,
                 data: actualData,
                 similarity,
-                matchField: 'QSH',
-                matchValue: qsh,
+                matchField: 'QSD',
+                matchValue: qsd,
                 usedInProfiles: []
               });
             }
@@ -178,13 +170,11 @@
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
     
-    // Duyệt qua cấu trúc 3-tier: commune -> profile -> data
     Object.keys(allProfiles).forEach(commune => {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') return;
       
       Object.keys(communeData).forEach(profile => {
-        // Bỏ qua profile hiện tại
         if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
         
         const profileData = communeData[profile];
@@ -205,7 +195,6 @@
             sourceProfile = groupData.fromProfile.profile;
             sourceGroupKey = groupData.sourceGroup;
             
-            // Bỏ qua nếu tham chiếu đến profile hiện tại
             if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
             
             const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
@@ -292,8 +281,6 @@
   function showSuggestionModal(inputElement, results) {
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
-    
-    // Lấy danh sách các xã từ results
     const communes = [...new Set(results.map(r => r.commune))].sort();
     const communeOptions = communes.map(commune => 
       `<option value="${commune}">${commune}</option>`
@@ -380,8 +367,8 @@
     const data = result.data;
     const displayFields = matchField === 'Name' 
       ? ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
-      : matchField === 'QSH'
-      ? ['QSH', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD']
+      : matchField === 'QSD'
+      ? ['QSD', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD']
       : ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
     
     const fieldsHTML = displayFields
@@ -431,7 +418,7 @@
       Noi_Cap: 'Nơi cấp',
       Ngay_Cap: 'Ngày cấp',
       Address: 'Địa chỉ',
-      QSH: 'Quyền sử dụng',
+      QSD: 'Quyền sử dụng',
       TDS: 'Thửa số',
       TBD: 'Tờ bản đồ',
       S: 'Diện tích',
@@ -464,7 +451,7 @@
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : 
-                       result.matchField === 'QSH' ? 'thửa đất' : 'MEN';
+                       result.matchField === 'QSD' ? 'thửa đất' : 'MEN';
       showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
     }
   }
@@ -488,17 +475,17 @@
     if (inputElement.dataset.suggestionSetup === 'true') {return;}    
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const isNameField = /^Name\d*$/.test(fieldName);
-    const isQSHField = /^QSH\d*$/.test(fieldName);
+    const isQSDField = /^QSD\d*$/.test(fieldName);
     const isNamePGField = /^NamePG\d*$/.test(fieldName);
     
-    if (!isNameField && !isQSHField && !isNamePGField) return;
+    if (!isNameField && !isQSDField && !isNamePGField) return;
     inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce((value) => {
       if (isNameField) {
         const results = findSimilarByName(value);
         showSuggestionIcon(inputElement, results);
-      } else if (isQSHField) {
-        const results = findSimilarByQSH(value);
+      } else if (isQSDField) {
+        const results = findSimilarByQSD(value);
         showSuggestionIcon(inputElement, results);
       } else if (isNamePGField) {
         const results = findSimilarByNamePG(value);
@@ -517,7 +504,7 @@
 
   function setupAllSuggestions() {
     document.querySelectorAll('input[data-ph^="Name"]').forEach(input => {setupSuggestion(input);});
-    document.querySelectorAll('input[data-ph^="QSH"]').forEach(input => {setupSuggestion(input);});
+    document.querySelectorAll('input[data-ph^="QSD"]').forEach(input => {setupSuggestion(input);});
     document.querySelectorAll('input[data-ph^="NamePG"]').forEach(input => {setupSuggestion(input);});
   }
 
@@ -528,12 +515,12 @@
           if (node.nodeType === 1) {
             if (node.tagName === 'INPUT') {
               const dataPh = node.getAttribute('data-ph');
-              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('QSH') || dataPh.startsWith('NamePG'))) {
+              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('QSD') || dataPh.startsWith('NamePG'))) {
                 setupSuggestion(node);
               }
             }
             if (node.querySelectorAll) {
-              node.querySelectorAll('input[data-ph^="Name"], input[data-ph^="QSH"], input[data-ph^="NamePG"]').forEach(input => {
+              node.querySelectorAll('input[data-ph^="Name"], input[data-ph^="QSD"], input[data-ph^="NamePG"]').forEach(input => {
                 setupSuggestion(input);
               });
             }
@@ -546,7 +533,7 @@
   }
 
   if (typeof window !== 'undefined') {
-    window.dataSuggestion = {findSimilarByName, findSimilarByQSH, findSimilarByNamePG, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
+    window.dataSuggestion = {findSimilarByName, findSimilarByQSD, findSimilarByNamePG, setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal};
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startObservingDOM);
     } else {
