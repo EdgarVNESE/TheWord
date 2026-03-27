@@ -1276,12 +1276,8 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     }
     
     const formatLandPriceValue = (value) => {
-      if (typeof value !== 'string' || (!value.startsWith('[') && !value.startsWith('lp_'))) {
-        return value;
-      }
-      
+      if (typeof value !== 'string' || (!value.startsWith('[') && !value.startsWith('lp_'))) {return value;}
       let dataArray = [];
-      
       if (value.startsWith('[')) {
         try {
           const parsed = JSON.parse(value);
@@ -1308,27 +1304,19 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
         const formatted = landPrices.map((landPrice) => {
           const parts = [];
           if (landPrice.subUnit) parts.push(landPrice.subUnit);
-          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-            parts.push(`đoạn từ ${landPrice.roadFrom}`);
-          }
-          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-            parts.push(`đến ${landPrice.roadTo}`);
-          }
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
           const text = parts.join(' ');
           const position = landPrice.position || 1;
           return `Vị trí ${position}: ${text}`;
         }).join('; ');
-        
         return formatted;
       }
-      
       return value;
     };
     
     const formatLoaiDatF = (value) => {
-      if (!value || typeof value !== 'string' || !value.trim()) {
-        return value;
-      }
+      if (!value || typeof value !== 'string' || !value.trim()) {return value;}
       
       try {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
@@ -1346,9 +1334,7 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     };
     
     const formatLoaiDatD = (value) => {
-      if (!value || typeof value !== 'string' || !value.trim()) {
-        return value;
-      }
+      if (!value || typeof value !== 'string' || !value.trim()) {return value;}
       
       try {
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
@@ -1376,7 +1362,6 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Danh sách hồ sơ');
-    
     const headers = ['STT', ...placeholders.map(p => p.label)];
     const headerRow = worksheet.addRow(headers);
     
@@ -1415,19 +1400,12 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     
     profiles.forEach((profile, index) => {
       const rowData = [index + 1];
-      
       placeholders.forEach((placeholder) => {
         let value = profile.data[placeholder.name];
         value = formatLandPriceValue(value);
         
-        if (placeholder.name.match(/^Loai_Dat_F\d*$/)) {
-          value = formatLoaiDatF(value);
-        }
-        
-        if (placeholder.name.match(/^Loai_Dat_D\d*$/)) {
-          value = formatLoaiDatD(value);
-        }
-        
+        if (placeholder.name.match(/^Loai_Dat_F\d*$/)) {value = formatLoaiDatF(value);}
+        if (placeholder.name.match(/^Loai_Dat_D\d*$/)) {value = formatLoaiDatD(value);}
         if (value === null || value === undefined) {
           value = '';
         } else if (typeof value === 'object') {
@@ -1435,9 +1413,7 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
             value = String(value.value);
           } else if (Array.isArray(value)) {
             value = value.map(v => {
-              if (typeof v === 'object' && v.value !== undefined) {
-                return v.value;
-              }
+              if (typeof v === 'object' && v.value !== undefined) {return v.value;}
               return v;
             }).join(', ');
           } else {
@@ -1466,16 +1442,13 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       let maxLength = headers[index] ? headers[index].length : 10;
       column.eachCell({ includeEmpty: false }, (cell) => {
         const cellValue = cell.value ? String(cell.value) : '';
-        if (cellValue.length > maxLength) {
-          maxLength = cellValue.length;
-        }
+        if (cellValue.length > maxLength) {maxLength = cellValue.length;}
       });
       column.width = Math.min(maxLength + 2, 50);
     });
     
     const fileNameWithoutExt = path.basename(fileName, '.docx');
     const defaultFileName = `${commune}_${fileNameWithoutExt}_${new Date().toISOString().split('T')[0]}.xlsx`;
-    
     const { filePath, canceled } = await dialog.showSaveDialog({
       title: 'Chọn nơi lưu file Excel',
       defaultPath: path.join(app.getPath('downloads'), defaultFileName),
@@ -1486,13 +1459,9 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       properties: ['createDirectory']
     });
     
-    if (canceled || !filePath) {
-      return { success: false, error: 'Đã hủy' };
-    }
-    
+    if (canceled || !filePath) {return { success: false, error: 'Đã hủy' };}
     await workbook.xlsx.writeFile(filePath);
     await shell.openPath(path.dirname(filePath));
-    
     return { success: true, filePath: filePath };
   } catch (error) {
     return { success: false, error: error.message };

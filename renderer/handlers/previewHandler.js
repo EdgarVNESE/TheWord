@@ -106,7 +106,6 @@ class PreviewHandler {
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
         const sessionFormData = this.createSessionFormData(exportData.formData);
-        
         if (window.sessionStorageManager && window.mainAppInstance) {
           const saved = window.sessionStorageManager.saveFormData(
             exportData.fileName,
@@ -117,43 +116,95 @@ class PreviewHandler {
           );
         }
         
-        if (window.saveStorage && typeof window.saveStorage === 'function') {
-          await window.saveStorage();
-        }
-        
+        if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         await new Promise(resolve => setTimeout(resolve, 100));
-        
         if (window.profileManager) {
           const profileId = window.profileManager.getSelectedProfileId();
           if (profileId && profileId.commune && profileId.profile) {
             const profileData = window.profileManager.getSelectedProfile();
             
             if (profileData && Object.keys(profileData).length > 0) {
+              const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+              const folderPath = `${templatesRoot}\\${exportData.folderPath.replace(/\//g, '\\')}`;
+              const filePath = `${folderPath}\\${exportData.fileName}`;
+              const placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
+              const config = await window.loadFolderConfig(folderPath);
+              const personalInfoFields = new Set();
+              const landInfoFields = new Set();
+              
+              if (config && config.fieldSchemas) {
+                if (config.fieldSchemas.PersonalInfo && config.fieldSchemas.PersonalInfo.fields) {
+                  config.fieldSchemas.PersonalInfo.fields.forEach(field => {
+                    personalInfoFields.add(field.name.toLowerCase());
+                    if (field.aliases) {
+                      field.aliases.split(',').forEach(alias => {
+                        personalInfoFields.add(alias.trim().toLowerCase());
+                      });
+                    }
+                  });
+                }
+                if (config.fieldSchemas.LandInfo && config.fieldSchemas.LandInfo.fields) {
+                  config.fieldSchemas.LandInfo.fields.forEach(field => {
+                    landInfoFields.add(field.name.toLowerCase());
+                    if (field.aliases) {
+                      field.aliases.split(',').forEach(alias => {
+                        landInfoFields.add(alias.trim().toLowerCase());
+                      });
+                    }
+                  });
+                }
+              }
+              
+              const usedGroupPrefixes = new Set();
+              if (placeholders && placeholders.length > 0) {
+                placeholders.forEach(ph => {
+                  let cleanPh = ph;
+                  if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {cleanPh = ph.slice(0, -3);}
+                  
+                  const match = cleanPh.match(/^([A-Za-z_]+?)(\d*)$/);
+                  if (match) {
+                    const baseName = match[1].toLowerCase();
+                    const suffix = match[2];
+                    
+                    if (personalInfoFields.has(baseName)) {
+                      if (suffix) {usedGroupPrefixes.add(`MEN${suffix}`);}
+                    } else if (landInfoFields.has(baseName)) {
+                      if (suffix) {
+                        usedGroupPrefixes.add(`INFO${suffix}`);
+                      } else {
+                        usedGroupPrefixes.add('INFO');
+                      }
+                    }
+                  }
+                });
+              }
+              
               const groupMappings = {};
               const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
               
               if (reusedGroupSources && reusedGroupSources.size > 0) {
                 reusedGroupSources.forEach((sourceInfo, groupKey) => {
                   const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                  
                   if (baseGroupKey.startsWith('HOME')) return;
-                  
+                  if (!usedGroupPrefixes.has(baseGroupKey)) return;
                   for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                     const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    
                     if (savedBaseKey === baseGroupKey) {
                       groupMappings[baseGroupKey] = savedGroupKey;
                       break;
                     }
                   }
                 });
-              } else {
-                for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                  if (savedGroupData && typeof savedGroupData === 'object') {
-                    const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    
-                    if (baseGroupKey.startsWith('HOME')) continue;
-                    
+              }
+              
+              for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                if (savedGroupData && typeof savedGroupData === 'object') {
+                  const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                  
+                  if (baseGroupKey.startsWith('HOME')) continue;
+                  if (!usedGroupPrefixes.has(baseGroupKey)) continue;
+                  
+                  if (!groupMappings[baseGroupKey]) {
                     groupMappings[baseGroupKey] = savedGroupKey;
                   }
                 }
