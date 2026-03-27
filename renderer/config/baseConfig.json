@@ -97,7 +97,7 @@
         {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":11,"required":false},
         {"name":"HTSD","order":12,"label":"Hình thức sử dụng","type":"htsd_custom","required":true},
         {"name":"VTTD","order":12,"label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
-        {"name":"VT","label":"Vị trí thửa đất","type":"land_price_ref","order":12,"required":false},
+        {"name":"VT_td","label":"Vị trí thửa đất","type":"land_price_ref","order":12,"required":false},
         {"name":"NG","label":"Nguồn gốc","type":"select-or-textarea","order":13,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê"],"placeholder":"Chọn hoặc nhập tay...","dotPlaceholder":"..........................................................................................................."},
         {"name":"AddressD","order":14,"label":"Địa chỉ thửa đất","type":"address-select","required":true,"aliases":"Diachidat"},
         {"name":"AddressTBT","order":14,"label":"Địa chỉ thông báo thuế","type":"address-select","aliases":"DiachiTBT"},
@@ -106,7 +106,7 @@
         {"name":"Dia_diem","order":15,"label":"Địa điểm","type":"textarea","required":false,"placeholder":"Nhập địa điểm"},
         {"name":"Exp","order":15,"label":"Năm chăm sóc/năm kinh doanh","type":"textarea","required":true},
         {"name":"CMD","label":"Chuyển mục đích","type":"select-or-textarea","order":16,"required":false,"options":["thuê đất","chuyển mục đích sử dung đất"]},
-        {"name":"KV","order":20,"label":"Đoạn đường/khu vực","type":"textarea","required":false},
+        {"name":"DD_kv","order":20,"label":"Đoạn đường/khu vực","type":"textarea","required":false},
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },

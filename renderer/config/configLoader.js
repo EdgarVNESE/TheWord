@@ -9,6 +9,9 @@ async function loadBaseConfig() {
   if (baseConfig) return baseConfig;
   try {
     baseConfig = await ipcRenderer.invoke('read-base-config');
+    if (typeof window !== 'undefined') {
+      window.baseConfig = baseConfig;
+    }
     return baseConfig;
   } catch (error) {
     console.error('Error loading baseConfig.json:', error);

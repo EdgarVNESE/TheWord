@@ -240,7 +240,7 @@ function ensureLocalStorage() {
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, localStoragePath);
     } else {
-      fs.writeFileSync(localStoragePath, JSON.stringify({ saved_people: [], label_config: {} }, null, 2), 'utf8');
+      fs.writeFileSync(localStoragePath, JSON.stringify({ saved_people: [] }, null, 2), 'utf8');
     }
   }
   return localStoragePath;
@@ -771,7 +771,7 @@ ipcMain.handle("read-local-storage", async (event) => {
       return { success: true, data: JSON.parse(defaultData) };
     }
     
-    return { success: true, data: { saved_people: [], label_config: {} } };
+    return { success: true, data: { saved_people: [] } };
   } catch (err) {
     return { success: false, error: err.message };
   }

@@ -131,6 +131,16 @@ class PreviewHandler {
               const config = await window.loadFolderConfig(folderPath);
               const personalInfoFields = new Set();
               const landInfoFields = new Set();
+              const localStorageSubgroups = new Set();
+              
+              // Find which groups this specific template file uses
+              let templateGroups = [];
+              if (config && config.templates) {
+                const templateDef = config.templates.find(t => t.filename === exportData.fileName);
+                if (templateDef && templateDef.groups) {
+                  templateGroups = templateDef.groups;
+                }
+              }
               
               if (config && config.fieldSchemas) {
                 if (config.fieldSchemas.PersonalInfo && config.fieldSchemas.PersonalInfo.fields) {
@@ -155,25 +165,73 @@ class PreviewHandler {
                 }
               }
               
+              // Check baseConfig for localStorage subgroups, but only for groups used by this template
+              if (window.baseConfig && window.baseConfig.fieldMappings) {
+                if (window.baseConfig.fieldMappings.PersonalInfo) {
+                  window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
+                    if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                      // Check if any of the applicableGroups are in this template's groups
+                      const hasApplicableGroup = mappingDef.applicableGroups && 
+                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      
+                      if (hasApplicableGroup) {
+                        mappingDef.subgroups.forEach(sg => {
+                          const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                          localStorageSubgroups.add(subgroupId.toLowerCase());
+                        });
+                      }
+                    }
+                  });
+                }
+                if (window.baseConfig.fieldMappings.LandInfo) {
+                  window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
+                    if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                      const hasApplicableGroup = mappingDef.applicableGroups && 
+                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      
+                      if (hasApplicableGroup) {
+                        mappingDef.subgroups.forEach(sg => {
+                          const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                          localStorageSubgroups.add(subgroupId.toLowerCase());
+                        });
+                      }
+                    }
+                  });
+                }
+              }
+              
               const usedGroupPrefixes = new Set();
+              
               if (placeholders && placeholders.length > 0) {
                 placeholders.forEach(ph => {
                   let cleanPh = ph;
                   if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {cleanPh = ph.slice(0, -3);}
                   
-                  const match = cleanPh.match(/^([A-Za-z_]+?)(\d*)$/);
+                  const match = cleanPh.match(/^([A-Za-z_]+)(\d*)$/);
                   if (match) {
                     const baseName = match[1].toLowerCase();
                     const suffix = match[2];
+                    const fullNameLower = cleanPh.toLowerCase();
+                    
+                    // Skip if full placeholder is a localStorage subgroup
+                    if (localStorageSubgroups.has(fullNameLower)) {
+                      return;
+                    }
                     
                     if (personalInfoFields.has(baseName)) {
-                      if (suffix) {usedGroupPrefixes.add(`MEN${suffix}`);}
-                    } else if (landInfoFields.has(baseName)) {
-                      if (suffix) {
-                        usedGroupPrefixes.add(`INFO${suffix}`);
-                      } else {
-                        usedGroupPrefixes.add('INFO');
+                      const groupPrefix = suffix ? `MEN${suffix}` : 'MEN1';
+                      // Skip if the resulting group prefix is a localStorage subgroup
+                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {
+                        return;
                       }
+                      usedGroupPrefixes.add(groupPrefix);
+                    } else if (landInfoFields.has(baseName)) {
+                      const groupPrefix = suffix ? `INFO${suffix}` : 'INFO';
+                      // Skip if the resulting group prefix is a localStorage subgroup
+                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {
+                        return;
+                      }
+                      usedGroupPrefixes.add(groupPrefix);
                     }
                   }
                 });
@@ -186,12 +244,32 @@ class PreviewHandler {
                 reusedGroupSources.forEach((sourceInfo, groupKey) => {
                   const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
                   if (baseGroupKey.startsWith('HOME')) return;
+                  if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) return;
                   if (!usedGroupPrefixes.has(baseGroupKey)) return;
-                  for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                    const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    if (savedBaseKey === baseGroupKey) {
-                      groupMappings[baseGroupKey] = savedGroupKey;
-                      break;
+                  
+                  if (sourceInfo && sourceInfo.sourceGroupKey) {
+                    const sourceBaseKey = sourceInfo.sourceGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                    
+                    if (profileData[sourceInfo.sourceGroupKey]) {
+                      groupMappings[baseGroupKey] = sourceInfo.sourceGroupKey;
+                    } else {
+                      for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                        const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                        if (savedBaseKey === sourceBaseKey) {
+                          groupMappings[baseGroupKey] = savedGroupKey;
+                          break;
+                        }
+                      }
+                    }
+                  } else if (profileData[groupKey]) {
+                    groupMappings[baseGroupKey] = groupKey;
+                  } else {
+                    for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                      const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                      if (savedBaseKey === baseGroupKey) {
+                        groupMappings[baseGroupKey] = savedGroupKey;
+                        break;
+                      }
                     }
                   }
                 });
@@ -202,6 +280,8 @@ class PreviewHandler {
                   const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
                   
                   if (baseGroupKey.startsWith('HOME')) continue;
+                  // Skip localStorage subgroups - they are not tracked in wordFiles
+                  if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) continue;
                   if (!usedGroupPrefixes.has(baseGroupKey)) continue;
                   
                   if (!groupMappings[baseGroupKey]) {
@@ -209,6 +289,7 @@ class PreviewHandler {
                   }
                 }
               }
+              
               
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(

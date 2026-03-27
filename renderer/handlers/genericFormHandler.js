@@ -893,6 +893,8 @@ function setupInlineAddButtonListeners() {
 
 function collectGenericFormData() {
   const data = {};
+  const localStoragePersonIds = {};
+  
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
     const groupKey = buttonContainer.getAttribute('data-group');
     const suffix = buttonContainer.getAttribute('data-suffix');
@@ -901,6 +903,8 @@ function collectGenericFormData() {
       const personId = activeButton.getAttribute('data-person-id');
       const person = window.getPersonById ? window.getPersonById(personId) : null;
       if (person && person.data) {
+        localStoragePersonIds[groupKey] = personId;
+        
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
           data[placeholder] = person.data[key];
@@ -1219,6 +1223,7 @@ function collectGenericFormData() {
     }
   });
   
+  window._localStoragePersonIds = localStoragePersonIds;
   return data;
 }
 

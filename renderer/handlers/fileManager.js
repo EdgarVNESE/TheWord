@@ -1210,6 +1210,16 @@
         }
 
         const config = await window.loadFolderConfig(folderPath);
+        
+        // Find which groups this specific template file uses
+        let templateGroups = [];
+        if (config && config.templates) {
+          const templateDef = config.templates.find(t => t.filename === fileName);
+          if (templateDef && templateDef.groups) {
+            templateGroups = templateDef.groups;
+          }
+        }
+        
         const placeholderInfo = {};
         const fieldOrder = {};
         const aliasMap = {};
@@ -1235,19 +1245,40 @@
           });
         }
 
+        // Check baseConfig for localStorage subgroups, but only for groups used by this template
         const localStorageSubgroups = new Set();
-        if (config && config.fieldMappings) {
-          Object.values(config.fieldMappings).forEach(mappingArray => {
-            if (Array.isArray(mappingArray)) {
-              mappingArray.forEach(mapping => {
-                if (mapping.source === 'localStorage' && mapping.subgroups) {
-                  mapping.subgroups.forEach(subgroup => {
-                    localStorageSubgroups.add(subgroup.id);
+        if (window.baseConfig && window.baseConfig.fieldMappings) {
+          if (window.baseConfig.fieldMappings.PersonalInfo) {
+            window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                // Check if any of the applicableGroups are in this template's groups
+                const hasApplicableGroup = mappingDef.applicableGroups && 
+                  mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
                   });
                 }
-              });
-            }
-          });
+              }
+            });
+          }
+          if (window.baseConfig.fieldMappings.LandInfo) {
+            window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                const hasApplicableGroup = mappingDef.applicableGroups && 
+                  mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
+                  });
+                }
+              }
+            });
+          }
         }
 
         const placeholdersWithLabels = [];

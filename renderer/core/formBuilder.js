@@ -18,88 +18,63 @@
           </div>
         `;
       }
+      // For date fields, use text input (flatpickr will be applied later)
+      // For number fields (like CCCD), use text to allow formatted values (e.g., 051.085.017.813)
+      const inputType = (type === 'date' || type === 'number') ? 'text' : type;
       return `
         <div class="${className}-field${widthClass}">
           <label class="${className}-label">${label}${requiredMark}</label>
-          <input type="${type}" id="${id}" class="${className}-input" value="${value}" placeholder="${placeholder}">
+          <input type="${inputType}" id="${id}" class="${className}-input" value="${value}" placeholder="${placeholder}">
         </div>
       `;
     }
     static buildPersonFormFields(mode = 'add', personData = {}) {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
-      const genderLabel = window.personDataService?.getLabel('GT') || 'Giới tính';
-      const nameLabel = window.personDataService?.getLabel('Name') || 'Họ và tên';
-      const dateLabel = window.personDataService?.getLabel('Date') || 'Ngày sinh';
-      const cccdLabel = window.personDataService?.getLabel('CCCD') || 'Số CCCD';
-      const noiCapLabel = window.personDataService?.getLabel('Noi_Cap') || 'Nơi cấp';
-      const ngayCapLabel = window.personDataService?.getLabel('Ngay_Cap') || 'Ngày cấp';
-      const addressLabel = window.personDataService?.getLabel('Address') || 'Địa chỉ';
-      const fields = [
-        {
-          type: 'select',
-          id: `${prefix}GT`,
-          label: genderLabel,
-          value: data.GT || 'Ông',
-          required: true,
-          options: [
-            { value: 'Ông', label: 'Ông' },
-            { value: 'Bà', label: 'Bà' }
-          ]
-        },
-        {
-          type: 'text',
-          id: `${prefix}Name`,
-          label: nameLabel,
-          value: data.Name || '',
-          placeholder: 'Nhập họ và tên',
-          required: true
-        },
-        {
-          type: 'text',
-          id: `${prefix}Date`,
-          label: dateLabel,
-          value: data.Date || '',
-          placeholder: 'dd/mm/yyyy',
-          required: true
-        },
-        {
-          type: 'text',
-          id: `${prefix}CCCD`,
-          label: cccdLabel,
-          value: data.CCCD || '',
-          placeholder: 'Nhập số CCCD',
-          required: true
-        },
-        {
-          type: 'select',
-          id: `${prefix}NoiCap`,
-          label: noiCapLabel,
-          value: data.Noi_Cap || 'Cục Cảnh sát QLHC về TTXH',
-          required: true,
-          options: [
-            { value: 'Cục Cảnh sát QLHC về TTXH', label: 'Cục Cảnh sát QLHC về TTXH' },
-            { value: 'Bộ công an', label: 'Bộ công an' }
-          ]
-        },
-        {
-          type: 'text',
-          id: `${prefix}NgayCap`,
-          label: ngayCapLabel,
-          value: data.Ngay_Cap || '',
-          placeholder: 'dd/mm/yyyy',
-          required: true
-        },
-        {
-          type: 'text',
-          id: `${prefix}Address`,
-          label: addressLabel,
-          value: data.Address || '',
-          placeholder: 'Nhập hộ khẩu thường trú',
-          required: true,
-          fullWidth: true
-        }
-      ];
+      
+      // Get fields from baseConfig
+      if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
+        console.error('baseConfig not loaded');
+        return '';
+      }
+      
+      const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
+      
+      // Only show specific fields for localStorage (same as before)
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
+      
+      // Build fields dynamically from baseConfig, but only for allowed fields
+      const fields = personalInfoFields
+        .filter(fieldDef => allowedFields.includes(fieldDef.name))
+        .map(fieldDef => {
+          const fieldId = `${prefix}${fieldDef.name}`;
+          const fieldValue = data[fieldDef.name] || fieldDef.defaultValue || '';
+          
+          const field = {
+            type: fieldDef.type,
+            id: fieldId,
+            label: fieldDef.label,
+            value: fieldValue,
+            placeholder: fieldDef.placeholder || `Nhập ${fieldDef.label.toLowerCase()}`,
+            required: fieldDef.required || false
+          };
+          
+          // Add options for select fields
+          if (fieldDef.type === 'select' && fieldDef.options) {
+            field.options = fieldDef.options.map(opt => ({
+              value: opt,
+              label: opt
+            }));
+          }
+          
+          // Mark full-width fields (like Address)
+          if (fieldDef.name === 'Address') {
+            field.fullWidth = true;
+          }
+          
+          return field;
+        });
+      
       return fields.map(field => this.buildField(field)).join('');
     }
     static buildPersonForm(mode = 'add', personData = {}, personId = null) {
@@ -122,15 +97,32 @@
     }
     static collectPersonFormData(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
-      return {
-        GT: document.getElementById(`${prefix}GT`)?.value || '',
-        Name: document.getElementById(`${prefix}Name`)?.value.trim() || '',
-        Date: document.getElementById(`${prefix}Date`)?.value.trim() || '',
-        CCCD: document.getElementById(`${prefix}CCCD`)?.value.trim() || '',
-        Noi_Cap: document.getElementById(`${prefix}NoiCap`)?.value || '',
-        Ngay_Cap: document.getElementById(`${prefix}NgayCap`)?.value.trim() || '',
-        Address: document.getElementById(`${prefix}Address`)?.value.trim() || ''
-      };
+      const data = {};
+      
+      // Get fields from baseConfig
+      if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
+        console.error('baseConfig not loaded');
+        return data;
+      }
+      
+      const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
+      
+      // Only collect specific fields for localStorage
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
+      
+      // Collect data for each allowed field
+      personalInfoFields
+        .filter(fieldDef => allowedFields.includes(fieldDef.name))
+        .forEach(fieldDef => {
+          const fieldId = `${prefix}${fieldDef.name}`;
+          const element = document.getElementById(fieldId);
+          
+          if (element) {
+            data[fieldDef.name] = element.value.trim();
+          }
+        });
+      
+      return data;
     }
     static showFormError(message) {
       const errorDiv = document.getElementById('personFormError');
@@ -142,6 +134,30 @@
     static hideFormError() {
       const errorDiv = document.getElementById('personFormError');
       if (errorDiv) {errorDiv.style.display = 'none';}
+    }
+    
+    static setupDatePickers(mode = 'add') {
+      const prefix = mode === 'edit' ? 'edit' : 'add';
+      
+      // Setup flatpickr for Date field (Ngày sinh)
+      const dateInput = document.getElementById(`${prefix}Date`);
+      if (dateInput && window.flatpickr) {
+        window.flatpickr(dateInput, {
+          dateFormat: 'd/m/Y',
+          locale: 'vn',
+          allowInput: true
+        });
+      }
+      
+      // Setup flatpickr for Ngay_cap field (Ngày cấp)
+      const ngayCapInput = document.getElementById(`${prefix}Ngay_cap`);
+      if (ngayCapInput && window.flatpickr) {
+        window.flatpickr(ngayCapInput, {
+          dateFormat: 'd/m/Y',
+          locale: 'vn',
+          allowInput: true
+        });
+      }
     }
   }
 

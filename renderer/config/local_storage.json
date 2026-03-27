@@ -1,13 +1,4 @@
 {
-  "label_config": {
-    "Name": "Họ và tên",
-    "GT": "Giới tính",
-    "Date": "Ngày sinh",
-    "CCCD": "Số CMND/CCCD",
-    "Noi_Cap": "Nơi cấp",
-    "Ngay_Cap": "Ngày cấp",
-    "Address": "HKTT"
-  },
   "saved_people": [
     {
       "id": "PERSON1",
@@ -17,8 +8,8 @@
         "Name": "BÙI VĂN HẢO",
         "Date": "01/05/1985",
         "CCCD": "051.085.017.813",
-        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
-        "Ngay_Cap": "24/11/2023",
+        "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_cap": "24/11/2023",
         "Address": "thôn Ea Sô 1, xã Ea Knốp, tỉnh Đắk Lắk"
       }
     },
@@ -30,8 +21,8 @@
         "Name": "TRẦN THỊ NGỌC DIỄM",
         "Date": "1992",
         "CCCD": "066.192.004.803",
-        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
-        "Ngay_Cap": "24/11/2023",
+        "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_cap": "24/11/2023",
         "Address": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk"
       }
     },
@@ -43,8 +34,8 @@
         "Name": "NGUYỄN THỊ THẢO",
         "Date": "07/08/1993",
         "CCCD": "066.193.013.570",
-        "Noi_Cap": "Cục Cảnh sát QLHC về TTXH",
-        "Ngay_Cap": "27/12/2021",
+        "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_cap": "27/12/2021",
         "Address": "thôn 2, xã Ea Knốp, tỉnh Đắk Lắk"
       }
     }

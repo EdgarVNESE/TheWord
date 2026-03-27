@@ -9,68 +9,80 @@
 
     async loadPeople() {
       try {
-        if (window.ipcRenderer) {
-          const result = await window.ipcRenderer.invoke('read-local-storage');
-          if (result.success && result.data) {
-            const data = result.data;
-            this.people = data.saved_people || [];
-            let hasUpdates = false;
-            this.people.forEach(person => {
-              const oldNameMatch = person.name.match(/Người (\d+)/);
-              if (oldNameMatch) {
-                person.name = `NV ${oldNameMatch[1]}`;
-                hasUpdates = true;
-              }
-            });
-            
-            if (hasUpdates) {await this.savePeople(this.people);}
-            
-            if (data.label_config) {
-              Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
-              this.labelsLoaded = true;
-            }
-            this.isLoaded = true;
-            return this.people;
-          }
-        }
+        await this.loadLabelsFromBaseConfig();
         
-        const response = await fetch('renderer/config/local_storage.json');
-        if (!response.ok) {
+        if (!window.ipcRenderer) {
+          console.error('IPC Renderer not available');
           this.people = [];
+          this.isLoaded = true;
           return [];
         }
         
-        const data = await response.json();
-        this.people = data.saved_people || [];
-        
-        let hasUpdates = false;
-        this.people.forEach(person => {
-          const oldNameMatch = person.name.match(/Người (\d+)/);
-          if (oldNameMatch) {
-            person.name = `NV ${oldNameMatch[1]}`;
-            hasUpdates = true;
-          }
-        });
-        
-        if (data.label_config) {
-          Object.entries(data.label_config).forEach(([key, label]) => {this.labels.set(key, label);});
-          this.labelsLoaded = true;
+        const result = await window.ipcRenderer.invoke('read-local-storage');
+        if (result.success && result.data) {
+          const data = result.data;
+          this.people = data.saved_people || [];
+          let hasUpdates = false;
+          this.people.forEach(person => {
+            const oldNameMatch = person.name.match(/Người (\d+)/);
+            if (oldNameMatch) {
+              person.name = `NV ${oldNameMatch[1]}`;
+              hasUpdates = true;
+            }
+          });
+          
+          if (hasUpdates) {await this.savePeople(this.people);}
+          
+          this.isLoaded = true;
+          return this.people;
         }
-        this.isLoaded = true;
-        return this.people;
-      } catch (error) {
+        
         this.people = [];
+        this.isLoaded = true;
         return [];
+      } catch (error) {
+        console.error('Failed to load people:', error);
+        this.people = [];
+        this.isLoaded = true;
+        return [];
+      }
+    }
+    
+    async loadLabelsFromBaseConfig() {
+      if (this.labelsLoaded) return;
+      
+      try {
+        // Try to get from window.baseConfig first
+        if (window.baseConfig && window.baseConfig.fieldSchemas && window.baseConfig.fieldSchemas.PersonalInfo) {
+          const fields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
+          fields.forEach(field => {
+            this.labels.set(field.name, field.label);
+          });
+          this.labelsLoaded = true;
+          return;
+        }
+        
+        // Otherwise load from file
+        const response = await fetch('renderer/config/baseConfig.json');
+        if (response.ok) {
+          const baseConfig = await response.json();
+          if (baseConfig.fieldSchemas && baseConfig.fieldSchemas.PersonalInfo) {
+            const fields = baseConfig.fieldSchemas.PersonalInfo.fields;
+            fields.forEach(field => {
+              this.labels.set(field.name, field.label);
+            });
+            this.labelsLoaded = true;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load labels from baseConfig:', error);
       }
     }
 
     async savePeople(people) {
       try {
         if (!window.ipcRenderer) {return false;}
-        const labelConfig = {};
-        this.labels.forEach((value, key) => {labelConfig[key] = value;});
         const data = {
-          label_config: labelConfig,
           saved_people: people
         };
         const result = await window.ipcRenderer.invoke('write-local-storage', data);
@@ -142,20 +154,35 @@
 
     validatePersonData(data) {
       const errors = [];
-      const requiredFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address'];
-      requiredFields.forEach(field => {
-        if (!data[field] || data[field].trim() === '') {
-          const label = this.getLabel(field);
-          errors.push(`${label} không được để trống`);
-        }
-      });
+      
+      // Get required fields from baseConfig
+      if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
+        errors.push('Không thể load cấu hình fields');
+        return {isValid: false, errors: errors};
+      }
+      
+      const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
+      
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
+      
+      personalInfoFields
+        .filter(fieldDef => allowedFields.includes(fieldDef.name))
+        .forEach(fieldDef => {
+          if (fieldDef.required) {
+            if (!data[fieldDef.name] || data[fieldDef.name].trim() === '') {
+              errors.push(`${fieldDef.label} không được để trống`);
+            }
+          }
+        });
+      
       if (data.CCCD && data.CCCD.trim() !== '') {
-        const cccdValue = window.REGEX_HELPERS.removeNonDigits(data.CCCD.trim());
-        if (!window.REGEX.CCCD_PATTERN.test(cccdValue)) {
+        const cccdValue = window.REGEX_HELPERS?.removeNonDigits(data.CCCD.trim()) || data.CCCD.trim();
+        if (window.REGEX && window.REGEX.CCCD_PATTERN && !window.REGEX.CCCD_PATTERN.test(cccdValue)) {
           const label = this.getLabel('CCCD');
           errors.push(`${label} phải là 9 hoặc 12 số`);
         }
       }
+      
       return {isValid: errors.length === 0, errors: errors};
     }
 

@@ -234,6 +234,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
+            // Load baseConfig first
+            if (window.loadBaseConfig) {
+                await window.loadBaseConfig();
+            }
+            
             if (window.fileStorage?.session) {await window.fileStorage.session.init();}
             
             if (window.updateProfileIndicator) {window.updateProfileIndicator();}
