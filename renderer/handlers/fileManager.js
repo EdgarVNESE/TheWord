@@ -137,24 +137,19 @@
           </div>
         `;
       }).join('');
-
       container.innerHTML = html;
     }
 
     async selectFolder(folderName) {
       const folder = this.folders.find(f => f.name === folderName);
       if (!folder) return;
-
       this.selectedFolder = folder;
       this.files = await this.loadFilesInFolder(folder.path);
       this.renderFolderList();
       this.renderFileList();
-    
       localStorage.setItem('lastSelectedFolder', folderName);
-      
       const addBtn = document.getElementById('addFileBtn');
       if (addBtn) addBtn.disabled = false;
-      
       const headerName = document.getElementById('currentFolderName');
       if (headerName) headerName.textContent = folder.name;
     }
@@ -162,7 +157,6 @@
     renderFileList() {
       const container = document.getElementById('fileListContainer');
       if (!container) return;
-
       if (!this.selectedFolder) {
         container.innerHTML = `
           <div class="file-empty-state">
@@ -205,7 +199,6 @@
           </div>
         `;
       }).join('');
-
       container.innerHTML = html;
     }
 
@@ -220,7 +213,6 @@
         input.type = 'file';
         input.accept = '.docx';
         input.multiple = false;
-
         input.onchange = async (e) => {
           const file = e.target.files[0];
           if (!file) return;
@@ -240,18 +232,12 @@
             const buffer = Array.from(new Uint8Array(arrayBuffer));
             let tempPath = null;
             try {
-              tempPath = await window.ipcRenderer.invoke('save-temp-file', {
-                buffer: buffer,
-                fileName: file.name
-              });
+              tempPath = await window.ipcRenderer.invoke('save-temp-file', {buffer: buffer, fileName: file.name});
             } catch (tempError) {
               throw new Error(`Không thể lưu file tạm: ${tempError.message}`);
             }
 
-            if (!tempPath) {
-              throw new Error('Không nhận được đường dẫn file tạm từ hệ thống');
-            }
-            
+            if (!tempPath) {throw new Error('Không nhận được đường dẫn file tạm từ hệ thống');}
             await this.showConfigWizard(file.name, tempPath);
           } catch (error) {
             showError(`Không thể thêm file\n\n${error.message}\n\nVui lòng thử lại.`);
@@ -276,14 +262,8 @@
       }
     }
 
-    async addPlaceholdersToBaseConfig(placeholderConfigs) {
-      await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
-    }
-
-    async deleteFieldFromBaseConfig(schemaName, fieldName) {
-      await window.ipcRenderer.invoke('delete-field-from-base-config', { schemaName, fieldName });
-    }
-
+    async addPlaceholdersToBaseConfig(placeholderConfigs) {await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);}
+    async deleteFieldFromBaseConfig(schemaName, fieldName) {await window.ipcRenderer.invoke('delete-field-from-base-config', { schemaName, fieldName });}
     async showConfigWizard(fileName, tempFilePath) {
           try {
             if (!this.selectedFolder) {
@@ -296,7 +276,6 @@
             const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
             const filePath = tempFilePath;
             if (!tempFilePath) {throw new Error('Temp file path is missing');}
-
             const analyzer = new window.PlaceholderAnalyzer();
             const analysis = await analyzer.analyzePlaceholders(filePath);
             if (!analysis.placeholders || analysis.placeholders.length === 0) {
@@ -338,10 +317,7 @@
 
             if (detectionResult.hasNewPlaceholders) {
               const placeholderConfigWizard = window.placeholderConfigWizard;
-              const placeholderConfigs = await placeholderConfigWizard.open(
-                detectionResult.newPlaceholders,
-                mergedConfig
-              );
+              const placeholderConfigs = await placeholderConfigWizard.open(detectionResult.newPlaceholders, mergedConfig);
 
               if (!placeholderConfigs) {
                 showInfo('Đã hủy cấu hình placeholder mới');
@@ -352,10 +328,7 @@
               try {
                 await this.addPlaceholdersToBaseConfig(placeholderConfigs);
                 showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
-                
-                if (window.clearConfigCache) {
-                  window.clearConfigCache();
-                }
+                if (window.clearConfigCache) {window.clearConfigCache();}
               } catch (error) {
                 console.error('Error adding to baseConfig:', error);
                 showWarning(`Phát hiện ${detectionResult.newPlaceholders.length} placeholder mới nhưng không thể tự động thêm vào baseConfig.json.\n\nLỗi: ${error.message}\n\nVui lòng thêm thủ công.`);
@@ -387,17 +360,11 @@
               finalMergedConfig = await window.loadFolderConfig(folderPath, true);
               const reAnalyzer = new window.PlaceholderAnalyzer();
               finalAnalysis = await reAnalyzer.analyzePlaceholders(filePath);
-              
-              if (!finalAnalysis || !finalAnalysis.placeholders || finalAnalysis.placeholders.length === 0) {
-                finalAnalysis = analysis;
-              }
+              if (!finalAnalysis || !finalAnalysis.placeholders || finalAnalysis.placeholders.length === 0) {finalAnalysis = analysis;}
             }
 
             const generator = new window.ConfigGenerator();
-            if (!finalAnalysis || typeof finalAnalysis !== 'object') {
-              throw new Error('Invalid analysis result from PlaceholderAnalyzer');
-            }
-
+            if (!finalAnalysis || typeof finalAnalysis !== 'object') {throw new Error('Invalid analysis result from PlaceholderAnalyzer');}
             const templateEntry = generator.generateTemplateEntry(fileName, finalAnalysis, finalMergedConfig);
             if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
             const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
@@ -549,7 +516,6 @@
     async showBaseConfigFields() {
       try {
         const baseConfig = await window.ipcRenderer.invoke('read-base-config');
-        
         if (!baseConfig || !baseConfig.fieldSchemas) {
           showError('Không thể tải danh sách trường dữ liệu');
           return;
@@ -610,7 +576,6 @@
           schema.fields.forEach(field => {
             const fieldLabel = field.label || field.name;
             const isRequired = field.required ? '⭐' : '';
-            
             const hasAlias = field.aliases ? true : false;
             const badgeText = field.name;
             
@@ -638,22 +603,15 @@
         `;
         
         const existingModal = document.getElementById('placeholderInfoModal');
-        if (existingModal) {
-          existingModal.remove();
-        }
+        if (existingModal) {existingModal.remove();}
         
         document.body.insertAdjacentHTML('beforeend', modalHTML);
-        
         const modal = document.getElementById('placeholderInfoModal');
         modal.style.display = 'flex';
         
         const closeModal = () => {
           modal.style.display = 'none';
-          setTimeout(() => {
-            if (modal && modal.parentNode) {
-              modal.remove();
-            }
-          }, 300);
+          setTimeout(() => {if (modal && modal.parentNode) {modal.remove();}}, 300);
         };
         
         const closeBtn = document.getElementById('closePlaceholderInfoBtn');
@@ -665,9 +623,7 @@
         }
         
         modal.addEventListener('click', (e) => {
-          if (e.target === modal) {
-            closeModal();
-          }
+          if (e.target === modal) {closeModal();}
         });
         
         const tabs = modal.querySelectorAll('.placeholder-info-tab');
@@ -699,14 +655,10 @@
               const badge = item.querySelector('.placeholder-info-badge');
               const label = item.querySelector('.placeholder-info-label-inner');
               const alias = item.querySelector('.placeholder-info-alias');
-              
               const badgeText = badge ? badge.textContent.toLowerCase() : '';
               const labelText = label ? label.getAttribute('data-text').toLowerCase() : '';
               const aliasText = alias ? alias.getAttribute('data-text').toLowerCase() : '';
-              
-              const matches = badgeText.includes(searchTerm) || 
-                            labelText.includes(searchTerm) || 
-                            aliasText.includes(searchTerm);
+              const matches = badgeText.includes(searchTerm) || labelText.includes(searchTerm) || aliasText.includes(searchTerm);
               
               if (matches || searchTerm === '') {
                 item.style.display = 'flex';
@@ -718,9 +670,7 @@
             const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
             tabContents.forEach(content => {
               const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
-              const hasVisibleItems = Array.from(visibleItems).some(item => 
-                !item.style.display || item.style.display === 'flex'
-              );
+              const hasVisibleItems = Array.from(visibleItems).some(item => !item.style.display || item.style.display === 'flex');
               
               if (searchTerm === '' || hasVisibleItems) {
                 content.style.display = '';
@@ -780,11 +730,8 @@
       try {
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
         const fullPath = `${templatesRoot}\\${folderPath.replace(/\//g, '\\')}`;
-        
         let config = null;
-        if (typeof window.loadFolderConfig === 'function') {
-          config = await window.loadFolderConfig(fullPath);
-        }
+        if (typeof window.loadFolderConfig === 'function') {config = await window.loadFolderConfig(fullPath);}
         
         if (!config) {
           showError(`Không tìm thấy config.json trong folder này`);
@@ -875,7 +822,6 @@
           sortedSchemas.forEach((schemaName, index) => {
             const schema = fieldsBySchema[schemaName];
             const isActive = index === 0 ? 'active' : '';
-            
             modalHTML += `
                 <div class="placeholder-info-tab-content ${isActive}" data-content="${schemaName}">
                   <div class="placeholder-info-list">
@@ -912,22 +858,14 @@
         `;
         
         const existingModal = document.getElementById('placeholderInfoModal');
-        if (existingModal) {
-          existingModal.remove();
-        }
-        
+        if (existingModal) {existingModal.remove();}
         document.body.insertAdjacentHTML('beforeend', modalHTML);
-        
         const modal = document.getElementById('placeholderInfoModal');
         modal.style.display = 'flex';
-        
         const closeModal = () => {
           modal.style.display = 'none';
           setTimeout(() => {
-            if (modal && modal.parentNode) {
-              modal.remove();
-            }
-          }, 300);
+            if (modal && modal.parentNode) {modal.remove();}}, 300);
         };
         
         const closeBtn = document.getElementById('closePlaceholderInfoBtn');
@@ -942,14 +880,11 @@
         tabs.forEach(tab => {
           tab.addEventListener('click', () => {
             const targetTab = tab.getAttribute('data-tab');
-        
             modal.querySelectorAll('.placeholder-info-tab').forEach(t => t.classList.remove('active'));
             modal.querySelectorAll('.placeholder-info-tab-content').forEach(c => c.classList.remove('active'));
             tab.classList.add('active');
             const content = modal.querySelector(`.placeholder-info-tab-content[data-content="${targetTab}"]`);
-            if (content) {
-              content.classList.add('active');
-            }
+            if (content) {content.classList.add('active');}
           });
         });
 
@@ -962,10 +897,8 @@
             allItems.forEach(item => {
               const badge = item.querySelector('.placeholder-info-badge');
               const label = item.querySelector('.placeholder-info-label-inner');
-              
               const badgeText = badge ? badge.textContent.toLowerCase() : '';
               const labelText = label ? label.getAttribute('data-text').toLowerCase() : '';
-              
               const matches = badgeText.includes(searchTerm) || labelText.includes(searchTerm);
               
               if (matches || searchTerm === '') {
@@ -978,9 +911,7 @@
             const tabContents = modal.querySelectorAll('.placeholder-info-tab-content');
             tabContents.forEach(content => {
               const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
-              const hasVisibleItems = Array.from(visibleItems).some(item => 
-                !item.style.display || item.style.display === 'flex'
-              );
+              const hasVisibleItems = Array.from(visibleItems).some(item => !item.style.display || item.style.display === 'flex');
               
               if (searchTerm === '' || hasVisibleItems) {
                 content.style.display = '';
@@ -1009,7 +940,6 @@
             closeModal();
           }
         });
-        
       } catch (error) {
         showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
       }
@@ -1020,10 +950,8 @@
         showError('Vui lòng chọn file Word');
         return;
       }
-
       try {
         const communes = window.profileManager ? window.profileManager.getAllCommunes() : [];
-        
         if (communes.length === 0) {
           showError('Không có xã nào trong hệ thống');
           return;
@@ -1060,29 +988,18 @@
       `;
 
       const existingModal = document.getElementById('excelExportModal');
-      if (existingModal) {
-        existingModal.remove();
-      }
-
+      if (existingModal) {existingModal.remove();}
       document.body.insertAdjacentHTML('beforeend', modalHTML);
-
       const modal = document.getElementById('excelExportModal');
       modal.style.display = 'flex';
-
       const closeModal = () => {
         modal.style.display = 'none';
         setTimeout(() => {
-          if (modal && modal.parentNode) {
-            modal.remove();
-          }
-        }, 300);
+          if (modal && modal.parentNode) {modal.remove();}}, 300);
       };
 
       const closeBtn = document.getElementById('closeExcelExportBtn');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', closeModal);
-      }
-
+      if (closeBtn) {closeBtn.addEventListener('click', closeModal);}
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
           closeModal();
@@ -1140,10 +1057,8 @@
                 }
                 
                 const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                
-                if (baseGroupType.startsWith('HOME')) {
-                  return;
-                }
+      
+                if (baseGroupType.startsWith('HOME')) {return;}
                 
                 let targetSuffix = null;
                 let isInMapping = false;
@@ -1161,21 +1076,15 @@
                   }
                 }
                 
-                if (!isInMapping) {
-                  return;
-                }
+                if (!isInMapping) {return;}
                 
                 if (targetSuffix === null) {
                   const groupMatch = baseGroupType.match(/^([A-Z]+)(\d*)$/);
-                  if (groupMatch) {
-                    targetSuffix = groupMatch[2];
-                  }
+                  if (groupMatch) {targetSuffix = groupMatch[2];}
                 }
                 
                 Object.keys(dataToFlatten).forEach(fieldName => {
-                  if (fieldName === 'fromProfile' || fieldName === 'sourceGroup') {
-                    return;
-                  }
+                  if (fieldName === 'fromProfile' || fieldName === 'sourceGroup') {return;}
                   
                   const groupTypeMatch = baseGroupType.match(/^([A-Z]+)/);
                   const groupType = groupTypeMatch ? groupTypeMatch[1] : null;
@@ -1192,7 +1101,6 @@
                       }
                     } else {
                       flattenedData[fieldName] = dataToFlatten[fieldName];
-                      
                       if (fieldName.endsWith('TXT')) {
                         const baseName = fieldName.slice(0, -3);
                         if (dataToFlatten[baseName]) {
@@ -1281,9 +1189,7 @@
           if (phMatch) {
             const baseName = phMatch[1];
             suffix = phMatch[2];
-            
             const lowerBaseName = baseName.toLowerCase();
-            
             let resolvedBase = baseName;
             if (aliasMap[lowerBaseName]) {
               resolvedBase = aliasMap[lowerBaseName];
@@ -1299,7 +1205,6 @@
               const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseName.toLowerCase());
               if (fieldKey) {
                 resolvedBase = fieldKey;
-                
                 if (resolvedBase === 'NameT') {
                   resolvedBase = 'Name';
                 } else {
@@ -1312,7 +1217,6 @@
             }
             
             actualFieldName = resolvedBase + suffix;
-            
             const subgroupId = `MEN${suffix}`;
             if (localStorageSubgroups.has(subgroupId)) {
               return;
@@ -1329,15 +1233,10 @@
             }
           }
           
-          if (seenPlaceholders.has(actualFieldName)) {
-            return;
-          }
+          if (seenPlaceholders.has(actualFieldName)) {return;}
           seenPlaceholders.add(actualFieldName);
-          
           const info = placeholderInfo[actualFieldName] || placeholderInfo[ph];
-          if (info && info.schema === 'PageInfo') {
-            return;
-          }
+          if (info && info.schema === 'PageInfo') {return;}
           
           let label = ph;
           let schema = 'Unknown';
@@ -1358,9 +1257,7 @@
                 resolvedField = aliasMap[lowerBaseField];
               } else {
                 const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseField.toLowerCase());
-                if (fieldKey) {
-                  resolvedField = fieldKey;
-                }
+                if (fieldKey) {resolvedField = fieldKey;}
               }
               
               if (resolvedField === 'NameT') {
@@ -1441,9 +1338,7 @@
               const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === realBaseName.toLowerCase());
               const baseInfo = fieldKey ? placeholderInfo[fieldKey] : null;
               
-              if (baseInfo) {
-                schema = baseInfo.schema;
-              }
+              if (baseInfo) {schema = baseInfo.schema;}
               
               if (realBaseName.toLowerCase() === 'name' || baseName.toLowerCase() === 'name') {
                 label = `Họ và tên ${number}`;
@@ -1509,9 +1404,7 @@
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
           
-          if (orderA !== orderB) {
-            return orderA - orderB;
-          }
+          if (orderA !== orderB) {return orderA - orderB;}
           
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);
@@ -1534,14 +1427,10 @@
           
           const baseA = getBaseName(a.name);
           const baseB = getBaseName(b.name);
-          
           const fieldOrderA = fieldOrder[baseA] || 999;
           const fieldOrderB = fieldOrder[baseB] || 999;
           
-          if (fieldOrderA !== fieldOrderB) {
-            return fieldOrderA - fieldOrderB;
-          }
-          
+          if (fieldOrderA !== fieldOrderB) {return fieldOrderA - fieldOrderB;}
           return baseA.localeCompare(baseB);
         });
 
@@ -1567,8 +1456,6 @@
         showError(`Lỗi xuất Excel: ${error.message}`);
       }
     }
-
-
   }
 
   if (typeof window !== 'undefined') {window.fileManager = new FileManager();}

@@ -302,9 +302,7 @@ function renderDropdownOptions(dropdown, options, filterText) {
     return;
   }
   
-  dropdown.innerHTML = filtered.map(opt => 
-    `<div class="dropdown-option" data-value="${opt}">${opt}</div>`
-  ).join('');
+  dropdown.innerHTML = filtered.map(opt => `<div class="dropdown-option" data-value="${opt}">${opt}</div>`).join('');
   
   dropdown.querySelectorAll('.dropdown-option').forEach(optEl => {
     optEl.addEventListener('click', () => {

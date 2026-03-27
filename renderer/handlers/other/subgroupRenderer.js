@@ -155,15 +155,11 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
     if (mapping && mapping.suffixes && mapping.suffixes.length > 0) {
       const subgroupIndex = mapping.subgroups ? 
         mapping.subgroups.findIndex(sg => (typeof sg === 'string' ? sg : sg.id) === subKey) : -1;
-      
-      if (subgroupIndex >= 0 && subgroupIndex < mapping.suffixes.length) {
-        targetSuffix = mapping.suffixes[subgroupIndex];
-      }
+      if (subgroupIndex >= 0 && subgroupIndex < mapping.suffixes.length) {targetSuffix = mapping.suffixes[subgroupIndex];}
     }
   }
   
-  const allGroups = window.sessionStorageManager ? 
-    window.sessionStorageManager.getAvailableMenGroups() : [];
+  const allGroups = window.sessionStorageManager ? window.sessionStorageManager.getAvailableMenGroups() : [];
   
   if (allGroups.length === 0) return null;
   const isLandGroup = groupKey === 'LAND';
@@ -188,9 +184,7 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
         }
         
         if (!groupLabel && config.fieldMappings) {
-          const mapping = config.fieldMappings.find(m => 
-            m.subgroups && m.subgroups.includes(group.groupKey)
-          );
+          const mapping = config.fieldMappings.find(m => m.subgroups && m.subgroups.includes(group.groupKey));
           if (mapping && mapping.label) {groupLabel = mapping.label;}
         }
         
@@ -240,8 +234,4 @@ function sortGenericFields(items) {
   });
 }
 
-window.SubgroupRenderer = {
-    renderSingleSubgroup,
-    renderReuseDataDropdown,
-    sortGenericFields
-};
+window.SubgroupRenderer = {renderSingleSubgroup, renderReuseDataDropdown, sortGenericFields};

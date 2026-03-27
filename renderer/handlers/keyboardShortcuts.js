@@ -103,11 +103,8 @@
           if (fieldName === 'Ngay_Full') {
             const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
             const ngay = formData.Ngay ? formData.Ngay.trim() : '';
-            if (!diaChi && !ngay) {
-              return;
-            }
+            if (!diaChi && !ngay) {return;}
           }
-          
           filteredData[key] = value;
         });
       });
@@ -133,7 +130,6 @@
         const config = renderParams?.config;
         const reusedGroups = window.stateManager?.getReusedGroups?.();
         const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-        
         const saved = window.sessionStorageManager.saveFormData(
           window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config
         );

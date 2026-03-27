@@ -176,9 +176,7 @@
     const qshValue = formData[qshKey];
     const tdsValue = formData[tdsKey];
     const tbdValue = formData[tbdKey];
-    
     if (!qshValue && !tdsValue && !tbdValue) {return {};}
-    
     if (window.profileManager) {
       const selectedProfile = window.profileManager.getSelectedProfile();
       if (selectedProfile && typeof selectedProfile === 'object') {
@@ -188,8 +186,7 @@
           let actualData = groupData;
           if (groupData.fromProfile && groupData.sourceGroup) {
             const sourceProfile = groupData.fromProfile;
-            const sourceGroup = groupData.sourceGroup;
-            
+            const sourceGroup = groupData.sourceGroup; 
             if (sourceProfile === window.profileManager.getSelectedProfileId()) {
               actualData = selectedProfile[sourceGroup];
             } else {
@@ -261,7 +258,6 @@
     document.querySelectorAll('[data-type="area-input"]').forEach(input => {
       const container = input.closest('.area-input-container');
       if (!container) return;
-      
       const dropdown = container.querySelector('.area-suggestions-dropdown');
       if (!dropdown) return;
       const ph = input.getAttribute('data-ph');
@@ -269,7 +265,6 @@
       const suffix = match ? match[1] : '';
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
-      
       if (dropdown.style.display === 'block') {
         dropdown.style.display = 'block';
       }
@@ -283,7 +278,6 @@
     window.addEventListener('form-rendered', () => {initAreaInputs();});
     window.addEventListener('subgroup-added', () => {initAreaInputs();});
     window.addEventListener('data-filled', refreshAreaInputSuggestions);
-    
     document.addEventListener('input', (e) => {
       const target = e.target;
       if (target && target.hasAttribute && target.hasAttribute('data-ph')) {
@@ -319,13 +313,9 @@
           }
         });
       });
-      
       if (hasNewAreaInputs) {setTimeout(initAreaInputs, 100);}
     });
     
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
+    observer.observe(document.body, {childList: true,subtree: true});
   }
 })();

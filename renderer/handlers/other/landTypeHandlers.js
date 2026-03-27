@@ -9,13 +9,9 @@ function setupLandTypeSync() {
     const sizePh = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
     const basicPh = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
     
-    loaiDatDInput.addEventListener('focus', () => {
-      loaiDatDInput.removeAttribute('data-synced-from');
-    });
-    
+    loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
     let loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
-    
     if (!loaiDatFInput && skipLandFields.has(sizePh)) {
       loaiDatFInput = document.createElement('input');
       loaiDatFInput.type = 'hidden';
@@ -62,9 +58,7 @@ function setupLandTypeSync() {
     }
     
     if (loaiDatFInput && loaiDatInput) {
-      loaiDatInput.addEventListener('focus', () => {
-        loaiDatInput.removeAttribute('data-synced-from');
-      });
+      loaiDatInput.addEventListener('focus', () => {loaiDatInput.removeAttribute('data-synced-from');});
       
       const syncFtoBasic = () => {
         const value = loaiDatFInput.value;
@@ -214,13 +208,9 @@ function convertLoaiDatFtoD(loaiDatF) {
   const entries = loaiDatF.split(';').map(e => e.trim()).filter(Boolean);
   return entries.map(entry => {
     const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
-    if (pipeMatch) {
-      return `${pipeMatch[1]}||${pipeMatch[2]}`;
-    }
+    if (pipeMatch) {return `${pipeMatch[1]}||${pipeMatch[2]}`;}
     const codeMatch = entry.match(/^([A-Z]+)$/i);
-    if (codeMatch) {
-      return `${codeMatch[1]}||`;
-    }
+    if (codeMatch) {return `${codeMatch[1]}||`;}
     return `${entry}||`;
   }).join(';');
 }
@@ -375,13 +365,9 @@ function generateAllLandTypeFormats(data) {
   const suffixes = new Set(['']); 
   Object.keys(data).forEach(key => {
     const match = key.match(/^Loai_Dat(_[FD])?(\d+)$/);
-    if (match && match[2]) {
-      suffixes.add(match[2]);
-    }
+    if (match && match[2]) {suffixes.add(match[2]);}
   });
-  suffixes.forEach(suffix => {
-    generateLandTypeFormatsForSuffix(data, suffix);
-  });
+  suffixes.forEach(suffix => {generateLandTypeFormatsForSuffix(data, suffix);});
 }
 
 window.LandTypeHandlers = {

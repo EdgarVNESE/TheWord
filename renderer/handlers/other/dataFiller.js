@@ -15,20 +15,14 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     }
   }
   
-  if (!groupType) {
-    return;
-  }
+  if (!groupType) {return;}
   
   let subgroupContainer = null;
   const allSubgroups = document.querySelectorAll('.form-subgroup');
   for (const subgroup of allSubgroups) {
     const subgroupId = subgroup.getAttribute('data-subgroup-id');
     const expectedId = targetSuffix ? `${groupType}${targetSuffix}` : groupType;
-    
-    if (subgroupId === expectedId) {
-      subgroupContainer = subgroup;
-      break;
-    }
+    if (subgroupId === expectedId) {subgroupContainer = subgroup;break;}
   }
   
   if (!subgroupContainer) {return;}
@@ -39,13 +33,9 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     const placeholder = field.getAttribute('data-ph');
     
     if (targetSuffix) {
-      if (!placeholder.endsWith(targetSuffix)) {
-        return;
-      }
+      if (!placeholder.endsWith(targetSuffix)) {return;}
     } else {
-      if (/\d+$/.test(placeholder)) {
-        return;
-      }
+      if (/\d+$/.test(placeholder)) {return;}
     }
     
     if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
@@ -92,7 +82,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
     }
     
     if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {return;}
-    
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}
@@ -135,22 +124,10 @@ function fillFormWithMenData(groupData, targetSuffix) {
   });
   
   setTimeout(() => {
-    if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
-      window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);
-    }
-    
-    if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {
-      window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);
-    }
-    
-    if (window.fillHTSDField) {
-      window.fillHTSDField(groupData, targetSuffix);
-    }
-    
-    if (window.fillLandPriceRefFields) {
-      window.fillLandPriceRefFields(groupData, targetSuffix);
-    }
-    
+    if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);}
+    if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
+    if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
+    if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }
@@ -168,18 +145,13 @@ function fillAddressField(placeholder, addressString) {
   }
   
   if (!provinceInput) return;
-  
   const addressGroup = provinceInput.closest('.address-group');
   if (!addressGroup) return;
-  
   const parts = addressString.split(',').map(p => p.trim());
   if (parts.length < 2) return;
-  
   const wardInput = addressGroup.querySelector('input[data-level="ward"]');
-  const villageInput = addressGroup.querySelector('input[data-level="village"]');
-  
+  const villageInput = addressGroup.querySelector('input[data-level="village"]')
   if (!window.addressData) return;
-  
   const provinceName = parts[parts.length - 1];
   const cleanProvinceName = provinceName.replace(/^(T\.|TP\.|Tỉnh|Thành phố)\s*/i, '').trim();
   const province = window.addressData.find(p => {
@@ -194,13 +166,11 @@ function fillAddressField(placeholder, addressString) {
   provinceInput.value = province.name;
   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
   provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
-  
   if (provinceInput._addressSetup) {provinceInput._addressSetup.selectedProvince = province;}
   if (wardInput) {wardInput.disabled = false;}
   
   setTimeout(() => {
     if (parts.length < 2) return;
-    
     const wardName = parts[parts.length - 2];
     const cleanWardName = wardName.replace(/^(Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
     const ward = province.wards?.find(w => {
@@ -211,22 +181,18 @@ function fillAddressField(placeholder, addressString) {
     
     if (!ward) {return;}
     if (!wardInput) return;
-    
     wardInput.value = ward.name;
     wardInput.dispatchEvent(new Event('input', { bubbles: true }));
     wardInput.dispatchEvent(new Event('change', { bubbles: true }));
-    
     if (wardInput._addressSetup) {wardInput._addressSetup.selectedWard = ward;}
     if (villageInput) {villageInput.disabled = false;}
     if (parts.length >= 3 && villageInput) {
       setTimeout(() => {
         const addressParts = parts.slice(0, parts.length - 2);
         const fullAddress = addressParts.join(', ');
-        
         if (ward.villages && ward.villages.length > 0) {
           const lastPart = addressParts[addressParts.length - 1] || '';
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
-          
           const village = ward.villages.find(v => {
             const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
             return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) ||

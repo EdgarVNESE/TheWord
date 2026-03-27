@@ -373,10 +373,7 @@ class LandPriceUI {
               const subUnit = lp.subUnit || lp.commune;
               
               if (!currentSubUnitGroup || currentSubUnitGroup.subUnit !== subUnit) {
-                currentSubUnitGroup = {
-                  subUnit: subUnit,
-                  items: []
-                };
+                currentSubUnitGroup = {subUnit: subUnit, items: []};
                 subUnitGroups.push(currentSubUnitGroup);
               }
               currentSubUnitGroup.items.push(lp);
@@ -493,10 +490,7 @@ class LandPriceUI {
     paginationContainer.innerHTML = paginationHTML;
   }
 
-  goToPage(page) {
-    this.currentPage = page;
-    this.renderList();
-  }
+  goToPage(page) {this.currentPage = page;this.renderList();}
 
   openAddForm() {
     if (!this.filterLandType) {
@@ -650,9 +644,7 @@ class LandPriceUI {
     
     formData.forEach((value, key) => {
       const trimmedValue = value.trim();
-      if (trimmedValue || key === 'landType' || key === 'commune' || key === 'stt') {
-        data[key] = trimmedValue;
-      }
+      if (trimmedValue || key === 'landType' || key === 'commune' || key === 'stt') {data[key] = trimmedValue;}
     });
 
     const communeSelect = form.querySelector('select[name="commune"]');
@@ -687,7 +679,6 @@ class LandPriceUI {
   async deleteLandPrice(id) {
     const landPrice = window.landPriceManager.getLandPriceById(id);
     if (!landPrice) return;
-    
     const confirmed = await showConfirm('Bạn có chắc muốn xóa bảng giá đất này?');
     if (!confirmed) return;
 
@@ -708,13 +699,9 @@ class LandPriceUI {
     }
 
     const landTypeName = this.landTypes[this.filterLandType] || this.filterLandType;
-    
     let filteredData = window.landPriceManager.getAllLandPrices();
     filteredData = filteredData.filter(lp => lp.landType === this.filterLandType);
-    
-    if (this.filterCommune) {
-      filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);
-    }
+    if (this.filterCommune) {filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);}
     
     if (filteredData.length === 0) {
       showError('Không có dữ liệu để xóa');
@@ -740,7 +727,6 @@ class LandPriceUI {
     try {
       const idsToDelete = filteredData.map(item => item.id);
       await window.landPriceManager.deleteBulk(idsToDelete);
-      
       const successMessage = this.filterCommune 
         ? `Đã xóa ${idsToDelete.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
         : `Đã xóa ${idsToDelete.length} bản ghi của loại đất "${landTypeName}" ở tất cả các xã`;
@@ -761,24 +747,18 @@ class LandPriceUI {
 
   closeForm() {
     const formModal = document.getElementById('landPriceFormModal');
-    if (formModal) {
-      formModal.style.display = 'none';
-    }
+    if (formModal) {formModal.style.display = 'none';}
     this.currentEditId = null;
   }
 
   hide() {
     const modal = document.getElementById('landPriceModal');
-    if (modal) {
-      modal.style.display = 'none';
-    }
+    if (modal) {modal.style.display = 'none';}
   }
 
   close() {
     const modal = document.getElementById('landPriceModal');
-    if (modal) {
-      modal.style.display = 'none';
-    }
+    if (modal) {modal.style.display = 'none';}
     this.searchKeyword = '';
     this.filterLandType = '';
     this.filterCommune = '';
@@ -800,11 +780,7 @@ class LandPriceUI {
 
       let filteredData = window.landPriceManager.getAllLandPrices();
       filteredData = filteredData.filter(lp => lp.landType === this.filterLandType);
-      
-      if (this.filterCommune) {
-        filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);
-      }
-
+      if (this.filterCommune) {filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);}
       if (filteredData.length === 0) {
         showError('Không có dữ liệu để xuất');
         return;
@@ -817,7 +793,6 @@ class LandPriceUI {
       if (this.filterCommune) {
         const sheetData = this.prepareSheetData(filteredData);
         const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-        
         const colWidths = [
           { wch: 5 },
           { wch: 30 },
@@ -829,7 +804,6 @@ class LandPriceUI {
           { wch: 10 }
         ];
         worksheet['!cols'] = colWidths;
-        
         XLSX.utils.book_append_sheet(workbook, worksheet, this.filterCommune.substring(0, 31));
       } else {
         const groupedByCommune = {};
@@ -843,7 +817,6 @@ class LandPriceUI {
         Object.keys(groupedByCommune).sort().forEach(commune => {
           const sheetData = this.prepareSheetData(groupedByCommune[commune]);
           const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-          
           const colWidths = [
             { wch: 5 },
             { wch: 30 },
@@ -855,7 +828,6 @@ class LandPriceUI {
             { wch: 10 }
           ];
           worksheet['!cols'] = colWidths;
-          
           const sheetName = commune.substring(0, 31);
           XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
         });
@@ -867,14 +839,9 @@ class LandPriceUI {
 
       if (window.ipcRenderer) {
         const { filePath, canceled } = await window.ipcRenderer.invoke('save-excel-dialog', defaultFileName);
-        
-        if (canceled || !filePath) {
-          return;
-        }
-
+        if (canceled || !filePath) {return;}
         const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
         await window.ipcRenderer.invoke('save-excel-file', filePath, Array.from(buffer));
-        
         const exportInfo = this.filterCommune
           ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
           : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
@@ -882,11 +849,9 @@ class LandPriceUI {
         showSuccess(exportInfo + `\n\nFile: ${filePath}`);
       } else {
         XLSX.writeFile(workbook, defaultFileName);
-        
         const exportInfo = this.filterCommune
           ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
           : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
-        
         showSuccess(exportInfo);
       }
     } catch (error) {
@@ -916,19 +881,15 @@ class LandPriceUI {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.json,.xlsx,.xls';
-      
       input.onchange = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        
         const fileName = file.name.toLowerCase();
-        
         if (fileName.endsWith('.json')) {
           const reader = new FileReader();
           reader.onload = async (event) => {
             try {
               const importedData = JSON.parse(event.target.result);
-              
               if (!Array.isArray(importedData)) {
                 showError('File không đúng định dạng');
                 return;
@@ -936,7 +897,6 @@ class LandPriceUI {
               
               window.landPriceManager.landPrices = importedData;
               await window.landPriceManager.saveToStorage();
-              
               showSuccess(`Nhập dữ liệu thành công!`);
               this.renderList();
             } catch (error) {
@@ -965,30 +925,23 @@ class LandPriceUI {
       }
       const XLSX = this.XLSX;
       const reader = new FileReader();
-      
       reader.onload = async (e) => {
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
-          
           const importedData = [];
           let totalSheets = 0;
-          
           for (const sheetName of workbook.SheetNames) {
             totalSheets++;
             const sheet = workbook.Sheets[sheetName];
             const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-            
             if (rows.length < 2) continue;
-            
             const communeName = sheetName.trim();
             let currentStt = '';
             let currentSubUnit = ''; 
-            
             for (let i = 1; i < rows.length; i++) {
               const row = rows[i];
               if (!row || row.length === 0) continue;
-              
               const sttValue = row[0] ? String(row[0]).trim() : '';
               const unitName = row[1] ? String(row[1]).trim() : '';
               const roadFrom = row[2] ? String(row[2]).trim() : '';
@@ -997,7 +950,6 @@ class LandPriceUI {
               const vt2 = row[5] ? String(row[5]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
               const vt3 = row[6] ? String(row[6]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
               const vt4 = row[7] ? String(row[7]).replace(/\./g, '').replace(/,/g, '.').trim() : '';
-              
               if (!unitName && !roadFrom && !roadTo) continue;
               if (sttValue) {
                 currentStt = sttValue;
@@ -1005,7 +957,6 @@ class LandPriceUI {
               }
               
               let subUnit = unitName || currentSubUnit;
-              
               const landPriceData = {
                 id: window.landPriceManager.generateId(),
                 stt: currentStt,
@@ -1019,7 +970,6 @@ class LandPriceUI {
                 vt3: vt3,
                 vt4: vt4
               };
-              
               importedData.push(landPriceData);
             }
           }
@@ -1045,7 +995,6 @@ class LandPriceUI {
           await window.landPriceManager.saveToStorage();
           showSuccess(`Đã nhập ${importedData.length} bản ghi từ ${totalSheets} xã thành công!`);
           this.renderList();
-          
         } catch (error) {
           console.error('Error parsing Excel:', error);
           showError('Lỗi khi đọc file Excel: ' + error.message);
@@ -1061,10 +1010,7 @@ class LandPriceUI {
 
   copyLandPriceId(id) {
     if (!id) return;
-    
-    if (window._landPriceRefSelectMode) {
-      return;
-    }
+    if (window._landPriceRefSelectMode) {return;}
     
     navigator.clipboard.writeText(id).then(() => {
       showSuccess('Đã copy ID giá đất');
@@ -1085,7 +1031,6 @@ class LandPriceUI {
     
     try {
       const landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
-      
       if (landPrices.length === 0) {
         listContainer.innerHTML = '<div style="color: var(--text-secondary); padding: 4px;">Chưa chọn vị trí nào</div>';
         return;
@@ -1121,11 +1066,9 @@ class LandPriceUI {
     try {
       let landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
       landPrices = landPrices.filter(lp => lp.position !== position);
-      
       window._landPriceRefTargetInput.dataset.landPriceData = JSON.stringify(landPrices);
       const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
       window._landPriceRefTargetInput.value = JSON.stringify(dataToSave);
-      
       const inputId = window._landPriceRefTargetInput.id;
       const displayContainer = document.getElementById(`${inputId}_display`);
       if (displayContainer) {
@@ -1135,12 +1078,8 @@ class LandPriceUI {
           const chipsHtml = landPrices.map((lp) => {
             const parts = [];
             if (lp.subUnit) parts.push(lp.subUnit);
-            if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-              parts.push(`từ ${lp.roadFrom}`);
-            }
-            if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
-              parts.push(`đến ${lp.roadTo}`);
-            }
+            if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
+            if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
             const text = parts.join(' ');
             const pos = lp.position || 1;
             
@@ -1159,7 +1098,6 @@ class LandPriceUI {
           displayContainer.innerHTML = chipsHtml;
         }
       }
-      
       window._landPriceRefTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
       this.updateSelectedItemsList();
     } catch (e) {
@@ -1169,23 +1107,15 @@ class LandPriceUI {
 
   removeSelectedItem(index) {
     if (!window._landPriceRefTargetInput) return;
-    
     try {
       let landPrices = JSON.parse(window._landPriceRefTargetInput.dataset.landPriceData || '[]');
       const position = landPrices[index]?.position;
-      if (position) {
-        this.removeSelectedItemByPosition(position);
-      }
+      if (position) {this.removeSelectedItemByPosition(position);}
     } catch (e) {
       console.error('Error removing selected item:', e);
     }
   }
-
-  finishSelection() {
-    this.hide();
-  }
+  finishSelection() {this.hide();}
 }
 
-if (typeof window !== 'undefined') {
-  window.landPriceUI = new LandPriceUI();
-}
+if (typeof window !== 'undefined') {window.landPriceUI = new LandPriceUI();}

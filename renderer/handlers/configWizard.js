@@ -144,7 +144,6 @@
         return;
       }
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
-      
       const groupCategories = {
         'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
@@ -206,10 +205,8 @@
             </div>
           `;
         });
-        
         html += `</div></div>`;
       }
-
       container.innerHTML = html;
       this._setupGroupsListEventListeners();
     }
@@ -402,7 +399,6 @@
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
-          
           for (const mapping of mappings) {
             if (mapping.applicableGroups?.includes(groupId)) {
               if (mapping.subgroups) {
@@ -457,7 +453,6 @@
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
-          
           for (const mapping of mappings) {
             if (mapping.applicableGroups?.includes(groupId)) {
               const subgroup = mapping.subgroups?.find(sg => {
@@ -475,11 +470,7 @@
           }
         }
       }
-
-      return {
-        label: 'Thông tin',
-        visible: false
-      };
+      return {label: 'Thông tin', visible: false};
     }
 
     handleAddSubgroupToGroup(groupId, subgroupId) {
@@ -513,7 +504,6 @@
         return;
       }
       const subgroup = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
-      
       if (subgroup) {subgroup.label = newLabel;}
       this.renderGroupsList();
     }
@@ -537,9 +527,7 @@
       if (this.templateEntry && this.templateEntry.placeholders) {
         for (const group in this.templateEntry.placeholders) {
           const groupPlaceholders = this.templateEntry.placeholders[group];
-          if (Array.isArray(groupPlaceholders)) {
-            placeholders.push(...groupPlaceholders);
-          }
+          if (Array.isArray(groupPlaceholders)) {placeholders.push(...groupPlaceholders);}
         }
       }
       return [...new Set(placeholders)];
@@ -572,10 +560,7 @@
       container.insertAdjacentHTML('afterbegin', errorHtml);
     }
 
-    _isOriginalGroup(groupId) {
-      return this.originalGroupIds && this.originalGroupIds.has(groupId);
-    }
-
+    _isOriginalGroup(groupId) {return this.originalGroupIds && this.originalGroupIds.has(groupId);}
     _checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig) {
       if (!groupId || !assignedSubgroupIds || assignedSubgroupIds.length === 0) {return null;}
       const existingMapping = existingConfig?.fieldMappings?.find(fm => fm.group === groupId);
@@ -632,11 +617,7 @@
       
       suffixes.sort((a, b) => parseInt(a) - parseInt(b));
       let schema = 'PersonalInfo';
-      const schemaMapping = {
-        'LAND': 'LandInfo',
-        'HN': 'HonNhanInfo',
-        'CT': 'CongTrinhInfo'
-      };
+      const schemaMapping = {'LAND': 'LandInfo',};
       schema = schemaMapping[groupId] || schema;
       return {
         group: groupId,

@@ -1,34 +1,11 @@
-function setupLandTypeSync() {
-  return window.LandTypeHandlers?.setupLandTypeSync?.();
-}
-
-function generateAllLandTypeFormats(...args) {
-  return window.LandTypeHandlers?.generateAllLandTypeFormats?.(...args);
-}
-
-function renderSingleSubgroup(...args){
-  return window.SubgroupRenderer?.renderSingleSubgroup?.(...args); 
-}
-
-function renderReuseDataDropdown(...args){
-  return window.SubgroupRenderer?.renderReuseDataDropdown?.(...args);
-}
-
-function sortGenericFields(...args){
-  return window.SubgroupRenderer?.sortGenericFields?.(...args);
-}
-
-function renderGenericInputField(...args){
-  return window.InputFields?.renderGenericInputField?.(...args);
-}
-
-function renderDropdownOptions(...args){
-  return window.InputFields?.renderDropdownOptions?.(...args);
-}
-
-function fillFormWithMenData(...args){
-  return window.DataFiller?.fillFormWithMenData?.(...args);
-}
+function setupLandTypeSync() {return window.LandTypeHandlers?.setupLandTypeSync?.();}
+function generateAllLandTypeFormats(...args) {return window.LandTypeHandlers?.generateAllLandTypeFormats?.(...args);}
+function renderSingleSubgroup(...args){return window.SubgroupRenderer?.renderSingleSubgroup?.(...args); }
+function renderReuseDataDropdown(...args){return window.SubgroupRenderer?.renderReuseDataDropdown?.(...args);}
+function sortGenericFields(...args){return window.SubgroupRenderer?.sortGenericFields?.(...args);}
+function renderGenericInputField(...args){return window.InputFields?.renderGenericInputField?.(...args);}
+function renderDropdownOptions(...args){return window.InputFields?.renderDropdownOptions?.(...args);}
+function fillFormWithMenData(...args){return window.DataFiller?.fillFormWithMenData?.(...args);}
 
 let idToPhGeneric = {};
 
@@ -37,9 +14,7 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   const subgroupToGroup = {};
   Object.keys(templatePlaceholders).forEach(groupKey => {
     const groupPlaceholders = templatePlaceholders[groupKey] || [];
-    groupPlaceholders.forEach(subgroupId => {
-      subgroupToGroup[subgroupId] = groupKey;
-    });
+    groupPlaceholders.forEach(subgroupId => {subgroupToGroup[subgroupId] = groupKey;});
   });
   
   const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders);
@@ -58,7 +33,6 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
       correctedMapping[placeholder] = def;
     }
   });
-  
   return correctedMapping;
 }
 
@@ -69,8 +43,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const expandedPlaceholders = [];
     const nameTToRemove = new Set();
     const gtToRemove = new Set();
-  
-  const resolvedPlaceholders = placeholders.map(ph => {
+    const resolvedPlaceholders = placeholders.map(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return ph;
     
@@ -112,19 +85,14 @@ async function renderGenericForm(placeholders, config, folderPath) {
     if (gtMatch) {
       const suffix = gtMatch[1];
       const GTKey = suffix ? `GT${suffix}` : 'GT';
-      
-      if (!expandedPlaceholders.includes(GTKey)) {
-        expandedPlaceholders.push(GTKey);
-      }
+      if (!expandedPlaceholders.includes(GTKey)) {expandedPlaceholders.push(GTKey);}
     }
   });
   
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
   baseFieldsFromTXT.forEach(field => {
-    if (!expandedPlaceholders.includes(field)) {
-      expandedPlaceholders.push(field);
-    }
+    if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}
   });
   
   const dependentFields = [];
@@ -134,7 +102,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     
     const baseName = match[1];
     const suffix = match[2];
-    
+  
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
@@ -142,9 +110,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
         if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type')) {
           const textKey = `${ph}TXT`;
-          if (!dependentFields.includes(textKey)) {
-            dependentFields.push(textKey);
-          }
+          if (!dependentFields.includes(textKey)) {dependentFields.push(textKey);}
           break;
         }
       }
@@ -164,7 +130,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
-        
         for (const field of schema.fields) {
           if (field.aliases === baseName) {
             return field.name + suffix;
@@ -172,7 +137,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
       }
     }
-    
     return placeholder;
   }))];
   
@@ -357,12 +321,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
         if (groupPlaceholders.length > 0 && !groupPlaceholders.includes(subKey)) return;
-        
         const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
         groupDiv.appendChild(subgroupDiv);
       });
     } 
-
     sectionDiv.appendChild(groupDiv);
     area.appendChild(sectionDiv);
   } 
@@ -370,9 +332,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const addButtons = window.stateManager.querySelectorAll('.add-subgroup-btn');
   addButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
-    if (oldHandler) {
-      btn.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
     
     const handler = async () => {
       const groupKey = btn.dataset.group;
@@ -460,7 +420,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
       }
     };
-    
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
@@ -470,9 +429,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
   removeButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
-    if (oldHandler) {
-      btn.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
     
     const handler = async () => {
       const groupKey = btn.dataset.group;
@@ -496,7 +453,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
         subgroupElement.parentNode.removeChild(subgroupElement);
       } else {}
     };
-    
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
@@ -622,9 +578,7 @@ function setupPersonButtonListeners(groupKey) {
   if (!buttonsContainer) return;
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
   
-  buttons.forEach(button => {
-    button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});
-  });
+  buttons.forEach(button => {button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});});
 }
 
 async function refreshPersonButtons(groupKey) {
@@ -669,7 +623,6 @@ function setupReuseDataListeners() {
       const isVisible = menu.style.display === 'block';
       menu.style.display = isVisible ? 'none' : 'block';
     };
-    
     trigger._clickHandler = handler;
     trigger.addEventListener('click', handler);
   });
@@ -688,7 +641,6 @@ function setupReuseDataListeners() {
     
     const handler = (e) => {
       e.stopPropagation();
-      
       const value = option.getAttribute('data-value');
       const menu = option.closest('.reuse-dropdown-menu');
       const trigger = menu.previousElementSibling;
@@ -764,7 +716,6 @@ function setupReuseDataListeners() {
       if (renderParams) {
         const { placeholders, config, folderPath } = renderParams;
         await renderGenericForm(placeholders, config, folderPath);
-        
         savedReusedGroups.forEach(groupKey => {window.stateManager.addReusedGroup(groupKey);});
         savedReusedGroupSources.forEach((sourceInfo, groupKey) => {window.stateManager.setReusedGroupSource(groupKey, sourceInfo);});
         
@@ -848,7 +799,6 @@ function setupInlineAddButtonListeners() {
             return sId === subId;
           });
           const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-          
           const hasPlaceholder = Object.keys(phMapping).some(ph => {
             const phDef = phMapping[ph];
             if (!phDef) return false;
