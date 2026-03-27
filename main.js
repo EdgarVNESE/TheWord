@@ -1265,6 +1265,114 @@ app.on('will-quit', async () => {
 ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, fileName, profiles, placeholders }) => {
   try {
     const ExcelJS = require('exceljs');
+    const fs = require('fs');
+    const path = require('path');
+    let landPricesData = [];
+    try {
+      const landPricesPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+      landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    } catch (e) {
+      console.error('Failed to load land prices:', e);
+    }
+    
+    const formatLandPriceValue = (value) => {
+      if (typeof value !== 'string' || (!value.startsWith('[') && !value.startsWith('lp_'))) {
+        return value;
+      }
+      
+      let dataArray = [];
+      
+      if (value.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed.length > 0) {
+            if (typeof parsed[0] === 'string') {
+              dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
+            } else if (parsed[0].id) {
+              dataArray = parsed;
+            }
+          }
+        } catch (e) {
+          return value;
+        }
+      } else if (value.startsWith('lp_')) {
+        dataArray = [{ id: value, position: 1 }];
+      }
+      
+      const landPrices = dataArray.map(item => {
+        const lp = landPricesData.find(lp => lp.id === item.id);
+        return lp ? { ...lp, position: item.position } : null;
+      }).filter(Boolean);
+      
+      if (landPrices.length > 0) {
+        const formatted = landPrices.map((landPrice) => {
+          const parts = [];
+          if (landPrice.subUnit) parts.push(landPrice.subUnit);
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+            parts.push(`đoạn từ ${landPrice.roadFrom}`);
+          }
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+            parts.push(`đến ${landPrice.roadTo}`);
+          }
+          const text = parts.join(' ');
+          const position = landPrice.position || 1;
+          return `Vị trí ${position}: ${text}`;
+        }).join('; ');
+        
+        return formatted;
+      }
+      
+      return value;
+    };
+    
+    const formatLoaiDatF = (value) => {
+      if (!value || typeof value !== 'string' || !value.trim()) {
+        return value;
+      }
+      
+      try {
+        const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
+        const formattedPairs = pairs.map(pair => {
+          const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+          if (pipeMatch) {
+            return `${pipeMatch[2]}m² ${pipeMatch[1].toUpperCase()}`;
+          }
+          return pair;
+        });
+        return formattedPairs.join('; ');
+      } catch (e) {
+        return value;
+      }
+    };
+    
+    const formatLoaiDatD = (value) => {
+      if (!value || typeof value !== 'string' || !value.trim()) {
+        return value;
+      }
+      
+      try {
+        const entries = value.split(';').map(e => e.trim()).filter(Boolean);
+        if (entries.length > 0) {
+          const formattedEntries = entries.map((entry, index) => {
+            const parts = entry.split('|');
+            if (parts.length >= 1) {
+              const code = parts[0] ? parts[0].trim() : '';
+              const location = parts[1] ? parts[1].trim() : '';
+              const area = parts[2] ? parts[2].trim() : '';
+              if (!code) return '';
+              const locationPart = location ? ` ${location}` : '';
+              const areaPart = area ? ` Diện tích: ${area}m²` : '';
+              return `Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}`;
+            }
+            return '';
+          }).filter(Boolean);
+          return formattedEntries.join('; ');
+        }
+        return '';
+      } catch (e) {
+        return value;
+      }
+    };
     
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Danh sách hồ sơ');
@@ -1310,13 +1418,14 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       
       placeholders.forEach((placeholder) => {
         let value = profile.data[placeholder.name];
+        value = formatLandPriceValue(value);
         
-        if ((value === null || value === undefined) && /\d+$/.test(placeholder.name)) {
-          const baseNameMatch = placeholder.name.match(/^([A-Za-z_]+?)(\d+)$/);
-          if (baseNameMatch) {
-            const baseName = baseNameMatch[1];
-            value = profile.data[baseName];
-          }
+        if (placeholder.name.match(/^Loai_Dat_F\d*$/)) {
+          value = formatLoaiDatF(value);
+        }
+        
+        if (placeholder.name.match(/^Loai_Dat_D\d*$/)) {
+          value = formatLoaiDatD(value);
         }
         
         if (value === null || value === undefined) {
@@ -1324,8 +1433,20 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
         } else if (typeof value === 'object') {
           if (value.value !== undefined) {
             value = String(value.value);
+          } else if (Array.isArray(value)) {
+            value = value.map(v => {
+              if (typeof v === 'object' && v.value !== undefined) {
+                return v.value;
+              }
+              return v;
+            }).join(', ');
           } else {
-            value = JSON.stringify(value);
+            const keys = Object.keys(value);
+            if (keys.length === 1 && value[keys[0]]) {
+              value = String(value[keys[0]]);
+            } else {
+              value = JSON.stringify(value);
+            }
           }
         } else {
           value = String(value);

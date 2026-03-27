@@ -1146,6 +1146,8 @@
                 }
                 
                 let targetSuffix = null;
+                let isInMapping = false;
+                
                 for (const [mappedGroup, sourceGroup] of Object.entries(wordFileMappings)) {
                   if (typeof sourceGroup !== 'string') continue;
                   
@@ -1153,9 +1155,14 @@
                     const suffixMatch = mappedGroup.match(/^([A-Z]+)(\d*)$/);
                     if (suffixMatch) {
                       targetSuffix = suffixMatch[2];
+                      isInMapping = true;
                       break;
                     }
                   }
+                }
+                
+                if (!isInMapping) {
+                  return;
                 }
                 
                 if (targetSuffix === null) {
@@ -1225,6 +1232,7 @@
         const config = await window.loadFolderConfig(folderPath);
         const placeholderInfo = {};
         const fieldOrder = {};
+        const aliasMap = {};
         
         if (config && config.fieldSchemas) {
           Object.entries(config.fieldSchemas).forEach(([schemaName, schema]) => {
@@ -1235,6 +1243,13 @@
                   schema: schemaName
                 };
                 fieldOrder[field.name] = field.order || 999;
+                
+                if (field.aliases) {
+                  const aliases = field.aliases.split(',').map(a => a.trim());
+                  aliases.forEach(alias => {
+                    aliasMap[alias.toLowerCase()] = field.name;
+                  });
+                }
               });
             }
           });
@@ -1256,53 +1271,189 @@
         }
 
         const placeholdersWithLabels = [];
+        const seenPlaceholders = new Set();
         
         placeholders.forEach(ph => {
-          const info = placeholderInfo[ph];
-          if (info && info.schema === 'PageInfo') {
-            return;
-          }
+          let actualFieldName = ph;
+          const phMatch = ph.match(/^([A-Za-z_]+)(\d+)$/);
+          let suffix = '';
           
-          const phMatch = ph.match(/^([A-Za-z_]+?)(\d+)$/);
           if (phMatch) {
             const baseName = phMatch[1];
-            const number = phMatch[2];
-            const subgroupId = `MEN${number}`;
+            suffix = phMatch[2];
             
+            const lowerBaseName = baseName.toLowerCase();
+            
+            let resolvedBase = baseName;
+            if (aliasMap[lowerBaseName]) {
+              resolvedBase = aliasMap[lowerBaseName];
+              if (resolvedBase === 'NameT') {
+                resolvedBase = 'Name';
+              } else {
+                const lowerResolvedBase = resolvedBase.toLowerCase();
+                if (aliasMap[lowerResolvedBase]) {
+                  resolvedBase = aliasMap[lowerResolvedBase];
+                }
+              }
+            } else {
+              const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseName.toLowerCase());
+              if (fieldKey) {
+                resolvedBase = fieldKey;
+                
+                if (resolvedBase === 'NameT') {
+                  resolvedBase = 'Name';
+                } else {
+                  const lowerResolvedBase = resolvedBase.toLowerCase();
+                  if (aliasMap[lowerResolvedBase]) {
+                    resolvedBase = aliasMap[lowerResolvedBase];
+                  }
+                }
+              }
+            }
+            
+            actualFieldName = resolvedBase + suffix;
+            
+            const subgroupId = `MEN${suffix}`;
             if (localStorageSubgroups.has(subgroupId)) {
               return;
             }
+          } else {
+            const lowerPh = ph.toLowerCase();
+            if (aliasMap[lowerPh]) {
+              actualFieldName = aliasMap[lowerPh];
+            } else {
+              const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === ph.toLowerCase());
+              if (fieldKey) {
+                actualFieldName = fieldKey;
+              }
+            }
+          }
+          
+          if (seenPlaceholders.has(actualFieldName)) {
+            return;
+          }
+          seenPlaceholders.add(actualFieldName);
+          
+          const info = placeholderInfo[actualFieldName] || placeholderInfo[ph];
+          if (info && info.schema === 'PageInfo') {
+            return;
           }
           
           let label = ph;
           let schema = 'Unknown';
           
-          if (ph.endsWith('TXT')) {
+          if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {
             const baseName = ph.slice(0, -3);
-            const baseInfo = placeholderInfo[baseName];
-            if (baseInfo) {
-              label = `${baseInfo.label} (chữ)`;
-              schema = baseInfo.schema;
+            
+            const baseMatch = baseName.match(/^([A-Za-z_]+)(\d+)$/);
+            let realBaseName = baseName;
+            
+            if (baseMatch) {
+              const baseField = baseMatch[1];
+              const baseSuffix = baseMatch[2];
+              const lowerBaseField = baseField.toLowerCase();
+              
+              let resolvedField = baseField;
+              if (aliasMap[lowerBaseField]) {
+                resolvedField = aliasMap[lowerBaseField];
+              } else {
+                const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseField.toLowerCase());
+                if (fieldKey) {
+                  resolvedField = fieldKey;
+                }
+              }
+              
+              if (resolvedField === 'NameT') {
+                resolvedField = 'Name';
+              } else {
+                const lowerResolvedField = resolvedField.toLowerCase();
+                if (aliasMap[lowerResolvedField]) {
+                  resolvedField = aliasMap[lowerResolvedField];
+                }
+              }
+              
+              realBaseName = resolvedField + baseSuffix;
             } else {
-              label = `${baseName} (chữ)`;
+              const lowerBaseName = baseName.toLowerCase();
+              if (aliasMap[lowerBaseName]) {
+                realBaseName = aliasMap[lowerBaseName];
+              } else {
+                const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseName.toLowerCase());
+                if (fieldKey) {
+                  realBaseName = fieldKey;
+                }
+              }
+              
+              if (realBaseName === 'NameT') {
+                realBaseName = 'Name';
+              } else {
+                const lowerRealBaseName = realBaseName.toLowerCase();
+                if (aliasMap[lowerRealBaseName]) {
+                  realBaseName = aliasMap[lowerRealBaseName];
+                }
+              }
+            }
+            
+            actualFieldName = realBaseName;
+            const baseInfo = placeholderInfo[realBaseName];
+            
+            if (baseInfo) {
+              schema = baseInfo.schema;
+              if (baseInfo.schema === 'LandInfo' && baseMatch) {
+                label = `${baseInfo.label} ${baseMatch[2]}`;
+              } else {
+                label = baseInfo.label;
+              }
+            } else {
+              const baseWithoutSuffix = realBaseName.replace(/\d+$/, '');
+              const suffixMatch = realBaseName.match(/(\d+)$/);
+              const fallbackInfo = placeholderInfo[baseWithoutSuffix];
+              if (fallbackInfo) {
+                schema = fallbackInfo.schema;
+                if (fallbackInfo.schema === 'LandInfo' && suffixMatch) {
+                  label = `${fallbackInfo.label} ${suffixMatch[1]}`;
+                } else {
+                  label = fallbackInfo.label;
+                }
+              } else {
+                label = baseName;
+              }
             }
           }
           else {
-            const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+            const match = ph.match(/^([A-Za-z_]+)(\d+)$/);
             if (match) {
               const baseName = match[1];
               const number = match[2];
               
-              const baseInfo = placeholderInfo[baseName];
+              const lowerBaseName = baseName.toLowerCase();
+              let realBaseName = aliasMap[lowerBaseName] || baseName;
+              
+              if (realBaseName === 'NameT') {
+                realBaseName = 'Name';
+              } else {
+                const lowerRealBaseName = realBaseName.toLowerCase();
+                if (aliasMap[lowerRealBaseName]) {
+                  realBaseName = aliasMap[lowerRealBaseName];
+                }
+              }
+              
+              const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === realBaseName.toLowerCase());
+              const baseInfo = fieldKey ? placeholderInfo[fieldKey] : null;
+              
               if (baseInfo) {
                 schema = baseInfo.schema;
               }
               
-              if (baseName === 'Name') {
+              if (realBaseName.toLowerCase() === 'name' || baseName.toLowerCase() === 'name') {
                 label = `Họ và tên ${number}`;
               } else {
                 if (baseInfo) {
-                  label = baseInfo.label;
+                  if (baseInfo.schema === 'LandInfo') {
+                    label = `${baseInfo.label} ${number}`;
+                  } else {
+                    label = baseInfo.label;
+                  }
                 } else {
                   label = baseName;
                 }
@@ -1317,13 +1468,43 @@
           }
           
           placeholdersWithLabels.push({
-            name: ph,
+            name: actualFieldName,
+            originalName: ph,
             label: label,
             schema: schema
           });
         });
         
-        placeholdersWithLabels.sort((a, b) => {
+
+        const loaiDatGroups = {};
+        placeholdersWithLabels.forEach(p => {
+          const match = p.name.match(/^(Loai_Dat(?:_D|_F)?)(\d*)$/);
+          if (match) {
+            const variant = match[1];
+            const suffix = match[2];
+            const key = `Loai_Dat${suffix}`;
+            
+            if (!loaiDatGroups[key]) {
+              loaiDatGroups[key] = [];
+            }
+            loaiDatGroups[key].push({ placeholder: p, variant });
+          }
+        });
+        
+        const toRemove = new Set();
+        Object.values(loaiDatGroups).forEach(group => {
+          if (group.length > 1) {
+            const priority = { 'Loai_Dat_D': 3, 'Loai_Dat_F': 2, 'Loai_Dat': 1 };
+            group.sort((a, b) => (priority[b.variant] || 0) - (priority[a.variant] || 0));
+            for (let i = 1; i < group.length; i++) {
+              toRemove.add(group[i].placeholder.name);
+            }
+          }
+        });
+        
+        const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
+        
+        filteredPlaceholders.sort((a, b) => {
           const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'PageInfo': 3, 'Unknown': 999 };
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
@@ -1334,7 +1515,10 @@
           
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);
-            return match ? parseInt(match[1]) : 999999;
+            if (!match) {
+              return 0;
+            }
+            return parseInt(match[1]);
           };
           
           const getBaseName = (name) => {
@@ -1361,7 +1545,7 @@
           return baseA.localeCompare(baseB);
         });
 
-        if (placeholdersWithLabels.length === 0) {
+        if (filteredPlaceholders.length === 0) {
           showError(`Không có placeholder hợp lệ để xuất Excel`);
           return;
         }
@@ -1371,7 +1555,7 @@
           folderName: this.selectedFolder.name,
           fileName: fileName,
           profiles: filteredProfiles,
-          placeholders: placeholdersWithLabels
+          placeholders: filteredPlaceholders
         });
 
         if (result.success) {
