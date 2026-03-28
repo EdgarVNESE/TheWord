@@ -117,9 +117,21 @@ function fillFormWithMenData(groupData, targetSuffix) {
         }
       }
       
-      element.dispatchEvent(new Event('input', { bubbles: true }));
-      element.dispatchEvent(new Event('change', { bubbles: true }));
-      element.dispatchEvent(new Event('blur', { bubbles: true }));
+      if (fieldType === 'select-or-textarea') {
+        const wrapper = element.closest('.editable-select-wrapper');
+        if (wrapper) {
+          const dropdown = wrapper.querySelector('.editable-select-dropdown');
+          if (dropdown) {
+            dropdown.style.display = 'none';
+          }
+        }
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+        element.dispatchEvent(new Event('blur', { bubbles: true }));
+      } else {
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+        element.dispatchEvent(new Event('blur', { bubbles: true }));
+      }
     }
   });
   
@@ -128,6 +140,11 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
+    
+    document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {
+      dropdown.style.display = 'none';
+    });
+    
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }
