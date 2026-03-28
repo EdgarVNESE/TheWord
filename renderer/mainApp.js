@@ -239,7 +239,59 @@ class MainApp {
       const placeholders = await this.loadPlaceholdersForFile(folderPath, fileName);
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
       const folderConfig = await this.loadConfig(folderPath);
-      this.currentConfig = folderConfig; 
+      this.currentConfig = folderConfig;
+      
+      if (placeholders && placeholders.length > 0 && folderConfig) {
+        const detector = new window.PlaceholderDetector();
+        const detectionResult = detector.detectNewPlaceholders(placeholders, folderConfig);
+        
+        if (detectionResult.hasNewPlaceholders) {
+          const shouldAddNew = await new Promise((resolve) => {
+            showConfirm(
+              `Phát hiện ${detectionResult.newPlaceholders.length} placeholder mới trong file "${fileName}"!\n\nBạn có muốn thêm vào hệ thống không?\n\n${detectionResult.newPlaceholders.slice(0, 5).join(', ')}${detectionResult.newPlaceholders.length > 5 ? '...' : ''}`,
+              () => resolve(true),
+              () => resolve(false)
+            );
+          });
+          
+          if (shouldAddNew) {
+            const placeholderConfigWizard = window.placeholderConfigWizard;
+            const placeholderConfigs = await placeholderConfigWizard.open(
+              detectionResult.newPlaceholders,
+              folderConfig
+            );
+            
+            if (placeholderConfigs) {
+              try {
+                await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
+                showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
+                
+                if (window.clearConfigCache) {
+                  window.clearConfigCache();
+                }
+                
+                this.currentConfig = await this.loadConfig(folderPath);
+                
+                const needUpdateTemplate = await this.checkAndUpdateTemplateConfig(
+                  folderPath, 
+                  fileName, 
+                  placeholders, 
+                  this.currentConfig,
+                  placeholderConfigs
+                );
+                
+                if (needUpdateTemplate) {
+                  showInfo('Đã cập nhật cấu hình template trong config.json');
+                }
+              } catch (error) {
+                console.error('Error adding to baseConfig:', error);
+                showWarning(`Không thể thêm placeholder mới vào baseConfig.json.\n\nLỗi: ${error.message}`);
+              }
+            }
+          }
+        }
+      }
+      
       if (folderConfig && folderConfig.templates) {
         const matchedTemplate = this.findMatchingTemplate(placeholders, folderConfig.templates, fileName);
         if (matchedTemplate) {
@@ -261,6 +313,94 @@ class MainApp {
       }
     } catch (error) {
       this.showFormError('Không thể tải form');
+    }
+  }
+
+  async checkAndUpdateTemplateConfig(folderPath, fileName, placeholders, mergedConfig, placeholderConfigs) {
+    try {
+      const configManager = window.configManager;
+      const folderConfigOnly = await configManager.readConfig(folderPath);
+      
+      if (!folderConfigOnly || !folderConfigOnly.templates) {
+        return false;
+      }
+      
+      const templateEntry = folderConfigOnly.templates.find(t => t.filename === fileName);
+      if (!templateEntry) {
+        return false;
+      }
+      
+      let needUpdate = false;
+      const newGroups = new Set(templateEntry.groups || []);
+      const newPlaceholders = { ...templateEntry.placeholders };
+      
+      Object.keys(placeholderConfigs).forEach(placeholderName => {
+        const config = placeholderConfigs[placeholderName];
+        const schema = config.schema;
+        
+        if (!schema) {
+          return;
+        }
+        
+        if (!mergedConfig.fieldMappings) {
+          return;
+        }
+        
+        const allMappings = [];
+        if (Array.isArray(mergedConfig.fieldMappings)) {
+          allMappings.push(...mergedConfig.fieldMappings);
+        } else if (typeof mergedConfig.fieldMappings === 'object') {
+          Object.values(mergedConfig.fieldMappings).forEach(mappingArray => {
+            if (Array.isArray(mappingArray)) {
+              allMappings.push(...mappingArray);
+            }
+          });
+        }
+        
+        allMappings.forEach(mapping => {
+          if (mapping.schema !== schema) {
+            return;
+          }
+          
+          const groupId = mapping.group;
+          if (!groupId) {
+            return;
+          }
+          
+          if (!newGroups.has(groupId)) {
+            newGroups.add(groupId);
+            needUpdate = true;
+          }
+          
+          if (mapping.subgroups && mapping.subgroups.length > 0) {
+            if (!newPlaceholders[groupId]) {
+              newPlaceholders[groupId] = [];
+            }
+            
+            mapping.subgroups.forEach(subgroup => {
+              const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
+              
+              if (!newPlaceholders[groupId].includes(subgroupId)) {
+                newPlaceholders[groupId].push(subgroupId);
+                needUpdate = true;
+              }
+            });
+          }
+        });
+      });
+      
+      if (needUpdate) {
+        templateEntry.groups = Array.from(newGroups);
+        templateEntry.placeholders = newPlaceholders;
+        
+        await configManager.writeConfig(folderPath, folderConfigOnly);
+        return true;
+      }
+      
+      return false;
+    } catch (error) {
+      console.error('[UpdateTemplate] Error updating template config:', error);
+      return false;
     }
   }
 

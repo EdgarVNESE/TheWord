@@ -59,7 +59,7 @@ function renderRightTable(templates) {
   updateTemplateCounts();
 }
 
-window.selectTemplate = (file) => {
+window.selectTemplate = async (file) => {
   if (!selectedTemplates.includes(file)) {
     selectedTemplates.push(file);
     window.selectedTemplates = selectedTemplates;
@@ -68,36 +68,36 @@ window.selectTemplate = (file) => {
     window.allTemplates = allTemplates;
     renderLeftTable(allTemplates);
     renderRightTable(selectedTemplates);
-    updateForm();
+    await updateForm();
     updateTemplateCounts();
     if (typeof updateExportButtonState === 'function') {updateExportButtonState();}
   }
 };
 
-window.removeTemplate = (file) => {
+window.removeTemplate = async (file) => {
   selectedTemplates = selectedTemplates.filter((t) => t !== file);
   window.selectedTemplates = selectedTemplates;
   allTemplates.push(file);
   window.allTemplates = allTemplates;
   renderLeftTable(allTemplates);
   renderRightTable(selectedTemplates);
-  updateForm();
+  await updateForm();
   updateTemplateCounts();
   if (typeof updateExportButtonState === 'function') {updateExportButtonState();}
 };
 
 function setupTemplateEventListeners() {
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     if (e.target.closest('.action-btn.add')) {
       const button = e.target.closest('.action-btn.add');
       const file = button.dataset.file;
-      if (file) {selectTemplate(file);}
+      if (file) {await selectTemplate(file);}
     }
     
     if (e.target.closest('.action-btn.remove')) {
       const button = e.target.closest('.action-btn.remove');
       const file = button.dataset.file;
-      if (file) {removeTemplate(file);}
+      if (file) {await removeTemplate(file);}
     }
   });
 }
@@ -111,7 +111,9 @@ async function updateForm() {
   try {
     const phSet = new Set();
     for (const folderName of selectedTemplates) {
-      const ph = await window.ipcRenderer.invoke("get-folder-placeholders", folderName);
+      const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+      const fullFolderPath = `${templatesRoot}\\${folderName}`;
+      const ph = await window.ipcRenderer.invoke("get-template-placeholders", fullFolderPath);
       if (Array.isArray(ph)) {
         ph.forEach((p) => phSet.add(p));
       }

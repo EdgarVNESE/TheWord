@@ -120,7 +120,41 @@ async function renderGenericForm(placeholders, config, folderPath) {
   dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
-  const normalizedExpandedPlaceholders = [...new Set(expandedPlaceholders.map(placeholder => {
+  
+  const validPlaceholders = allPlaceholders.filter(ph => {
+    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return true;
+    
+    const baseName = match[1];
+    
+    if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) {
+      return true;
+    }
+    
+    if (baseName.endsWith('TXT')) {
+      const baseFieldName = baseName.slice(0, -3);
+      if (config.fieldSchemas) {
+        for (const schema of Object.values(config.fieldSchemas)) {
+          if (!schema.fields) continue;
+          const fieldExists = schema.fields.some(f => f.name === baseFieldName || f.aliases === baseFieldName);
+          if (fieldExists) return true;
+        }
+      }
+      return false;
+    }
+    
+    if (config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        const fieldExists = schema.fields.some(f => f.name === baseName || f.aliases === baseName);
+        if (fieldExists) return true;
+      }
+    }
+    
+    return false;
+  });
+  
+  const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => {
     const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return placeholder;
     

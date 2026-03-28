@@ -118,16 +118,17 @@
         {"name":"So","order":1,"label":"Số","type":"text","dotPlaceholder":"...................."},
         {"name":"Dia_Chi","order":1,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"...............","aliases":"DC"},
         {"name":"Ngay","order":1,"label":"Ngày tháng năm","type":"date"},
+        {"name":"Antesst","label":"test","type":"datetime","order":1,"required":false,"dotPlaceholder":"........................"},
         {"name":"GenderPG","order":2,"label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":"..........","aliases":"GTPG"},
         {"name":"NamePG","order":3,"label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":"..............................................","aliases":"TenPG"},
         {"name":"Noi_XN","order":4,"label":"Nơi xác nhận","type":"textarea","dotPlaceholder":"......................................................................................................................."},
-        {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
         {"name":"Chuc_Vu","order":5,"label":"Chức vụ","type":"textarea","dotPlaceholder":"........................................................................."},
         {"name":"NDBD","order":"5","label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":true},
         {"name":"HDBD","order":"5","label":"Hợp đồng","type":"text","hidden":true,"required":false},
         {"name":"YCSP","label":"Yêu cầu sản phẩm","type":"select-or-textarea","order":"5","required":false,"options":["Trích đo chỉnh lý thửa đất, Trích lục bản đồ","Trích lục bản đồ địa chính","Trích lục thửa đất"]},
         {"name":"MDSD","label":"Mục đích sử dụng","type":"select-or-textarea","order":"6","required":false,"options":["Cấp lại, cấp đổi giấy chứng nhận QSDĐ, quyền sử hữu tài sản gắn liền với đất","Đăng ký cấp giấy CNQSD đất, QSH tài sản gắn liền với đất"]},
-        {"name":"PTN","label":"Phương thức nhận ","type":"text","order":"7","required":false}
+        {"name":"PTN","label":"Phương thức nhận ","type":"text","order":"7","required":false},
+        {"name":"Ngay_Full","label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true}
       ]
     }
   },

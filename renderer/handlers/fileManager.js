@@ -710,6 +710,15 @@
                   await self.deleteFieldFromBaseConfig(schemaName, fieldName);
                   showInfo(`Đã xóa trường "${fieldName}"`);
                   closeModal();
+                  
+                  if (window.clearConfigCache) {
+                    window.clearConfigCache();
+                  }
+                  
+                  if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {
+                    await window.updateForm();
+                  }
+                  
                   setTimeout(() => self.showBaseConfigFields(), 300);
                 } catch (error) {
                   showError(`Không thể xóa trường: ${error.message}`);
