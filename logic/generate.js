@@ -94,6 +94,26 @@ function processHTSDFields(dataObj) {
   });
 }
 
+function processSLFields(dataObj) {
+  const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
+  
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG)(\d*)$/);
+    if (!match) return;
+    
+    const baseName = match[1];
+    const suffix = match[2] || '';
+    const value = dataObj[key];
+    const txtKey = `${baseName}${suffix}TXT`;
+    
+    if (value && value.toString().trim()) {
+      dataObj[txtKey] = 'Đạt yêu cầu';
+    } else {
+      dataObj[txtKey] = '';
+    }
+  });
+}
+
 function sanitizeDataStrings(dataObj) {
   Object.keys(dataObj).forEach(key => {
     dataObj[key] = sanitizeStringValue(dataObj[key]);
@@ -552,11 +572,13 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     processHTSDFields(data);
+    processSLFields(data);
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
+    processSLFields(fullData);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
