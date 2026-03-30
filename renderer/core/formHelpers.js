@@ -261,7 +261,30 @@ function setupEditableSelectInput(textarea) {
   const dropdown = wrapper.querySelector('.editable-select-dropdown');
   if (!dropdown) return;
   
-  const options = JSON.parse(textarea.getAttribute('data-options') || '[]');
+  const fieldName = textarea.getAttribute('data-ph');
+  const getCurrentOptions = () => {return JSON.parse(textarea.getAttribute('data-options') || '[]');};
+  const updateBaseConfigOptions = async (newOptions) => {
+    try {
+      if (!window.ipcRenderer) {
+        console.error('IPC renderer not available');
+        return false;
+      }
+      
+      await window.ipcRenderer.invoke('update-field-options', {
+        fieldName: fieldName,
+        options: newOptions
+      });
+    
+      textarea.setAttribute('data-options', JSON.stringify(newOptions));
+      
+      return true;
+    } catch (error) {
+      console.error('Failed to update options:', error);
+      return false;
+    }
+  };
+  
+  let options = getCurrentOptions();
   let selectedIndex = -1;
   
   textarea.addEventListener('focus', () => {
@@ -272,8 +295,24 @@ function setupEditableSelectInput(textarea) {
     showDropdown();
   });
   
+  textarea.addEventListener('blur', () => {
+    setTimeout(async () => {
+      const value = textarea.value.trim();
+      if (value && !options.includes(value)) {
+        const newOptions = [...options, value];
+        const success = await updateBaseConfigOptions(newOptions);
+        if (success) {
+          options = newOptions;
+          window.notificationManager.success('Đã thêm tùy chọn mới');
+        } else {
+          window.notificationManager.error('Không thể thêm tùy chọn');
+        }
+      }
+    }, 200);
+  });
+  
   textarea.addEventListener('keydown', (e) => {
-    const items = dropdown.querySelectorAll('.dropdown-item');
+    const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
     
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -297,6 +336,23 @@ function setupEditableSelectInput(textarea) {
     }
   });
   
+  async function deleteOption(optionValue) {
+    const confirmed = await window.notificationManager.confirm(
+      `Bạn có chắc muốn xóa "${optionValue}"?`
+    );
+    
+    if (!confirmed) return false;
+    
+    const newOptions = options.filter(opt => opt !== optionValue);
+    const success = await updateBaseConfigOptions(newOptions);
+    if (success) {
+      options = newOptions;
+      window.notificationManager.success('Đã xóa tùy chọn');
+      return true;
+    }
+    return false;
+  }
+  
   function showDropdown() {
     const searchText = textarea.value.toLowerCase();
     const filteredOptions = options.filter(opt => 
@@ -308,11 +364,16 @@ function setupEditableSelectInput(textarea) {
       return;
     }
     
-    dropdown.innerHTML = filteredOptions.map((opt, index) => `
-      <div class="dropdown-item" data-value="${opt}" data-index="${index}">
-        ${opt}
-      </div>
-    `).join('');
+    dropdown.innerHTML = filteredOptions.map((opt, index) => {
+      return `
+        <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">
+            ${opt}
+          </div>
+          <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" title="Xóa">×</button>
+        </div>
+      `;
+    }).join('');
     
     dropdown.style.display = 'block';
     selectedIndex = -1;
@@ -323,6 +384,17 @@ function setupEditableSelectInput(textarea) {
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
         textarea.dispatchEvent(new Event('change', { bubbles: true }));
         hideDropdown();
+      });
+    });
+    
+    dropdown.querySelectorAll('.delete-option-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const optionValue = btn.getAttribute('data-value');
+        const success = await deleteOption(optionValue);
+        if (success) {
+          showDropdown();
+        }
       });
     });
   }

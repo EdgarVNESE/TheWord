@@ -17,9 +17,7 @@ function generateDate(yearMin, yearMax) {
 }
 
 function generateCCCD() {return `${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}.${randomInt(100, 999)}`;}
-
 function generatePhone() {return `0${randomInt(90, 99)}.${randomInt(100, 999)}.${randomInt(1000, 9999)}`;}
-
 function generateName() {
   const firstName = randomItem(firstNames);
   const middleName = randomItem(middleNames);
@@ -130,9 +128,7 @@ function generateProfile(profileId, allProfiles) {
   const menSuffixes = []; 
   while (menSuffixes.length < numMen) {
     const suffix = randomInt(1, 20);
-    if (!menSuffixes.includes(suffix)) {
-      menSuffixes.push(suffix);
-    }
+    if (!menSuffixes.includes(suffix)) {menSuffixes.push(suffix);}
   }
   menSuffixes.sort((a, b) => a - b);
   menSuffixes.forEach((suffix, index) => {
@@ -237,14 +233,11 @@ function generateTestData(numProfiles) {
   
   for (let i = 1; i <= numProfiles; i++) {
     const commune = communes[i % communes.length];
-    
     const shortName = randomItem(shortNames);
     const number = randomInt(1, 999);
     const profileName = `${shortName}-${number}`;
-    
     const profileData = generateProfile(i, allProfiles);
     data.theword_profiles[commune][profileName] = profileData;
-    
     const createdTime = Date.now() - randomInt(0, 2 * 365 * 24 * 60 * 60 * 1000);
     const lastUsedTime = createdTime + randomInt(0, Date.now() - createdTime);
     
@@ -254,10 +247,7 @@ function generateTestData(numProfiles) {
     };
     
     allProfiles[`${commune}/${profileName}`] = profileData;
-    
-    if (i % 1000 === 0) {
-      console.log(`Generated ${i}/${numProfiles} profiles...`);
-    }
+    if (i % 1000 === 0) {console.log(`Generated ${i}/${numProfiles} profiles...`);}
   }
   const endTime = Date.now();
   console.log(`\nGeneration completed in ${(endTime - startTime) / 1000}s`);
@@ -277,9 +267,7 @@ function generateTestData(numProfiles) {
         if (key.startsWith('MEN')) menSessions++;
         else if (key.startsWith('INFO')) infoSessions++;
         else if (key.startsWith('HOME')) homeSessions++;
-        if (session && session.fromProfile && session.sourceGroup) {
-          totalReferences++;
-        }
+        if (session && session.fromProfile && session.sourceGroup) {totalReferences++;}
       });
     });
   });
@@ -298,7 +286,6 @@ function generateTestData(numProfiles) {
   console.log(`  + HOME sessions: ${homeSessions}`);
   console.log(`- References: ${totalReferences} (${((totalReferences / totalSessions) * 100).toFixed(1)}%)`);
   console.log(`- Avg sessions/profile: ${(totalSessions / numProfiles).toFixed(2)}`);
-  
   return data;
 }
 
@@ -317,9 +304,7 @@ const testData = generateTestData(NUM_PROFILES);
 console.log('\nWriting to file...');
 const writeStartTime = Date.now();
 const dir = path.dirname(OUTPUT_FILE);
-if (!fs.existsSync(dir)) {
-  fs.mkdirSync(dir, { recursive: true });
-}
+if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
 
 fs.writeFileSync(OUTPUT_FILE, JSON.stringify(testData, null, 2));
 const writeEndTime = Date.now();

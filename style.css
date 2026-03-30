@@ -1591,6 +1591,57 @@ body.dark-mode .editable-select-dropdown .dropdown-item.selected {
   background: white;
 }
 
+/* Dropdown item wrapper for delete button */
+.editable-select-dropdown .dropdown-item-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  position: relative;
+}
+
+.editable-select-dropdown .dropdown-item-wrapper .dropdown-item {
+  flex: 1;
+  margin: 0;
+}
+
+.editable-select-dropdown .delete-option-btn {
+  margin-left: 8px;
+  margin-right: 8px;
+  padding: 4px 8px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.2s;
+  opacity: 0;
+  min-width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editable-select-dropdown .dropdown-item-wrapper:hover .delete-option-btn {
+  opacity: 1;
+}
+
+.editable-select-dropdown .delete-option-btn:hover {
+  background: #c82333;
+  transform: scale(1.1);
+}
+
+body.dark-mode .editable-select-dropdown .delete-option-btn {
+  background: #e74c3c;
+}
+
+body.dark-mode .editable-select-dropdown .delete-option-btn:hover {
+  background: #c0392b;
+}
+
 /* Custom scrollbar for editable select dropdown */
 .editable-select-dropdown::-webkit-scrollbar {
   width: 6px;
@@ -5468,6 +5519,36 @@ body.dark-mode .profile-name {
   font-weight: 700;
 }
 
+.data-suggestion-used-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #e3f2fd;
+  border-radius: 6px;
+  border-left: 3px solid #2196F3;
+  user-select: text;
+  cursor: default !important;
+}
+
+.data-suggestion-used-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0d47a1;
+  white-space: nowrap;
+  user-select: text;
+  cursor: default !important;
+}
+
+.data-suggestion-used-profiles {
+  font-size: 13px;
+  color: #1565c0;
+  line-height: 1.5;
+  user-select: text;
+  cursor: default !important;
+}
+
 .suggestion-group-key {
   color: #666;
   font-size: 13px;
@@ -5479,12 +5560,15 @@ body.dark-mode .profile-name {
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin-bottom: 12px;
+  user-select: text;
 }
 
 .suggestion-field {
   display: flex;
   gap: 8px;
   font-size: 13px;
+  user-select: text;
+  cursor: default !important;
 }
 
 .suggestion-field.match-field {
@@ -5498,11 +5582,15 @@ body.dark-mode .profile-name {
   font-weight: 600;
   color: #555;
   min-width: 100px;
+  user-select: text;
+  cursor: default !important;
 }
 
 .suggestion-field-value {
   color: #333;
   word-break: break-word;
+  user-select: text;
+  cursor: default !important;
 }
 
 .data-suggestion-item-actions {
@@ -6536,6 +6624,19 @@ body.dark-mode .suggestion-field-label {
 
 body.dark-mode .suggestion-field-value {
   color: #e2e8f0;
+}
+
+body.dark-mode .data-suggestion-used-in {
+  background: #1e3a5f;
+  border-left-color: #42a5f5;
+}
+
+body.dark-mode .data-suggestion-used-label {
+  color: #90caf9;
+}
+
+body.dark-mode .data-suggestion-used-profiles {
+  color: #bbdefb;
 }
 
 body.dark-mode .data-suggestion-modal-footer {
@@ -11945,3 +12046,5 @@ body.dark-mode .excel-commune-btn:hover {
 body.dark-mode .commune-name {
   color: #e0e0e0;
 }
+
+

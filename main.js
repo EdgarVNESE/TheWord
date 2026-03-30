@@ -1247,6 +1247,37 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
   }
 });
 
+ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const content = fs.readFileSync(baseConfigPath, 'utf-8');
+    const config = JSON.parse(content);
+    
+    let fieldFound = false;
+    
+    for (const schemaName in config.fieldSchemas) {
+      const schema = config.fieldSchemas[schemaName];
+      const field = schema.fields?.find(f => f.name === fieldName);
+      
+      if (field) {
+        field.options = options;
+        fieldFound = true;
+        break;
+      }
+    }
+    
+    if (!fieldFound) {
+      throw new Error(`Field "${fieldName}" not found in baseConfig`);
+    }
+    
+    fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
+    
+    return { success: true };
+  } catch (error) {
+    throw error;
+  }
+});
+
 app.on('will-quit', async () => {
   await ocrService.terminate();
   try {

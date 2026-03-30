@@ -263,17 +263,24 @@
       })
       .join('');
     
-    const profileList = [...new Set(result.usedInProfiles)].sort().join(', ');
     const sourceInfo = `${result.commune}/${result.profile}`;
+    const usedInProfilesFiltered = [...new Set(result.usedInProfiles)]
+      .filter(profile => profile !== sourceInfo)
+      .sort();
+    const profileList = usedInProfilesFiltered.join(', ');
     
     return `
       <div class="data-suggestion-item">
         <div class="data-suggestion-item-header">
           <span class="data-suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
           <span class="data-suggestion-source">
-            <span class="data-suggestion-profile-badge">📁 ${sourceInfo}</span>
+            <span class="data-suggestion-profile-badge">📁 Nguồn: ${sourceInfo}</span>
           </span>
         </div>
+        ${profileList ? `<div class="data-suggestion-used-in">
+          <span class="data-suggestion-used-label">🔗 Đã dùng trong:</span>
+          <span class="data-suggestion-used-profiles">${profileList}</span>
+        </div>` : ''}
         <div class="data-suggestion-item-fields">
           ${fieldsHTML}
         </div>
