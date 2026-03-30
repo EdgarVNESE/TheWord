@@ -1,16 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "test3",
-      "filename": "Test3.docx",
-      "name": "Test3",
-      "description": "",
-      "groups": ["TTHN","BNUQ","LAND"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "BNUQ": ["MEN11"],
-        "LAND": ["INFO","INFO2"]
-      }
-    }
-  ]
+  "templates": []
 }
