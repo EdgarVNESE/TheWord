@@ -5,9 +5,9 @@ function setupLandTypeSync() {
   
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
-    const suffix = detailPh.replace('Loai_Dat_D', '');
-    const sizePh = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
-    const basicPh = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
+    const suffix = detailPh.replace('MDST_dat_D', '');
+    const sizePh = suffix ? `MDST_dat_F${suffix}` : 'MDST_dat_F';
+    const basicPh = suffix ? `MDST_dat${suffix}` : 'MDST_dat';
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
@@ -84,8 +84,8 @@ function setupLandTypeSync() {
 
 function populateDynamicOptions(groupData, targetSuffix) {
   if (!groupData) {
-    const loaiDatDPh = targetSuffix ? `Loai_Dat_D${targetSuffix}` : 'Loai_Dat_D';
-    const loaiDatFPh = targetSuffix ? `Loai_Dat_F${targetSuffix}` : 'Loai_Dat_F';
+    const loaiDatDPh = targetSuffix ? `MDST_dat_D${targetSuffix}` : 'MDST_dat_D';
+    const loaiDatFPh = targetSuffix ? `MDST_dat_F${targetSuffix}` : 'MDST_dat_F';
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDPh}"]`);
     const loaiDatFInput = document.querySelector(`[data-ph="${loaiDatFPh}"]`);
     
@@ -295,9 +295,9 @@ function fillLandTypeSizeField(placeholder, valueString) {
 }
 
 function generateLandTypeFormatsForSuffix(data, suffix) {
-  const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
-  const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
-  const loaiDatDKey = suffix ? `Loai_Dat_D${suffix}` : 'Loai_Dat_D';
+  const loaiDatKey = suffix ? `MDST_dat${suffix}` : 'MDST_dat';
+  const loaiDatFKey = suffix ? `MDST_dat_F${suffix}` : 'MDST_dat_F';
+  const loaiDatDKey = suffix ? `MDST_dat_D${suffix}` : 'MDST_dat_D';
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
   const hasLoaiDatF = data.hasOwnProperty(loaiDatFKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
@@ -364,7 +364,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
 function generateAllLandTypeFormats(data) {
   const suffixes = new Set(['']); 
   Object.keys(data).forEach(key => {
-    const match = key.match(/^Loai_Dat(_[FD])?(\d+)$/);
+    const match = key.match(/^MDST_dat(_[FD])?(\d+)$/);
     if (match && match[2]) {suffixes.add(match[2]);}
   });
   suffixes.forEach(suffix => {generateLandTypeFormatsForSuffix(data, suffix);});

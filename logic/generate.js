@@ -451,10 +451,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
     } catch (e) {}
     
-    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^Loai_Dat(_[FD])?(\d*)$/));
+    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDST_dat(_[FD])?(\d*)$/));
     const suffixes = new Set(['']);
     loaiDatKeys.forEach(k => {
-      const match = k.match(/^Loai_Dat(_[FD])?(\d+)$/);
+      const match = k.match(/^MDST_dat(_[FD])?(\d+)$/);
       if (match && match[2]) suffixes.add(match[2]);
     });
     
@@ -635,9 +635,9 @@ function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
 }
 
 function processLoaiDatFields(data, suffix, landTypeMap) {
-  const loaiDatKey = suffix ? `Loai_Dat${suffix}` : 'Loai_Dat';
-  const loaiDatFKey = suffix ? `Loai_Dat_F${suffix}` : 'Loai_Dat_F';
-  const loaiDatDKey = suffix ? `Loai_Dat_D${suffix}` : 'Loai_Dat_D';
+  const loaiDatKey = suffix ? `MDST_dat${suffix}` : 'MDST_dat';
+  const loaiDatFKey = suffix ? `MDST_dat_F${suffix}` : 'MDST_dat_F';
+  const loaiDatDKey = suffix ? `MDST_dat_D${suffix}` : 'MDST_dat_D';
   
   
   if (data[loaiDatFKey] && data[loaiDatFKey].trim()) {

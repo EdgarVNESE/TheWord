@@ -493,7 +493,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
     });
   }
 
-  const loaiDatFields = Object.keys(mapping).filter(k => k.includes('Loai_Dat') || k.includes('LD'));
+  const loaiDatFields = Object.keys(mapping).filter(k => k.includes('MDST_dat') || k.includes('LD'));
   if (loaiDatFields.length > 0) {}
 
   return mapping;

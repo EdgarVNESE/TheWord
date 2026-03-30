@@ -368,7 +368,7 @@
     const displayFields = matchField === 'Name' 
       ? ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address']
       : matchField === 'GCN_so'
-      ? ['GCN_so', 'TDS', 'TBD', 'S', 'Loai_Dat', 'AddressD']
+      ? ['GCN_so', 'TDS', 'TBD', 'S', 'MDST_dat', 'AddressD']
       : ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
     
     const fieldsHTML = displayFields
@@ -422,7 +422,7 @@
       TDS: 'Thửa số',
       TBD: 'Tờ bản đồ',
       S: 'Diện tích',
-      Loai_Dat: 'Loại đất',
+      MDST_dat: 'Loại đất',
       AddressD: 'Địa chỉ thửa đất',
       NamePG: 'Họ và tên',
       GenderPG: 'Giới tính',

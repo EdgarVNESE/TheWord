@@ -160,7 +160,7 @@
           applicableTo: ["LAND"],
           fields: [
             { name: "S", label: "Diện tích (m²)", type: "number", required: true },
-            { name: "Loai_Dat", label: "Loại đất", type: "text", required: true },
+            { name: "MDST_dat", label: "Loại đất", type: "text", required: true },
             { name: "Money", label: "Giá trị", type: "currency", required: true }
           ]
         }

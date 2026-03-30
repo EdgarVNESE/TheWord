@@ -1404,8 +1404,8 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
         let value = profile.data[placeholder.name];
         value = formatLandPriceValue(value);
         
-        if (placeholder.name.match(/^Loai_Dat_F\d*$/)) {value = formatLoaiDatF(value);}
-        if (placeholder.name.match(/^Loai_Dat_D\d*$/)) {value = formatLoaiDatD(value);}
+        if (placeholder.name.match(/^MDST_dat_F\d*$/)) {value = formatLoaiDatF(value);}
+        if (placeholder.name.match(/^MDST_dat_D\d*$/)) {value = formatLoaiDatD(value);}
         if (value === null || value === undefined) {
           value = '';
         } else if (typeof value === 'object') {
