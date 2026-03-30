@@ -101,8 +101,8 @@
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
     const seenAreas = new Set();
-    const loaiDatFKey = suffix ? `MDST_dat_F${suffix}` : 'MDST_dat_F';
-    const loaiDatDKey = suffix ? `MDST_dat_D${suffix}` : 'MDST_dat_D';
+    const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const loaiDatFInput = document.querySelector(`[data-ph="${loaiDatFKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
     
@@ -282,7 +282,7 @@
       const target = e.target;
       if (target && target.hasAttribute && target.hasAttribute('data-ph')) {
         const ph = target.getAttribute('data-ph');
-        if (ph && (ph.includes('MDST_dat_F') || ph.includes('MDST_dat_D') || ph.match(/^MDST_dat\d*$/))) {
+        if (ph && (ph.includes('MDSD_dat_F') || ph.includes('MDSD_dat_D') || ph.match(/^MDSD_dat\d*$/))) {
           setTimeout(refreshAreaInputSuggestions, 100);
         }
       }

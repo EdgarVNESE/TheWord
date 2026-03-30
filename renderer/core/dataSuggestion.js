@@ -302,7 +302,7 @@
       S: 'Diện tích',
       Loai_Dat: 'Loại đất',
       THSD: 'Thời hạn sử dụng',
-      MDST_dat: 'Loại đất',
+      MDSD_dat: 'Loại đất',
       AddressD: 'Địa chỉ thửa đất',
       NamePG: 'Họ và tên',
       GenderPG: 'Giới tính',

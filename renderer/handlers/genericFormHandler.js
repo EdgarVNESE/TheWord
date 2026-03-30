@@ -541,14 +541,14 @@ function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
   allPlaceholders.forEach(ph => {
-    const match = ph.match(/^MDST_dat(_[FD])?(\d+)$/);
+    const match = ph.match(/^MDSD_dat(_[FD])?(\d+)$/);
     if (match && match[2]) {suffixes.add(match[2]);}
   });
   
   suffixes.forEach(suffix => {
-    const loaiDatKey = suffix ? `MDST_dat${suffix}` : 'MDST_dat';
-    const loaiDatFKey = suffix ? `MDST_dat_F${suffix}` : 'MDST_dat_F';
-    const loaiDatDKey = suffix ? `MDST_dat_D${suffix}` : 'MDST_dat_D';
+    const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const hasLoaiDatD = allPlaceholders.some(ph => ph === loaiDatDKey);
     const hasLoaiDatF = allPlaceholders.some(ph => ph === loaiDatFKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
@@ -1079,10 +1079,10 @@ function collectGenericFormData() {
           }).join('; ');
           value = formatted || pairs.join('; '); 
         }
-        const loaiDatFMatch = ph.match(/^MDST_dat_F(\d*)$/);
+        const loaiDatFMatch = ph.match(/^MDSD_dat_F(\d*)$/);
         if (loaiDatFMatch) {
           const suffix = loaiDatFMatch[1];
-          const loaiDatKey = suffix ? `MDST_dat${suffix}` : 'MDST_dat';
+          const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
           
           if (!data[loaiDatKey]) {
             const codes = pairs.map(pair => {
@@ -1165,14 +1165,14 @@ function collectGenericFormData() {
     reusedGroupSources.forEach((sourceInfo) => {
       const sourceData = sourceInfo.sourceData;
       if (sourceData) {
-        if (sourceData.MDST_dat_D && !data.MDST_dat_D) {
-          data.MDST_dat_D = sourceData.MDST_dat_D;
+        if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {
+          data.MDSD_dat_D = sourceData.MDSD_dat_D;
         }
-        if (sourceData.MDST_dat_F && !data.MDST_dat_F) {
-          data.MDST_dat_F = sourceData.MDST_dat_F;
+        if (sourceData.MDSD_dat_F && !data.MDSD_dat_F) {
+          data.MDSD_dat_F = sourceData.MDSD_dat_F;
         }
-        if (sourceData.MDST_dat && !data.MDST_dat) {
-          data.MDST_dat = sourceData.MDST_dat;
+        if (sourceData.MDSD_dat && !data.MDSD_dat) {
+          data.MDSD_dat = sourceData.MDSD_dat;
         }
       }
     });

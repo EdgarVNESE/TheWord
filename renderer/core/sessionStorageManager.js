@@ -91,7 +91,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD\d*$/);
-        const isLandType = key.match(/^(MDST_dat)(_[FD])?(\d*)$/);
+        const isLandType = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
       }
@@ -122,7 +122,7 @@
       if (normalizedOld[key] === normalizedNew[key]) continue;
       
       const isHTSD = key.match(/^HTSD\d*$/);
-      const isLandType = key.match(/^(MDST_dat)(_[FD])?(\d*)$/);
+      const isLandType = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
       
       if (isHTSD || isLandType || isSV) {
@@ -274,14 +274,14 @@
     
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
-      const match = key.match(/^(MDST_dat)(_[FD])?(\d*)$/);
+      const match = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
       if (match) {suffixes.add(match[3] || "");}
     });
     
     suffixes.forEach((suffix) => {
-      const loaiDatKey = suffix ? `MDST_dat${suffix}` : "MDST_dat";
-      const loaiDatFKey = suffix ? `MDST_dat_F${suffix}` : "MDST_dat_F";
-      const loaiDatDKey = suffix ? `MDST_dat_D${suffix}` : "MDST_dat_D";
+      const loaiDatKey = suffix ? `MDSD_dat${suffix}` : "MDSD_dat";
+      const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : "MDSD_dat_F";
+      const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : "MDSD_dat_D";
       
       const loaiDat = targetGroup[loaiDatKey];
       const loaiDatF = targetGroup[loaiDatFKey];
