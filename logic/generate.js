@@ -9,12 +9,8 @@ const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = 
 function sanitizeStringValue(value) {
   if (typeof value !== 'string') return value;
   let result = value;
-  if (result.includes('m2')) {
-    result = result.replace(/m2/g, 'm²');
-  }
-  if (result.includes('{') || result.includes('}')) {
-    result = result.replace(/[{}]/g, '');
-  }
+  if (result.includes('m2')) {result = result.replace(/m2/g, 'm²');}
+  if (result.includes('{') || result.includes('}')) {result = result.replace(/[{}]/g, '');}
   return result;
 }
 
@@ -22,9 +18,7 @@ function processAreaFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
     const fieldInfo = phMapping[key];
     const isAreaType = fieldInfo && (fieldInfo.type === 'compass' || fieldInfo.type === 'area-input');
-    const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || 
-                       key.match(/^SV(\d*)$/) || 
-                       key.match(/^DT(_[A-Z]+)?(\d*)$/);
+    const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || key.match(/^SV(\d*)$/) || key.match(/^DT(_[A-Z]+)?(\d*)$/);
     
     if ((isAreaType || isAreaField) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
@@ -81,7 +75,6 @@ function processHTSDFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
     const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
     if (!isHTSDField) return;
-    
     let value, printMode;
     if (typeof dataObj[key] === 'object' && dataObj[key] !== null) {
       value = dataObj[key].value;
@@ -89,7 +82,6 @@ function processHTSDFields(dataObj) {
     } else if (typeof dataObj[key] === 'string') {
       value = dataObj[key];
     }
-    
     dataObj[key] = processHTSDValue(value, printMode);
   });
 }
@@ -116,7 +108,6 @@ function processSLFields(dataObj) {
 
 function processLBFields(dataObj) {
   const infoFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD', 'AddressD'];
-  
   const suffixesWithData = new Set();
   
   Object.keys(dataObj).forEach(key => {
@@ -162,10 +153,7 @@ function processMSTFields(dataObj) {
 }
 
 function handleTemplateError(error, templatePath, phase = 'compile') {
-  const isUnclosedTagError = error.message && (
-    error.message.includes('Unclosed tag') || 
-    error.message.includes('Multi error')
-  );
+  const isUnclosedTagError = error.message && (error.message.includes('Unclosed tag') || error.message.includes('Multi error'));
   
   if (isUnclosedTagError && error.properties && Array.isArray(error.properties.errors)) {
     const hasUnclosedTags = error.properties.errors.some(e => 
@@ -219,18 +207,14 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
           phDef = options.phMapping[resolvedPh];
         }
         
-        if (phDef && phDef.subgroup) {
-          subgroupsFound.push(phDef.subgroup);
-        }
+        if (phDef && phDef.subgroup) {subgroupsFound.push(phDef.subgroup);}
       });
     }
     
     const marker = `<!--${markerPrefix}:${placeholdersFound.join(',')}:${subgroupsFound.join(',')}-->`;
     const tagName = tagPattern.split('\\b')[0];
     
-    if (markerPrefix === 'TNG_TB') {
-      return `${marker}<${tagName}${attrs}>${content}</${tagName}>`;
-    }
+    if (markerPrefix === 'TNG_TB') {return `${marker}<${tagName}${attrs}>${content}</${tagName}>`;}
     return `<${tagName}${attrs ? ' ' + attrs : ''}>${marker}${content}</${tagName}>`;
   });
 }
@@ -253,9 +237,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
         phDef = phMapping[addressKey];
       }
 
-      if (phDef && phDef.group) {
-        groupKey = phDef.group;
-      }
+      if (phDef && phDef.group) {groupKey = phDef.group;}
 
       const addressItem = {
         number: number,
@@ -265,9 +247,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
         group: groupKey
       };
 
-      if (!addressByGroup.has(groupKey)) {
-        addressByGroup.set(groupKey, []);
-      }
+      if (!addressByGroup.has(groupKey)) {addressByGroup.set(groupKey, []);}
       addressByGroup.get(groupKey).push(addressItem);
     }
   });
@@ -282,9 +262,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
     if (uniqueAddresses.size === 1) {
       const maxNumber = Math.max(...addressesWithValue.map(addr => addr.number));
       addressesWithValue.forEach(addr => {
-        if (addr.number < maxNumber) {
-          data[addr.key] = '';
-        }
+        if (addr.number < maxNumber) {data[addr.key] = '';}
       });
     }
   });
@@ -296,15 +274,11 @@ function shouldRemoveDuplicateAddressLine(placeholders, data) {
   if (addressPlaceholders.length === 0) return false;
   
   const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|TT_tai)\d+$/));
-  if (nonAddressPlaceholders.length > 0) {
-    return false;
-  }
+  if (nonAddressPlaceholders.length > 0) {return false;}
   
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];
-    if (data[ph] === '' || !data[ph]) {
-      return true;
-    }
+    if (data[ph] === '' || !data[ph]) {return true;}
   }
   
   return false;
@@ -321,14 +295,10 @@ function processXmlWithMarkers(xmlString, data, options) {
     
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
-      if (shouldRemove) {
-        return '';
-      }
+      if (shouldRemove) {return '';}
     }
     
-    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {
-      return '';
-    }
+    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {return '';}
     
     const textNodes = [];
     contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {textNodes.push(text); return _;});
@@ -362,11 +332,7 @@ function processXmlWithTextboxMarkers(xmlString, data, options) {
         const shouldRemove = checkRemovalPolicy(new Set(subgroupList), placeholderList, options, data);
         if (shouldRemove) return '';
       }
-      
-      if (shouldRemoveDuplicateAddressLine(placeholderList, data)) {
-        return '';
-      }
-      
+      if (shouldRemoveDuplicateAddressLine(placeholderList, data)) {return '';}
       return `<mc:AlternateContent${attrs}>${content}</mc:AlternateContent>`;
     });
 }
@@ -384,10 +350,7 @@ function processXmlWithTableMarkers(xmlString, data, options) {
       if (shouldRemove) return '';
     }
     
-    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {
-      return '';
-    }
-    
+    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {return '';}
     const contentWithoutMarker = trContent.replace(/^<!--TNG_TR:[^>]*-->/, '');
     return `<w:tr${trAttrs ? ' ' + trAttrs : ''}>${contentWithoutMarker}</w:tr>`;
   });
@@ -420,9 +383,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     if (baseConfig) {
       templatePhs.forEach(ph => {
         const resolvedName = resolveAliasToFieldName(ph, baseConfig);
-        if (resolvedName !== ph) {
-          aliasMap[ph] = resolvedName;
-        }
+        if (resolvedName !== ph) {aliasMap[ph] = resolvedName;}
         
         if (ph.endsWith('TXT')) {
           const baseWithSuffix = ph.slice(0, -3); 
@@ -430,7 +391,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           if (match) {
             const baseName = match[1];
             const suffix = match[2] || '';
-            
             const resolvedBase = resolveAliasToFieldName(baseName, baseConfig);
             if (resolvedBase !== baseName) {
               const txtAlias = resolvedBase + suffix + 'TXT';
@@ -465,7 +425,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     Object.keys(data).forEach(k => {
       const isHTSDField = (k === 'HTSD' || k.match(/^HTSD\d*$/)) && !k.includes('_');
       if (isHTSDField && typeof data[k] === 'object') return;
-      
       if (typeof data[k] === 'string') {
         const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         if (datetimeMatch) {
@@ -473,7 +432,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           data[k] = `${hour} giờ ${minute} phút, ngày ${day} tháng ${month} năm ${year}`;
         }
       }
-      
       if (data[k] === null || data[k] === undefined) data[k] = "";
       else if (typeof data[k] !== 'string') data[k] = String(data[k]);
     });
@@ -502,7 +460,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       
       if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
         let dataArray = [];
-        
         if (value.startsWith('[')) {
           try {
             const parsed = JSON.parse(value);
@@ -569,17 +526,13 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }
       });
       
-      if (hasAnyValue && total > 0) {
-        data[tongStKey] = total.toString();
-      }
+      if (hasAnyValue && total > 0) {data[tongStKey] = total.toString();}
     });
     
     const phMapping = options.phMapping || {};
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
-      if (fieldDef.type === 'land_type' && data[ph]) {
-        processLandTypeToText(data, ph, landTypeMap);
-      }
+      if (fieldDef.type === 'land_type' && data[ph]) {processLandTypeToText(data, ph, landTypeMap);}
     });
     
     const fullData = {};
@@ -668,7 +621,6 @@ function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
     const fieldDef = phMapping[ph];
     if (!fieldDef.dotPlaceholder) return;
     if (fieldDef.subgroup && visibleSubgroups && !visibleSubgroups.has(fieldDef.subgroup)) return;
-    
     const value = processedData[ph];
     const isEmpty = !value || (typeof value === 'string' && value.trim() === '');
     if (isEmpty) {
@@ -682,7 +634,6 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
   const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
   const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
   const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-  
   
   if (data[loaiDatFKey] && data[loaiDatFKey].trim()) {
     try {

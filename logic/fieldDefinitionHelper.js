@@ -9,12 +9,8 @@ function createFieldDefinition(placeholder, config) {
     required: config.required !== undefined ? config.required : true
   };
   
-  if (config.placeholder && config.placeholder.trim() !== '') {
-    fieldDef.placeholder = config.placeholder;
-  }
-  if (config.useDotPlaceholder) {
-    fieldDef.dotPlaceholder = '........................';
-  }
+  if (config.placeholder && config.placeholder.trim() !== '') {fieldDef.placeholder = config.placeholder;}
+  if (config.useDotPlaceholder) {fieldDef.dotPlaceholder = '........................';}
   if (!fieldDef.placeholder) {
     switch (config.type) {
       case 'text':
@@ -23,16 +19,9 @@ function createFieldDefinition(placeholder, config) {
         break;
     }
   }
-  if (config.type === 'select' || config.type === 'select-or-textarea') {
-    fieldDef.options = config.options || [];
-  }
-  
+  if (config.type === 'select' || config.type === 'select-or-textarea') {fieldDef.options = config.options || [];}
   return fieldDef;
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { createFieldDefinition };
-}
-if (typeof window !== 'undefined') {
-  window.FieldDefinitionHelper = { createFieldDefinition };
-}
+if (typeof module !== 'undefined' && module.exports) {module.exports = { createFieldDefinition };}
+if (typeof window !== 'undefined') {window.FieldDefinitionHelper = { createFieldDefinition };}

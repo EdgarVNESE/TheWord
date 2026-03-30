@@ -53,7 +53,6 @@ const xmlUtils = {
                  const actualPh = (options.aliasMap && options.aliasMap[ph]) || ph;
                  const value = data[actualPh];
                  const isEmpty = !value || value.toString().trim() === '';
-                 
                  return isEmpty;
              });
              
@@ -75,9 +74,7 @@ const xmlUtils = {
         for (let i = 0; i < parts.length; i++) {
             const part = parts[i];
             const nextPart = i < parts.length - 1 ? parts[i + 1] : null;
-            const nextStartsWithConnectingWord = nextPart && connectingWords.some(word => 
-                nextPart.toLowerCase().startsWith(word)
-            );
+            const nextStartsWithConnectingWord = nextPart && connectingWords.some(word => nextPart.toLowerCase().startsWith(word));
             if (nextStartsWithConnectingWord) {
                 result.push(part);
             } else if (i === parts.length - 1) {
