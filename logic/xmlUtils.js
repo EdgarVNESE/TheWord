@@ -33,14 +33,30 @@ const xmlUtils = {
     },
     checkRemovalPolicy: function(subgroupsInParagraph, placeholders, options, data) {
          if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {return false;}
+         
          const shouldRemove = Array.from(subgroupsInParagraph).every(subgroupId => {
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
-                 const phDef = options.phMapping[ph];
+                 let phDef = options.phMapping[ph];
+                 
+                 if (!phDef && options.aliasMap && options.aliasMap[ph]) {
+                     const resolvedPh = options.aliasMap[ph];
+                     phDef = options.phMapping[resolvedPh];
+                 }
+                 
                  return phDef && phDef.subgroup === subgroupId;
              });
+             
              if (subgroupPhs.length === 0) {return false;}
-             const allEmpty = subgroupPhs.every(ph => !data[ph] || data[ph].toString().trim() === '');
+             
+             const allEmpty = subgroupPhs.every(ph => {
+                 const actualPh = (options.aliasMap && options.aliasMap[ph]) || ph;
+                 const value = data[actualPh];
+                 const isEmpty = !value || value.toString().trim() === '';
+                 
+                 return isEmpty;
+             });
+             
              return !isVisible && allEmpty;
          });
          return shouldRemove;

@@ -114,6 +114,30 @@ function processSLFields(dataObj) {
   });
 }
 
+function processLBFields(dataObj) {
+  const infoFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD', 'AddressD'];
+  
+  const suffixesWithData = new Set();
+  
+  Object.keys(dataObj).forEach(key => {
+    infoFields.forEach(fieldName => {
+      const match = key.match(new RegExp(`^${fieldName}(\\d+)$`));
+      if (match) {
+        const suffix = match[1];
+        const value = dataObj[key];
+        if (value && value.toString().trim()) {
+          suffixesWithData.add(suffix);
+        }
+      }
+    });
+  });
+  
+  suffixesWithData.forEach(suffix => {
+    const lbKey = `LB${suffix}`;
+    dataObj[lbKey] = `- Thông tin thửa đất ${suffix}`;
+  });
+}
+
 function sanitizeDataStrings(dataObj) {
   Object.keys(dataObj).forEach(key => {
     dataObj[key] = sanitizeStringValue(dataObj[key]);
@@ -188,7 +212,13 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
     const subgroupsFound = [];
     if (options && options.phMapping) {
       placeholdersFound.forEach(ph => {
-        const phDef = options.phMapping[ph];
+        let phDef = options.phMapping[ph];
+        
+        if (!phDef && options.aliasMap && options.aliasMap[ph]) {
+          const resolvedPh = options.aliasMap[ph];
+          phDef = options.phMapping[resolvedPh];
+        }
+        
         if (phDef && phDef.subgroup) {
           subgroupsFound.push(phDef.subgroup);
         }
@@ -291,7 +321,9 @@ function processXmlWithMarkers(xmlString, data, options) {
     
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
-      if (shouldRemove) return '';
+      if (shouldRemove) {
+        return '';
+      }
     }
     
     if (shouldRemoveDuplicateAddressLine(placeholders, data)) {
@@ -410,9 +442,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     }
     
     const docXml = zip.files["word/document.xml"].asText();
-    let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, options);
-    markedXml = markTablesWithPlaceholders(markedXml, templatePhs, options);
-    markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, options);
+    const optionsWithAlias = { ...options, aliasMap };
+    let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
+    markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
+    markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     zip.file("word/document.xml", markedXml);
     
     let doc;
@@ -561,8 +594,17 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
+      const tenTMatch = ph.match(/^TenT(\d+)$/);
+      
       if (nameTMatch) {
         const baseValue = data[`Name${nameTMatch[1]}`] || fullData[`Name${nameTMatch[1]}`] || '';
+        if (baseValue && baseValue.trim()) {
+          fullData[ph] = toTitleCase(baseValue);
+        } else {
+          delete fullData[ph];
+        }
+      } else if (tenTMatch) {
+        const baseValue = data[`Name${tenTMatch[1]}`] || fullData[`Name${tenTMatch[1]}`] || '';
         if (baseValue && baseValue.trim()) {
           fullData[ph] = toTitleCase(baseValue);
         } else {
@@ -573,12 +615,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data);
     processSLFields(data);
+    processLBFields(data);
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
     processSLFields(fullData);
+    processLBFields(fullData);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
@@ -599,9 +643,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           xml = replaceM2InXml(xml);
           
           if (filename === 'word/document.xml') {
-            xml = processXmlWithTableMarkers(xml, processedData, options);
-            xml = processXmlWithTextboxMarkers(xml, processedData, options);
-            xml = processXmlWithMarkers(xml, processedData, options);
+            xml = processXmlWithTableMarkers(xml, processedData, optionsWithAlias);
+            xml = processXmlWithTextboxMarkers(xml, processedData, optionsWithAlias);
+            xml = processXmlWithMarkers(xml, processedData, optionsWithAlias);
           } else {
             xml = cleanDoubleCommasInXml(xml);
           }

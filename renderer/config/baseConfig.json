@@ -79,7 +79,7 @@
         {"name":"S_PNN","order":8,"label":"Diện tích sử dụng","type":"compass","required":true},
         {"name":"SV","order":8,"label":"Diện tích đất trồng","type":"area-input","required":true},
         {"name":"TL_So","label":"Số trích lục","type":"text","order":9,"required":false},
-        {"name":"MDSD_dat","order":9,"label":"Mục đích sử dụng đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true,"aliases":"LD"},
+        {"name":"MDSD_dat","order":9,"label":"Mục đích sử dụng đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"MDSD_dat_F","order":9,"label":"Mục đích sử dụng đất(có diện tích)","type":"land_type_size","required":true},
         {"name":"MDSD_dat_D","order":9,"label":"Mục đích sử dụng đất chi tiết","type":"land_type_detail","required":true},
         {"name":"LD_C","label":"Loại đất trước khi CMĐ","type":"land_type","order":9,"required":false},
@@ -90,6 +90,7 @@
         {"name":"Sum_A","order":10,"label":"Tổng số loại cây A","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","order":10,"label":"Tổng số loại cây B","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_C","order":10,"label":"Tổng số loại cây C","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
+        {"name":"LB","label":"Thông tin thửa đất","type":"text","order":10,"required":false,"hidden":true},
         {"name":"Money","order":11,"label":"Giá chuyển nhượng","type":"currency","placeholder":"Số tiền","required":true,"aliases":"So_tien"},
         {"name":"Gia1m","order":11,"label":"Giá 1m² đất","type":"currency","required":true},
         {"name":"GTHD","label":"Giá trị hợp đồng","type":"currency","order":11,"required":false},
@@ -178,9 +179,24 @@
           {"id":"INFO2","label":"Thửa đất 2","visible":false},
           {"id":"INFO3","label":"Thửa đất 3","visible":false},
           {"id":"INFO4","label":"Thửa đất 4","visible":false},
-          {"id":"INFO5","label":"Thửa đất 5","visible":false}
+          {"id":"INFO5","label":"Thửa đất 5","visible":false},
+          {"id":"INFO6","label":"Thửa đất 6","visible":false},
+          {"id":"INFO7","label":"Thửa đất 7","visible":false},
+          {"id":"INFO8","label":"Thửa đất 8","visible":false},
+          {"id":"INFO9","label":"Thửa đất 9","visible":false},
+          {"id":"INFO10","label":"Thửa đất 10","visible":false},
+          {"id":"INFO11","label":"Thửa đất 11","visible":false},
+          {"id":"INFO12","label":"Thửa đất 12","visible":false},
+          {"id":"INFO13","label":"Thửa đất 13","visible":false},
+          {"id":"INFO14","label":"Thửa đất 14","visible":false},
+          {"id":"INFO15","label":"Thửa đất 15","visible":false},
+          {"id":"INFO16","label":"Thửa đất 16","visible":false},
+          {"id":"INFO17","label":"Thửa đất 17","visible":false},
+          {"id":"INFO18","label":"Thửa đất 18","visible":false},
+          {"id":"INFO19","label":"Thửa đất 19","visible":false},
+          {"id":"INFO20","label":"Thửa đất 20","visible":false}
         ],
-        "suffixes": ["","2","3","4","5"]
+        "suffixes": ["","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"]
       }
     ],
     "PageInfo": [
