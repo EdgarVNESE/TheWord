@@ -32,39 +32,14 @@ const ADDRESS_PREFIX_BUON_PATTERN = /Buôn /g;
 const SLUG_NON_ALPHANUMERIC_PATTERN = /[^a-z0-9]+/g;
 const SLUG_TRIM_PATTERN = /^-+|-+$/g;
 
-function removeNonDigits(str) {
-  return str.replace(NON_DIGIT_PATTERN, '');
-}
-
-
-function removeNonNumeric(str) {
-  return str.replace(NON_NUMERIC_PATTERN, '');
-}
-
-
-function removeDots(str) {
-  return str.replace(DOT_PATTERN, '');
-}
-
-function removeCommas(str) {
-  return str.replace(COMMA_PATTERN, '');
-}
-
-function formatThousands(str) {
-  return str.replace(THOUSANDS_PATTERN, ',');
-}
-
-function cleanSpaces(str) {
-  return str.replace(MULTIPLE_SPACES_PATTERN, ' ');
-}
-
-function toBackslash(str) {
-  return str.replace(FORWARD_SLASH_PATTERN, '\\');
-}
-
-function toSafeId(str) {
-  return str.replace(SAFE_ID_PATTERN, '_');
-}
+function removeNonDigits(str) {return str.replace(NON_DIGIT_PATTERN, '');}
+function removeNonNumeric(str) {return str.replace(NON_NUMERIC_PATTERN, '');}
+function removeDots(str) {return str.replace(DOT_PATTERN, '');}
+function removeCommas(str) {return str.replace(COMMA_PATTERN, '');}
+function formatThousands(str) {return str.replace(THOUSANDS_PATTERN, ',');}
+function cleanSpaces(str) {return str.replace(MULTIPLE_SPACES_PATTERN, ' ');}
+function toBackslash(str) {return str.replace(FORWARD_SLASH_PATTERN, '\\');}
+function toSafeId(str) {return str.replace(SAFE_ID_PATTERN, '_');}
 
 function toSlug(str) {
   return str
@@ -123,7 +98,6 @@ if (typeof window !== 'undefined') {
     SLUG_NON_ALPHANUMERIC_PATTERN,
     SLUG_TRIM_PATTERN
   };
-  
   window.REGEX_HELPERS = {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanAddressPrefix};
 }
 

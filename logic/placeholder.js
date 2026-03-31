@@ -15,9 +15,7 @@ function getPlaceholders(filePath) {
     const placeholders = [];
     while ((match = regex.exec(cleanText)) !== null) {
       const ph = match[1].trim();
-      if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(ph))) {
-        placeholders.push(ph);
-      }
+      if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(ph))) {placeholders.push(ph);}
     }
     return [...new Set(placeholders)];
   } catch (error) {
@@ -34,9 +32,7 @@ function resolveAliasToFieldName(placeholder, baseConfig) {
   for (const schema of Object.values(baseConfig.fieldSchemas)) {
     if (!schema.fields) continue;
     for (const field of schema.fields) {
-      if (field.aliases === baseName) {
-        return field.name + suffix;
-      }
+      if (field.aliases === baseName) {return field.name + suffix;}
     }
   }
   return placeholder;

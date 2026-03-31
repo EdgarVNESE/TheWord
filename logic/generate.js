@@ -92,12 +92,10 @@ function processSLFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
     const match = key.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG)(\d*)$/);
     if (!match) return;
-    
     const baseName = match[1];
     const suffix = match[2] || '';
     const value = dataObj[key];
     const txtKey = `${baseName}${suffix}TXT`;
-    
     if (value && value.toString().trim()) {
       dataObj[txtKey] = 'Đạt yêu cầu';
     } else {
@@ -116,9 +114,7 @@ function processLBFields(dataObj) {
       if (match) {
         const suffix = match[1];
         const value = dataObj[key];
-        if (value && value.toString().trim()) {
-          suffixesWithData.add(suffix);
-        }
+        if (value && value.toString().trim()) {suffixesWithData.add(suffix);}
       }
     });
   });
@@ -130,9 +126,7 @@ function processLBFields(dataObj) {
 }
 
 function sanitizeDataStrings(dataObj) {
-  Object.keys(dataObj).forEach(key => {
-    dataObj[key] = sanitizeStringValue(dataObj[key]);
-  });
+  Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});
 }
 
 function processMSTFields(dataObj) {
@@ -201,19 +195,16 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
     if (options && options.phMapping) {
       placeholdersFound.forEach(ph => {
         let phDef = options.phMapping[ph];
-        
         if (!phDef && options.aliasMap && options.aliasMap[ph]) {
           const resolvedPh = options.aliasMap[ph];
           phDef = options.phMapping[resolvedPh];
         }
-        
         if (phDef && phDef.subgroup) {subgroupsFound.push(phDef.subgroup);}
       });
     }
     
     const marker = `<!--${markerPrefix}:${placeholdersFound.join(',')}:${subgroupsFound.join(',')}-->`;
     const tagName = tagPattern.split('\\b')[0];
-    
     if (markerPrefix === 'TNG_TB') {return `${marker}<${tagName}${attrs}>${content}</${tagName}>`;}
     return `<${tagName}${attrs ? ' ' + attrs : ''}>${marker}${content}</${tagName}>`;
   });
@@ -275,12 +266,10 @@ function shouldRemoveDuplicateAddressLine(placeholders, data) {
   
   const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|TT_tai)\d+$/));
   if (nonAddressPlaceholders.length > 0) {return false;}
-  
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];
     if (data[ph] === '' || !data[ph]) {return true;}
   }
-  
   return false;
 }
 

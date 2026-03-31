@@ -38,24 +38,20 @@ const xmlUtils = {
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
                  let phDef = options.phMapping[ph];
-                 
                  if (!phDef && options.aliasMap && options.aliasMap[ph]) {
                      const resolvedPh = options.aliasMap[ph];
                      phDef = options.phMapping[resolvedPh];
                  }
-                 
                  return phDef && phDef.subgroup === subgroupId;
              });
-             
+
              if (subgroupPhs.length === 0) {return false;}
-             
              const allEmpty = subgroupPhs.every(ph => {
                  const actualPh = (options.aliasMap && options.aliasMap[ph]) || ph;
                  const value = data[actualPh];
                  const isEmpty = !value || value.toString().trim() === '';
                  return isEmpty;
              });
-             
              return !isVisible && allEmpty;
          });
          return shouldRemove;
