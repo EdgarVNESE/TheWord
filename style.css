@@ -445,12 +445,21 @@ button[onclick*="finishSelection"]:hover {
 }
 
 .folder-item.selected {
-  border-color: var(--accent-blue);
+  border-color: #1e40af;  /* Xanh dương đậm */
   background: var(--accent-blue-light);
+  border-width: 3px;
+  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.3);
 }
 
 .folder-item.expanded {
-  border-color: var(--accent-blue);
+  border-color: #047857;  /* Xanh lá đậm */
+  background: #a8e6cf; /* Darker green for light mode */
+  border-width: 3px;
+  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.4);
+}
+
+.folder-item.expanded .folder-header {
+  background: #a8e6cf;
 }
 
 .folder-header {
@@ -495,6 +504,10 @@ button[onclick*="finishSelection"]:hover {
   background: var(--bg-tertiary);
   border-top: 1px solid var(--border-primary);
   padding: 0.375rem;
+}
+
+.folder-item.expanded .folder-files {
+  background: #a8e6cf; /* Darker green for light mode */
 }
 
 .file-item {
@@ -1664,6 +1677,21 @@ body.dark-mode .editable-select-dropdown .delete-option-btn:hover {
 
 body.dark-mode .editable-select-dropdown::-webkit-scrollbar-track {
   background: #0f1419;
+}
+
+body.dark-mode .folder-item.expanded {
+  background: #4a4a1a; /* Dark yellow/gold for dark mode */
+  border-color: #d4af37;
+  border-width: 3px;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
+}
+
+body.dark-mode .folder-item.expanded .folder-header {
+  background: #4a4a1a;
+}
+
+body.dark-mode .folder-item.expanded .folder-files {
+  background: #5a5a20; /* Lighter yellow for file list area in dark mode */
 }
 
 body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {

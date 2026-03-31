@@ -11,9 +11,9 @@
       "icon": "⚖️"
     },
     {
-      "name": "Giấy Ủy Quyền",
-      "path": "templates/Giấy Ủy Quyền",
-      "icon": "📝"
+      "name": "Đăng ký cấp mới",
+      "path": "templates/Đăng ký cấp mới",
+      "icon": "📄"
     },
     {
       "name": "Đăng ký biến động",
@@ -26,11 +26,6 @@
       "icon": "🏗️"
     },
     {
-      "name": "Đăng ký cấp mới",
-      "path": "templates/Đăng ký cấp mới",
-      "icon": "📄"
-    },
-       {
       "name": "Cung cấp thông tin",
       "path": "templates/Cung cấp thông tin",
       "icon": "ℹ️"
@@ -54,6 +49,11 @@
       "name": "Thông báo thuế",
       "path": "templates/Thông báo thuế",
       "icon": "💰"
+    },
+       {
+      "name": "Tổng hợp",
+      "path": "templates/Giấy Ủy Quyền",
+      "icon": "📝"
     }
   ]
 }
