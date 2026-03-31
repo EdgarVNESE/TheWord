@@ -20,7 +20,7 @@
   ],
   "fieldSchemas": {
     "PersonalInfo": {
-      "description": "Thông tin cá nhân",
+      "description": "TT cá nhân",
       "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA"],
       "fields": [
         {"name":"TT","label":"Tiêu đề","type":"text","hidden":"true"},
@@ -49,7 +49,7 @@
       ]
     },
     "LandInfo": {
-      "description": "Thông tin đất đai",
+      "description": "TT đất đai",
       "applicableTo": ["LAND"],
       "fields": [
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
@@ -116,12 +116,12 @@
       ]
     },
     "AssetInfo": {
-      "description": "Thông tin tài sản gắn liền với đất",
+      "description": "TTTS G-liền với đất",
       "applicableTo": ["ASSET"],
       "fields": []
     },
     "PageInfo": {
-      "description": "Thông tin trang",
+      "description": "TT trang",
       "applicableTo": ["PAGE"],
       "fields": [
         {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},

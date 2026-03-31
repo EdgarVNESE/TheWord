@@ -10214,6 +10214,7 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease-out;
+  overflow: hidden;
 }
 
 .placeholder-info-modal-header {
@@ -10225,6 +10226,7 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   background: linear-gradient(135deg, var(--accent-blue-light), var(--bg-secondary));
   position: relative;
   z-index: 10;
+  flex-shrink: 0;
 }
 
 .placeholder-info-modal-header h3 {
@@ -10262,6 +10264,7 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   padding: 12px 24px;
   border-bottom: 1px solid var(--border-primary);
   background-color: var(--bg-tertiary);
+  flex-shrink: 0;
 }
 
 .placeholder-info-search input {
@@ -10287,10 +10290,43 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
 
 .placeholder-info-tabs {
   display: flex;
-  gap: 0;
+  gap: 4px;
   padding: 16px 24px 0;
-  border-bottom: 2px solid var(--border-primary);
   background-color: var(--bg-tertiary);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-primary) transparent;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.placeholder-info-tabs::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--border-primary);
+  z-index: 0;
+}
+
+.placeholder-info-tabs::-webkit-scrollbar {
+  height: 6px;
+}
+
+.placeholder-info-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.placeholder-info-tabs::-webkit-scrollbar-thumb {
+  background-color: var(--border-primary);
+  border-radius: 3px;
+}
+
+.placeholder-info-tabs::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-tertiary);
 }
 
 .placeholder-info-tab {
@@ -10298,7 +10334,7 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 10px 16px 12px;
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
@@ -10307,9 +10343,10 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   color: var(--text-secondary);
   transition: all 0.2s ease;
   border-radius: 6px 6px 0 0;
+  flex-shrink: 0;
+  white-space: nowrap;
   position: relative;
-  bottom: -2px;
-  flex: 1;
+  z-index: 1;
 }
 
 .placeholder-info-tab:hover {
@@ -10326,6 +10363,7 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
 
 .placeholder-info-tab .tab-icon {
   font-size: 1.2rem;
+  flex-shrink: 0;
 }
 
 .placeholder-info-tab .tab-label {
@@ -10335,8 +10373,8 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
 .placeholder-info-modal-body {
   padding: 24px;
   overflow-y: auto;
-  flex: 1;
-  min-height: 400px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .placeholder-info-tab-content {
