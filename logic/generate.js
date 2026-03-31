@@ -23,7 +23,7 @@ function processAreaFields(dataObj, phMapping = {}) {
     if ((isAreaType || isAreaField) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
-        dataObj[key] = `${value} m²`;
+        dataObj[key] = `${value}m²`;
       }
     }
   });
@@ -101,27 +101,6 @@ function processSLFields(dataObj) {
     } else {
       dataObj[txtKey] = '';
     }
-  });
-}
-
-function processLBFields(dataObj) {
-  const infoFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD', 'AddressD'];
-  const suffixesWithData = new Set();
-  
-  Object.keys(dataObj).forEach(key => {
-    infoFields.forEach(fieldName => {
-      const match = key.match(new RegExp(`^${fieldName}(\\d+)$`));
-      if (match) {
-        const suffix = match[1];
-        const value = dataObj[key];
-        if (value && value.toString().trim()) {suffixesWithData.add(suffix);}
-      }
-    });
-  });
-  
-  suffixesWithData.forEach(suffix => {
-    const lbKey = `LB${suffix}`;
-    dataObj[lbKey] = `- Thông tin thửa đất ${suffix}`;
   });
 }
 
@@ -557,14 +536,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data);
     processSLFields(data);
-    processLBFields(data);
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
     processSLFields(fullData);
-    processLBFields(fullData);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);
