@@ -1238,9 +1238,27 @@
           }
         }
 
+        const processedPlaceholders = [];
+        const txtPlaceholders = new Map();
+        
+        placeholders.forEach(ph => {
+          if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {
+            const baseName = ph.slice(0, -3);
+            txtPlaceholders.set(baseName, ph);
+          } else {
+            processedPlaceholders.push(ph);
+          }
+        });
+        
+        txtPlaceholders.forEach((txtPh, baseName) => {
+          if (!placeholders.includes(baseName)) {
+            processedPlaceholders.push(baseName);
+          }
+        });
+        
         const placeholdersWithLabels = [];
         const seenPlaceholders = new Set();
-        placeholders.forEach(ph => {
+        processedPlaceholders.forEach(ph => {
           let actualFieldName = ph;
           const phMatch = ph.match(/^([A-Za-z_]+)(\d+)$/);
           let suffix = '';
