@@ -104,8 +104,8 @@ textarea {
   --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f8fafc;
-  --bg-panel-data: #bbdefb;
-  --bg-panel-template: #ffe0b2;
+  --bg-panel-data: #bbdefb;  /* Xanh dương đậm hơn */
+  --bg-panel-template: #e3f2fd;  /* Xanh dương nhạt - giống data panel */
   --bg-footer: #55df76;
   
   --text-primary: #1e293b;
@@ -387,7 +387,7 @@ button[onclick*="finishSelection"]:hover {
 .panel-content {
   flex: 1;
   overflow: hidden;
-    display: flex;
+  display: flex;
   flex-direction: column;
 }
 
