@@ -121,9 +121,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
         const wrapper = element.closest('.editable-select-wrapper');
         if (wrapper) {
           const dropdown = wrapper.querySelector('.editable-select-dropdown');
-          if (dropdown) {
-            dropdown.style.display = 'none';
-          }
+          if (dropdown) {dropdown.style.display = 'none';}
         }
         element.dispatchEvent(new Event('change', { bubbles: true }));
         element.dispatchEvent(new Event('blur', { bubbles: true }));
@@ -140,11 +138,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
-    
-    document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {
-      dropdown.style.display = 'none';
-    });
-    
+    document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
 }
@@ -173,8 +167,7 @@ function fillAddressField(placeholder, addressString) {
   const cleanProvinceName = provinceName.replace(/^(T\.|TP\.|Tỉnh|Thành phố)\s*/i, '').trim();
   const province = window.addressData.find(p => {
     const cleanPName = p.name.replace(/^(T\.|TP\.|Tỉnh|Thành phố)\s*/i, '').trim();
-    return cleanPName.toLowerCase().includes(cleanProvinceName.toLowerCase()) ||
-           cleanProvinceName.toLowerCase().includes(cleanPName.toLowerCase());
+    return cleanPName.toLowerCase().includes(cleanProvinceName.toLowerCase()) || cleanProvinceName.toLowerCase().includes(cleanPName.toLowerCase());
   });
   
   if (!province) {return;}
@@ -192,8 +185,7 @@ function fillAddressField(placeholder, addressString) {
     const cleanWardName = wardName.replace(/^(Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
     const ward = province.wards?.find(w => {
       const cleanWName = w.name.replace(/^(Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
-      return cleanWName.toLowerCase().includes(cleanWardName.toLowerCase()) ||
-             cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
+      return cleanWName.toLowerCase().includes(cleanWardName.toLowerCase()) || cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
     });
     
     if (!ward) {return;}
@@ -212,8 +204,7 @@ function fillAddressField(placeholder, addressString) {
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
           const village = ward.villages.find(v => {
             const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
-            return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) ||
-                   cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
+            return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) || cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
           });
           
           if (village) {

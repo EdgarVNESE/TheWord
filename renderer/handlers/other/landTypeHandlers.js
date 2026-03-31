@@ -31,9 +31,7 @@ function setupLandTypeSync() {
     }
     
     if (loaiDatFInput) {
-      loaiDatFInput.addEventListener('focus', () => {
-        loaiDatFInput.removeAttribute('data-synced-from');
-      });
+      loaiDatFInput.addEventListener('focus', () => {loaiDatFInput.removeAttribute('data-synced-from');});
       
       const syncDtoF = () => {
         const value = loaiDatDInput.value;
@@ -111,9 +109,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
       const parts = entry.split('|');
       if (parts[2] && parts[2].trim()) {
         const area = parts[2].trim();
-        if (!areas.includes(area)) {
-          areas.push(area);
-        }
+        if (!areas.includes(area)) {areas.push(area);}
       }
     });
   }
@@ -129,9 +125,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
       const pipeMatch = entry.match(/^[A-Z]+\|(\d+(?:\.\d+)?)/i);
       if (pipeMatch) {
         const area = pipeMatch[1];
-        if (!areas.includes(area)) {
-          areas.push(area);
-        }
+        if (!areas.includes(area)) {areas.push(area);}
       }
     });
   }
@@ -149,9 +143,7 @@ function populateDynamicOptions(groupData, targetSuffix) {
       const option = document.createElement('option');
       option.value = area;
       option.textContent = `${area}m²`;
-      if (area === currentValue) {
-        option.selected = true;
-      }
+      if (area === currentValue) {option.selected = true;}
       svSelect.appendChild(option);
     });
   }

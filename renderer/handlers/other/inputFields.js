@@ -23,13 +23,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="custom-select-wrapper" style="position: relative;">
-        <input 
-          type="text" 
-          id="${safeId}" 
-          data-ph="${ph}" 
-          class="input-field custom-select-input" 
-          placeholder="-- Chọn --"
-          readonly
+        <input type="text" id="${safeId}" data-ph="${ph}" class="input-field custom-select-input" placeholder="-- Chọn --" readonly
           autocomplete="off"
           data-options='${JSON.stringify(options)}'
           data-default="${defaultValue}"
@@ -293,9 +287,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
 }
 
 function renderDropdownOptions(dropdown, options, filterText) {
-  const filtered = options.filter(opt => 
-    opt.toLowerCase().includes(filterText.toLowerCase())
-  );
+  const filtered = options.filter(opt => opt.toLowerCase().includes(filterText.toLowerCase()));
   
   if (filtered.length === 0) {
     dropdown.innerHTML = '<div class="dropdown-empty">Không có kết quả</div>';

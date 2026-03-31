@@ -200,9 +200,7 @@
           if (qshValue && actualData[qshKey] === qshValue) matches++;
           if (tdsValue && actualData[tdsKey] === tdsValue) matches++;
           if (tbdValue && actualData[tbdKey] === tbdValue) matches++;
-          if (matches >= 2) {
-            return actualData;
-          }
+          if (matches >= 2) {return actualData;}
         }
       }
     }
@@ -265,9 +263,7 @@
       const suffix = match ? match[1] : '';
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
-      if (dropdown.style.display === 'block') {
-        dropdown.style.display = 'block';
-      }
+      if (dropdown.style.display === 'block') {dropdown.style.display = 'block';}
     });
   }
   
@@ -301,21 +297,16 @@
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === 1) {
-            if (node.getAttribute && node.getAttribute('data-type') === 'area-input') {
-              hasNewAreaInputs = true;
-            }
+            if (node.getAttribute && node.getAttribute('data-type') === 'area-input') {hasNewAreaInputs = true;}
             if (node.querySelectorAll) {
               const areaInputs = node.querySelectorAll('[data-type="area-input"]');
-              if (areaInputs.length > 0) {
-                hasNewAreaInputs = true;
-              }
+              if (areaInputs.length > 0) {hasNewAreaInputs = true;}
             }
           }
         });
       });
       if (hasNewAreaInputs) {setTimeout(initAreaInputs, 100);}
     });
-    
     observer.observe(document.body, {childList: true,subtree: true});
   }
 })();

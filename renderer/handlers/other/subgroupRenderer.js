@@ -6,11 +6,9 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
   const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
   const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
-  
   const isDefaultVisible = window.defaultVisibleSubgroups && window.defaultVisibleSubgroups.has(subKey);
   const visibleSubgroupsInGroup = subgroupKeys.filter(sk => window.visibleSubgroups.has(sk));
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
-  
   const deleteButtonHtml = canDelete ? `
     <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
       ❌ Xóa
@@ -82,9 +80,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   let buttonLabel = subgroupLabels[subKey] || subKey;
   if (buttonLabel) {
     buttonLabel = buttonLabel.replace(/\s*\d+$/, '').trim();
-    if (!buttonLabel) {
-      buttonLabel = subgroupLabels[subKey] || subKey;
-    }
+    if (!buttonLabel) {buttonLabel = subgroupLabels[subKey] || subKey;}
   }
   
   const addButtonHtml = shouldShowAddButton ? `
@@ -191,10 +187,7 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
         if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
       }
       
-      return {
-        ...group,
-        displayName: finalDisplayName
-      };
+      return {...group, displayName: finalDisplayName};
   });
   
   if (availableGroups.length === 0) return null;
