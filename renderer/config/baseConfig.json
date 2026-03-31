@@ -22,6 +22,7 @@
       "description": "Thông tin cá nhân",
       "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA"],
       "fields": [
+        {"name":"TT","label":"Tiêu đề","type":"text","hidden":"true"},
         {"name":"GT","order":1,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
         {"name":"NameT","label":"Họ và tên","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
@@ -52,7 +53,7 @@
       "fields": [
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
-        {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk"]},
+        {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","UBND xã Vĩnh Định"]},
         {"name":"Noi_capTL","label":"Nơi cấp trích lục","type":"textarea","order":3,"required":false},
         {"name":"So_Tr","label":"Số tờ trình","type":"text","order":3,"required":false},
         {"name":"Plant","order":3,"label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":true,"aliases":"CT"},
@@ -86,6 +87,7 @@
         {"name":"LD_M","label":"Loại đất sau khi CMĐ","type":"land_type","order":9,"required":false},
         {"name":"Time_BD","order":9,"label":"Thời gian bắt đầu","type":"date","required":false},
         {"name":"Time_KT","order":9,"label":"Thời gian kết thúc","type":"date","required":false},
+        {"name":"Khai_hoang","label":"Khai hoang năm","type":"date","order":9,"required":false},
         {"name":"THSD","order":10,"label":"Thời hạn sử dụng","type":"textarea","required":true,"placeholder":"Nhập thời hạn sử dụng"},
         {"name":"Sum_A","order":10,"label":"Tổng số loại cây A","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","order":10,"label":"Tổng số loại cây B","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
@@ -106,13 +108,14 @@
         {"name":"SPHLH","order":15,"label":"Sự phù hợp với quy hoạch","type":"textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch"},
         {"name":"Dia_diem","order":15,"label":"Địa điểm","type":"textarea","required":false,"placeholder":"Nhập địa điểm"},
         {"name":"Exp","order":15,"label":"Năm chăm sóc/năm kinh doanh","type":"textarea","required":true},
+        {"name":"THSH","label":"Thời hạn sở hữu","type":"textarea","order":15,"required":false},
         {"name":"CMD","label":"Chuyển mục đích","type":"select-or-textarea","order":16,"required":false,"options":["thuê đất","chuyển mục đích sử dung đất"]},
         {"name":"DD_kv","order":20,"label":"Đoạn đường/khu vực","type":"textarea","required":false},
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },
     "PageInfo": {
-      "description": "Thông tin xác nhận",
+      "description": "Thông tin trang",
       "applicableTo": ["PAGE"],
       "fields": [
         {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"textarea","dotPlaceholder":"..........................................................................................................."},

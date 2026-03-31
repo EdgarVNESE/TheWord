@@ -150,8 +150,8 @@
             { name: "Name", label: "Họ và tên", type: "text", required: true },
             { name: "Date", label: "Ngày sinh", type: "date", required: true },
             { name: "CCCD", label: "CCCD", type: "number", required: true },
-            { name: "Noi_Cap", label: "Nơi cấp", type: "text", required: true },
-            { name: "Ngay_Cap", label: "Ngày cấp", type: "date", required: true },
+            { name: "Noi_cap", label: "Nơi cấp", type: "text", required: true },
+            { name: "Ngay_cap", label: "Ngày cấp", type: "date", required: true },
             { name: "Address", label: "Địa chỉ", type: "address-select", required: true }
           ]
         },
