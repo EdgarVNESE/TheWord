@@ -25,10 +25,7 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
     const subgroupId = def.subgroup;
     
     if (subgroupToGroup[subgroupId]) {
-      correctedMapping[placeholder] = {
-        ...def,
-        group: subgroupToGroup[subgroupId]
-      };
+      correctedMapping[placeholder] = {...def, group: subgroupToGroup[subgroupId]};
     } else {
       correctedMapping[placeholder] = def;
     }
@@ -91,9 +88,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
-  baseFieldsFromTXT.forEach(field => {
-    if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}
-  });
+  baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
@@ -124,13 +119,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const validPlaceholders = allPlaceholders.filter(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return true;
-    
     const baseName = match[1];
-    
-    if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) {
-      return true;
-    }
-    
+    if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) {return true;}
     if (baseName.endsWith('TXT')) {
       const baseFieldName = baseName.slice(0, -3);
       if (config.fieldSchemas) {
@@ -150,17 +140,14 @@ async function renderGenericForm(placeholders, config, folderPath) {
         if (fieldExists) return true;
       }
     }
-    
     return false;
   });
   
   const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => {
     const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return placeholder;
-    
     const baseName = match[1];
     const suffix = match[2] || '';
-    
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
@@ -256,8 +243,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   } else {}
   
-  
-  
   const taskbarHtml = `
     <div class="form-taskbar">
       ${groupOrder.map((groupKey, index) => {
@@ -272,9 +257,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const footerActions = window.stateManager.querySelector('.footer-actions');
   const groupSources = {};
   if (config.fieldMappings) {
-    config.fieldMappings.forEach(mapping => {
-      if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}
-    });
+    config.fieldMappings.forEach(mapping => {if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}});
   }
 
   for (let index = 0; index < groupOrder.length; index++) {
@@ -288,10 +271,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
     const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
-      const subIndex = groupMapping.subgroups.findIndex(s => {
-        const sId = typeof s === 'string' ? s : s.id;
-        return sId === subId;
-      });
+      const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
       const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
       const hasPlaceholder = Object.keys(phMapping).some(ph => {
         const phDef = phMapping[ph];
@@ -317,7 +297,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subId = typeof sg === 'string' ? sg : sg.id;
       return !window.visibleSubgroups.has(subId);
     });
-    
 
     if (groupSources[groupKey] === "localStorage") {
       let suffix = '';
@@ -344,14 +323,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
           </div>
         </div>
       `;
-      
       groupDiv.innerHTML += buttonsHtml;
     } else {
       const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
       const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
       const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
       const groupPlaceholders = templatePlaceholders[groupKey] || [];
-      
       subgroupKeys.forEach(subKey => {
         if (!window.visibleSubgroups.has(subKey)) return;
         if (groupPlaceholders.length > 0 && !groupPlaceholders.includes(subKey)) return;
@@ -367,7 +344,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
   addButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    
     const handler = async () => {
       const groupKey = btn.dataset.group;
       const renderParams = window.stateManager.getRenderParams();
@@ -376,16 +352,11 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const { config } = renderParams;
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-      
       if (groupMapping && groupMapping.subgroups) {
         const availableSubgroups = groupMapping.subgroups.filter(sg => {
           const subId = typeof sg === 'string' ? sg : sg.id;
-          const subIndex = groupMapping.subgroups.findIndex(s => {
-            const sId = typeof s === 'string' ? s : s.id;
-            return sId === subId;
-          });
+          const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
           const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-          
           const hasPlaceholder = Object.keys(phMapping).some(ph => {
             const phDef = phMapping[ph];
             if (!phDef) return false;
@@ -420,10 +391,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {
               groupDiv.appendChild(newSubgroupDiv);
-              const remainingHidden = availableSubgroups.filter(sg => {
-                const subId = typeof sg === 'string' ? sg : sg.id;
-                return !window.visibleSubgroups.has(subId);
-              });
+              const remainingHidden = availableSubgroups.filter(sg => {const subId = typeof sg === 'string' ? sg : sg.id; return !window.visibleSubgroups.has(subId);});
               if (remainingHidden.length === 0) {btn.style.display = 'none';}
               setTimeout(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
@@ -459,16 +427,13 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
 
   setupInlineAddButtonListeners();
-
   const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
   removeButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    
     const handler = async () => {
       const groupKey = btn.dataset.group;
       const subgroupId = btn.dataset.subgroup;
-      
       if (!subgroupId) {return;}
       const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
       const confirmed = await new Promise((resolve) => {
@@ -480,7 +445,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
       
       if (!confirmed) return;
-      
       window.visibleSubgroups.delete(subgroupId);
       const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
       if (subgroupElement && subgroupElement.parentNode) {
@@ -552,7 +516,6 @@ function getLandFieldsToSkip(allPlaceholders) {
     const hasLoaiDatD = allPlaceholders.some(ph => ph === loaiDatDKey);
     const hasLoaiDatF = allPlaceholders.some(ph => ph === loaiDatFKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
-  
     if (hasLoaiDatD) {
       if (hasLoaiDatF) skipFields.add(loaiDatFKey);
       if (hasLoaiDat) skipFields.add(loaiDatKey);
@@ -611,7 +574,6 @@ function setupPersonButtonListeners(groupKey) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
-  
   buttons.forEach(button => {button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});});
 }
 
@@ -640,7 +602,6 @@ if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPerson
 
 function setupReuseDataListeners() {
   if (window._reuseDataClickHandler) {document.removeEventListener('click', window._reuseDataClickHandler);}
-  
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
   const triggers = activeSection.querySelectorAll('.reuse-dropdown-trigger');
@@ -667,12 +628,10 @@ function setupReuseDataListeners() {
     }
   };
   document.addEventListener('click', window._reuseDataClickHandler);
-  
   const options = activeSection.querySelectorAll('.reuse-option');
   options.forEach(option => {
     const oldHandler = option._clickHandler;
     if (oldHandler) {option.removeEventListener('click', oldHandler);}
-    
     const handler = (e) => {
       e.stopPropagation();
       const value = option.getAttribute('data-value');
@@ -682,7 +641,6 @@ function setupReuseDataListeners() {
       const targetGroup = menu.getAttribute('data-target-group');
       const targetSubgroup = menu.getAttribute('data-target-subgroup');
       const targetSuffix = menu.getAttribute('data-target-suffix');
-
       selectedText.textContent = option.querySelector('span').textContent;
       menu.style.display = 'none';
       if (!value) {
@@ -695,12 +653,10 @@ function setupReuseDataListeners() {
       const rawData = allData?.[sourceGroupKey];
       let actualFileName = fileName;
       let actualSourceGroupKey = sourceGroupKey;
-      
       if (rawData && rawData.fromProfile && rawData.sourceGroup) {
         actualFileName = rawData.fromProfile;
         actualSourceGroupKey = rawData.sourceGroup;
       }
-      
       const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
       if (!sourceData) {return;}
       window.stateManager.addReusedGroup(targetSubgroup);
@@ -736,7 +692,6 @@ function setupReuseDataListeners() {
       const currentFormData = collectGenericFormData();
       const savedReusedGroups = new Set(window.stateManager.getReusedGroups());
       const savedReusedGroupSources = new Map(window.stateManager.getReusedGroupSources());
-      
       if (window.sessionStorageManager && window.profileManager) {
         const allData = window.sessionStorageManager.getAllSessionData();
         if (allData && allData[groupKey]) {
@@ -752,7 +707,6 @@ function setupReuseDataListeners() {
         await renderGenericForm(placeholders, config, folderPath);
         savedReusedGroups.forEach(groupKey => {window.stateManager.addReusedGroup(groupKey);});
         savedReusedGroupSources.forEach((sourceInfo, groupKey) => {window.stateManager.setReusedGroupSource(groupKey, sourceInfo);});
-        
         setTimeout(() => {
           Object.keys(currentFormData).forEach(ph => {
             const value = currentFormData[ph];
@@ -811,9 +765,7 @@ function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   inlineAddButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
-    if (oldHandler) {
-      btn.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
     
     const handler = async () => {
       const groupKey = btn.dataset.group;
@@ -868,7 +820,6 @@ function setupInlineAddButtonListeners() {
             if (groupDiv) {
               groupDiv.appendChild(newSubgroupDiv);
               btn.style.display = 'none';
-              
               setTimeout(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
                 if (removeBtn) {
@@ -919,7 +870,6 @@ function setupInlineAddButtonListeners() {
         }
       }
     };
-    
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
@@ -966,9 +916,7 @@ function collectGenericFormData() {
     
     const fieldType = el.getAttribute('data-type');
     if (fieldType === 'land_price_ref') {
-      if (el.tagName === 'INPUT' && el.type === 'hidden') {
-        data[ph] = el.value.trim();
-      }
+      if (el.tagName === 'INPUT' && el.type === 'hidden') {data[ph] = el.value.trim();}
       return;
     }
     
@@ -1072,9 +1020,7 @@ function collectGenericFormData() {
         } else {
           const formatted = pairsWithArea.map(pair => {
             const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
-            if (pipeMatch) {
-              return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;
-            }
+            if (pipeMatch) {return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;}
             return pair;
           }).join('; ');
           value = formatted || pairs.join('; '); 
@@ -1165,15 +1111,9 @@ function collectGenericFormData() {
     reusedGroupSources.forEach((sourceInfo) => {
       const sourceData = sourceInfo.sourceData;
       if (sourceData) {
-        if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {
-          data.MDSD_dat_D = sourceData.MDSD_dat_D;
-        }
-        if (sourceData.MDSD_dat_F && !data.MDSD_dat_F) {
-          data.MDSD_dat_F = sourceData.MDSD_dat_F;
-        }
-        if (sourceData.MDSD_dat && !data.MDSD_dat) {
-          data.MDSD_dat = sourceData.MDSD_dat;
-        }
+        if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {data.MDSD_dat_D = sourceData.MDSD_dat_D;}
+        if (sourceData.MDSD_dat_F && !data.MDSD_dat_F) {data.MDSD_dat_F = sourceData.MDSD_dat_F;}
+        if (sourceData.MDSD_dat && !data.MDSD_dat) {data.MDSD_dat = sourceData.MDSD_dat;}
       }
     });
   }
@@ -1192,9 +1132,7 @@ function collectGenericFormData() {
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
   
   let diaChiPart = diaChi || '............';
-  if (diaChi && window.toTitleCase) {
-    diaChiPart = window.toTitleCase(diaChi);
-  }
+  if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
   
   let ngayPart = '';
   
