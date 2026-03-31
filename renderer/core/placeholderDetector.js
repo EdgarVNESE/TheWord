@@ -170,6 +170,7 @@
       const defaults = {
         'PersonalInfo': ['BCN', 'BNCN', 'BCT', 'NCN'],
         'LandInfo': ['LAND'],
+        'AssetInfo':['ASSET'],
         'PageInfo': ['PAGE']
       };
       return defaults[schemaName] || [];

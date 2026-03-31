@@ -15,6 +15,7 @@
     {"id":"NTT","label":"Người nộp thuế","order":2},
     {"id":"CG","label":"Người chuyển giao","order":2},
     {"id":"LAND","label":"Thông tin thửa đất","order":10},
+    {"id":"ASSET","label":"Tài sản gắn liền với đất","order":15},
     {"id":"PAGE","label":"Thông tin khác","order":20}
   ],
   "fieldSchemas": {
@@ -114,6 +115,11 @@
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },
+    "AssetInfo": {
+      "description": "Thông tin tài sản gắn liền với đất",
+      "applicableTo": ["ASSET"],
+      "fields": []
+    },
     "PageInfo": {
       "description": "Thông tin trang",
       "applicableTo": ["PAGE"],
@@ -201,11 +207,29 @@
         "suffixes": ["","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"]
       }
     ],
+    "AssetInfo": [
+      {
+        "applicableGroups": ["ASSET"],
+        "subgroups": [
+          {"id":"ASSET","label":"Tài sản","visible":false},
+          {"id":"ASSET2","label":"Tài sản 2","visible":false},
+          {"id":"ASSET3","label":"Tài sản 3","visible":false},
+          {"id":"ASSET4","label":"Tài sản 4","visible":false},
+          {"id":"ASSET5","label":"Tài sản 5","visible":false},
+          {"id":"ASSET6","label":"Tài sản 6","visible":false},
+          {"id":"ASSET7","label":"Tài sản 7","visible":false},
+          {"id":"ASSET8","label":"Tài sản 8","visible":false},
+          {"id":"ASSET9","label":"Tài sản 9","visible":false},
+          {"id":"ASSET10","label":"Tài sản 10","visible":false}
+        ],
+        "suffixes": ["","2","3","4","5","6","7","8","9","10"]
+      }
+    ],
     "PageInfo": [
       {
         "applicableGroups": ["PAGE"],
         "subgroups": [
-          {"id":"HOME","label":"Thông tin khác","visible":true}
+          {"id":"HOME","label":"Thông tin trang","visible":true}
         ]
       }
     ]

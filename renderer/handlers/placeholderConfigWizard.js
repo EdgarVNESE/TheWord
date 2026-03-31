@@ -198,6 +198,7 @@
       const schemas = [
         { value: 'PersonalInfo', label: 'Thông tin cá nhân' },
         { value: 'LandInfo', label: 'Thông tin đất đai' },
+        { value: 'AssetInfo', label: 'Thông tin tài sản'},
         { value: 'PageInfo', label: 'Thông tin trang' }
       ];
       

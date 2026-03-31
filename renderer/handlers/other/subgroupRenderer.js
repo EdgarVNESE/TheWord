@@ -159,12 +159,15 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   
   if (allGroups.length === 0) return null;
   const isLandGroup = groupKey === 'LAND';
+  const isAssetGroup = groupKey === 'ASSET';
   const isPageGroup = groupKey === 'PAGE';
   
   const availableGroups = allGroups.filter(group => {
     if (group.groupKey === 'OTHER') return false;
     if (isLandGroup) {
       return group.groupKey.startsWith('INFO');
+    } else if (isAssetGroup){
+      return group.groupKey.startsWith('ASSET');
     } else if (isPageGroup) {
       return group.groupKey.startsWith('HOME');
     } else {

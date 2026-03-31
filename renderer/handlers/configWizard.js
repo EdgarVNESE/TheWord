@@ -148,7 +148,7 @@
         'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
         'Thừa kế': ['NM', 'NTK', 'MP'],
-        'Khác': ['LAND', 'PAGE']
+        'Khác': ['LAND', 'ASSET', 'PAGE']
       };
       
       let html = '';
