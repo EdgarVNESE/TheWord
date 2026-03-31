@@ -483,7 +483,7 @@
         try {
           const configManager = window.configManager;
           const config = await configManager.readConfig(folderPath);
-        
+
         if (config && config.templates) {
             config.templates = config.templates.filter(t => t.filename !== fileName);
             await configManager.writeConfig(folderPath, config);
@@ -496,9 +496,7 @@
         }
         this.files = await this.loadFilesInFolder(this.selectedFolder.path);
         this.renderFileList();
-        window.dispatchEvent(new CustomEvent('templates-updated', { 
-          detail: { folderName: this.selectedFolder.name } 
-        }));
+        window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name }}));
       } catch (error) {
         showError(`Không thể xóa file: ${error.message || 'Lỗi không xác định'}`);
       }
@@ -622,18 +620,14 @@
           });
         }
         
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) {closeModal();}
-        });
+        modal.addEventListener('click', (e) => {if (e.target === modal) {closeModal();}});
         
         const tabs = modal.querySelectorAll('.placeholder-info-tab');
         tabs.forEach(tab => {
           tab.addEventListener('click', () => {
             const targetTab = tab.getAttribute('data-tab');
-            
             tabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
-            
             const contents = modal.querySelectorAll('.placeholder-info-tab-content');
             contents.forEach(content => {
               if (content.getAttribute('data-content') === targetTab) {
@@ -650,7 +644,6 @@
           searchInput.addEventListener('input', (e) => {
             const searchTerm = e.target.value.toLowerCase().trim();
             const allItems = modal.querySelectorAll('.placeholder-info-item');
-            
             allItems.forEach(item => {
               const badge = item.querySelector('.placeholder-info-badge');
               const label = item.querySelector('.placeholder-info-label-inner');
@@ -671,7 +664,6 @@
             tabContents.forEach(content => {
               const visibleItems = content.querySelectorAll('.placeholder-info-item[style*="flex"], .placeholder-info-item:not([style*="none"])');
               const hasVisibleItems = Array.from(visibleItems).some(item => !item.style.display || item.style.display === 'flex');
-              
               if (searchTerm === '' || hasVisibleItems) {
                 content.style.display = '';
               } else {
@@ -711,14 +703,8 @@
                   showInfo(`Đã xóa trường "${fieldName}"`);
                   closeModal();
                   
-                  if (window.clearConfigCache) {
-                    window.clearConfigCache();
-                  }
-                  
-                  if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {
-                    await window.updateForm();
-                  }
-                  
+                  if (window.clearConfigCache) {window.clearConfigCache();}
+                  if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {await window.updateForm();}
                   setTimeout(() => self.showBaseConfigFields(), 300);
                 } catch (error) {
                   showError(`Không thể xóa trường: ${error.message}`);
@@ -873,16 +859,12 @@
         modal.style.display = 'flex';
         const closeModal = () => {
           modal.style.display = 'none';
-          setTimeout(() => {
-            if (modal && modal.parentNode) {modal.remove();}}, 300);
+          setTimeout(() => {if (modal && modal.parentNode) {modal.remove();}}, 300);
         };
         
         const closeBtn = document.getElementById('closePlaceholderInfoBtn');
         if (closeBtn) {
-          closeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            closeModal();
-          });
+          closeBtn.addEventListener('click', (e) => {e.stopPropagation(); closeModal();});
         }
         
         const tabs = modal.querySelectorAll('.placeholder-info-tab');
@@ -932,7 +914,6 @@
             tabs.forEach(tab => {
               const targetTab = tab.getAttribute('data-tab');
               const targetContent = modal.querySelector(`[data-content="${targetTab}"]`);
-              
               if (targetContent && targetContent.style.display === 'none') {
                 tab.style.opacity = '0.5';
                 tab.style.pointerEvents = 'none';
@@ -943,11 +924,8 @@
             });
           });
         }
-        
         modal.addEventListener('click', (e) => {
-          if (e.target === modal) {
-            closeModal();
-          }
+          if (e.target === modal) {closeModal();}
         });
       } catch (error) {
         showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
@@ -965,7 +943,6 @@
           showError('Không có xã nào trong hệ thống');
           return;
         }
-
         await this.showCommuneSelectionModal(communes, fileName);
       } catch (error) {
         showError(`Không thể xuất Excel: ${error.message}`);
@@ -1022,7 +999,6 @@
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       const modal = document.getElementById('excelExportModal');
       modal.style.display = 'flex';
-      
       const dateFromInput = document.getElementById('excelDateFrom');
       const dateToInput = document.getElementById('excelDateTo');
       
@@ -1044,16 +1020,13 @@
       
       const closeModal = () => {
         modal.style.display = 'none';
-        setTimeout(() => {
-          if (modal && modal.parentNode) {modal.remove();}}, 300);
+        setTimeout(() => { if (modal && modal.parentNode) {modal.remove();}}, 300);
       };
 
       const closeBtn = document.getElementById('closeExcelExportBtn');
       if (closeBtn) {closeBtn.addEventListener('click', closeModal);}
       modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          closeModal();
-        }
+        if (e.target === modal) {closeModal();}
       });
 
       const communeBtns = modal.querySelectorAll('.excel-commune-btn');
@@ -1098,16 +1071,11 @@
         
         Object.keys(profiles).forEach(profileName => {
           const profileMeta = metadata[commune]?.[profileName];
-          
           if (fromDate || toDate) {
             if (profileMeta && profileMeta.createdAt) {
               const createdDate = new Date(profileMeta.createdAt);
-              if (fromDate && createdDate < fromDate) {
-                return;
-              }
-              if (toDate && createdDate > toDate) {
-                return;
-              }
+              if (fromDate && createdDate < fromDate) { return;}
+              if (toDate && createdDate > toDate) { return;}
             } else {
               return;
             }
@@ -1117,14 +1085,12 @@
             const flattenedData = {};
             const profileData = profiles[profileName];
             const wordFileMappings = profileMeta.wordFiles[fileName] || {};
-            
             Object.keys(profileData).forEach(groupKey => {
               const groupData = profileData[groupKey];
               if (groupData && typeof groupData === 'object') {
                 let dataToFlatten = groupData;
                 let actualGroupKey = groupKey;
                 let isReference = false;
-                
                 if (groupData.fromProfile && groupData.sourceGroup) {
                   const refCommune = groupData.fromProfile.commune || commune;
                   const refProfileName = groupData.fromProfile.profile;
@@ -1138,15 +1104,11 @@
                 }
                 
                 const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-      
                 if (baseGroupType.startsWith('HOME')) {return;}
-                
                 let targetSuffix = null;
                 let isInMapping = false;
-                
                 for (const [mappedGroup, sourceGroup] of Object.entries(wordFileMappings)) {
                   if (typeof sourceGroup !== 'string') continue;
-                  
                   if (sourceGroup === groupKey) {
                     const suffixMatch = mappedGroup.match(/^([A-Z]+)(\d*)$/);
                     if (suffixMatch) {
@@ -1158,7 +1120,6 @@
                 }
                 
                 if (!isInMapping) {return;}
-                
                 if (targetSuffix === null) {
                   const groupMatch = baseGroupType.match(/^([A-Z]+)(\d*)$/);
                   if (groupMatch) {targetSuffix = groupMatch[2];}
@@ -1166,14 +1127,12 @@
                 
                 Object.keys(dataToFlatten).forEach(fieldName => {
                   if (fieldName === 'fromProfile' || fieldName === 'sourceGroup') {return;}
-                  
                   const groupTypeMatch = baseGroupType.match(/^([A-Z]+)/);
                   const groupType = groupTypeMatch ? groupTypeMatch[1] : null;
                   
                   if (groupType === 'MEN' || groupType === 'INFO') {
                     if (targetSuffix) {
                       flattenedData[`${fieldName}${targetSuffix}`] = dataToFlatten[fieldName];
-                      
                       if (fieldName.endsWith('TXT')) {
                         const baseName = fieldName.slice(0, -3);
                         if (dataToFlatten[baseName]) {
@@ -1196,10 +1155,7 @@
               }
             });
             
-            filteredProfiles.push({
-              name: profileName,
-              data: flattenedData
-            });
+            filteredProfiles.push({name: profileName, data: flattenedData});
           }
         });
 
@@ -1219,8 +1175,7 @@
         }
 
         const config = await window.loadFolderConfig(folderPath);
-        
-        // Find which groups this specific template file uses
+      
         let templateGroups = [];
         if (config && config.templates) {
           const templateDef = config.templates.find(t => t.filename === fileName);
@@ -1245,24 +1200,19 @@
                 
                 if (field.aliases) {
                   const aliases = field.aliases.split(',').map(a => a.trim());
-                  aliases.forEach(alias => {
-                    aliasMap[alias.toLowerCase()] = field.name;
-                  });
+                  aliases.forEach(alias => { aliasMap[alias.toLowerCase()] = field.name;});
                 }
               });
             }
           });
         }
 
-        // Check baseConfig for localStorage subgroups, but only for groups used by this template
         const localStorageSubgroups = new Set();
         if (window.baseConfig && window.baseConfig.fieldMappings) {
           if (window.baseConfig.fieldMappings.PersonalInfo) {
             window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
               if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                // Check if any of the applicableGroups are in this template's groups
-                const hasApplicableGroup = mappingDef.applicableGroups && 
-                  mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                 
                 if (hasApplicableGroup) {
                   mappingDef.subgroups.forEach(sg => {
@@ -1276,9 +1226,7 @@
           if (window.baseConfig.fieldMappings.LandInfo) {
             window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
               if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                const hasApplicableGroup = mappingDef.applicableGroups && 
-                  mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                 if (hasApplicableGroup) {
                   mappingDef.subgroups.forEach(sg => {
                     const subgroupId = typeof sg === 'string' ? sg : sg.id;
@@ -1292,7 +1240,6 @@
 
         const placeholdersWithLabels = [];
         const seenPlaceholders = new Set();
-        
         placeholders.forEach(ph => {
           let actualFieldName = ph;
           const phMatch = ph.match(/^([A-Za-z_]+)(\d+)$/);
@@ -1327,35 +1274,26 @@
                 }
               }
             }
-            
             actualFieldName = resolvedBase + suffix;
             const subgroupId = `MEN${suffix}`;
-            if (localStorageSubgroups.has(subgroupId)) {
-              return;
-            }
+            if (localStorageSubgroups.has(subgroupId)) {return;}
           } else {
             const lowerPh = ph.toLowerCase();
             if (aliasMap[lowerPh]) {
               actualFieldName = aliasMap[lowerPh];
             } else {
               const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === ph.toLowerCase());
-              if (fieldKey) {
-                actualFieldName = fieldKey;
-              }
+              if (fieldKey) {actualFieldName = fieldKey;}
             }
           }
-          
           if (seenPlaceholders.has(actualFieldName)) {return;}
           seenPlaceholders.add(actualFieldName);
           const info = placeholderInfo[actualFieldName] || placeholderInfo[ph];
           if (info && info.schema === 'PageInfo') {return;}
-          
           let label = ph;
           let schema = 'Unknown';
-          
           if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {
             const baseName = ph.slice(0, -3);
-            
             const baseMatch = baseName.match(/^([A-Za-z_]+)(\d+)$/);
             let realBaseName = baseName;
             
@@ -1371,7 +1309,6 @@
                 const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseField.toLowerCase());
                 if (fieldKey) {resolvedField = fieldKey;}
               }
-              
               if (resolvedField === 'NameT') {
                 resolvedField = 'Name';
               } else {
@@ -1380,7 +1317,6 @@
                   resolvedField = aliasMap[lowerResolvedField];
                 }
               }
-              
               realBaseName = resolvedField + baseSuffix;
             } else {
               const lowerBaseName = baseName.toLowerCase();
@@ -1388,11 +1324,8 @@
                 realBaseName = aliasMap[lowerBaseName];
               } else {
                 const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === baseName.toLowerCase());
-                if (fieldKey) {
-                  realBaseName = fieldKey;
-                }
+                if (fieldKey) {realBaseName = fieldKey;}
               }
-              
               if (realBaseName === 'NameT') {
                 realBaseName = 'Name';
               } else {
@@ -1402,10 +1335,8 @@
                 }
               }
             }
-            
             actualFieldName = realBaseName;
             const baseInfo = placeholderInfo[realBaseName];
-            
             if (baseInfo) {
               schema = baseInfo.schema;
               if (baseInfo.schema === 'LandInfo' && baseMatch) {
@@ -1434,7 +1365,6 @@
             if (match) {
               const baseName = match[1];
               const number = match[2];
-              
               const lowerBaseName = baseName.toLowerCase();
               let realBaseName = aliasMap[lowerBaseName] || baseName;
               
@@ -1449,9 +1379,7 @@
               
               const fieldKey = Object.keys(placeholderInfo).find(k => k.toLowerCase() === realBaseName.toLowerCase());
               const baseInfo = fieldKey ? placeholderInfo[fieldKey] : null;
-              
               if (baseInfo) {schema = baseInfo.schema;}
-              
               if (realBaseName.toLowerCase() === 'name' || baseName.toLowerCase() === 'name') {
                 label = `Họ và tên ${number}`;
               } else {
@@ -1472,14 +1400,8 @@
                 schema = info.schema;
               }
             }
-          }
-          
-          placeholdersWithLabels.push({
-            name: actualFieldName,
-            originalName: ph,
-            label: label,
-            schema: schema
-          });
+          } 
+          placeholdersWithLabels.push({name: actualFieldName, originalName: ph, label: label, schema: schema});
         });
         
 
@@ -1491,9 +1413,7 @@
             const suffix = match[2];
             const key = `MDSD_dat${suffix}`;
             
-            if (!loaiDatGroups[key]) {
-              loaiDatGroups[key] = [];
-            }
+            if (!loaiDatGroups[key]) {loaiDatGroups[key] = [];}
             loaiDatGroups[key].push({ placeholder: p, variant });
           }
         });
@@ -1520,22 +1440,15 @@
           
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);
-            if (!match) {
-              return 0;
-            }
+            if (!match) {return 0;}
             return parseInt(match[1]);
           };
           
-          const getBaseName = (name) => {
-            return name.replace(/\d+$/, '');
-          };
-          
+          const getBaseName = (name) => {return name.replace(/\d+$/, '');};
           const suffixA = getNumericSuffix(a.name);
           const suffixB = getNumericSuffix(b.name);
           
-          if (suffixA !== suffixB) {
-            return suffixA - suffixB;
-          }
+          if (suffixA !== suffixB) {return suffixA - suffixB;}
           
           const baseA = getBaseName(a.name);
           const baseB = getBaseName(b.name);
