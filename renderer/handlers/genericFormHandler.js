@@ -1056,7 +1056,7 @@ function collectGenericFormData() {
         if (loai1Active && !loai2Active) printMode = 'loai1';
         else if (loai2Active && !loai1Active) printMode = 'loai2';
         else if (loai1Active && loai2Active) printMode = 'both';
-    
+  
         data[ph] = { value: value || '', printMode: printMode};
         return;
       }
@@ -1087,6 +1087,13 @@ function collectGenericFormData() {
         data[gtPh] = 'bà';
       }
     }
+    
+    if (ph && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+      if (data[ph] && typeof data[ph] === 'object' && data[ph].printMode) { 
+        return;
+      }
+    }
+    
     if (value !== '') {data[ph] = value;}
   });
   document.querySelectorAll('.address-group').forEach(addressGroup => {

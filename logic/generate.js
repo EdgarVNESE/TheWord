@@ -30,6 +30,11 @@ function processAreaFields(dataObj, phMapping = {}) {
 }
 
 function processHTSDValue(value, printMode) {
+  if (printMode && typeof printMode === 'string') {
+    printMode = printMode.trim().toLowerCase();
+  }
+  
+  
   if (!value) return '';
   
   const parts = value.split('|');
@@ -43,14 +48,19 @@ function processHTSDValue(value, printMode) {
       const riengValue = parseFloat(numbers[1] || 0);
       areaText.push(chungValue > 0 ? `${numbers[0]}m² Chung` : `Không m² Chung`);
       areaText.push(riengValue > 0 ? `${numbers[1]}m² Riêng` : `Không m² Riêng`);
-      return areaText.join('; ');
+      const result = areaText.join('; ');
+      return result;
     }
     return '';
   }
   
-  if (printMode === 'loai1') {return textPart || '';}
-  if (printMode === 'both') {return value;}
+  if (printMode === 'loai1') {
+    const result = textPart || '';
+    return result;
+  }
   
+  if (printMode === 'both') {return value;}
+
   const outputs = [];
   if (textPart) outputs.push(textPart);
   if (numbers.length > 0) {
@@ -67,7 +77,8 @@ function processHTSDValue(value, printMode) {
       outputs.push(`Không m² Riêng`);
     }
   }
-  return outputs.join('; ');
+  const result = outputs.join('; ');
+  return result;
 }
 
 function processHTSDFields(dataObj) {
@@ -81,9 +92,11 @@ function processHTSDFields(dataObj) {
     } else if (typeof dataObj[key] === 'string') {
       value = dataObj[key];
     }
-    dataObj[key] = processHTSDValue(value, printMode);
+    const result = processHTSDValue(value, printMode);
+    dataObj[key] = result;
   });
 }
+
 
 function processSLFields(dataObj) {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
@@ -103,9 +116,7 @@ function processSLFields(dataObj) {
   });
 }
 
-function sanitizeDataStrings(dataObj) {
-  Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});
-}
+function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
 
 function processMSTFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
@@ -227,37 +238,45 @@ function processDuplicateAddresses(data, phMapping = {}) {
     const addressesWithValue = addresses.filter(addr => addr.address);
 
     if (addressesWithValue.length <= 1) return;
+    if (addressesWithValue.length === 2 && 
+        addressesWithValue[0].address === addressesWithValue[1].address) {
+      data[addressesWithValue[0].key] = '';
+      return;
+    }
     
-    const addressGroups = new Map();
-    addressesWithValue.forEach(addr => {
-      if (!addressGroups.has(addr.address)) {
-        addressGroups.set(addr.address, []);
-      }
-      addressGroups.get(addr.address).push(addr);
-    });
-    
-    addressGroups.forEach((group, address) => {
-      if (group.length === 2) {
-        data[group[0].key] = '';
-      } else if (group.length > 2) {
-        const firstMEN = group[0];
-        const lastMEN = group[group.length - 1];
+    if (addressesWithValue.length >= 3) {
+      const consecutiveGroups = [];
+      let currentGroup = [addressesWithValue[1]];
+      
+      for (let i = 2; i < addressesWithValue.length; i++) {
+        const current = addressesWithValue[i];
+        const previous = addressesWithValue[i - 1];
         
-        group.forEach(addr => {
-          if (addr.number !== firstMEN.number && addr.number !== lastMEN.number) {
-            data[addr.key] = '';
-          }
-        });
+        if (current.address === previous.address) {
+          currentGroup.push(current);
+        } else {
+          consecutiveGroups.push(currentGroup);
+          currentGroup = [current];
+        }
       }
-    });
+      consecutiveGroups.push(currentGroup);
+      consecutiveGroups.forEach(group => {
+        if (group.length >= 2) {
+          const lastMEN = group[group.length - 1];
+          group.forEach(addr => {
+            if (addr.number !== lastMEN.number) {
+              data[addr.key] = '';
+            }
+          });
+        }
+      });
+    }
   });
 }
-
 
 function shouldRemoveDuplicateAddressLine(placeholders, data) {
   const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|TT_tai)\d+$/));
   if (addressPlaceholders.length === 0) return false;
-  
   const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|TT_tai)\d+$/));
   if (nonAddressPlaceholders.length > 0) {return false;}
   if (addressPlaceholders.length === 1) {
@@ -408,6 +427,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     Object.keys(data).forEach(k => {
       const isHTSDField = (k === 'HTSD' || k.match(/^HTSD\d*$/)) && !k.includes('_');
       if (isHTSDField && typeof data[k] === 'object') return;
+      
       if (typeof data[k] === 'string') {
         const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         if (datetimeMatch) {
@@ -415,8 +435,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           data[k] = `${hour} giờ ${minute} phút, ngày ${day} tháng ${month} năm ${year}`;
         }
       }
-      if (data[k] === null || data[k] === undefined) data[k] = "";
-      else if (typeof data[k] !== 'string') data[k] = String(data[k]);
+      
+      if (data[k] === null || data[k] === undefined) {
+        data[k] = "";
+      } else if (typeof data[k] !== 'string' && !isHTSDField) {
+        data[k] = String(data[k]);
+      }
     });
     
     const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
@@ -522,9 +546,21 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     templatePhs.forEach(ph => {
       if (aliasMap[ph]) {
         const realFieldName = aliasMap[ph];
-        fullData[ph] = data[realFieldName] !== undefined ? data[realFieldName] : '';
+        const value = data[realFieldName];
+        // Deep copy for HTSD objects to preserve printMode
+        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+          fullData[ph] = { ...value };
+        } else {
+          fullData[ph] = value !== undefined ? value : '';
+        }
       } else {
-        fullData[ph] = data[ph] !== undefined ? data[ph] : '';
+        const value = data[ph];
+        // Deep copy for HTSD objects to preserve printMode
+        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+          fullData[ph] = { ...value };
+        } else {
+          fullData[ph] = value !== undefined ? value : '';
+        }
       }
     });
     

@@ -815,14 +815,26 @@ function setupHTSDInput(fieldWrapper, inputId) {
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
   };
   
-  const toggleContent = (toggle, content) => {
-    const isActive = toggle.classList.toggle('active');
-    content.classList.toggle('hidden', !isActive);
+  const toggleContent = (toggle, content, otherToggle, otherContent) => {
+    const wasActive = toggle.classList.contains('active');
+    
+    if (!wasActive) {
+      // Activating this toggle - deactivate the other one
+      toggle.classList.add('active');
+      content.classList.remove('hidden');
+      otherToggle.classList.remove('active');
+      otherContent.classList.add('hidden');
+    } else {
+      // Deactivating this toggle
+      toggle.classList.remove('active');
+      content.classList.add('hidden');
+    }
+    
     updateHiddenValue();
   };
   
-  loai1Toggle.addEventListener('click', () => toggleContent(loai1Toggle, loai1Content));
-  loai2Toggle.addEventListener('click', () => toggleContent(loai2Toggle, loai2Content));
+  loai1Toggle.addEventListener('click', () => toggleContent(loai1Toggle, loai1Content, loai2Toggle, loai2Content));
+  loai2Toggle.addEventListener('click', () => toggleContent(loai2Toggle, loai2Content, loai1Toggle, loai1Content));
   selectInput.addEventListener('input', updateHiddenValue);
   selectInput.addEventListener('change', updateHiddenValue);
   commonInput.addEventListener('input', updateHiddenValue);
@@ -886,7 +898,7 @@ function fillHTSDField(groupData, targetSuffix) {
     t2?.classList.toggle('active', s2);
     c2?.classList.toggle('hidden', !s2);
   } else {
-    if (selectValue) {
+    if (textPart) {
       loai1Toggle?.classList.add('active');
       loai1Content?.classList.remove('hidden');
     }
