@@ -133,7 +133,6 @@ class PreviewHandler {
               const landInfoFields = new Set();
               const localStorageSubgroups = new Set();
               
-              // Find which groups this specific template file uses
               let templateGroups = [];
               if (config && config.templates) {
                 const templateDef = config.templates.find(t => t.filename === exportData.fileName);
@@ -165,14 +164,11 @@ class PreviewHandler {
                 }
               }
               
-              // Check baseConfig for localStorage subgroups, but only for groups used by this template
               if (window.baseConfig && window.baseConfig.fieldMappings) {
                 if (window.baseConfig.fieldMappings.PersonalInfo) {
                   window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                      // Check if any of the applicableGroups are in this template's groups
-                      const hasApplicableGroup = mappingDef.applicableGroups && 
-                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                       
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
@@ -213,24 +209,14 @@ class PreviewHandler {
                     const suffix = match[2];
                     const fullNameLower = cleanPh.toLowerCase();
                     
-                    // Skip if full placeholder is a localStorage subgroup
-                    if (localStorageSubgroups.has(fullNameLower)) {
-                      return;
-                    }
-                    
+                    if (localStorageSubgroups.has(fullNameLower)) {return;}
                     if (personalInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `MEN${suffix}` : 'MEN1';
-                      // Skip if the resulting group prefix is a localStorage subgroup
-                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {
-                        return;
-                      }
+                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (landInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `INFO${suffix}` : 'INFO';
-                      // Skip if the resulting group prefix is a localStorage subgroup
-                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {
-                        return;
-                      }
+                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     }
                   }
@@ -275,22 +261,15 @@ class PreviewHandler {
                 });
               }
               
-              // Chỉ lưu các group thực sự được sử dụng trong form hiện tại
-              // Lấy danh sách visible subgroups từ stateManager
               const visibleSubgroups = window.visibleSubgroups || new Set();
-              
               for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                 if (savedGroupData && typeof savedGroupData === 'object') {
                   const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
                   
                   if (baseGroupKey.startsWith('HOME')) continue;
-                  // Skip localStorage subgroups - they are not tracked in wordFiles
                   if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) continue;
                   if (!usedGroupPrefixes.has(baseGroupKey)) continue;
-                  
-                  // Chỉ thêm nếu group này thực sự visible trong form hiện tại
                   if (!visibleSubgroups.has(savedGroupKey)) continue;
-                  
                   if (!groupMappings[baseGroupKey]) {
                     groupMappings[baseGroupKey] = savedGroupKey;
                   }

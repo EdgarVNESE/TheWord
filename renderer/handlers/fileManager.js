@@ -1450,19 +1450,12 @@
         });
         
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
-        
-        // Lọc bỏ các placeholder không có dữ liệu hoặc là hidden fields
         const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
-          // Loại bỏ các trường hidden như TT, LB
-          if (placeholder.name === 'TT' || placeholder.name === 'LB') {
-            return false;
-          }
+          if (placeholder.name === 'TT' || placeholder.name === 'LB') {return false;}
           
-          // Kiểm tra xem có ít nhất một profile có dữ liệu cho placeholder này không
           const hasData = filteredProfiles.some(profile => {
             const value = profile.data[placeholder.name];
-            return value !== null && value !== undefined && value !== '' && 
-                   !(typeof value === 'string' && value.trim() === '');
+            return value !== null && value !== undefined && value !== '' && !(typeof value === 'string' && value.trim() === '');
           });
           
           return hasData;
