@@ -262,6 +262,11 @@ function setupEditableSelectInput(textarea) {
   if (!dropdown) return;
   
   const fieldName = textarea.getAttribute('data-ph');
+  if (!fieldName) {
+    console.warn('Field name not found for textarea:', textarea);
+    return;
+  }
+  
   const getCurrentOptions = () => {return JSON.parse(textarea.getAttribute('data-options') || '[]');};
   const updateBaseConfigOptions = async (newOptions) => {
     try {
@@ -800,19 +805,25 @@ function setupHTSDInput(fieldWrapper, inputId) {
   const commonInput = fieldWrapper.querySelector('input[data-htsd-type="common"]');
   const privateInput = fieldWrapper.querySelector('input[data-htsd-type="private"]');
   if (!hiddenInput || !loai1Toggle || !loai2Toggle || !loai1Content || !loai2Content || !selectInput || !commonInput || !privateInput) {return;}
+  if (selectInput && selectInput.classList.contains('editable-select-input')) {window.setupEditableSelectInput(selectInput);}
+  
   const updateHiddenValue = () => {
-    const parts = [selectInput.value, commonInput.value, privateInput.value].filter(Boolean);
+    const loai1Value = selectInput.value.trim();
+    const parts = [loai1Value, commonInput.value, privateInput.value].filter(Boolean);
     hiddenInput.value = parts.join('|');
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  
   const toggleContent = (toggle, content) => {
     const isActive = toggle.classList.toggle('active');
     content.classList.toggle('hidden', !isActive);
     updateHiddenValue();
   };
+  
   loai1Toggle.addEventListener('click', () => toggleContent(loai1Toggle, loai1Content));
   loai2Toggle.addEventListener('click', () => toggleContent(loai2Toggle, loai2Content));
+  selectInput.addEventListener('input', updateHiddenValue);
   selectInput.addEventListener('change', updateHiddenValue);
   commonInput.addEventListener('input', updateHiddenValue);
   privateInput.addEventListener('input', updateHiddenValue);
@@ -839,20 +850,19 @@ function fillHTSDField(groupData, targetSuffix) {
   const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
   const loai1Content = htsdContainer.querySelector('.htsd-loai1-content');
   const loai2Content = htsdContainer.querySelector('.htsd-loai2-content');
-  const selectInput = htsdContainer.querySelector('select');
+  const selectInput = htsdContainer.querySelector('.htsd-select');
   const commonInput = htsdContainer.querySelector('input[data-htsd-type="common"]');
   const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
 
   if (!selectInput || !commonInput || !privateInput) return;
   const parts = value.split('|');
-  const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
-  const selectValue = parts.find(p => selectOptions.includes(p));
-  const numbers = parts.filter(p => !selectOptions.includes(p) && !isNaN(parseFloat(p)));
-
-  if (selectValue) {
-    selectInput.value = selectValue;
-    selectInput.dispatchEvent(new Event('change', { bubbles: true }));
+  const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
+  const numbers = parts.filter(p => !isNaN(parseFloat(p)));
+  if (textPart) {
+    selectInput.value = textPart;
+    selectInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  
   if (numbers[0]) {
     commonInput.value = numbers[0];
     commonInput.dispatchEvent(new Event('input', { bubbles: true }));

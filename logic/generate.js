@@ -33,9 +33,9 @@ function processHTSDValue(value, printMode) {
   if (!value) return '';
   
   const parts = value.split('|');
-  const selectOptions = ['Sử dụng chung', 'Sử dụng riêng'];
-  const selectValue = parts.find(p => selectOptions.includes(p));
-  const numbers = parts.filter(p => !selectOptions.includes(p) && !isNaN(parseFloat(p)));
+  // Tìm phần text (không phải số)
+  const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
+  const numbers = parts.filter(p => !isNaN(parseFloat(p)));
   
   if (printMode === 'loai2') {
     if (numbers.length > 0) {
@@ -49,11 +49,11 @@ function processHTSDValue(value, printMode) {
     return '';
   }
   
-  if (printMode === 'loai1') {return selectValue || '';}
+  if (printMode === 'loai1') {return textPart || '';}
   if (printMode === 'both') {return value;}
   
   const outputs = [];
-  if (selectValue) outputs.push(selectValue);
+  if (textPart) outputs.push(textPart);
   if (numbers.length > 0) {
     const chungValue = parseFloat(numbers[0] || 0);
     const riengValue = parseFloat(numbers[1] || 0);
