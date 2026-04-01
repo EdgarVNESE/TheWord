@@ -1,4 +1,3 @@
-
 function validateForm() {
   const currentTemplate = window.currentTemplate;
   if (!currentTemplate || !currentTemplate.config) {return true; }
@@ -68,6 +67,20 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
         if (!allPlaceholders.has(fieldName)) {continue;}
         const fieldValue = formData[fieldName];
+        
+        if (field.type === 'address-select') {
+          const isAddressValid = validateAddressField(fieldName, fieldValue);
+          if (!isAddressValid) {
+            errors.push({
+              subgroupLabel: subgroupLabel || subgroupId,
+              field: fieldName,
+              fieldLabel: field.label,
+              customMessage: `${field.label}: Vui lòng nhập đầy đủ Tỉnh/Thành và Xã/Phường`
+            });
+          }
+          continue;
+        }
+        
         const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || (Array.isArray(fieldValue) && fieldValue.length === 0);
         if (isEmpty) {
           errors.push({
@@ -89,6 +102,24 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
     }
   }
   return errors;
+}
+
+function validateAddressField(fieldName, fieldValue) {
+  const allAddressGroups = document.querySelectorAll('.address-group');
+  for (const group of allAddressGroups) {
+    const provinceInput = group.querySelector('input[data-level="province"]');
+    if (provinceInput && provinceInput.id && provinceInput.id.includes(fieldName)) {
+      const wardInput = group.querySelector('input[data-level="ward"]');
+      const provinceValue = provinceInput ? provinceInput.value.trim() : '';
+      const wardValue = wardInput ? wardInput.value.trim() : '';
+      if (!provinceValue || !wardValue) {return false;}
+      return true;
+    }
+  }
+  
+  if (!fieldValue || fieldValue.trim() === '') {return false;}
+  const parts = fieldValue.split(',').map(p => p.trim()).filter(p => p);
+  return parts.length >= 2;
 }
 
 function displayValidationErrors(errors) {
@@ -266,29 +297,12 @@ function switchToTab(groupKey) {
   if (targetSection) {targetSection.classList.add('active');}
   
   setTimeout(() => {
-    if (typeof window.setupReuseDataListeners === 'function') {
-      window.setupReuseDataListeners();
-    }
-    
-    if (typeof window.setupAllSuggestions === 'function') {
-      window.setupAllSuggestions();
-    }
-  
-    if (typeof window.setupLandTypeSync === 'function') {
-      window.setupLandTypeSync();
-    }
-    
-    if (typeof window.setupAddressSelects === 'function') {
-      window.setupAddressSelects();
-    }
-    
-    if (typeof window.setupPersonButtonListeners === 'function') {
-      window.setupPersonButtonListeners(groupKey);
-    }
-    
-    if (typeof window.setupInlineAddButtonListeners === 'function') {
-      window.setupInlineAddButtonListeners();
-    }
+    if (typeof window.setupReuseDataListeners === 'function') {window.setupReuseDataListeners();}
+    if (typeof window.setupAllSuggestions === 'function') {window.setupAllSuggestions();}
+    if (typeof window.setupLandTypeSync === 'function') {window.setupLandTypeSync();}
+    if (typeof window.setupAddressSelects === 'function') {window.setupAddressSelects();}
+    if (typeof window.setupPersonButtonListeners === 'function') {window.setupPersonButtonListeners(groupKey);}
+    if (typeof window.setupInlineAddButtonListeners === 'function') {window.setupInlineAddButtonListeners();}
   }, 50);
 }
 
