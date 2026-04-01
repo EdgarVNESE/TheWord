@@ -33,7 +33,6 @@ function processHTSDValue(value, printMode) {
   if (!value) return '';
   
   const parts = value.split('|');
-  // Tìm phần text (không phải số)
   const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
   const numbers = parts.filter(p => !isNaN(parseFloat(p)));
   
@@ -228,13 +227,29 @@ function processDuplicateAddresses(data, phMapping = {}) {
     const addressesWithValue = addresses.filter(addr => addr.address);
 
     if (addressesWithValue.length <= 1) return;
-    const uniqueAddresses = new Set(addressesWithValue.map(addr => addr.address));
-    if (uniqueAddresses.size === 1) {
-      const maxNumber = Math.max(...addressesWithValue.map(addr => addr.number));
-      addressesWithValue.forEach(addr => {
-        if (addr.number < maxNumber) {data[addr.key] = '';}
-      });
-    }
+    
+    const addressGroups = new Map();
+    addressesWithValue.forEach(addr => {
+      if (!addressGroups.has(addr.address)) {
+        addressGroups.set(addr.address, []);
+      }
+      addressGroups.get(addr.address).push(addr);
+    });
+    
+    addressGroups.forEach((group, address) => {
+      if (group.length === 2) {
+        data[group[0].key] = '';
+      } else if (group.length > 2) {
+        const firstMEN = group[0];
+        const lastMEN = group[group.length - 1];
+        
+        group.forEach(addr => {
+          if (addr.number !== firstMEN.number && addr.number !== lastMEN.number) {
+            data[addr.key] = '';
+          }
+        });
+      }
+    });
   });
 }
 

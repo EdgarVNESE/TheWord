@@ -233,7 +233,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
               data-ph="${ph}"
               data-type="select-or-textarea"
               rows="2" 
-              placeholder="Chọn hoặc nhập hình thức sử dụng..." 
+              placeholder="Chọn hoặc nhập..." 
               spellcheck="false"
               autocomplete="off"
               data-options='${JSON.stringify(options)}'

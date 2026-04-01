@@ -99,7 +99,7 @@
         {"name":"GTHD","label":"Giá trị hợp đồng","type":"currency","order":11,"required":false},
         {"name":"Resp","order":11,"label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true,"aliases":"TNT"},
         {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":11,"required":false},
-        {"name":"HTSD","order":12,"label":"Hình thức sử dụng","type":"htsd_custom","required":true,"options":["Sử dụng chung","Sử dụng riêng","Sử dụng chung cho chồng và vợ"]},
+        {"name":"HTSD","order":12,"label":"Hình thức sử dụng","type":"htsd_custom","required":true,"options":["Sử dụng chung","Sử dụng riêng"]},
         {"name":"VTTD","order":12,"label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
         {"name":"VT_td","label":"Vị trí thửa đất","type":"land_price_ref","order":12,"required":false},
         {"name":"NG","label":"Nguồn gốc","type":"select-or-textarea","order":13,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê","Công nhận QSĐ như giao đất không thu tiền sử dụng đất"],"placeholder":"Chọn hoặc nhập tay...","dotPlaceholder":"..........................................................................................................."},
