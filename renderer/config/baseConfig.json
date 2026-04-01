@@ -23,7 +23,7 @@
       "description": "TT cá nhân",
       "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA"],
       "fields": [
-        {"name":"TT","label":"Tiêu đề TT","type":"text","hidden":"true"},
+        {"name":"TT","order":1,"label":"Tiêu đề TT","type":"text","hidden":true},
         {"name":"GT","order":1,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
         {"name":"NameT","label":"Họ và tên","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
@@ -55,7 +55,7 @@
         {"name":"LB","label":"Tiêu đề thửa đất","type":"text","required":false,"hidden":true},
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
-        {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","UBND xã Vĩnh Định"]},
+        {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk"]},
         {"name":"Noi_capTL","label":"Nơi cấp trích lục","type":"textarea","order":3,"required":false},
         {"name":"So_Tr","label":"Số tờ trình","type":"text","order":3,"required":false},
         {"name":"Plant","order":3,"label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":true,"aliases":"CT"},

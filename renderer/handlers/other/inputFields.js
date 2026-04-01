@@ -7,7 +7,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   const type = fieldDef.type || "text";
   const safeId = inputId.replace(/[^a-zA-Z0-9-_]/g, '_');
   const placeholder = fieldDef.placeholder || '';
-  const isHidden = fieldDef.hidden === true;
+  const isHidden = fieldDef.hidden === true || fieldDef.hidden === "true";
   const isRequired = fieldDef.required === true;
   const requiredClass = isRequired ? ' class="required"' : '';
   const hiddenStyle = isHidden ? 'style="display: none;"' : '';

@@ -1451,8 +1451,25 @@
         
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         
-        filteredPlaceholders.sort((a, b) => {
-          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'AssetInfo': 3,'PageInfo': 4, 'Unknown': 999 };
+        // Lọc bỏ các placeholder không có dữ liệu hoặc là hidden fields
+        const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
+          // Loại bỏ các trường hidden như TT, LB
+          if (placeholder.name === 'TT' || placeholder.name === 'LB') {
+            return false;
+          }
+          
+          // Kiểm tra xem có ít nhất một profile có dữ liệu cho placeholder này không
+          const hasData = filteredProfiles.some(profile => {
+            const value = profile.data[placeholder.name];
+            return value !== null && value !== undefined && value !== '' && 
+                   !(typeof value === 'string' && value.trim() === '');
+          });
+          
+          return hasData;
+        });
+        
+        placeholdersWithData.sort((a, b) => {
+          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'AssetInfo': 3, 'PageInfo': 4, 'Unknown': 999 };
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
           
@@ -1479,7 +1496,7 @@
           return baseA.localeCompare(baseB);
         });
 
-        if (filteredPlaceholders.length === 0) {
+        if (placeholdersWithData.length === 0) {
           showError(`Không có placeholder hợp lệ để xuất Excel`);
           return;
         }
@@ -1489,7 +1506,7 @@
           folderName: this.selectedFolder.name,
           fileName: fileName,
           profiles: filteredProfiles,
-          placeholders: filteredPlaceholders
+          placeholders: placeholdersWithData
         });
 
         if (result.success) {

@@ -62,7 +62,7 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
       if (!visibleSubgroups.has(subgroupId)) {continue;}
       const suffix = mapping.suffixes ? mapping.suffixes[i] : '';
       for (const field of schema.fields) {
-        if (field.hidden) continue;
+        if (field.hidden === true || field.hidden === "true") continue;
         if (!field.required) continue;
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
         if (!allPlaceholders.has(fieldName)) {continue;}

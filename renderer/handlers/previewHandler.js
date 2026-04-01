@@ -275,6 +275,10 @@ class PreviewHandler {
                 });
               }
               
+              // Chỉ lưu các group thực sự được sử dụng trong form hiện tại
+              // Lấy danh sách visible subgroups từ stateManager
+              const visibleSubgroups = window.visibleSubgroups || new Set();
+              
               for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                 if (savedGroupData && typeof savedGroupData === 'object') {
                   const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
@@ -283,6 +287,9 @@ class PreviewHandler {
                   // Skip localStorage subgroups - they are not tracked in wordFiles
                   if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) continue;
                   if (!usedGroupPrefixes.has(baseGroupKey)) continue;
+                  
+                  // Chỉ thêm nếu group này thực sự visible trong form hiện tại
+                  if (!visibleSubgroups.has(savedGroupKey)) continue;
                   
                   if (!groupMappings[baseGroupKey]) {
                     groupMappings[baseGroupKey] = savedGroupKey;

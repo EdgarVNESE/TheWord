@@ -108,7 +108,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
   const filteredItems = sortedItems.filter(({ ph, def }) => {
     if (skipLandFields.has(ph)) return false;
-    if (def && def.hidden === true) return false;
+    if (def && (def.hidden === true || def.hidden === "true")) return false;
     return true;
   });
   
