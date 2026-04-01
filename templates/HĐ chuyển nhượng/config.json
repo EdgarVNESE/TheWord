@@ -1,28 +1,15 @@
 {
   "templates": [
     {
-      "id": "h-chuy-n-nh-ng-hg",
-      "filename": "HĐ chuyển nhượng(HGĐ).docx",
-      "name": "HĐ chuyển nhượng(HGĐ)",
-      "description": "",
-      "groups": ["BCN","BNCN","LAND","PAGE"],
-      "placeholders": {
-        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6"],
-        "BNCN": ["MEN11","MEN12"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "h-p-ng-t-ng-cho",
       "filename": "Hợp đồng tặng cho.docx",
       "name": "Hợp đồng tặng cho",
       "description": "",
       "groups": ["BCN","BNCN","LAND","PAGE"],
       "placeholders": {
-        "BCN": ["MEN1","MEN2"],
-        "BNCN": ["MEN11","MEN12"],
-        "LAND": ["INFO"],
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "LAND": ["INFO","INFO2","INFO3"],
         "PAGE": ["HOME"]
       }
     },
@@ -33,9 +20,9 @@
       "description": "",
       "groups": ["BCN","BNCN","LAND","PAGE"],
       "placeholders": {
-        "BCN": ["MEN1","MEN2"],
-        "BNCN": ["MEN11","MEN12"],
-        "LAND": ["INFO"],
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "LAND": ["INFO","INFO2","INFO3"],
         "PAGE": ["HOME"]
       }
     }

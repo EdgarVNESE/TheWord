@@ -47,6 +47,18 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "phieu-yeu-cau-cctt",
+      "filename": "Phieu yeu cau CCTT.docx",
+      "name": "Phieu yeu cau CCTT",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }

@@ -519,7 +519,7 @@
           return;
         }
         
-        const schemaOrder = ['PersonalInfo', 'LandInfo', 'PageInfo'];
+        const schemaOrder = ['PersonalInfo', 'LandInfo', 'AssetInfo','PageInfo'];
         const sortedSchemas = Object.keys(baseConfig.fieldSchemas).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -737,7 +737,8 @@
         const defaultSchemaNames = {
           'PersonalInfo': 'Thông tin cá nhân',
           'LandInfo': 'Thông tin đất đai',
-          'PageInfo': 'Thông tin khác'
+          'AssetInfo': 'Thông tin tài sản G-liền với đất',
+          'PageInfo': 'Thông tin trang'
         };
         
         if (config.fieldSchemas) {
@@ -758,7 +759,7 @@
         });
         
         const folderName = folderPath.split(/[/\\]/).pop();
-        const schemaOrder = ['PersonalInfo', 'LandInfo', 'PageInfo'];
+        const schemaOrder = ['PersonalInfo', 'LandInfo', 'AssetInfo','PageInfo'];
         const sortedSchemas = Object.keys(fieldsBySchema).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -798,7 +799,8 @@
             const schema = fieldsBySchema[schemaName];
             const isActive = index === 0 ? 'active' : '';
             const icon = schemaName === 'PersonalInfo' ? '👤' : 
-                        schemaName === 'LandInfo' ? '🏞️' : 
+                        schemaName === 'LandInfo' ? '🏞️' :
+                        schemaName === 'AssetInfo' ? '⛪' : 
                         schemaName === 'PageInfo' ? '📄' : '📋';
             
             modalHTML += `
@@ -1450,7 +1452,7 @@
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         
         filteredPlaceholders.sort((a, b) => {
-          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'PageInfo': 3, 'Unknown': 999 };
+          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'AssetInfo': 3,'PageInfo': 4, 'Unknown': 999 };
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
           
@@ -1500,6 +1502,5 @@
       }
     }
   }
-
   if (typeof window !== 'undefined') {window.fileManager = new FileManager();}
 })();

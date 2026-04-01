@@ -16,14 +16,14 @@
     {"id":"CG","label":"Người chuyển giao","order":2},
     {"id":"LAND","label":"Thông tin thửa đất","order":10},
     {"id":"ASSET","label":"Tài sản gắn liền với đất","order":15},
-    {"id":"PAGE","label":"Thông tin khác","order":20}
+    {"id":"PAGE","label":"Thông tin trang","order":20}
   ],
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "TT cá nhân",
       "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA"],
       "fields": [
-        {"name":"TT","label":"Tiêu đề","type":"text","hidden":"true"},
+        {"name":"TT","label":"Tiêu đề TT","type":"text","hidden":"true"},
         {"name":"GT","order":1,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
         {"name":"NameT","label":"Họ và tên","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
@@ -52,6 +52,7 @@
       "description": "TT đất đai",
       "applicableTo": ["LAND"],
       "fields": [
+        {"name":"LB","label":"Tiêu đề thửa đất","type":"text","required":false,"hidden":true},
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
         {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","UBND xã Vĩnh Định"]},
@@ -93,7 +94,6 @@
         {"name":"Sum_A","order":10,"label":"Tổng số loại cây A","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","order":10,"label":"Tổng số loại cây B","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_C","order":10,"label":"Tổng số loại cây C","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
-        {"name":"LB","label":"Thông tin thửa đất","type":"text","order":10,"required":false,"hidden":true},
         {"name":"Money","order":11,"label":"Giá chuyển nhượng","type":"currency","placeholder":"Số tiền","required":true,"aliases":"So_tien"},
         {"name":"Gia1m","order":11,"label":"Giá 1m² đất","type":"currency","required":true},
         {"name":"GTHD","label":"Giá trị hợp đồng","type":"currency","order":11,"required":false},

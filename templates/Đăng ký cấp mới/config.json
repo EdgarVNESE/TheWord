@@ -11,6 +11,39 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "v-n-b-n-th-a-thu-n",
+      "filename": "Văn bản thỏa thuận.docx",
+      "name": "Văn bản thỏa thuận",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "m-u-15a",
+      "filename": "Mẫu 15a.docx",
+      "name": "Mẫu 15a",
+      "description": "",
+      "groups": ["TTHN","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "m-u-s-15b",
+      "filename": "Mẫu-số-15b.docx",
+      "name": "Mẫu-số-15b",
+      "description": "",
+      "groups": ["LAND"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"]
+      }
     }
   ]
 }
