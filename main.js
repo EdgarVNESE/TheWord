@@ -1179,6 +1179,10 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
 
 ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
   try {
+    if (!fieldName) {
+      throw new Error('Field name is required');
+    }
+    
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);

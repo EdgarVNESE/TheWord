@@ -216,6 +216,8 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   } else if (type === "htsd_custom") {
+    const options = fieldDef.options || [];
+    
     inputHtml = `
       <div class="field-wrapper" data-field-name="${ph}" data-field-type="htsd_custom">
         <label for="${safeId}"${requiredClass}><b>${label}</b></label>
@@ -225,11 +227,20 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           <button type="button" class="htsd-toggle-btn htsd-toggle-loai2">Loại 2</button>
         </div>
         <div class="htsd-loai1-content hidden">
-          <select class="htsd-select input-field">
-            <option value="">-- Chọn --</option>
-            <option value="Sử dụng chung">Sử dụng chung</option>
-            <option value="Sử dụng riêng">Sử dụng riêng</option>
-          </select>
+          <div class="editable-select-wrapper" style="position: relative;">
+            <textarea 
+              class="htsd-select input-field editable-select-input" 
+              data-ph="${ph}"
+              data-type="select-or-textarea"
+              rows="2" 
+              placeholder="Chọn hoặc nhập hình thức sử dụng..." 
+              spellcheck="false"
+              autocomplete="off"
+              data-options='${JSON.stringify(options)}'
+              style="resize: vertical; min-height: 60px;"
+            ></textarea>
+            <div class="htsd-select-dropdown editable-select-dropdown" style="display: none;"></div>
+          </div>
         </div>
         <div class="htsd-loai2-content hidden">
           <input type="text" data-htsd-type="common" class="htsd-area-input input-field number-only" placeholder="Chung (m²)" inputmode="decimal" />
