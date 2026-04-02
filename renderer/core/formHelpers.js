@@ -819,13 +819,11 @@ function setupHTSDInput(fieldWrapper, inputId) {
     const wasActive = toggle.classList.contains('active');
     
     if (!wasActive) {
-      // Activating this toggle - deactivate the other one
       toggle.classList.add('active');
       content.classList.remove('hidden');
       otherToggle.classList.remove('active');
       otherContent.classList.add('hidden');
     } else {
-      // Deactivating this toggle
       toggle.classList.remove('active');
       content.classList.add('hidden');
     }
@@ -2461,3 +2459,90 @@ window.setupAddressCopyPaste = setupAddressCopyPaste;
 
 window.setupEditableSelectInput = setupEditableSelectInput;
 window.setupCustomSelectInput = setupCustomSelectInput;
+
+function setupTongStAutoUpdate() {
+  const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLO'];
+  
+  function updateTongSt(suffix) {
+    const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
+    const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
+    
+    if (!tongStInput) return;
+    
+    let total = 0;
+    let hasAnyValue = false;
+    
+    slFields.forEach(field => {
+      const fieldKey = suffix ? `${field}${suffix}` : field;
+      const input = document.querySelector(`[data-ph="${fieldKey}"]`);
+      
+      if (input && input.value) {
+        const value = parseFloat(String(input.value).replace(/,/g, '.')) || 0;
+        if (value > 0) {
+          total += value;
+          hasAnyValue = true;
+        }
+      }
+    });
+    
+    if (hasAnyValue && total > 0) {
+      tongStInput.value = total.toString();
+      tongStInput.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+      tongStInput.value = '';
+    }
+  }
+  
+  document.addEventListener('input', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    
+    const ph = target.getAttribute('data-ph');
+    const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
+    
+    if (match) {
+      const suffix = match[2] || '';
+      setTimeout(() => updateTongSt(suffix), 0);
+    }
+  });
+  
+  document.addEventListener('blur', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    const ph = target.getAttribute('data-ph');
+    const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
+    if (match) {
+      const suffix = match[2] || '';
+      updateTongSt(suffix);
+    }
+  }, true);
+
+  function recalculateAllTongSt() {
+    const allInputs = document.querySelectorAll('input[data-ph]');
+    const suffixes = new Set();
+    
+    allInputs.forEach(input => {
+      const ph = input.getAttribute('data-ph');
+      if (!ph) return;
+      const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
+      if (match) {
+        const suffix = match[2] || '';
+        suffixes.add(suffix);
+      }
+    });
+    suffixes.forEach(suffix => updateTongSt(suffix));
+  }
+
+  window.addEventListener('form-rendered', recalculateAllTongSt);
+  window.addEventListener('subgroup-added', recalculateAllTongSt);
+  window.addEventListener('data-filled', recalculateAllTongSt);
+  setTimeout(recalculateAllTongSt, 100);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupTongStAutoUpdate);
+} else {
+  setupTongStAutoUpdate();
+}
+
+window.setupTongStAutoUpdate = setupTongStAutoUpdate;
