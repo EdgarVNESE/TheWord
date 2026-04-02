@@ -46,6 +46,27 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "tk-sddpnn-m-u-01",
+      "filename": "TK-SDDPNN-MẪU 01.docx",
+      "name": "TK-SDDPNN-MẪU 01",
+      "description": "",
+      "groups": ["NTT","LAND"],
+      "placeholders": {
+        "NTT": ["MEN1"],
+        "LAND": ["INFO"]
+      }
+    },
+    {
+      "id": "lptb-tncnt-m-u-01",
+      "filename": "LPTB-TNCNT-Mẫu 01.docx",
+      "name": "LPTB-TNCNT-Mẫu 01",
+      "description": "",
+      "groups": ["NTT"],
+      "placeholders": {
+        "NTT": ["MEN1"]
+      }
     }
   ]
 }

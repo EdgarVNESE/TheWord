@@ -21,6 +21,9 @@
                         <button id="landPriceBtn" class="land-price-btn" title="Quản lý bảng giá đất">
                             📊
                         </button>
+                        <button id="measurementPriceBtn" class="measurement-price-btn" title="Quản lý giá đo đạc">
+                            📏
+                        </button>
                         <button id="helpBtn" class="help-btn" title="Hướng dẫn sử dụng">
                             <span>❓</span>
                         </button>
@@ -193,6 +196,7 @@
     <script src="renderer/handlers/configWizard.js"></script>
     <script src="renderer/handlers/placeholderConfigWizard.js"></script>
     <script src="renderer/handlers/personManager.js"></script>
+    <script src="renderer/handlers/measurementPriceManager.js"></script>
     <script src="renderer/handlers/fileManager.js"></script>
     <script src="renderer/handlers/storageManager.js"></script>
     <script src="renderer/handlers/managementPage.js"></script>
@@ -276,6 +280,25 @@
                 landPriceBtn.addEventListener('click', () => {
                     if (window.landPriceUI) {window.landPriceUI.open();}
                 });
+            }
+            
+            // Initialize measurement price manager
+            if (window.measurementPriceManager) {
+                await window.measurementPriceManager.loadPriceData();
+                console.log('Measurement price manager loaded');
+            }
+            const measurementPriceBtn = document.getElementById('measurementPriceBtn');
+            if (measurementPriceBtn) {
+                measurementPriceBtn.addEventListener('click', async () => {
+                    console.log('Measurement price button clicked');
+                    if (window.measurementPriceManager) {
+                        await window.measurementPriceManager.init();
+                    } else {
+                        console.error('measurementPriceManager not found');
+                    }
+                });
+            } else {
+                console.error('measurementPriceBtn not found');
             }
             
             if (window.setupKeyboardShortcuts) {window.setupKeyboardShortcuts();}

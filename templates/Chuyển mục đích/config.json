@@ -11,6 +11,41 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "b-n-m-t-t-ch-h-p-th-a-t",
+      "filename": "bản mô tả tách hợp thửa đất.docx",
+      "name": "bản mô tả tách hợp thửa đất",
+      "description": "",
+      "groups": ["TTHN","LAND"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "LAND": ["INFO"]
+      }
+    },
+    {
+      "id": "n-ngh-t-ch-h-p-th-a",
+      "filename": "ĐƠN ĐỀ NGHỊ TÁCH HỢP THỬA.docx",
+      "name": "ĐƠN ĐỀ NGHỊ TÁCH HỢP THỬA",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "LAND": ["INFO","INFO2"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "n-chuy-n-m-c-ch-mdsd",
+      "filename": "Đơn chuyển mục đích MDSD.docx",
+      "name": "Đơn chuyển mục đích MDSD",
+      "description": "",
+      "groups": ["NTT","LAND","PAGE"],
+      "placeholders": {
+        "NTT": ["MEN1","MEN2"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }

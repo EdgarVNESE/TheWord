@@ -2546,3 +2546,218 @@ if (document.readyState === 'loading') {
 }
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
+
+
+// Auto-calculate measurement prices (GTTT, HSKV, price placeholders)
+function setupMeasurementPriceAutoUpdate() {
+  const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
+  
+  function updateMeasurementPrices(suffix) {
+    if (!window.measurementPriceManager) {
+      console.warn('measurementPriceManager not available');
+      return;
+    }
+    
+    if (!window.measurementPriceManager.priceData) {
+      console.warn('Price data not loaded yet');
+      return;
+    }
+    
+    // Get address from address-select component
+    const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
+    const addressAltKey = suffix ? `Diachidat${suffix}` : 'Diachidat';
+    
+    // Try to find address-group div
+    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || 
+                       document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
+    
+    if (!addressGroup) {
+      // Try to find by ID
+      const groupId = addressDKey.replace(/[^a-zA-Z0-9]/g, '_');
+      addressGroup = document.getElementById(`${groupId}_address_group`);
+    }
+    
+    if (!addressGroup) {
+      return;
+    }
+    
+    // Get address value from ward input (xã/phường)
+    const groupId = addressGroup.id.replace('_address_group', '');
+    const wardInput = document.getElementById(`${groupId}_ward`);
+    
+    if (!wardInput || !wardInput.value) {
+      return;
+    }
+    
+    const addressValue = wardInput.value; // "xã Ea Kar" or "xã Ea Knốp"
+    
+    // Collect quantity data (số lượng thửa)
+    const quantityData = {};
+    let hasAnyQuantity = false;
+    
+    slFields.forEach(field => {
+      const fieldKey = suffix ? `${field}${suffix}` : field;
+      const input = document.querySelector(`[data-ph="${fieldKey}"]`);
+      
+      if (input && input.value) {
+        // Parse as integer (số lượng thửa)
+        const value = parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0;
+        quantityData[field] = value;
+        if (value > 0) hasAnyQuantity = true;
+      } else {
+        quantityData[field] = 0;
+      }
+    });
+    
+    if (!hasAnyQuantity) {
+      return;
+    }
+    
+    // Calculate prices
+    const result = window.measurementPriceManager.calculatePaymentValue(
+      addressValue,
+      quantityData
+    );
+    
+    if (!result) {
+      return;
+    }
+    
+    // Update GTTT with formatted currency
+    const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
+    const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
+    if (gtttInput) {
+      // Format the value with commas
+      const formattedValue = window.formatWithCommas ? window.formatWithCommas(result.GTTT.toString()) : result.GTTT.toString();
+      gtttInput.value = formattedValue;
+      
+      // Also update the TXT field if it exists
+      const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
+      const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
+      if (gtttTxtInput && window.numberToVietnameseWords) {
+        gtttTxtInput.value = window.numberToVietnameseWords(result.GTTT.toString());
+      }
+      
+      gtttInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Update HSKV
+    const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
+    const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
+    if (hskvInput) {
+      hskvInput.value = result.HSKV;
+      hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Update Tong_st (tổng số thửa)
+    const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
+    const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
+    if (tongStInput && result.Tong_st !== undefined) {
+      tongStInput.value = result.Tong_st;
+      tongStInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+  
+  // Listen for changes in SL fields and Address fields
+  document.addEventListener('input', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    
+    const ph = target.getAttribute('data-ph');
+    
+    // Check if it's an SL field
+    const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
+    if (slMatch) {
+      const suffix = slMatch[2] || '';
+      setTimeout(() => updateMeasurementPrices(suffix), 100);
+      return;
+    }
+  });
+  
+  // Listen for ward input changes (xã/phường selection)
+  document.addEventListener('input', function(e) {
+    const target = e.target;
+    if (!target || !target.id) return;
+    
+    // Check if it's a ward input (ends with _ward)
+    if (target.id.endsWith('_ward')) {
+      // Find the address group
+      const groupId = target.id.replace('_ward', '');
+      const addressGroup = document.getElementById(`${groupId}_address_group`);
+      
+      if (addressGroup) {
+        const ph = addressGroup.getAttribute('data-ph');
+        
+        // Extract suffix from placeholder
+        const match = ph ? ph.match(/^(AddressD|Diachidat)(\d*)$/) : null;
+        const suffix = match ? (match[2] || '') : '';
+        
+        setTimeout(() => updateMeasurementPrices(suffix), 200);
+      }
+    }
+  });
+  
+  // Listen for blur events
+  document.addEventListener('blur', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    
+    const ph = target.getAttribute('data-ph');
+    const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
+    const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+    
+    if (slMatch || addressMatch) {
+      const suffix = (slMatch || addressMatch)[2] || '';
+      updateMeasurementPrices(suffix);
+    }
+  }, true);
+  
+  // Recalculate all on form events
+  function recalculateAllMeasurementPrices() {
+    const allInputs = document.querySelectorAll('input[data-ph]');
+    const suffixes = new Set();
+    
+    allInputs.forEach(input => {
+      const ph = input.getAttribute('data-ph');
+      if (!ph) return;
+      
+      const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
+      const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+      
+      if (slMatch || addressMatch) {
+        const suffix = (slMatch || addressMatch)[2] || '';
+        suffixes.add(suffix);
+      }
+    });
+    
+    suffixes.forEach(suffix => updateMeasurementPrices(suffix));
+  }
+  
+  window.addEventListener('form-rendered', recalculateAllMeasurementPrices);
+  window.addEventListener('subgroup-added', recalculateAllMeasurementPrices);
+  window.addEventListener('data-filled', recalculateAllMeasurementPrices);
+  
+  // Also recalculate when address select changes
+  document.addEventListener('change', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    
+    const ph = target.getAttribute('data-ph');
+    const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+    
+    if (addressMatch) {
+      const suffix = addressMatch[2] || '';
+      setTimeout(() => updateMeasurementPrices(suffix), 200);
+    }
+  });
+  
+  setTimeout(recalculateAllMeasurementPrices, 500);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupMeasurementPriceAutoUpdate);
+} else {
+  setupMeasurementPriceAutoUpdate();
+}
+
+window.setupMeasurementPriceAutoUpdate = setupMeasurementPriceAutoUpdate;

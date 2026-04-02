@@ -6,6 +6,59 @@ const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
 const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 
+// Helper function to convert number to Vietnamese words
+function numberToVietnameseWords(number) {
+  number = Number(number);
+  if (!Number.isFinite(number) || isNaN(number)) return "";
+  if (number === 0) return "không đồng";
+  const units = ["", "nghìn", "triệu", "tỷ"];
+  const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+
+  function readThreeDigits(n, isHighestOrder = false) {
+    n = Number(n);
+    let hundred = Math.floor(n / 100);
+    let ten = Math.floor((n % 100) / 10);
+    let unit = n % 10;
+    let str = "";
+    
+    if (hundred) str += words[hundred] + " trăm";
+    else if (n >= 10 && !isHighestOrder) str += "không trăm"; 
+    
+    if (ten > 1) {
+      str += (str ? " " : "") + words[ten] + " mươi";
+      if (unit) {
+        if (unit === 1) str += " mốt";
+        else if (unit === 5) str += " lăm";
+        else str += " " + words[unit];
+      }
+    } else if (ten === 1) {
+      str += (str ? " " : "") + "mười";
+      if (unit) {
+        if (unit === 5) str += " lăm";
+        else str += " " + words[unit];
+      }
+    } else if (ten === 0 && unit) {
+      if (hundred) str += " lẻ";
+      if (unit) str += (str ? " " : "") + words[unit];
+    }
+    return str;
+  }
+
+  let i = 0;
+  let result = [];
+  while (number > 0) {
+    const chunk = number % 1000;
+    if (chunk) {
+      const isHighestOrder = Math.floor(number / 1000) === 0;
+      const chunkWords = readThreeDigits(chunk, isHighestOrder);
+      result.unshift((chunkWords + (units[i] ? " " + units[i] : "")).trim());
+    }
+    number = Math.floor(number / 1000);
+    i++;
+  }
+  return (result.join(" ").replace(/ +/g, " ").trim() + " đồng chẵn").replace(/ +/g, " ").trim();
+}
+
 function sanitizeStringValue(value) {
   if (typeof value !== 'string') return value;
   let result = value;
@@ -99,21 +152,128 @@ function processHTSDFields(dataObj) {
 
 
 function processSLFields(dataObj) {
-  const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
+  const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   
   Object.keys(dataObj).forEach(key => {
-    const match = key.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG)(\d*)$/);
+    const match = key.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
     if (!match) return;
     const baseName = match[1];
     const suffix = match[2] || '';
     const value = dataObj[key];
     const txtKey = `${baseName}${suffix}TXT`;
+    
+    // Always set "Đạt yêu cầu" for TXT fields if SL has value
     if (value && value.toString().trim()) {
       dataObj[txtKey] = 'Đạt yêu cầu';
     } else {
       dataObj[txtKey] = '';
     }
   });
+}
+
+function processCurrencyFields(dataObj, phMapping = {}) {
+  // Process all currency type fields to generate TXT (Vietnamese words)
+  Object.keys(phMapping).forEach(ph => {
+    const fieldDef = phMapping[ph];
+    if (fieldDef && fieldDef.type === 'currency' && dataObj[ph]) {
+      const txtKey = `${ph}TXT`;
+      
+      // Remove commas and convert to number
+      const rawValue = typeof dataObj[ph] === 'string' 
+        ? dataObj[ph].replace(/,/g, '') 
+        : dataObj[ph];
+      
+      const numValue = Number(rawValue);
+      if (!isNaN(numValue) && numValue > 0) {
+        dataObj[txtKey] = numberToVietnameseWords(numValue);
+      }
+      
+      // Handle aliases
+      if (fieldDef.aliases) {
+        const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+        const suffix = match ? match[2] : '';
+        const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
+        dataObj[aliasTextKey] = dataObj[txtKey];
+      }
+    }
+  });
+}
+
+function processMeasurementPriceFields(dataObj) {
+  // Load measurement price data
+  const measurementPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'measurement_prices.json');
+  let priceData = null;
+  try {
+    priceData = JSON.parse(fs.readFileSync(measurementPricesPath, 'utf8'));
+  } catch (e) {
+    return; // Skip if file not found
+  }
+
+  if (!priceData || !priceData.areas) return;
+
+  // Find all suffixes for land info
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(AddressD|Diachidat)(\d+)$/);
+    if (match && match[2]) suffixes.add(match[2]);
+  });
+
+  suffixes.forEach(suffix => {
+    const addressKey = `AddressD${suffix}`;
+    const addressAltKey = `Diachidat${suffix}`;
+    const addressD = dataObj[addressKey] || dataObj[addressAltKey];
+    
+    if (!addressD) return;
+
+    // Extract ward name from address
+    const wardMatch = addressD.match(/(xã|phường)\s+([^,]+)/i);
+    const wardName = wardMatch ? wardMatch[0].trim() : addressD;
+
+    // Find area info
+    const areaInfo = priceData.areas.find(area => 
+      wardName && wardName.includes(area.name)
+    );
+
+    if (!areaInfo) return;
+
+    // Set HSKV
+    dataObj[`HSKV${suffix}`] = areaInfo.HSKV;
+
+    // Calculate GTTT and set price placeholders
+    const priceRanges = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
+    let totalValue = 0;
+    let totalQuantity = 0; // Tổng số thửa
+
+    priceRanges.forEach(rangeId => {
+      const quantityKey = `${rangeId}${suffix}`;
+      const quantity = parseInt(dataObj[quantityKey] || 0); // Số lượng thửa
+      const unitPrice = areaInfo.prices[rangeId] || 0;
+      
+      // Set VND placeholder (formatted price with commas)
+      dataObj[`${rangeId}VND${suffix}`] = formatCurrency(unitPrice);
+      
+      // TXT placeholder will be set by processSLFields as "Đạt yêu cầu"
+      // Don't set it here
+      
+      // Only add to total if quantity > 0
+      if (quantity > 0) {
+        totalValue += quantity * unitPrice;
+        totalQuantity += quantity;
+      }
+    });
+
+    // Set calculated values
+    dataObj[`GTTT${suffix}`] = formatCurrency(totalValue); // Format with commas
+    // GTTTTXT will be auto-generated by currency type handler
+    dataObj[`Tong_st${suffix}`] = totalQuantity; // Tổng số thửa
+    dataObj[`Tong_stTXT${suffix}`] = totalQuantity.toString();
+  });
+}
+
+function formatCurrency(value) {
+  if (!value || isNaN(value)) return '';
+  // Use comma as thousand separator (not dot)
+  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
@@ -586,13 +746,17 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     processHTSDFields(data);
-    processSLFields(data);
+    processMeasurementPriceFields(data); // Set VND placeholders and calculate GTTT
+    processSLFields(data); // Set TXT placeholders to "Đạt yêu cầu"
+    processCurrencyFields(data, options.phMapping); // Convert currency to Vietnamese words
     sanitizeDataStrings(data);
     processMSTFields(data);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
-    processSLFields(fullData);
+    processMeasurementPriceFields(fullData); // Set VND placeholders and calculate GTTT
+    processSLFields(fullData); // Set TXT placeholders to "Đạt yêu cầu"
+    processCurrencyFields(fullData, options.phMapping); // Convert currency to Vietnamese words
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processAreaFields(fullData, options.phMapping);

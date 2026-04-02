@@ -12112,3 +12112,298 @@ body.dark-mode .excel-commune-btn:hover {
 body.dark-mode .commune-name {
   color: #e0e0e0;
 }
+
+
+/* ========================================
+   Measurement Price Manager Modal Styles
+   ======================================== */
+.measurement-price-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.measurement-price-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1;
+}
+
+.measurement-price-container {
+  position: relative;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  max-width: 1000px;
+  width: 90%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+}
+
+.measurement-price-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 25px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.measurement-price-header h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #333;
+  font-weight: 600;
+}
+
+.measurement-price-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #666;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.measurement-price-close:hover {
+  background: #f5f5f5;
+  color: #333;
+}
+
+.measurement-price-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 25px;
+}
+
+.measurement-price-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.price-info-section {
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #2196F3;
+}
+
+.price-info-section h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  color: #333;
+}
+
+.price-info-section p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.price-table-section {
+  overflow-x: auto;
+  margin: 20px 0;
+}
+
+.price-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 1400px;
+}
+
+.price-table thead {
+  background: #f5f5f5;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.price-table th {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: #333;
+  border-bottom: 2px solid #ddd;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.price-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eee;
+  color: #555;
+  white-space: nowrap;
+}
+
+.price-table tbody tr:hover {
+  background: #f9f9f9;
+}
+
+.price-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.price-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-refresh {
+  background: #2196F3;
+  color: white;
+}
+
+.btn-refresh:hover {
+  background: #1976D2;
+}
+
+.btn-close-modal {
+  background: #f5f5f5;
+  color: #333;
+}
+
+.btn-close-modal:hover {
+  background: #e0e0e0;
+}
+
+/* Dark Mode */
+body.dark-mode .measurement-price-container {
+  background: #242938;
+}
+
+body.dark-mode .measurement-price-header {
+  border-bottom-color: #3d4458;
+}
+
+body.dark-mode .measurement-price-header h2 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .measurement-price-close {
+  color: #94a3b8;
+}
+
+body.dark-mode .measurement-price-close:hover {
+  background: #3d4458;
+  color: #e2e8f0;
+}
+
+body.dark-mode .price-info-section {
+  background: #2d3348;
+  border-left-color: #4a90e2;
+}
+
+body.dark-mode .price-info-section h3 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .price-info-section p {
+  color: #94a3b8;
+}
+
+body.dark-mode .price-table thead {
+  background: #2d3348;
+}
+
+body.dark-mode .price-table th {
+  color: #e2e8f0;
+  border-bottom-color: #3d4458;
+}
+
+body.dark-mode .price-table td {
+  color: #cbd5e0;
+  border-bottom-color: #3d4458;
+}
+
+body.dark-mode .price-table tbody tr:hover {
+  background: #2d3348;
+}
+
+body.dark-mode .price-actions {
+  border-top-color: #3d4458;
+}
+
+body.dark-mode .btn-close-modal {
+  background: #3d4458;
+  color: #e2e8f0;
+}
+
+body.dark-mode .btn-close-modal:hover {
+  background: #4a5568;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .measurement-price-container {
+    width: 95%;
+    max-height: 90vh;
+  }
+
+  .price-table {
+    font-size: 12px;
+  }
+
+  .price-table th,
+  .price-table td {
+    padding: 8px;
+  }
+
+  .price-actions {
+    flex-direction: column;
+  }
+
+  .price-actions button {
+    width: 100%;
+  }
+}
+
+
+/* Measurement Price Button */
+.measurement-price-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.measurement-price-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+body.dark-mode .measurement-price-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}

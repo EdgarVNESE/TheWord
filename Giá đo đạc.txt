@@ -1,12 +1,18 @@
-			Giá đo đạc theo QĐ số; 28 của tỉnh Đăk Lăk									
+							
 Địa bàn     |	Hệ số khu vực |	Dưới 100  |	Từ 100m²-300m² |Trên 300m²-500m² | Trên 500m²-1000m² |	Trên 1000m²-3000m² | Trên 3000m²-1ha | Trên 1ha-10ha |	Trên 10ha-50ha | Trên 50ha-100ha | Trên 100ha-500ha |	Trên 500ha đến 1000ha
-{{AddressD}}|   {{HSKV}}      |  {{SLA}}  | {{SLB}}        | {{SLC}}         |   {{SLD}}         |      {{SLE}}        |  {{SLF}}        |    {{SLG}}    | {{SLH}}         |  {{SLQ}}        |   {{SLE}}        |   {{SLO}}
+{{AddressD}}|   {{HSKV}}      | {{SLAVND}}| {{SLBVND}}     | {{SLCVND}}      |   {{SLDVND}}      |      {{SLEVND}      |   {{SLFVND}}    | {{SLGVND}}    | {{SLHVND}}      |  {{SLQVND}}      |   {{SLKVND}}     |   {{SLOVND}}
 Ea Kar	    |   0,4	          | 1.076.000 | 1.278.000	   | 1.360.000	     |      1.655.000	 | 2.268.000	       |    3.496.000	 | 4.196.000	 | 4.545.000	   | 4.895.000	     |  5.594.000	    |   1.076.000
 Ea Ô	    |   0,5	          | 1.098.000 | 1.304.000	   | 1.387.000	     |      1.688.000	 | 2.313.000	       |    3.566.000	 | 4.279.000	 | 4.636.000	   | 4.992.000	     |  5.705.000	    |   6.419.000
 Ea Pal	    |   0,5	          | 1.098.000 |	1.304.000	   | 1.387.000	     |      1.688.000	 | 2.313.000	       |    3.566.000	 | 4.279.000	 | 4.636.000	   | 4.992.000	     |  5.705.000	    |   6.419.000
 Cư Yang	    |   0,5	          | 1.098.000 |	1.304.000	   | 1.387.000	     |      1.688.000	 | 2.313.000	       |    3.566.000	 | 4.279.000	 | 4.636.000	   | 4.992.000	     |  5.705.000	    |   6.419.000
 Ea Knốp	    |   0,5	          | 1.098.000 |	1.304.000	   | 1.387.000	     |      1.688.000	 | 2.313.000	       |    3.566.000	 | 4.279.000	 | 4.636.000	   | 4.992.000	     |  5.705.000	    |   6.419.000
 
-{{AddressD}} là địa chỉ đất => tìm được xã, sẽ tìm được {{SLAPrice}},... xét theo xã để tính {{GTTT}} với các {{SLA-O}} có giá trị, còn không thì bỏ qua
-{{GTTT}} : "Giá trị thanh toán" === {{SLA}}*{{SLAPrice}} + {{SLB}}*{{SLBPrice}} + {{SLC}}*{{SLCPrice}}+....
-{{Tong_st}} = {{SLA}} + {{SLB}} + {{SLC}} + {{SLD}} + ....
+
+{{AddressD}} là địa chỉ đất => tìm được xã, sẽ tìm được {{SLAVND}},...=> tính được {{GTTT}}
+{{GTTT}} : "Giá trị thanh toán" === {{SLA}}*{{SLAVND}} + {{SLB}}*{{SLBVND}} + {{SLC}}*{{SLCVND}}+....
+{{Tong_st}} = {{SLA}} + {{SLB}} + {{SLC}} + {{SLD}} + .... đã có rồi
+{{SLAVND}} cũng như {{SLATXT}} không cần hiện trong baseConfig => khi xuất word mới có và khi thêm file word sẽ không cần cấu hình placeholder mới
+File word sẽ có {{GTTT}}, {{HSKV}}, {{SLAVND}} đến {{SLOVND}}, {{Tong_st}}, {{SLA}} đến {{SLO}}, {{AddressD}} or {{Diachidat}}
+Trong form nhập chỉ cần hiện {{SLA}} đến {{SLO}}, {{GTTT}}, {{Tong_st}}, {{Address}} or {{Diachidat}}
+Xuất word thì sẽ có đẩy đủ
+Sẽ có 1 Manager extends BaseModal để quản lý và cập nhật cho người dùng.
