@@ -52,7 +52,6 @@
       if (this.labelsLoaded) return;
       
       try {
-        // Try to get from window.baseConfig first
         if (window.baseConfig && window.baseConfig.fieldSchemas && window.baseConfig.fieldSchemas.PersonalInfo) {
           const fields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
           fields.forEach(field => {
@@ -62,7 +61,6 @@
           return;
         }
         
-        // Otherwise load from file
         const response = await fetch('renderer/config/baseConfig.json');
         if (response.ok) {
           const baseConfig = await response.json();
@@ -154,8 +152,6 @@
 
     validatePersonData(data) {
       const errors = [];
-      
-      // Get required fields from baseConfig
       if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
         errors.push('Không thể load cấu hình fields');
         return {isValid: false, errors: errors};
