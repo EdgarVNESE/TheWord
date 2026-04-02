@@ -283,6 +283,10 @@ class MainApp {
                 if (needUpdateTemplate) {
                   showInfo('Đã cập nhật cấu hình template trong config.json');
                 }
+                
+                // Tự động mở Config Wizard để cấu hình template
+                await this.openConfigWizardForFile(folderPath, fileName, placeholders);
+                return; // Dừng lại, không render form
               } catch (error) {
                 console.error('Error adding to baseConfig:', error);
                 showWarning(`Không thể thêm placeholder mới vào baseConfig.json.\n\nLỗi: ${error.message}`);
@@ -334,6 +338,11 @@ class MainApp {
       const newGroups = new Set(templateEntry.groups || []);
       const newPlaceholders = { ...templateEntry.placeholders };
       
+      // Phân tích placeholders để tìm subgroup thực sự
+      const analyzer = new window.PlaceholderAnalyzer();
+      const suggestionResult = analyzer.suggestSubgroupMapping(placeholders, mergedConfig);
+      const placeholderToSubgroup = suggestionResult.placeholderToSubgroup || {};
+      
       Object.keys(placeholderConfigs).forEach(placeholderName => {
         const config = placeholderConfigs[placeholderName];
         const schema = config.schema;
@@ -342,51 +351,34 @@ class MainApp {
           return;
         }
         
-        if (!mergedConfig.fieldMappings) {
+        // Tìm group và subgroup thực sự của placeholder này
+        const mapping = placeholderToSubgroup[placeholderName];
+        if (!mapping) {
           return;
         }
         
-        const allMappings = [];
-        if (Array.isArray(mergedConfig.fieldMappings)) {
-          allMappings.push(...mergedConfig.fieldMappings);
-        } else if (typeof mergedConfig.fieldMappings === 'object') {
-          Object.values(mergedConfig.fieldMappings).forEach(mappingArray => {
-            if (Array.isArray(mappingArray)) {
-              allMappings.push(...mappingArray);
-            }
-          });
+        const groupId = mapping.group;
+        const subgroupId = mapping.subgroup;
+        
+        if (!groupId || !subgroupId) {
+          return;
         }
         
-        allMappings.forEach(mapping => {
-          if (mapping.schema !== schema) {
-            return;
-          }
-          
-          const groupId = mapping.group;
-          if (!groupId) {
-            return;
-          }
-          
-          if (!newGroups.has(groupId)) {
-            newGroups.add(groupId);
-            needUpdate = true;
-          }
-          
-          if (mapping.subgroups && mapping.subgroups.length > 0) {
-            if (!newPlaceholders[groupId]) {
-              newPlaceholders[groupId] = [];
-            }
-            
-            mapping.subgroups.forEach(subgroup => {
-              const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
-              
-              if (!newPlaceholders[groupId].includes(subgroupId)) {
-                newPlaceholders[groupId].push(subgroupId);
-                needUpdate = true;
-              }
-            });
-          }
-        });
+        // Thêm group nếu chưa có
+        if (!newGroups.has(groupId)) {
+          newGroups.add(groupId);
+          needUpdate = true;
+        }
+        
+        // Thêm subgroup nếu chưa có
+        if (!newPlaceholders[groupId]) {
+          newPlaceholders[groupId] = [];
+        }
+        
+        if (!newPlaceholders[groupId].includes(subgroupId)) {
+          newPlaceholders[groupId].push(subgroupId);
+          needUpdate = true;
+        }
       });
       
       if (needUpdate) {
@@ -401,6 +393,48 @@ class MainApp {
     } catch (error) {
       console.error('[UpdateTemplate] Error updating template config:', error);
       return false;
+    }
+  }
+
+  async openConfigWizardForFile(folderPath, fileName, placeholders) {
+    try {
+      // Load lại config sau khi đã cập nhật
+      const finalMergedConfig = await this.loadConfig(folderPath);
+      
+      // Tạo analyzer và phân tích placeholders
+      const analyzer = new window.PlaceholderAnalyzer();
+      const filePath = `${folderPath}/${fileName}`;
+      const analysis = await analyzer.analyzePlaceholders(filePath);
+      
+      if (!analysis || !analysis.placeholders || analysis.placeholders.length === 0) {
+        window.notificationManager.info('Không thể phân tích placeholders từ file');
+        return;
+      }
+      
+      // Tạo template entry
+      const generator = new window.ConfigGenerator();
+      const templateEntry = generator.generateTemplateEntry(fileName, analysis, finalMergedConfig);
+      
+      if (!templateEntry || typeof templateEntry !== 'object') {
+        window.notificationManager.info('Không thể tạo template entry');
+        return;
+      }
+      
+      const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || [];
+      
+      // Mở Config Wizard
+      const wizard = window.configWizard;
+      const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
+      
+      if (result) {
+        window.notificationManager.info('Đã lưu cấu hình template thành công!');
+        
+        // Reload lại file để hiển thị form với config mới
+        await this.selectFile(fileName);
+      }
+    } catch (error) {
+      console.error('Error opening config wizard:', error);
+      window.notificationManager.warning(`Không thể mở cấu hình template.\n\nLỗi: ${error.message}`);
     }
   }
 
