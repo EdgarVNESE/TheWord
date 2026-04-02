@@ -1,26 +1,14 @@
 {
   "templates": [
     {
-      "id": "don-dang-ky-bd",
-      "filename": "Đơn đăng ký biến động đất.docx",
-      "name": "Đơn đăng ký biến động đất",
-      "description": "Đơn đăng ký biến động đất đai",
-      "groups": ["BD","LAND","PAGE"],
-      "placeholders": {
-        "BD": ["MEN1","MEN2"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "bi-n-ng",
-      "filename": "Biến động.docx",
-      "name": "Biến động",
+      "id": "test3",
+      "filename": "Test3.docx",
+      "name": "Test3",
       "description": "",
-      "groups": ["BD","PAGE"],
+      "groups": ["TTHN","LAND"],
       "placeholders": {
-        "BD": ["MEN1"],
-        "PAGE": ["HOME"]
+        "TTHN": ["MEN1","MEN2"],
+        "LAND": ["INFO"]
       }
     }
   ]

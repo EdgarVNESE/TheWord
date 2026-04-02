@@ -11,6 +11,77 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "to-trinh-q-cmd",
+      "filename": "To Trinh- QĐ CMD.docx",
+      "name": "To Trinh- QĐ CMD",
+      "description": "",
+      "groups": ["TTHN","LAND"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "LAND": ["INFO"]
+      }
+    },
+    {
+      "id": "ttr-th-c-p-l-i",
+      "filename": "TTr  TH cấp lại.docx",
+      "name": "TTr  TH cấp lại",
+      "description": "",
+      "groups": ["BA","LAND","PAGE"],
+      "placeholders": {
+        "BA": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "q-th-cap-lai",
+      "filename": "QĐ TH cap lai.docx",
+      "name": "QĐ TH cap lai",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "qd-c-p-gi-y",
+      "filename": "QD Cấp giấy.docx",
+      "name": "QD Cấp giấy",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "ttr-c-p-gi-y",
+      "filename": "TTr cấp giấy.docx",
+      "name": "TTr cấp giấy",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "phi-u-chuy-n-ttnv-t-i-ch-nh",
+      "filename": "Phiếu chuyển TTNV tài chính.docx",
+      "name": "Phiếu chuyển TTNV tài chính",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }

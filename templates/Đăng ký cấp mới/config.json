@@ -3,7 +3,7 @@
     {
       "id": "danh-s-ch-ck",
       "filename": "Danh sách CK.docx",
-      "name": "Danh sách CK",
+      "name": "DS C khai",
       "description": "",
       "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
@@ -27,7 +27,7 @@
     {
       "id": "m-u-15a",
       "filename": "Mẫu 15a.docx",
-      "name": "Mẫu 15a",
+      "name": "Những người SD chung",
       "description": "",
       "groups": ["TTHN","PAGE"],
       "placeholders": {
@@ -38,11 +38,49 @@
     {
       "id": "m-u-s-15b",
       "filename": "Mẫu-số-15b.docx",
-      "name": "Mẫu-số-15b",
+      "name": "Các T đất cùng 1 chủ SD",
       "description": "",
       "groups": ["LAND"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"]
+      }
+    },
+    {
+      "id": "don-trinh-bay-nguon-goc-ncn",
+      "filename": "Don trinh bay nguon goc - NCN.docx",
+      "name": "Đơn trình bày nguồn gốc - NCN",
+      "description": "",
+      "groups": ["BA","BB","LAND","PAGE"],
+      "placeholders": {
+        "BA": ["MEN1","MEN2"],
+        "BB": ["MEN3"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "don-trinh-bay-nguon-goc-kh",
+      "filename": "Don trinh bay nguon goc -KH.docx",
+      "name": "Đơn trình bày nguồn gốc -KH",
+      "description": "",
+      "groups": ["BA","BB","LAND","PAGE"],
+      "placeholders": {
+        "BA": ["MEN1","MEN2"],
+        "BB": ["MEN3"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "don-dang-ky",
+      "filename": "Don dang ky.docx",
+      "name": "Đơn đăng ký",
+      "description": "",
+      "groups": ["TTHN","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
       }
     }
   ]
