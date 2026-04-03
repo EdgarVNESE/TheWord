@@ -131,6 +131,7 @@ class PreviewHandler {
               const config = await window.loadFolderConfig(folderPath);
               const personalInfoFields = new Set();
               const landInfoFields = new Set();
+              const assetInfoFields = new Set();
               const localStorageSubgroups = new Set();
               
               let templateGroups = [];
@@ -158,6 +159,16 @@ class PreviewHandler {
                     if (field.aliases) {
                       field.aliases.split(',').forEach(alias => {
                         landInfoFields.add(alias.trim().toLowerCase());
+                      });
+                    }
+                  });
+                }
+                if (config.fieldSchemas.AssetInfo && config.fieldSchemas.AssetInfo.fields) {
+                  config.fieldSchemas.AssetInfo.fields.forEach(field => {
+                    assetInfoFields.add(field.name.toLowerCase());
+                    if (field.aliases) {
+                      field.aliases.split(',').forEach(alias => {
+                        assetInfoFields.add(alias.trim().toLowerCase());
                       });
                     }
                   });
@@ -194,6 +205,21 @@ class PreviewHandler {
                     }
                   });
                 }
+                if (window.baseConfig.fieldMappings.AssetInfo) {
+                  window.baseConfig.fieldMappings.AssetInfo.forEach(mappingDef => {
+                    if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                      const hasApplicableGroup = mappingDef.applicableGroups && 
+                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      
+                      if (hasApplicableGroup) {
+                        mappingDef.subgroups.forEach(sg => {
+                          const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                          localStorageSubgroups.add(subgroupId.toLowerCase());
+                        });
+                      }
+                    }
+                  });
+                }
               }
               
               const usedGroupPrefixes = new Set();
@@ -216,6 +242,10 @@ class PreviewHandler {
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (landInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `INFO${suffix}` : 'INFO';
+                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
+                      usedGroupPrefixes.add(groupPrefix);
+                    } else if (assetInfoFields.has(baseName)) {
+                      const groupPrefix = suffix ? `ASSET${suffix}` : 'ASSET';
                       if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     }

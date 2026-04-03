@@ -747,8 +747,10 @@
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
           displayName = `${displayData.GCN_so || "TT thửa đất"} (${formattedTime})`;
+         } else if (baseKey.startsWith("ASSET")) {
+          displayName = `Tài sản gắn liền với đất (${formattedTime})`;  
         } else if (baseKey.startsWith("HOME")) {
-          displayName = `Thông tin khác (${formattedTime})`;
+          displayName = `Thông tin trang (${formattedTime})`;
         } else {
           displayName = `${baseKey} (${formattedTime})`;
         }
@@ -757,8 +759,10 @@
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"}`;
         } else if (groupKey.startsWith("INFO")) {
           displayName = `${displayData.GCN_so || "TT thửa đất"}`;
+        } else if (groupKey.startsWith("ASSET")) {
+          displayName = `Tài sản gắn liền với đất`;
         } else if (groupKey.startsWith("HOME")) {
-          displayName = `Thông tin khác`;
+          displayName = `Thông tin trang`;
         } else {
           displayName = groupKey;
         }

@@ -1238,6 +1238,19 @@
               }
             });
           }
+          if (window.baseConfig.fieldMappings.AssetInfo) {
+            window.baseConfig.fieldMappings.AssetInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
+                  });
+                }
+              }
+            });
+          }
         }
 
         const processedPlaceholders = [];
