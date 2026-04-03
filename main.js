@@ -254,6 +254,21 @@ function ensureLandPriceStorage() {
   return landPricePath;
 }
 
+function ensureMeasurementPriceStorage() {
+  const measurementPricePath = getMeasurementPriceStoragePath();
+  const measurementPriceDir = path.dirname(measurementPricePath);
+  if (!fs.existsSync(measurementPriceDir)) {fs.mkdirSync(measurementPriceDir, { recursive: true });}
+  if (!fs.existsSync(measurementPricePath)) {
+    const defaultPath = path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
+    if (fs.existsSync(defaultPath)) {
+      fs.copyFileSync(defaultPath, measurementPricePath);
+    } else {
+      fs.writeFileSync(measurementPricePath, JSON.stringify({ areas: [] }, null, 2), 'utf8');
+    }
+  }
+  return measurementPricePath;
+}
+
 function copyFolderRecursive(source, target) {
   if (!fs.existsSync(target)) {fs.mkdirSync(target, { recursive: true });}
   const files = fs.readdirSync(source);
@@ -433,6 +448,7 @@ app.whenReady().then(() => {
   ensureTemplatesDir();
   ensureLocalStorage();
   ensureLandPriceStorage();
+  ensureMeasurementPriceStorage();
   ensureBaseConfig();
   cleanupTempFiles();
   createWindow();

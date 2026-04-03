@@ -143,7 +143,7 @@
                 <div class="mp-form-group">
                   <label class="mp-form-label">Tên địa bàn <span class="mp-required">*</span></label>
                   <input type="text" id="mpFormName" class="mp-form-input" 
-                         placeholder="VD: xã Ea Knốp" 
+                         placeholder="VD: Ea Knốp" 
                          value="${isEdit ? area.name : ''}" 
                          ${isEdit ? 'readonly' : ''} required />
                 </div>
