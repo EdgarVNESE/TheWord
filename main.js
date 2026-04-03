@@ -1208,6 +1208,34 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
   }
 });
 
+ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
+  try {
+    if (!filePath) {
+      throw new Error('File path is required');
+    }
+    
+    // Resolve relative path from app root
+    const fullPath = path.isAbsolute(filePath) 
+      ? filePath 
+      : path.join(__dirname, filePath);
+    
+    // Ensure directory exists
+    const dir = path.dirname(fullPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    
+    // Write JSON file with formatting
+    const jsonContent = JSON.stringify(data, null, 2);
+    fs.writeFileSync(fullPath, jsonContent, 'utf-8');
+    
+    return { success: true, path: fullPath };
+  } catch (error) {
+    console.error('Error writing JSON file:', error);
+    throw error;
+  }
+});
+
 app.on('will-quit', async () => {
   await ocrService.terminate();
   try {

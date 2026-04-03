@@ -1,28 +1,6 @@
 {
   "templates": [
     {
-      "id": "ly-h-n",
-      "filename": "Ly Hôn.docx",
-      "name": "Ly hôn",
-      "description": "",
-      "groups": ["TTHN","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "ch-a-k-t-h-n",
-      "filename": "Chưa kết hôn.docx",
-      "name": "Chưa kết hôn",
-      "description": "",
-      "groups": ["TTHN","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "h-d-ch-v",
       "filename": "HĐ Dịch Vụ.docx",
       "name": "HĐ Dịch Vụ",

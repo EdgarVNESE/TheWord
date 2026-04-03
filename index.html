@@ -159,11 +159,7 @@
                     });
                 });
             });
-            
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
+            observer.observe(document.body, {childList: true, subtree: true});
         });
     </script>
     <script src="renderer/core/electron-imports.js"></script>
@@ -238,23 +234,16 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
-            // Load baseConfig first
-            if (window.loadBaseConfig) {
-                await window.loadBaseConfig();
-            }
-            
+            if (window.loadBaseConfig) { await window.loadBaseConfig();}
             if (window.fileStorage?.session) {await window.fileStorage.session.init();}
-            
-            if (window.updateProfileIndicator) {window.updateProfileIndicator();}
+            if (window.updateProfileIndicator) { window.updateProfileIndicator();}
             if (window.MainApp) {
                 const app = new window.MainApp();
                 window.mainAppInstance = app; 
                 app.init();
             }
             
-            if (window.setupAddressCopyPaste) {
-                window.setupAddressCopyPaste();
-            }
+            if (window.setupAddressCopyPaste) { window.setupAddressCopyPaste();}
             
             const viewFieldListBtn = document.getElementById('viewFieldListBtn');
             if (viewFieldListBtn) {
@@ -274,7 +263,7 @@
                 });
             }
             
-            if (window.landPriceManager) {await window.landPriceManager.init();}
+            if (window.landPriceManager) { await window.landPriceManager.init();}
             const landPriceBtn = document.getElementById('landPriceBtn');
             if (landPriceBtn) {
                 landPriceBtn.addEventListener('click', () => {
@@ -282,15 +271,10 @@
                 });
             }
             
-            // Initialize measurement price manager
-            if (window.measurementPriceManager) {
-                await window.measurementPriceManager.loadPriceData();
-                console.log('Measurement price manager loaded');
-            }
+            if (window.measurementPriceManager) { await window.measurementPriceManager.loadPriceData();}
             const measurementPriceBtn = document.getElementById('measurementPriceBtn');
             if (measurementPriceBtn) {
                 measurementPriceBtn.addEventListener('click', async () => {
-                    console.log('Measurement price button clicked');
                     if (window.measurementPriceManager) {
                         await window.measurementPriceManager.init();
                     } else {
@@ -303,20 +287,14 @@
             
             if (window.setupKeyboardShortcuts) {window.setupKeyboardShortcuts();}
             const scanCCCDBtn = document.getElementById('scanCCCDBtn');
-            if (scanCCCDBtn) {
-                scanCCCDBtn.addEventListener('click', () => { if (window.openOCRScanner) {window.openOCRScanner();}});
-            }
+            if (scanCCCDBtn) {scanCCCDBtn.addEventListener('click', () => { if (window.openOCRScanner) {window.openOCRScanner();}});}
             const helpBtn = document.getElementById('helpBtn');
             if (helpBtn) {helpBtn.addEventListener('click', openHelpModal);}
             const helpModal = document.getElementById('helpModal');
             if (helpModal) {
-                helpModal.addEventListener('click', (e) => {
-                    if (e.target === helpModal) {closeHelpModal();}
-                });
+                helpModal.addEventListener('click', (e) => { if (e.target === helpModal) {closeHelpModal();}});
             }
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && helpModal.classList.contains('show')) {closeHelpModal();}
-            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && helpModal.classList.contains('show')) {closeHelpModal();}});
         });
     </script>
 </body>

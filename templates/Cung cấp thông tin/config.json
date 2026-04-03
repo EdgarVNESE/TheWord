@@ -1,9 +1,9 @@
 {
   "templates": [
     {
-      "id": "phi-u-y-u-c-u-cctt-cnhanh",
-      "filename": "Phiếu yêu cầu CCTT- CNhanh.docx",
-      "name": "Phiếu yêu cầu CCTT- CNhanh",
+      "id": "phi-u-y-u-c-u-cctt",
+      "filename": "Phiếu yêu cầu CCTT.docx",
+      "name": "Phiếu yêu cầu CCTT",
       "description": "",
       "groups": ["LAND","PAGE","BD"],
       "placeholders": {
@@ -32,7 +32,7 @@
       "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1"],
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11","INFO12","INFO13","INFO14","INFO15","INFO16","INFO17","INFO18","INFO19","INFO20"],
+        "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
     },
@@ -49,9 +49,9 @@
       }
     },
     {
-      "id": "phieu-yeu-cau-cctt",
-      "filename": "Phieu yeu cau CCTT.docx",
-      "name": "Phieu yeu cau CCTT",
+      "id": "tron-bo-ho-so-cctt",
+      "filename": "Trọn bộ hồ sơ CCTT.docx",
+      "name": "Trọn bộ hồ sơ CCTT",
       "description": "",
       "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {

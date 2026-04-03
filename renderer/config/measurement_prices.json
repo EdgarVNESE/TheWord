@@ -1,10 +1,4 @@
 {
-  "metadata": {
-    "title": "Giá đo đạc theo QĐ số 28 của tỉnh Đăk Lăk",
-    "decision": "QĐ số 28",
-    "province": "Đắk Lắk",
-    "lastUpdated": "2024-01-01"
-  },
   "priceRanges": [
     {
       "id": "SLA",
@@ -64,8 +58,7 @@
       "id": "SLK",
       "label": "Trên 100ha-500ha",
       "minArea": 1000000,
-      "maxArea": 5000000,
-      "note": "Sử dụng giá SLE"
+      "maxArea": 5000000
     },
     {
       "id": "SLO",

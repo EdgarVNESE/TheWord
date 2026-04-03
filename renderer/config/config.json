@@ -1,13 +1,13 @@
 {
   "folders": [
     {
-      "name": "HĐ Chuyển Nhượng",
-      "path": "templates/HĐ chuyển nhượng",
+      "name": "Chuyển Nhượng-Tặng cho",
+      "path": "templates/Chuyển Nhượng-Tặng cho",
       "icon": "📜"
     },
     {
-      "name": "HĐ phân chia tài sản",
-      "path": "templates/HĐ phân chia tài sản",
+      "name": "Phân chia di sản-tài sản",
+      "path": "templates/Phân chia di sản-tài sản",
       "icon": "⚖️"
     },
     {
@@ -31,8 +31,8 @@
       "icon": "ℹ️"
     },
     {
-      "name": "Đăng ký cấp lại - cấp đổi",
-      "path": "templates/Đăng ký cấp lại - cấp đổi",
+      "name": "Cấp lại-cấp đổi-biến động",
+      "path": "templates/Cấp lại-cấp đổi-biến động",
       "icon": "🔁"
     },
     {
