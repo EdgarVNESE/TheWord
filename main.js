@@ -57,6 +57,15 @@ function getLandPriceStoragePath() {
   }
 }
 
+function getMeasurementPriceStoragePath() {
+  if (app.isPackaged) {
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    return path.join(userDataDir, 'measurement_prices.json');
+  } else {
+    return path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
+  }
+}
+
 function getBaseConfigPath() {
   if (app.isPackaged) {
     const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
@@ -343,6 +352,39 @@ ipcMain.handle("land-price-read", async () => {
 ipcMain.handle("land-price-write", async (event, data) => {
   try {
     const filePath = getLandPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
+    const jsonString = JSON.stringify(data, null, 2);
+    fs.writeFileSync(filePath, jsonString, 'utf8');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("measurement-price-read", async () => {
+  try {
+    const filePath = getMeasurementPriceStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
+    
+    if (!fs.existsSync(filePath)) {
+      const defaultData = { areas: [] };
+      fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf-8');
+      return defaultData;
+    }
+    
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    return JSON.parse(fileContent);
+  } catch (error) {
+    console.error('Error reading measurement price data:', error);
+    return { areas: [] };
+  }
+});
+
+ipcMain.handle("measurement-price-write", async (event, data) => {
+  try {
+    const filePath = getMeasurementPriceStoragePath();
     const fileDir = path.dirname(filePath);
     if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
     const jsonString = JSON.stringify(data, null, 2);

@@ -11,11 +11,10 @@
 
     async loadPriceData() {
       try {
-        const response = await fetch('renderer/config/measurement_prices.json');
-        this.priceData = await response.json();
+        this.priceData = await window.ipcRenderer.invoke('measurement-price-read');
       } catch (error) {
         console.error('Failed to load measurement price data:', error);
-        this.priceData = null;
+        this.priceData = { areas: [] };
       }
     }
 
@@ -120,10 +119,8 @@
     }
 
     openFormModal(areaName = null) {
-      console.log('openFormModal called with:', areaName);
       const isEdit = !!areaName;
       const area = isEdit ? this.priceData.areas.find(a => a.name === areaName) : null;
-      console.log('isEdit:', isEdit, 'area:', area);
 
       let formModal = document.getElementById('mpFormModal');
       if (!formModal) {
@@ -131,10 +128,7 @@
         formModal.id = 'mpFormModal';
         formModal.className = 'mp-form-modal';
         document.body.appendChild(formModal);
-        console.log('Created new form modal');
-      } else {
-        console.log('Using existing form modal');
-      }
+      } 
 
       const formHTML = `
         <div class="mp-form-container">
@@ -178,7 +172,6 @@
         </div>
       `;
       
-      console.log('Setting form HTML, length:', formHTML.length);
       formModal.innerHTML = formHTML;
       formModal.style.display = 'flex';
       formModal.style.position = 'fixed';
@@ -189,8 +182,6 @@
       formModal.style.maxWidth = '700px';
       formModal.style.zIndex = '9999999';
       formModal.style.background = 'transparent';
-      
-      console.log('Form modal display set to flex with inline styles');
 
       const form = document.getElementById('mpForm');
       form.addEventListener('submit', (e) => {
@@ -288,11 +279,7 @@
           });
         }
 
-        const measurementPricesPath = 'renderer/config/measurement_prices.json';
-        await window.ipcRenderer.invoke('write-json-file', {
-          path: measurementPricesPath,
-          data: this.priceData
-        });
+        await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
 
         window.notificationManager?.success(isEdit ? 'Đã cập nhật địa bàn!' : 'Đã thêm địa bàn mới!');
         this.closeForm();
@@ -305,32 +292,24 @@
     }
 
     async confirmDelete(areaName) {
-      console.log('confirmDelete called for:', areaName);
-      console.log('showConfirm available?', typeof showConfirm);
-      console.log('window.notificationManager?', window.notificationManager);
-      
       const confirmed = await new Promise((resolve) => {
         if (typeof showConfirm === 'function') {
-          console.log('Using showConfirm');
           showConfirm(
             `Bạn có chắc muốn xóa địa bàn "${areaName}"?\n\nDữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
             () => resolve(true),
             () => resolve(false)
           );
         } else if (window.notificationManager && typeof window.notificationManager.confirm === 'function') {
-          console.log('Using window.notificationManager.confirm');
           window.notificationManager.confirm(
             `Bạn có chắc muốn xóa địa bàn "${areaName}"?\n\nDữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
             () => resolve(true),
             () => resolve(false)
           );
         } else {
-          console.log('Using native confirm');
           resolve(confirm(`Bạn có chắc muốn xóa địa bàn "${areaName}"?`));
         }
       });
       
-      console.log('Confirmed?', confirmed);
       if (confirmed) {
         await this.deleteArea(areaName);
       }
@@ -345,11 +324,7 @@
 
         this.priceData.areas.splice(index, 1);
 
-        const measurementPricesPath = 'renderer/config/measurement_prices.json';
-        await window.ipcRenderer.invoke('write-json-file', {
-          path: measurementPricesPath,
-          data: this.priceData
-        });
+        await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
 
         window.notificationManager?.success('Đã xóa địa bàn!');
         this.renderTable();
