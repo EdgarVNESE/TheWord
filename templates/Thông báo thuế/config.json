@@ -2,8 +2,8 @@
   "templates": [
     {
       "id": "hd-thue",
-      "filename": "Thuế.docx",
-      "name": "Giấy tờ thuế",
+      "filename": "Tờ khai lệ phí.docx",
+      "name": "Tờ khai lệ phí",
       "description": "Giấy tờ liên quan đến thuế",
       "groups": ["NT","CG","LAND"],
       "placeholders": {

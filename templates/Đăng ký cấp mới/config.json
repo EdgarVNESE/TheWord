@@ -26,7 +26,7 @@
     },
     {
       "id": "m-u-15a",
-      "filename": "Mẫu 15a.docx",
+      "filename": "Những người SD chung.docx",
       "name": "Những người SD chung",
       "description": "",
       "groups": ["TTHN","PAGE"],
@@ -37,8 +37,8 @@
     },
     {
       "id": "m-u-s-15b",
-      "filename": "Mẫu-số-15b.docx",
-      "name": "Các T đất cùng 1 chủ SD",
+      "filename": "Các TĐất cùng chung 1 chủ.docx",
+      "name": "Các TĐất cùng chung 1 chủ",
       "description": "",
       "groups": ["LAND"],
       "placeholders": {
