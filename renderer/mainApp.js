@@ -265,11 +265,7 @@ class MainApp {
               try {
                 await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
                 showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
-                
-                if (window.clearConfigCache) {
-                  window.clearConfigCache();
-                }
-                
+                if (window.clearConfigCache) {window.clearConfigCache();}
                 this.currentConfig = await this.loadConfig(folderPath);
                 
                 const needUpdateTemplate = await this.checkAndUpdateTemplateConfig(
@@ -280,13 +276,10 @@ class MainApp {
                   placeholderConfigs
                 );
                 
-                if (needUpdateTemplate) {
-                  showInfo('Đã cập nhật cấu hình template trong config.json');
-                }
+                if (needUpdateTemplate) {showInfo('Đã cập nhật cấu hình template trong config.json');}
                 
-                // Tự động mở Config Wizard để cấu hình template
                 await this.openConfigWizardForFile(folderPath, fileName, placeholders);
-                return; // Dừng lại, không render form
+                return;
               } catch (error) {
                 console.error('Error adding to baseConfig:', error);
                 showWarning(`Không thể thêm placeholder mới vào baseConfig.json.\n\nLỗi: ${error.message}`);
@@ -337,8 +330,6 @@ class MainApp {
       let needUpdate = false;
       const newGroups = new Set(templateEntry.groups || []);
       const newPlaceholders = { ...templateEntry.placeholders };
-      
-      // Phân tích placeholders để tìm subgroup thực sự
       const analyzer = new window.PlaceholderAnalyzer();
       const suggestionResult = analyzer.suggestSubgroupMapping(placeholders, mergedConfig);
       const placeholderToSubgroup = suggestionResult.placeholderToSubgroup || {};
@@ -347,11 +338,8 @@ class MainApp {
         const config = placeholderConfigs[placeholderName];
         const schema = config.schema;
         
-        if (!schema) {
-          return;
-        }
-        
-        // Tìm group và subgroup thực sự của placeholder này
+        if (!schema) {return;}
+
         const mapping = placeholderToSubgroup[placeholderName];
         if (!mapping) {
           return;
@@ -360,20 +348,14 @@ class MainApp {
         const groupId = mapping.group;
         const subgroupId = mapping.subgroup;
         
-        if (!groupId || !subgroupId) {
-          return;
-        }
+        if (!groupId || !subgroupId) {return;}
         
-        // Thêm group nếu chưa có
         if (!newGroups.has(groupId)) {
           newGroups.add(groupId);
           needUpdate = true;
         }
         
-        // Thêm subgroup nếu chưa có
-        if (!newPlaceholders[groupId]) {
-          newPlaceholders[groupId] = [];
-        }
+        if (!newPlaceholders[groupId]) {newPlaceholders[groupId] = [];}
         
         if (!newPlaceholders[groupId].includes(subgroupId)) {
           newPlaceholders[groupId].push(subgroupId);
@@ -398,10 +380,7 @@ class MainApp {
 
   async openConfigWizardForFile(folderPath, fileName, placeholders) {
     try {
-      // Load lại config sau khi đã cập nhật
       const finalMergedConfig = await this.loadConfig(folderPath);
-      
-      // Tạo analyzer và phân tích placeholders
       const analyzer = new window.PlaceholderAnalyzer();
       const filePath = `${folderPath}/${fileName}`;
       const analysis = await analyzer.analyzePlaceholders(filePath);
@@ -411,7 +390,6 @@ class MainApp {
         return;
       }
       
-      // Tạo template entry
       const generator = new window.ConfigGenerator();
       const templateEntry = generator.generateTemplateEntry(fileName, analysis, finalMergedConfig);
       
@@ -421,16 +399,67 @@ class MainApp {
       }
       
       const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || [];
-      
-      // Mở Config Wizard
       const wizard = window.configWizard;
       const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
       
       if (result) {
-        window.notificationManager.info('Đã lưu cấu hình template thành công!');
+        const { templateEntry: updatedTemplateEntry } = result;
+        const newTemplateName = updatedTemplateEntry.name;
+        const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+        let newFileName = fileName;
+        let needsRename = false;
         
-        // Reload lại file để hiển thị form với config mới
-        await this.selectFile(fileName);
+        if (newTemplateName && newTemplateName !== currentFileNameWithoutExt) {
+          const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
+          newFileName = newTemplateName + fileExt;
+          updatedTemplateEntry.filename = newFileName;
+          needsRename = true;
+        }
+        
+        if (needsRename) {
+          try {
+            const oldFilePath = `${folderPath}\\${fileName}`;
+            const newFilePath = `${folderPath}\\${newFileName}`;
+            await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
+            
+            if (window.profileManager) {
+              const metadata = window.profileManager.getProfileMetadata();
+              let hasChanges = false;
+              
+              Object.keys(metadata).forEach(commune => {
+                Object.keys(metadata[commune]).forEach(profileName => {
+                  const profileMeta = metadata[commune][profileName];
+                  if (profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
+                    profileMeta.wordFiles[newFileName] = profileMeta.wordFiles[fileName];
+                    delete profileMeta.wordFiles[fileName];
+                    hasChanges = true;
+                  }
+                });
+              });
+              
+              if (hasChanges) { window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
+            }
+          } catch (renameError) {
+            window.notificationManager.error(`Không thể đổi tên file: ${renameError.message}`);
+            return;
+          }
+        }
+        
+        const configManager = window.configManager;
+        const config = await configManager.readConfig(folderPath);
+        
+        if (config && config.templates) {
+          const existingIndex = config.templates.findIndex(t => t.filename === fileName);
+          if (existingIndex !== -1) {
+            config.templates[existingIndex] = updatedTemplateEntry;
+          } else {
+            config.templates.push(updatedTemplateEntry);
+          }
+          await configManager.writeConfig(folderPath, config);
+        }
+        
+        window.notificationManager.info('Đã lưu cấu hình template thành công!');
+        await this.selectFile(needsRename ? newFileName : fileName);
       }
     } catch (error) {
       console.error('Error opening config wizard:', error);

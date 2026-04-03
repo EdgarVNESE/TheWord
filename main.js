@@ -814,6 +814,17 @@ ipcMain.handle("delete-file-path", async (event, filePath) => {
   }
 });
 
+ipcMain.handle("rename-file", async (event, { oldPath, newPath }) => {
+  try {
+    if (!fs.existsSync(oldPath)) {throw new Error('Không tìm thấy file cũ');}
+    if (oldPath.toLowerCase() !== newPath.toLowerCase() && fs.existsSync(newPath)) {throw new Error('File mới đã tồn tại');}
+    fs.renameSync(oldPath, newPath);
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
 ipcMain.handle("read-folder-config", async (event, folderPath) => {
   try {
     const configPath = path.join(folderPath, "config.json");
@@ -1166,7 +1177,6 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
     if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) {throw new Error(`Schema "${schemaName}" not found in baseConfig`);}
     const schema = config.fieldSchemas[schemaName];
     const fieldIndex = schema.fields.findIndex(f => f.name === fieldName);
-    
     if (fieldIndex === -1) {throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);}
     schema.fields.splice(fieldIndex, 1);
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
@@ -1179,14 +1189,11 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
 
 ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
   try {
-    if (!fieldName) {
-      throw new Error('Field name is required');
-    }
+    if (!fieldName) {throw new Error('Field name is required');}
     
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);
-    
     let fieldFound = false;
     
     for (const schemaName in config.fieldSchemas) {
@@ -1210,25 +1217,16 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
 
 ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
   try {
-    if (!filePath) {
-      throw new Error('File path is required');
-    }
-    
-    // Resolve relative path from app root
+    if (!filePath) {throw new Error('File path is required');}
     const fullPath = path.isAbsolute(filePath) 
       ? filePath 
       : path.join(__dirname, filePath);
-    
-    // Ensure directory exists
+
     const dir = path.dirname(fullPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
+    if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
     
-    // Write JSON file with formatting
     const jsonContent = JSON.stringify(data, null, 2);
     fs.writeFileSync(fullPath, jsonContent, 'utf-8');
-    
     return { success: true, path: fullPath };
   } catch (error) {
     console.error('Error writing JSON file:', error);

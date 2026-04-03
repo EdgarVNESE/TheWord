@@ -105,6 +105,14 @@
           const fileName = this.getAttribute('data-file-name');
           if (fileName) {window.fileManager.handleExportExcel(fileName);}
         });
+        
+        this.addDelegatedListener(fileContainer, '.file-item-name', 'dblclick', function(e) {
+          const fileCard = this.closest('.file-item-card');
+          if (fileCard) {
+            const fileName = fileCard.querySelector('.file-open-btn')?.getAttribute('data-file-name');
+            if (fileName) {window.fileManager.handleRenameFile(fileName, this);}
+          }
+        });
       }
     }
 
@@ -375,13 +383,37 @@
               const { templateEntry: updatedTemplateEntry } = result;
               let fileCopied = false;
               let targetFilePath = null;
+              let oldFilePath = null;
+              let newFileName = fileName;
+              const newTemplateName = updatedTemplateEntry.name;
+              const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+              
+              if (newTemplateName && newTemplateName !== currentFileNameWithoutExt) {
+                const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
+                newFileName = newTemplateName + fileExt;
+                updatedTemplateEntry.filename = newFileName;
+              }
+              
               try {
                 const targetFolder = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
                 let finalFileName = null;
                 try {
-                  finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: fileName});
+                  finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: newFileName});
                   fileCopied = true;
                   targetFilePath = `${targetFolder}\\${finalFileName}`;
+                  
+                  if (newFileName !== fileName) {
+                    oldFilePath = `${targetFolder}\\${fileName}`;
+                    try {
+                      const fs = require('fs');
+                      if (fs.existsSync(oldFilePath)) {
+                        fs.unlinkSync(oldFilePath);
+                      }
+                    } catch (deleteError) {
+                      console.warn('Could not delete old file:', deleteError);
+                    }
+                  }
+                  
                   await this.cleanupTempFile(tempFilePath);
                 } catch (copyError) {
                   throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
@@ -494,12 +526,166 @@
         } catch (configError) {
           showWarning(`File đã được xóa thành công.\n\nNhưng không thể cập nhật config.json.\nBạn có thể cần xóa cấu hình thủ công.`);
         }
+        
+        try {
+          if (window.profileManager) {
+            const metadata = window.profileManager.getProfileMetadata();
+            let hasChanges = false;
+            
+            Object.keys(metadata).forEach(commune => {
+              Object.keys(metadata[commune]).forEach(profileName => {
+                const profileMeta = metadata[commune][profileName];
+                if (profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
+                  delete profileMeta.wordFiles[fileName];
+                  hasChanges = true;
+                }
+              });
+            });
+            
+            if (hasChanges) {
+              window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+            }
+          }
+        } catch (metadataError) {
+          console.warn('Could not cleanup wordFiles metadata:', metadataError);
+        }
+        
         this.files = await this.loadFilesInFolder(this.selectedFolder.path);
         this.renderFileList();
         window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name }}));
       } catch (error) {
         showError(`Không thể xóa file: ${error.message || 'Lỗi không xác định'}`);
       }
+    }
+
+    async handleRenameFile(fileName, nameElement) {
+      if (!this.selectedFolder) {
+        showError('Không có folder nào được chọn');
+        return;
+      }
+      
+      const currentNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+      const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
+      const originalText = nameElement.textContent;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = currentNameWithoutExt;
+      input.className = 'file-rename-input';
+      input.style.cssText = 'width: 100%; padding: 4px; border: 1px solid #007bff; border-radius: 3px; font-size: inherit;';
+      
+      nameElement.textContent = '';
+      nameElement.appendChild(input);
+      input.focus();
+      input.select();
+      
+      let isProcessing = false;
+      
+      const finishRename = async (save) => {
+        if (isProcessing) return;
+        isProcessing = true;
+        
+        if (save) {
+          const newName = input.value.trim();
+          if (!newName) {
+            showError('Tên file không được để trống');
+            nameElement.textContent = originalText;
+            return;
+          }
+          
+          if (newName === currentNameWithoutExt) {
+            nameElement.textContent = originalText;
+            return;
+          }
+          
+          const newFileName = newName + fileExt;
+          
+          try {
+            const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+            const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+            const oldFilePath = `${folderPath}\\${fileName}`;
+            const newFilePath = `${folderPath}\\${newFileName}`;
+            
+            if (newFileName.toLowerCase() !== fileName.toLowerCase()) {
+              const fileExists = await window.ipcRenderer.invoke('check-file-exists', newFilePath);
+              if (fileExists) {
+                showError(`File "${newFileName}" đã tồn tại trong folder`);
+                nameElement.textContent = originalText;
+                return;
+              }
+            }
+            
+            const renameResult = await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
+            
+            if (!renameResult.success) {
+              showError(`Không thể đổi tên file: ${renameResult.error || 'Lỗi không xác định'}`);
+              nameElement.textContent = originalText;
+              return;
+            }
+            
+            try {
+              const configManager = window.configManager;
+              const config = await configManager.readConfig(folderPath);
+              
+              if (config && config.templates) {
+                const templateIndex = config.templates.findIndex(t => t.filename === fileName);
+                if (templateIndex !== -1) {
+                  config.templates[templateIndex].filename = newFileName;
+                  config.templates[templateIndex].name = newName;
+                  await configManager.writeConfig(folderPath, config);
+                }
+              }
+            } catch (configError) {
+              console.warn('Could not update config.json:', configError);
+            }
+            
+            try {
+              if (window.profileManager) {
+                const metadata = window.profileManager.getProfileMetadata();
+                let hasChanges = false;
+                
+                Object.keys(metadata).forEach(commune => {
+                  Object.keys(metadata[commune]).forEach(profileName => {
+                    const profileMeta = metadata[commune][profileName];
+                    if (profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
+                      profileMeta.wordFiles[newFileName] = profileMeta.wordFiles[fileName];
+                      delete profileMeta.wordFiles[fileName];
+                      hasChanges = true;
+                    }
+                  });
+                });
+                
+                if (hasChanges) {
+                  window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+                }
+              }
+            } catch (metadataError) {
+              console.warn('Could not update wordFiles metadata:', metadataError);
+            }
+            
+            showSuccess(`Đã đổi tên file thành "${newFileName}"`);
+            this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+            this.renderFileList();
+            window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name }}));
+          } catch (error) {
+            showError(`Không thể đổi tên file: ${error.message || 'Lỗi không xác định'}`);
+            nameElement.textContent = originalText;
+          }
+        } else {
+          nameElement.textContent = originalText;
+        }
+      };
+      
+      input.addEventListener('blur', () => finishRename(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          input.removeEventListener('blur', finishRename);
+          finishRename(false);
+        }
+      });
     }
 
     async cleanupTempFile(tempFilePath) {
