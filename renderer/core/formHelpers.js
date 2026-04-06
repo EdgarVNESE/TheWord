@@ -1073,12 +1073,77 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     w.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => 
     v.toLowerCase().includes(query.toLowerCase())) || [];
-  const showDropdown = (dropdown, items, onSelect) => {
-    dropdown.innerHTML = items.map((item, idx) => 
-      `<div class="suggestion-item" data-index="${idx}">${typeof item === 'string' ? item : item.name}</div>`
-    ).join('');
+  const showDropdown = (dropdown, items, onSelect, isVillageDropdown = false) => {
+    if (isVillageDropdown && items.length > 0) {
+      dropdown.innerHTML = items.map((item, idx) => 
+        `<div class="suggestion-item village-item" data-index="${idx}">
+          <span class="village-name">${typeof item === 'string' ? item : item.name}</span>
+          <button class="village-delete-btn" data-village="${typeof item === 'string' ? item : item.name}" title="Xóa thôn này">×</button>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.village-item').forEach((el, idx) => {
+        const nameSpan = el.querySelector('.village-name');
+        const deleteBtn = el.querySelector('.village-delete-btn');
+        
+        nameSpan.onclick = () => onSelect(items[idx]);
+        
+        deleteBtn.onclick = async (e) => {
+          e.stopPropagation();
+          const villageName = deleteBtn.getAttribute('data-village');
+          
+          if (!window.notificationManager || !window.notificationManager.confirm) {
+            if (!confirm(`Xóa thôn "${villageName}"?`)) return;
+          } else {
+            const confirmed = await window.notificationManager.confirm(`Xóa thôn "${villageName}"?`);
+            if (!confirmed) return;
+          }
+          
+          if (window.ipcRenderer && addressSetup.selectedWard) {
+            try {
+              const addressData = await window.ipcRenderer.invoke('address-read');
+              const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+              if (province) {
+                const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
+                if (ward) {
+                  const villageIndex = ward.villages.findIndex(v => v === villageName);
+                  if (villageIndex !== -1) {
+                    ward.villages.splice(villageIndex, 1);
+                    await window.ipcRenderer.invoke('address-write', addressData);
+                    window.addressData = addressData;
+                    addressSetup.selectedWard.villages = ward.villages;
+                    
+                    if (window.notificationManager && window.notificationManager.success) {
+                      window.notificationManager.success(`Đã xóa thôn: "${villageName}"`);
+                    } else if (window.showSuccess) {
+                      window.showSuccess(`Đã xóa thôn: "${villageName}"`);
+                    }
+                    
+                    if (villageInput.value === villageName) {
+                      villageInput.value = '';
+                    }
+                    
+                    hideDropdown(dropdown);
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('Error deleting village:', error);
+              if (window.notificationManager && window.notificationManager.error) {
+                window.notificationManager.error('Không thể xóa thôn');
+              } else if (window.showError) {
+                window.showError('Không thể xóa thôn');
+              }
+            }
+          }
+        };
+      });
+    } else {
+      dropdown.innerHTML = items.map((item, idx) => 
+        `<div class="suggestion-item" data-index="${idx}">${typeof item === 'string' ? item : item.name}</div>`
+      ).join('');
+      dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {el.onclick = () => onSelect(items[idx]);});
+    }
     dropdown.style.display = items.length > 0 ? 'block' : 'none';
-    dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {el.onclick = () => onSelect(items[idx]);});
   };
   const hideDropdown = (dropdown) => {dropdown.style.display = 'none';};
   const createNavigationHandler = (dropdown, input, nextInput) => {
@@ -1161,7 +1226,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
         hideDropdown(villageDropdown);
         const nextInput = findNextInput(villageInput);
         if (nextInput) nextInput.focus();
-      });
+      }, true);
     } else {
       hideDropdown(villageDropdown);
     }
@@ -1170,6 +1235,42 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
+  
+  villageInput.addEventListener('blur', async () => {
+    const enteredValue = villageInput.value.trim();
+    if (!enteredValue || !addressSetup.selectedWard) return;
+    
+    const existingVillages = addressSetup.selectedWard.villages || [];
+    const villageExists = existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase());
+    
+    if (!villageExists && window.ipcRenderer) {
+      try {
+        const addressData = await window.ipcRenderer.invoke('address-read');
+        const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+        if (province) {
+          const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
+          if (ward) {
+            if (!ward.villages.some(v => v.toLowerCase() === enteredValue.toLowerCase())) {
+              ward.villages.push(enteredValue);
+              await window.ipcRenderer.invoke('address-write', addressData);
+              window.addressData = addressData;
+              addressSetup.selectedWard.villages = ward.villages;
+              
+              if (window.showSuccess) {
+                window.showSuccess(`Đã lưu thôn mới: "${enteredValue}"`);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error saving new village:', error);
+        if (window.showError) {
+          window.showError('Không thể lưu thôn mới');
+        }
+      }
+    }
+  });
+  
   document.addEventListener('click', (e) => {
     if (!provinceInput.contains(e.target) && !provinceDropdown.contains(e.target)) hideDropdown(provinceDropdown);
     if (!wardInput.contains(e.target) && !wardDropdown.contains(e.target)) hideDropdown(wardDropdown);
@@ -2547,8 +2648,6 @@ if (document.readyState === 'loading') {
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
 
-
-// Auto-calculate measurement prices (GTTT, HSKV, price placeholders)
 function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   
@@ -2563,35 +2662,21 @@ function setupMeasurementPriceAutoUpdate() {
       return;
     }
     
-    // Get address from address-select component
     const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
     const addressAltKey = suffix ? `Diachidat${suffix}` : 'Diachidat';
-    
-    // Try to find address-group div
     let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || 
                        document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
     
     if (!addressGroup) {
-      // Try to find by ID
       const groupId = addressDKey.replace(/[^a-zA-Z0-9]/g, '_');
       addressGroup = document.getElementById(`${groupId}_address_group`);
     }
     
-    if (!addressGroup) {
-      return;
-    }
-    
-    // Get address value from ward input (xã/phường)
+    if (!addressGroup) {return;}
     const groupId = addressGroup.id.replace('_address_group', '');
     const wardInput = document.getElementById(`${groupId}_ward`);
-    
-    if (!wardInput || !wardInput.value) {
-      return;
-    }
-    
-    const addressValue = wardInput.value; // "xã Ea Kar" or "xã Ea Knốp"
-    
-    // Collect quantity data (số lượng thửa)
+    if (!wardInput || !wardInput.value) {return;}
+    const addressValue = wardInput.value;
     const quantityData = {};
     let hasAnyQuantity = false;
     
@@ -2600,7 +2685,6 @@ function setupMeasurementPriceAutoUpdate() {
       const input = document.querySelector(`[data-ph="${fieldKey}"]`);
       
       if (input && input.value) {
-        // Parse as integer (số lượng thửa)
         const value = parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0;
         quantityData[field] = value;
         if (value > 0) hasAnyQuantity = true;
@@ -2609,29 +2693,20 @@ function setupMeasurementPriceAutoUpdate() {
       }
     });
     
-    if (!hasAnyQuantity) {
-      return;
-    }
+    if (!hasAnyQuantity) {return;}
     
-    // Calculate prices
     const result = window.measurementPriceManager.calculatePaymentValue(
       addressValue,
       quantityData
     );
     
-    if (!result) {
-      return;
-    }
+    if (!result) {return;}
     
-    // Update GTTT with formatted currency
     const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
     const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
     if (gtttInput) {
-      // Format the value with commas
       const formattedValue = window.formatWithCommas ? window.formatWithCommas(result.GTTT.toString()) : result.GTTT.toString();
       gtttInput.value = formattedValue;
-      
-      // Also update the TXT field if it exists
       const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
       const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
       if (gtttTxtInput && window.numberToVietnameseWords) {
@@ -2641,7 +2716,6 @@ function setupMeasurementPriceAutoUpdate() {
       gtttInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
     
-    // Update HSKV
     const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
     const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
     if (hskvInput) {
@@ -2649,7 +2723,6 @@ function setupMeasurementPriceAutoUpdate() {
       hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
     
-    // Update Tong_st (tổng số thửa)
     const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
     const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
     if (tongStInput && result.Tong_st !== undefined) {
@@ -2658,14 +2731,10 @@ function setupMeasurementPriceAutoUpdate() {
     }
   }
   
-  // Listen for changes in SL fields and Address fields
   document.addEventListener('input', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    
     const ph = target.getAttribute('data-ph');
-    
-    // Check if it's an SL field
     const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
     if (slMatch) {
       const suffix = slMatch[2] || '';
@@ -2674,21 +2743,15 @@ function setupMeasurementPriceAutoUpdate() {
     }
   });
   
-  // Listen for ward input changes (xã/phường selection)
   document.addEventListener('input', function(e) {
     const target = e.target;
     if (!target || !target.id) return;
-    
-    // Check if it's a ward input (ends with _ward)
     if (target.id.endsWith('_ward')) {
-      // Find the address group
       const groupId = target.id.replace('_ward', '');
       const addressGroup = document.getElementById(`${groupId}_address_group`);
       
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
-        
-        // Extract suffix from placeholder
         const match = ph ? ph.match(/^(AddressD|Diachidat)(\d*)$/) : null;
         const suffix = match ? (match[2] || '') : '';
         
@@ -2697,7 +2760,6 @@ function setupMeasurementPriceAutoUpdate() {
     }
   });
   
-  // Listen for blur events
   document.addEventListener('blur', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
@@ -2712,7 +2774,6 @@ function setupMeasurementPriceAutoUpdate() {
     }
   }, true);
   
-  // Recalculate all on form events
   function recalculateAllMeasurementPrices() {
     const allInputs = document.querySelectorAll('input[data-ph]');
     const suffixes = new Set();
@@ -2736,8 +2797,6 @@ function setupMeasurementPriceAutoUpdate() {
   window.addEventListener('form-rendered', recalculateAllMeasurementPrices);
   window.addEventListener('subgroup-added', recalculateAllMeasurementPrices);
   window.addEventListener('data-filled', recalculateAllMeasurementPrices);
-  
-  // Also recalculate when address select changes
   document.addEventListener('change', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;

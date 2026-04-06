@@ -131,7 +131,11 @@
     <script src="node_modules/xlsx/dist/xlsx.full.min.js"></script>
     
     <script>
-        fetch('renderer/config/address.json').then(response => response.json()).then(data => {window.addressData = data;}).catch(error => {});
+        if (window.ipcRenderer) {
+            window.ipcRenderer.invoke('address-read').then(data => {window.addressData = data;}).catch(error => {console.error('Error loading address data:', error);});
+        } else {
+            fetch('renderer/config/address.json').then(response => response.json()).then(data => {window.addressData = data;}).catch(error => {});
+        }
     </script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {

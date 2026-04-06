@@ -4467,6 +4467,50 @@ body.dark-mode .form-subgroup {
   border-bottom: none;
 }
 
+/* Village item with delete button */
+.village-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.village-name {
+  flex: 1;
+  cursor: pointer;
+}
+
+.village-delete-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.village-delete-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+
+body.dark-mode .village-delete-btn {
+  background: #dc2626;
+}
+
+body.dark-mode .village-delete-btn:hover {
+  background: #b91c1c;
+}
+
 /* Custom scrollbar for address dropdown */
 .address-dropdown::-webkit-scrollbar {
   width: 6px;

@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   const BaseModal = window.BaseModal;
   if (!BaseModal) {return;}
 
@@ -146,6 +146,26 @@
             const profileName = this.getAttribute("data-profile-name");
             if (commune && profileName) {
               window.profileManagerUI.handleExportProfile(commune, profileName);
+            }
+          }
+        );
+        
+        this.addDelegatedListener(profileContainer, ".profile-move-btn", "click",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {
+              window.profileManagerUI.handleMoveProfile(commune, profileName);
+            }
+          }
+        );
+        
+        this.addDelegatedListener(profileContainer, ".profile-item-name", "dblclick",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {
+              window.profileManagerUI.handleRenameProfile(commune, profileName, this);
             }
           }
         );
@@ -311,7 +331,7 @@
               <div class="profile-item-header">
                 <div class="profile-item-icon">📋</div>
                 <div class="profile-item-info">
-                  <div class="profile-item-name">${profile.profile}</div>
+                  <div class="profile-item-name" data-commune="${profile.commune}" data-profile-name="${profile.profile}">${profile.profile}</div>
                   <div class="profile-item-desc">${lastUsedText}</div>
                   ${createdText ? `<div class="profile-item-created">${createdText}</div>` : ''}
                 </div>
@@ -327,6 +347,12 @@
                         ✓ Chọn
                       </button>`
                 }
+                <button class="profile-item-btn profile-move-btn" 
+                         data-commune="${profile.commune}" 
+                         data-profile-name="${profile.profile}" 
+                         title="Đổi xã">
+                  Xã
+                </button>
                 <button class="profile-item-btn profile-export-btn" 
                          data-commune="${profile.commune}" 
                          data-profile-name="${profile.profile}" 
@@ -817,6 +843,216 @@
           `Lỗi khi xuất hồ sơ: ${error.message}`,
           'error'
         );
+      }
+    }
+
+    async handleRenameProfile(commune, profileName, nameElement) {
+      const originalText = nameElement.textContent;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = profileName;
+      input.className = 'profile-rename-input';
+      input.style.cssText = 'width: 100%; padding: 4px; border: 1px solid #007bff; border-radius: 3px; font-size: inherit;';
+      
+      nameElement.textContent = '';
+      nameElement.appendChild(input);
+      input.focus();
+      input.select();
+      
+      let isProcessing = false;
+      
+      const finishRename = async (save) => {
+        if (isProcessing) return;
+        isProcessing = true;
+        
+        if (save) {
+          const newName = input.value.trim();
+          if (!newName) {
+            showError('Tên hồ sơ không được để trống');
+            nameElement.textContent = originalText;
+            return;
+          }
+          
+          if (newName === profileName) {
+            nameElement.textContent = originalText;
+            return;
+          }
+          
+          if (window.profileManager.profileExists(commune, newName)) {
+            showError(`Hồ sơ "${newName}" đã tồn tại trong xã "${commune}"`);
+            nameElement.textContent = originalText;
+            return;
+          }
+          
+          try {
+            const allProfiles = window.profileManager.getAllProfiles();
+            const metadata = window.profileManager.getProfileMetadata();
+            
+            allProfiles[commune][newName] = allProfiles[commune][profileName];
+            metadata[commune][newName] = metadata[commune][profileName];
+            delete allProfiles[commune][profileName];
+            delete metadata[commune][profileName];
+            window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
+            window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+            const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+            if (currentProfile && currentProfile.commune === commune && currentProfile.profile === profileName) {
+              window.profileManager.selectProfile(commune, newName);
+            }
+            
+            showSuccess(`Đã đổi tên hồ sơ thành "${newName}"`);
+            this.loadProfiles();
+            this.renderProfileList();
+            updateProfileIndicator();
+          } catch (error) {
+            showError(`Không thể đổi tên hồ sơ: ${error.message}`);
+            nameElement.textContent = originalText;
+          }
+        } else {
+          nameElement.textContent = originalText;
+        }
+      };
+      
+      input.addEventListener('blur', () => finishRename(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          input.removeEventListener('blur', finishRename);
+          finishRename(false);
+        }
+      });
+    }
+
+    async handleMoveProfile(commune, profileName) {
+      const allCommunes = window.profileManager.getAllCommunes();
+      const otherCommunes = allCommunes.filter(c => c !== commune);
+      
+      if (otherCommunes.length === 0) {
+        showError('Không có xã nào khác để chuyển đến. Vui lòng tạo hồ sơ ở xã khác trước.');
+        return;
+      }
+      
+      const modalHTML = `
+        <div class="move-profile-modal" id="moveProfileModal" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+          <div class="move-profile-modal-content" style="background: white; border-radius: 8px; padding: 20px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;">
+            <div class="move-profile-modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
+              <h3 style="margin: 0;">🔄 Chuyển hồ sơ sang xã khác</h3>
+              <button class="move-profile-modal-close" id="closeMoveProfileBtn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
+            </div>
+            <div class="move-profile-modal-body">
+              <p style="margin-bottom: 15px;">Chuyển hồ sơ "<strong>${profileName}</strong>" từ xã "<strong>${commune}</strong>" sang:</p>
+              <div class="move-profile-commune-list" style="margin-bottom: 20px;">
+                ${otherCommunes.map(c => `
+                  <div class="move-profile-commune-item" data-target-commune="${c}" style="display: flex; align-items: center; padding: 12px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; transition: all 0.2s;">
+                    <span class="move-profile-commune-icon" style="font-size: 20px; margin-right: 10px;">🏘️</span>
+                    <span class="move-profile-commune-name" style="font-size: 16px;">${c}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      const existingModal = document.getElementById('moveProfileModal');
+      if (existingModal) existingModal.remove();
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+      const modal = document.getElementById('moveProfileModal');
+      const closeModal = () => {
+        modal.style.display = 'none';
+        setTimeout(() => modal.remove(), 300);
+      };
+      
+      const closeBtn = document.getElementById('closeMoveProfileBtn');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+      
+      const communeItems = modal.querySelectorAll('.move-profile-commune-item');
+      communeItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+          this.style.background = '#f0f0f0';
+          this.style.borderColor = '#007bff';
+        });
+        item.addEventListener('mouseleave', function() {
+          this.style.background = 'white';
+          this.style.borderColor = '#ddd';
+        });
+        item.addEventListener('click', async () => {
+          const targetCommune = item.getAttribute('data-target-commune');
+          await this.moveProfileToCommune(commune, profileName, targetCommune);
+          closeModal();
+        });
+      });
+      
+      const moveToNewBtn = document.getElementById('moveToNewCommuneBtn');
+      const newCommuneInput = document.getElementById('newCommuneInput');
+      if (moveToNewBtn && newCommuneInput) {
+        moveToNewBtn.addEventListener('mouseenter', function() {
+          this.style.background = '#0056b3';
+        });
+        moveToNewBtn.addEventListener('mouseleave', function() {
+          this.style.background = '#007bff';
+        });
+        moveToNewBtn.addEventListener('click', async () => {
+          const newCommune = newCommuneInput.value.trim();
+          if (!newCommune) {
+            showError('Vui lòng nhập tên xã');
+            return;
+          }
+          await this.moveProfileToCommune(commune, profileName, newCommune);
+          closeModal();
+        });
+        
+        newCommuneInput.addEventListener('keydown', async (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            moveToNewBtn.click();
+          }
+        });
+      }
+    }
+
+    async moveProfileToCommune(fromCommune, profileName, toCommune) {
+      try {
+        if (window.profileManager.profileExists(toCommune, profileName)) {
+          showError(`Hồ sơ "${profileName}" đã tồn tại trong xã "${toCommune}"`);
+          return;
+        }
+        
+        const allProfiles = window.profileManager.getAllProfiles();
+        const metadata = window.profileManager.getProfileMetadata();
+        
+        if (!allProfiles[toCommune]) allProfiles[toCommune] = {};
+        if (!metadata[toCommune]) metadata[toCommune] = {};
+      
+        allProfiles[toCommune][profileName] = allProfiles[fromCommune][profileName];
+        metadata[toCommune][profileName] = metadata[fromCommune][profileName];
+        delete allProfiles[fromCommune][profileName];
+        delete metadata[fromCommune][profileName];
+        
+        if (Object.keys(allProfiles[fromCommune]).length === 0) {
+          delete allProfiles[fromCommune];
+          delete metadata[fromCommune];
+        }
+        
+        window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
+        window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+        const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+        if (currentProfile && currentProfile.commune === fromCommune && currentProfile.profile === profileName) {
+          window.profileManager.selectProfile(toCommune, profileName);
+        }
+        
+        showSuccess(`Đã chuyển hồ sơ "${profileName}" từ "${fromCommune}" sang "${toCommune}"`);
+        this.loadProfiles();
+        this.renderProfileList();
+        updateProfileIndicator();
+      } catch (error) {
+        showError(`Không thể chuyển hồ sơ: ${error.message}`);
       }
     }
   }

@@ -66,6 +66,15 @@ function getMeasurementPriceStoragePath() {
   }
 }
 
+function getAddressStoragePath() {
+  if (app.isPackaged) {
+    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
+    return path.join(userDataDir, 'address.json');
+  } else {
+    return path.join(__dirname, 'renderer', 'config', 'address.json');
+  }
+}
+
 function getBaseConfigPath() {
   if (app.isPackaged) {
     const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
@@ -269,6 +278,29 @@ function ensureMeasurementPriceStorage() {
   return measurementPricePath;
 }
 
+function ensureAddressStorage() {
+  const addressPath = getAddressStoragePath();
+  const addressDir = path.dirname(addressPath);
+  if (!fs.existsSync(addressDir)) {fs.mkdirSync(addressDir, { recursive: true });}
+  if (!fs.existsSync(addressPath)) {
+    let defaultPath;
+    if (app.isPackaged) {
+      defaultPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'address.json');
+      if (!fs.existsSync(defaultPath)) {
+        defaultPath = path.join(process.resourcesPath, 'renderer', 'config', 'address.json');
+      }
+    } else {
+      defaultPath = path.join(__dirname, 'renderer', 'config', 'address.json');
+    }
+    if (fs.existsSync(defaultPath)) {
+      fs.copyFileSync(defaultPath, addressPath);
+    } else {
+      fs.writeFileSync(addressPath, JSON.stringify([], null, 2), 'utf8');
+    }
+  }
+  return addressPath;
+}
+
 function copyFolderRecursive(source, target) {
   if (!fs.existsSync(target)) {fs.mkdirSync(target, { recursive: true });}
   const files = fs.readdirSync(source);
@@ -410,6 +442,47 @@ ipcMain.handle("measurement-price-write", async (event, data) => {
   }
 });
 
+ipcMain.handle("address-read", async () => {
+  try {
+    const filePath = getAddressStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
+    
+    if (!fs.existsSync(filePath)) {
+      ensureAddressStorage();
+    }
+    
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    return JSON.parse(fileContent);
+  } catch (error) {
+    console.error('Error reading address data:', error);
+    return [];
+  }
+});
+
+ipcMain.handle("address-write", async (event, data) => {
+  try {
+    const filePath = getAddressStoragePath();
+    const fileDir = path.dirname(filePath);
+    if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
+    
+    const formattedData = data.map(province => {
+      const wards = province.wards.map(ward => {
+        const villages = ward.villages.length === 0 ? '[]' : JSON.stringify(ward.villages);
+        return `{"name": ${JSON.stringify(ward.name)}, "villages": ${villages}}`;
+      }).join(',\n      ');
+      
+      return `  {\n    "name": ${JSON.stringify(province.name)},\n    "wards": [\n      ${wards}\n    ]\n  }`;
+    }).join(',\n');
+    
+    const jsonString = `[\n${formattedData}\n]`;
+    fs.writeFileSync(filePath, jsonString, 'utf8');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("save-excel-dialog", async (event, defaultFileName) => {
   try {
     const result = await dialog.showSaveDialog({
@@ -449,6 +522,7 @@ app.whenReady().then(() => {
   ensureLocalStorage();
   ensureLandPriceStorage();
   ensureMeasurementPriceStorage();
+  ensureAddressStorage();
   ensureBaseConfig();
   cleanupTempFiles();
   createWindow();
