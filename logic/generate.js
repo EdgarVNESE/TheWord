@@ -174,20 +174,25 @@ function processCurrencyFields(dataObj, phMapping = {}) {
     const fieldDef = phMapping[ph];
     if (fieldDef && fieldDef.type === 'currency' && dataObj[ph]) {
       const txtKey = `${ph}TXT`;
-      const rawValue = typeof dataObj[ph] === 'string' 
-        ? dataObj[ph].replace(/,/g, '') 
-        : dataObj[ph];
       
-      const numValue = Number(rawValue);
-      if (!isNaN(numValue) && numValue > 0) {
-        dataObj[txtKey] = numberToVietnameseWords(numValue);
+      if (!dataObj[txtKey] || dataObj[txtKey] === '') {
+        const rawValue = typeof dataObj[ph] === 'string' 
+          ? dataObj[ph].replace(/,/g, '') 
+          : dataObj[ph];
+        
+        const numValue = Number(rawValue);
+        if (!isNaN(numValue) && numValue > 0) {
+          dataObj[txtKey] = numberToVietnameseWords(numValue);
+        }
       }
       
       if (fieldDef.aliases) {
         const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
         const suffix = match ? match[2] : '';
         const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-        dataObj[aliasTextKey] = dataObj[txtKey];
+        if (!dataObj[aliasTextKey] || dataObj[aliasTextKey] === '') {
+          dataObj[aliasTextKey] = dataObj[txtKey];
+        }
       }
     }
   });
@@ -240,7 +245,6 @@ function processMeasurementPriceFields(dataObj) {
       }
     });
 
-    dataObj[`GTTT${suffix}`] = formatCurrency(totalValue);
     dataObj[`Tong_st${suffix}`] = totalQuantity;
     dataObj[`Tong_stTXT${suffix}`] = totalQuantity.toString();
   });

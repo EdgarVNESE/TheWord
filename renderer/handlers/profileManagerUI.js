@@ -503,20 +503,14 @@
       }
     }
 
-    handleCreateProfile() {
-      this.showCreateProfileModal();
-    }
+    handleCreateProfile() {this.showCreateProfileModal();}
 
     showCreateProfileModal() {
       const mainModal = document.getElementById('profileManagerModal');
-      if (mainModal) {
-        mainModal.style.display = 'none';
-      }
+      if (mainModal) { mainModal.style.display = 'none';}
 
       const existingModal = document.getElementById('createProfileModalOverlay');
-      if (existingModal) {
-        existingModal.remove();
-      }
+      if (existingModal) {existingModal.remove();}
 
       const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
       const predefinedCommunes = window.profileHelper?.getPredefinedCommunes?.() || [];
@@ -577,9 +571,7 @@
       const updatePreview = () => {
         let selectedCommune = communeSelect.value;
         
-        if (selectedCommune === '__NEW__') {
-          selectedCommune = newCommuneInput.value.trim();
-        }
+        if (selectedCommune === '__NEW__') {selectedCommune = newCommuneInput.value.trim();}
         
         let profileName = profileNameInput.value.trim();
         
@@ -611,7 +603,6 @@
           newCommuneInput.style.display = 'none';
           newCommuneInput.value = '';
         }
-        
         updatePreview();
       };
 
@@ -678,23 +669,16 @@
       confirmBtn.addEventListener('click', createProfile);
       
       profileNameInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter' && !confirmBtn.disabled) {
-          createProfile();
-        }
+        if (e.key === 'Enter' && !confirmBtn.disabled) {createProfile();}
       });
       
       newCommuneInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter' && !confirmBtn.disabled) {
-          createProfile();
-        }
+        if (e.key === 'Enter' && !confirmBtn.disabled) {createProfile();}
       });
       
       overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-          closeModal();
-        }
+        if (e.target === overlay) {closeModal();}
       });
-
       setTimeout(() => communeSelect.focus(), 200);
     }
 
@@ -892,6 +876,9 @@
             metadata[commune][newName] = metadata[commune][profileName];
             delete allProfiles[commune][profileName];
             delete metadata[commune][profileName];
+            
+            this.updateDataSuggestReferences(commune, profileName, commune, newName);
+            
             window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
             window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
             const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
@@ -1040,6 +1027,8 @@
           delete metadata[fromCommune];
         }
         
+        this.updateDataSuggestReferences(fromCommune, profileName, toCommune, profileName);
+        
         window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
         window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
         const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
@@ -1053,6 +1042,42 @@
         updateProfileIndicator();
       } catch (error) {
         showError(`Không thể chuyển hồ sơ: ${error.message}`);
+      }
+    }
+
+    updateDataSuggestReferences(oldCommune, oldProfile, newCommune, newProfile) {
+      try {
+        const allProfiles = window.profileManager.getAllProfiles();
+        let updated = false;
+        
+        for (const commune in allProfiles) {
+          for (const profile in allProfiles[commune]) {
+            const profileData = allProfiles[commune][profile];
+            
+            for (const groupKey in profileData) {
+              const groupData = profileData[groupKey];
+              
+              if (groupData && typeof groupData === 'object') {
+                if (groupData.fromProfile && groupData.fromProfile.commune === oldCommune && 
+                    groupData.fromProfile.profile === oldProfile) {
+                  groupData.fromProfile.commune = newCommune;
+                  groupData.fromProfile.profile = newProfile;
+                  updated = true;
+                }
+              }
+            }
+          }
+        }
+        
+        if (updated) {
+          window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
+          
+          if (window.profileManager) {
+            window.profileManager.profiles = allProfiles;
+          }
+        }
+      } catch (error) {
+        console.error('Error updating references:', error);
       }
     }
   }

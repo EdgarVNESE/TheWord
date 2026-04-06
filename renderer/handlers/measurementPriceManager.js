@@ -373,8 +373,8 @@
       });
 
       return {
-        GTTT: totalValue,
-        GTTTTXT: this.formatCurrency(totalValue),
+        CTDV: totalValue,
+        CTDVTXT: this.formatCurrency(totalValue),
         HSKV: areaInfo.HSKV,
         prices: priceDetails
       };

@@ -2702,18 +2702,20 @@ function setupMeasurementPriceAutoUpdate() {
     
     if (!result) {return;}
     
-    const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
-    const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
-    if (gtttInput) {
-      const formattedValue = window.formatWithCommas ? window.formatWithCommas(result.GTTT.toString()) : result.GTTT.toString();
-      gtttInput.value = formattedValue;
-      const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
-      const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
-      if (gtttTxtInput && window.numberToVietnameseWords) {
-        gtttTxtInput.value = window.numberToVietnameseWords(result.GTTT.toString());
+    const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
+    const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
+    if (ctdvInput) {
+      const formattedValue = window.formatWithCommas ? window.formatWithCommas(result.CTDV.toString()) : result.CTDV.toString();
+      ctdvInput.value = formattedValue;
+      const ctdvTxtKey = suffix ? `CTDVTXT${suffix}` : 'CTDVTXT';
+      const ctdvTxtInput = document.querySelector(`[data-ph="${ctdvTxtKey}"]`);
+      if (ctdvTxtInput && window.numberToVietnameseWords) {
+        ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
       }
       
-      gtttInput.dispatchEvent(new Event('input', { bubbles: true }));
+      ctdvInput.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      calculateGTTTFromCTDV(suffix);
     }
     
     const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
@@ -2731,6 +2733,36 @@ function setupMeasurementPriceAutoUpdate() {
     }
   }
   
+  function calculateGTTTFromCTDV(suffix = '') {
+    const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
+    const thueKey = suffix ? `Thue${suffix}` : 'Thue';
+    const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
+    
+    const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
+    const thueInput = document.querySelector(`[data-ph="${thueKey}"]`);
+    const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
+    
+    if (!ctdvInput || !gtttInput) return;
+    
+    const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
+    const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
+    
+    const gtttValue = ctdvValue - (ctdvValue * thueValue);
+    
+    if (gtttInput) {
+      const formattedValue = window.formatWithCommas ? window.formatWithCommas(gtttValue.toString()) : gtttValue.toString();
+      gtttInput.value = formattedValue;
+      
+      const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
+      const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
+      if (gtttTxtInput && window.numberToVietnameseWords) {
+        gtttTxtInput.value = window.numberToVietnameseWords(gtttValue.toString());
+      }
+      
+      gtttInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  
   document.addEventListener('input', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
@@ -2739,6 +2771,13 @@ function setupMeasurementPriceAutoUpdate() {
     if (slMatch) {
       const suffix = slMatch[2] || '';
       setTimeout(() => updateMeasurementPrices(suffix), 100);
+      return;
+    }
+    
+    const thueMatch = ph.match(/^Thue(\d*)$/);
+    if (thueMatch) {
+      const suffix = thueMatch[1] || '';
+      setTimeout(() => calculateGTTTFromCTDV(suffix), 100);
       return;
     }
   });
