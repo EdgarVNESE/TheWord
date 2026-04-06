@@ -2705,15 +2705,17 @@ function setupMeasurementPriceAutoUpdate() {
     const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
     const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
     if (ctdvInput) {
-      const formattedValue = window.formatWithCommas ? window.formatWithCommas(result.CTDV.toString()) : result.CTDV.toString();
-      ctdvInput.value = formattedValue;
+      const rawValue = result.CTDV.toString();
+      ctdvInput.value = rawValue;
+      
+      const blurEvent = new Event('blur', { bubbles: true });
+      ctdvInput.dispatchEvent(blurEvent);
+      
       const ctdvTxtKey = suffix ? `CTDVTXT${suffix}` : 'CTDVTXT';
       const ctdvTxtInput = document.querySelector(`[data-ph="${ctdvTxtKey}"]`);
       if (ctdvTxtInput && window.numberToVietnameseWords) {
-        ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
+        ctdvTxtInput.value = window.numberToVietnameseWords(rawValue);
       }
-      
-      ctdvInput.dispatchEvent(new Event('input', { bubbles: true }));
       
       calculateGTTTFromCTDV(suffix);
     }
@@ -2750,16 +2752,16 @@ function setupMeasurementPriceAutoUpdate() {
     const gtttValue = ctdvValue - (ctdvValue * thueValue);
     
     if (gtttInput) {
-      const formattedValue = window.formatWithCommas ? window.formatWithCommas(gtttValue.toString()) : gtttValue.toString();
-      gtttInput.value = formattedValue;
+      gtttInput.value = gtttValue.toString();
+      
+      const blurEvent = new Event('blur', { bubbles: true });
+      gtttInput.dispatchEvent(blurEvent);
       
       const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
       const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
       if (gtttTxtInput && window.numberToVietnameseWords) {
         gtttTxtInput.value = window.numberToVietnameseWords(gtttValue.toString());
       }
-      
-      gtttInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
   

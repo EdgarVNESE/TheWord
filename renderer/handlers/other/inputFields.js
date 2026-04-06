@@ -101,10 +101,11 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   } else if (type === "currency") {
+    const readonlyAttr = fieldDef.readonly ? ' readonly' : '';
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <input type="text" id="${safeId}" data-ph="${ph}" data-type="currency" class="input-field currency-input" placeholder="${placeholder}" spellcheck="false" />
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="currency" class="input-field currency-input" placeholder="${placeholder}" spellcheck="false"${readonlyAttr} />
       ${wrapperEnd}
     `;
   } else if (type === "land_type") {

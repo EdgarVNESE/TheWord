@@ -434,6 +434,18 @@ function processXmlWithMarkers(xmlString, data, options) {
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
     
+    const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
+    if (hasSLPlaceholder) {
+      const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
+      const allSLEmpty = slPlaceholders.every(ph => {
+        const value = data[ph];
+        return !value || value.toString().trim() === '' || value === '0';
+      });
+      if (allSLEmpty) {
+        return '';
+      }
+    }
+    
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
       if (shouldRemove) {return '';}
@@ -485,6 +497,18 @@ function processXmlWithTableMarkers(xmlString, data, options) {
     
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
+    
+    const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
+    if (hasSLPlaceholder) {
+      const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
+      const allSLEmpty = slPlaceholders.every(ph => {
+        const value = data[ph];
+        return !value || value.toString().trim() === '' || value === '0';
+      });
+      if (allSLEmpty) {
+        return '';
+      }
+    }
     
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
