@@ -283,8 +283,7 @@ function scrollToFirstError(errors) {
       const groupKey = sectionId.replace('section-', '');
       switchToTab(groupKey);
     }    
-    setTimeout(() => {
-      inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { inputElement.focus();}, 300);}, 100);
+    setTimeout(() => {inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { inputElement.focus();}, 300);}, 100);
   }
 }
 

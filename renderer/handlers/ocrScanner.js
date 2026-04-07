@@ -38,9 +38,7 @@
                   <div class="ocr-upload-icon">💳</div>
                   <h4>Mặt trước CCCD</h4>
                   <input type="file" id="ocrFrontInput" accept="image/*" style="display: none;">
-                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrFrontInput').click()">
-                    Chọn ảnh
-                  </button>
+                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrFrontInput').click()">Chọn ảnh</button>
                 </div>
                 <div class="ocr-preview-box" id="ocrFrontPreview" style="display: none;">
                   <img id="ocrFrontImg" src="" alt="Front">
@@ -67,9 +65,7 @@
             </div>
             
             <div class="ocr-scan-actions">
-              <button class="btn btn-primary" id="ocrScanBtn" onclick="window.startOCRScan()" disabled>
-                Bắt đầu quét
-              </button>
+              <button class="btn btn-primary" id="ocrScanBtn" onclick="window.startOCRScan()" disabled>Bắt đầu quét</button>
             </div>
           </div>
 

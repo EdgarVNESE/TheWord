@@ -127,10 +127,7 @@
       const formHtml = window.FormBuilder.buildPersonForm('edit', person.data, person.id);
       container.insertAdjacentHTML('afterbegin', formHtml);
       container.scrollTop = 0;
-      
-      if (window.FormBuilder.setupDatePickers) {
-        window.FormBuilder.setupDatePickers('edit');
-      }
+      if (window.FormBuilder.setupDatePickers) {window.FormBuilder.setupDatePickers('edit');}
     }
 
     cancelEdit() {
@@ -193,7 +190,6 @@
       const formHtml = window.FormBuilder.buildPersonForm('add');
       container.insertAdjacentHTML('afterbegin', formHtml);
       container.scrollTop = 0;
-      
       if (window.FormBuilder.setupDatePickers) {
         window.FormBuilder.setupDatePickers('add');
       }

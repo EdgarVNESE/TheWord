@@ -59,10 +59,7 @@ class StorageManagerUI {
     this.modal = document.getElementById('storageManagerModal');
   }
 
-  attachEventListeners() {
-    this.modal.addEventListener('click', (e) => {if (e.target === this.modal) {this.close();}});
-  }
-
+  attachEventListeners() {this.modal.addEventListener('click', (e) => {if (e.target === this.modal) {this.close();}});}
   async show() {this.modal.style.display = 'flex';}
   close() {this.modal.style.display = 'none';}
 

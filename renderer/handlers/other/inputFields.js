@@ -218,7 +218,6 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     `;
   } else if (type === "htsd_custom") {
     const options = fieldDef.options || [];
-    
     inputHtml = `
       <div class="field-wrapper" data-field-name="${ph}" data-field-type="htsd_custom">
         <label for="${safeId}"${requiredClass}><b>${label}</b></label>
@@ -307,7 +306,6 @@ function renderDropdownOptions(dropdown, options, filterText) {
   }
   
   dropdown.innerHTML = filtered.map(opt => `<div class="dropdown-option" data-value="${opt}">${opt}</div>`).join('');
-  
   dropdown.querySelectorAll('.dropdown-option').forEach(optEl => {
     optEl.addEventListener('click', () => {
       const input = window.stateManager.getElement(dropdown.id.replace('dropdown-', ''));

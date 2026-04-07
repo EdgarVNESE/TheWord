@@ -38,8 +38,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       if (/\d+$/.test(placeholder)) {return;}
     }
     
-    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
-        fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {
+    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {
       return;
     }
   
@@ -206,7 +205,6 @@ function fillAddressField(placeholder, addressString) {
             const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ)\s*/i, '').trim();
             return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) || cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
           });
-          
           if (village) {
             villageInput.value = village;
           } else {

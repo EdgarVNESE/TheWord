@@ -10,14 +10,12 @@
     async loadPeople() {
       try {
         await this.loadLabelsFromBaseConfig();
-        
         if (!window.ipcRenderer) {
           console.error('IPC Renderer not available');
           this.people = [];
           this.isLoaded = true;
           return [];
         }
-        
         const result = await window.ipcRenderer.invoke('read-local-storage');
         if (result.success && result.data) {
           const data = result.data;
@@ -30,13 +28,10 @@
               hasUpdates = true;
             }
           });
-          
           if (hasUpdates) {await this.savePeople(this.people);}
-          
           this.isLoaded = true;
           return this.people;
         }
-        
         this.people = [];
         this.isLoaded = true;
         return [];
@@ -50,13 +45,10 @@
     
     async loadLabelsFromBaseConfig() {
       if (this.labelsLoaded) return;
-      
       try {
         if (window.baseConfig && window.baseConfig.fieldSchemas && window.baseConfig.fieldSchemas.PersonalInfo) {
           const fields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-          fields.forEach(field => {
-            this.labels.set(field.name, field.label);
-          });
+          fields.forEach(field => {this.labels.set(field.name, field.label);});
           this.labelsLoaded = true;
           return;
         }
@@ -66,9 +58,7 @@
           const baseConfig = await response.json();
           if (baseConfig.fieldSchemas && baseConfig.fieldSchemas.PersonalInfo) {
             const fields = baseConfig.fieldSchemas.PersonalInfo.fields;
-            fields.forEach(field => {
-              this.labels.set(field.name, field.label);
-            });
+            fields.forEach(field => {this.labels.set(field.name, field.label);});
             this.labelsLoaded = true;
           }
         }
@@ -80,9 +70,7 @@
     async savePeople(people) {
       try {
         if (!window.ipcRenderer) {return false;}
-        const data = {
-          saved_people: people
-        };
+        const data = {saved_people: people};
         const result = await window.ipcRenderer.invoke('write-local-storage', data);
         if (result.success) {
           this.people = people;
@@ -137,9 +125,7 @@
     }
 
     generatePersonName() {
-      if (this.people.length === 0) {
-        return 'NV 1';
-      }
+      if (this.people.length === 0) {return 'NV 1';}
       const numbers = this.people
         .map(p => {
           const match = p.name.match(/NV (\d+)/);
@@ -158,9 +144,7 @@
       }
       
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
-      
       personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .forEach(fieldDef => {
@@ -178,23 +162,18 @@
           errors.push(`${label} phải là 9 hoặc 12 số`);
         }
       }
-      
       return {isValid: errors.length === 0, errors: errors};
     }
-
     getLabel(key) {return this.labels.get(key) || key;}
   }
 
   if (typeof window !== 'undefined') {
     window.personDataService = new PersonDataService();
     window.loadSavedPeople = async function() {
-      if (!window.personDataService) {
-        return [];
-      }
+      if (!window.personDataService) {return [];}
       await window.personDataService.loadPeople();
       return window.personDataService.people;
     };
-    
     window.getPersonById = function(personId) {
       if (!window.personDataService || !window.personDataService.isLoaded) {return null;}
       return window.personDataService.getPerson(personId);

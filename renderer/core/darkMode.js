@@ -35,24 +35,18 @@ class DarkModeManager {
   }
 
   updateToggleButton() {
-    if (!this.toggleButton) {
-      this.toggleButton = document.getElementById('darkModeToggle');
-    }
+    if (!this.toggleButton) {this.toggleButton = document.getElementById('darkModeToggle');}
     
     if (this.toggleButton) {
       const icon = this.toggleButton.querySelector('.dark-mode-icon');
-      if (icon) {
-        icon.textContent = this.isDarkMode ? '☀️' : '🌙';
-      }
+      if (icon) {icon.textContent = this.isDarkMode ? '☀️' : '🌙';}
       this.toggleButton.title = this.isDarkMode ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
     }
   }
 
   setupEventListeners() {
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
-        this.attachToggleListener();
-      });
+      document.addEventListener('DOMContentLoaded', () => {this.attachToggleListener();});
     } else {
       this.attachToggleListener();
     }
@@ -61,14 +55,11 @@ class DarkModeManager {
   attachToggleListener() {
     this.toggleButton = document.getElementById('darkModeToggle');
     if (this.toggleButton) {
-      this.toggleButton.addEventListener('click', () => {
-        this.toggle();
-      });
+      this.toggleButton.addEventListener('click', () => {this.toggle();});
     }
   }
 
   isDark() {return this.isDarkMode;}
-
   setDarkMode(enabled) {
     this.isDarkMode = enabled;
     this.savePreference();

@@ -2,7 +2,6 @@
   function findSimilarByField(searchValue, fieldName, groupFilter, matchType = 'exact') {
     const minLength = matchType === 'fuzzy' ? 2 : 1;
     if (!searchValue || searchValue.trim().length < minLength) return [];
-    
     const searchProcessed = matchType === 'fuzzy' ? searchValue.toLowerCase().trim() : searchValue.trim();
     const results = [];
     const allProfiles = window.profileManager?.getAllProfiles() || {};
@@ -15,14 +14,11 @@
       
       Object.keys(communeData).forEach(profile => {
         if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
-        
         const profileData = communeData[profile];
         if (!profileData || typeof profileData !== 'object') return;
-        
         Object.keys(profileData).forEach(groupKey => {
           const groupData = profileData[groupKey];
           if (!groupData || typeof groupData !== 'object') return;
-          
           if (groupFilter === 'MEN' && !groupKey.startsWith('MEN')) return;
           if (groupFilter === 'INFO' && !groupKey.startsWith('INFO')) return;
           if (groupFilter === 'HOME' && groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
@@ -36,24 +32,17 @@
             sourceCommune = groupData.fromProfile.commune;
             sourceProfile = groupData.fromProfile.profile;
             sourceGroupKey = groupData.sourceGroup;
-            
             if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
-            
             const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
-            if (refProfileData && refProfileData[sourceGroupKey]) {
-              actualData = refProfileData[sourceGroupKey];
+            if (refProfileData && refProfileData[sourceGroupKey]) {actualData = refProfileData[sourceGroupKey];
             } else {return;}
           }
           
           const fieldValue = actualData[fieldName] || '';
           if (!fieldValue) return;
-          
-          const fieldValueProcessed = matchType === 'fuzzy' 
-            ? fieldValue.toLowerCase().trim() 
-            : fieldValue.toString().trim();
+          const fieldValueProcessed = matchType === 'fuzzy' ? fieldValue.toLowerCase().trim() : fieldValue.toString().trim();
           
           let similarity = 0;
-          
           if (matchType === 'fuzzy') {
             if (fieldValueProcessed === searchProcessed) {
               similarity = 100;
@@ -96,28 +85,15 @@
         });
       });
     });
-    
     dataSourceMap.forEach(item => results.push(item));
     results.sort((a, b) => b.similarity - a.similarity);
     return results;
   }
 
-  function findSimilarByName(searchName) {
-    return findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');
-  }
-
-  function findSimilarByGCN_so(searchGCN_so) {
-    return findSimilarByField(searchGCN_so, 'GCN_so', 'INFO', 'exact');
-  }
-
-  function findSimilarByNamePG(searchNamePG) {
-    return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');
-  }
-
-  function findSimilarByLandField(searchValue, fieldName) {
-    return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');
-  }
-
+  function findSimilarByName(searchName) {return findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
+  function findSimilarByGCN_so(searchGCN_so) {return findSimilarByField(searchGCN_so, 'GCN_so', 'INFO', 'exact');}
+  function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
+  function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -143,9 +119,7 @@
     const wrapper = inputElement.parentElement;
     if (wrapper && wrapper.classList.contains('input-with-icon')) {
       const existingIcon = wrapper.querySelector('.data-suggestion-icon');
-      if (existingIcon) {
-        existingIcon.remove();
-      }
+      if (existingIcon) {existingIcon.remove();}
     }
   }
 
@@ -153,9 +127,7 @@
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
     const communes = [...new Set(results.map(r => r.commune))].sort();
-    const communeOptions = communes.map(commune => 
-      `<option value="${commune}">${commune}</option>`
-    ).join('');
+    const communeOptions = communes.map(commune => `<option value="${commune}">${commune}</option>`).join('');
     
     const modalHTML = `
       <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
@@ -166,14 +138,13 @@
           </div>
           <div class="data-suggestion-modal-body">
             <p class="suggestion-hint">Tìm thấy ${results.length} dữ liệu tương tự. Chọn dữ liệu để điền vào form:</p>
-            
+        
             <div class="suggestion-filter">
               <label for="communeFilter">🏘️ Lọc theo xã:</label>
               <select id="communeFilter" class="commune-filter-select">
                 <option value="">-- Tất cả các xã --</option>
                 ${communeOptions}
               </select>
-              
               <span class="filter-count" id="filterCount">(${results.length} kết quả)</span>
             </div>
             
@@ -191,31 +162,21 @@
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
-    
     const overlay = document.getElementById('dataSuggestionModalOverlay');
     const closeBtn = document.getElementById('closeSuggestionModal');
     const cancelBtn = document.getElementById('cancelSuggestion');
     const communeFilter = document.getElementById('communeFilter');
     const suggestionList = document.getElementById('suggestionList');
     const filterCount = document.getElementById('filterCount');
-    
     let filteredResults = results;
-    
     const updateSuggestionList = () => {
       let filtered = results;
       const selectedCommune = communeFilter.value;
-      if (selectedCommune !== '') {
-        filtered = results.filter(result => result.commune === selectedCommune);
-      }
+      if (selectedCommune !== '') {filtered = results.filter(result => result.commune === selectedCommune);}
       
       filteredResults = filtered;
-      
-      suggestionList.innerHTML = filteredResults.map((result, index) => 
-        renderSuggestionItem(result, index, matchField)
-      ).join('');
-      
+      suggestionList.innerHTML = filteredResults.map((result, index) => renderSuggestionItem(result, index, matchField)).join('');
       filterCount.textContent = `(${filteredResults.length} kết quả)`;
-    
       const selectButtons = suggestionList.querySelectorAll('.data-suggestion-select-btn');
       selectButtons.forEach((btn, index) => {
         btn.addEventListener('click', () => {
@@ -226,7 +187,6 @@
     };
     
     communeFilter.addEventListener('change', updateSuggestionList);
-    
     const closeModal = () => {modalContainer.remove();};
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
@@ -264,9 +224,7 @@
       .join('');
     
     const sourceInfo = `${result.commune}/${result.profile}`;
-    const usedInProfilesFiltered = [...new Set(result.usedInProfiles)]
-      .filter(profile => profile !== sourceInfo)
-      .sort();
+    const usedInProfilesFiltered = [...new Set(result.usedInProfiles)].filter(profile => profile !== sourceInfo).sort();
     const profileList = usedInProfilesFiltered.join(', ');
     
     return `
@@ -415,9 +373,7 @@
     document.querySelectorAll('input[data-ph^="TBD"]').forEach(input => {setupSuggestion(input);});
     document.querySelectorAll('input[data-ph^="S"]').forEach(input => {
       const ph = input.getAttribute('data-ph');
-      if (ph && /^S\d*$/.test(ph) && !ph.match(/^S[A-Z]/)) {
-        setupSuggestion(input);
-      }
+      if (ph && /^S\d*$/.test(ph) && !ph.match(/^S[A-Z]/)) {setupSuggestion(input);}
     });
   }
 
@@ -428,9 +384,7 @@
           if (node.nodeType === 1) {
             if (node.tagName === 'INPUT') {
               const dataPh = node.getAttribute('data-ph');
-              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('GCN_so') || dataPh.startsWith('NamePG') || 
-                  dataPh.startsWith('S_vaoso') || dataPh.startsWith('TDS') || dataPh.startsWith('TBD') || 
-                  (/^S\d*$/.test(dataPh) && !dataPh.match(/^S[A-Z]/)))) {
+              if (dataPh && (dataPh.startsWith('Name') || dataPh.startsWith('GCN_so') || dataPh.startsWith('NamePG') || dataPh.startsWith('S_vaoso') || dataPh.startsWith('TDS') || dataPh.startsWith('TBD') || (/^S\d*$/.test(dataPh) && !dataPh.match(/^S[A-Z]/)))) {
                 setupSuggestion(node);
               }
             }

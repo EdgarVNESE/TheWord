@@ -267,17 +267,8 @@ class MainApp {
                 showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
                 if (window.clearConfigCache) {window.clearConfigCache();}
                 this.currentConfig = await this.loadConfig(folderPath);
-                
-                const needUpdateTemplate = await this.checkAndUpdateTemplateConfig(
-                  folderPath, 
-                  fileName, 
-                  placeholders, 
-                  this.currentConfig,
-                  placeholderConfigs
-                );
-                
+                const needUpdateTemplate = await this.checkAndUpdateTemplateConfig(folderPath, fileName, placeholders, this.currentConfig,placeholderConfigs);
                 if (needUpdateTemplate) {showInfo('Đã cập nhật cấu hình template trong config.json');}
-                
                 await this.openConfigWizardForFile(folderPath, fileName, placeholders);
                 return;
               } catch (error) {
@@ -317,16 +308,9 @@ class MainApp {
     try {
       const configManager = window.configManager;
       const folderConfigOnly = await configManager.readConfig(folderPath);
-      
-      if (!folderConfigOnly || !folderConfigOnly.templates) {
-        return false;
-      }
-      
+      if (!folderConfigOnly || !folderConfigOnly.templates) {return false;}
       const templateEntry = folderConfigOnly.templates.find(t => t.filename === fileName);
-      if (!templateEntry) {
-        return false;
-      }
-      
+      if (!templateEntry) {return false;}
       let needUpdate = false;
       const newGroups = new Set(templateEntry.groups || []);
       const newPlaceholders = { ...templateEntry.placeholders };
@@ -337,26 +321,19 @@ class MainApp {
       Object.keys(placeholderConfigs).forEach(placeholderName => {
         const config = placeholderConfigs[placeholderName];
         const schema = config.schema;
-        
+      
         if (!schema) {return;}
-
         const mapping = placeholderToSubgroup[placeholderName];
-        if (!mapping) {
-          return;
-        }
-        
+        if (!mapping) {return;}
         const groupId = mapping.group;
         const subgroupId = mapping.subgroup;
-        
         if (!groupId || !subgroupId) {return;}
-        
         if (!newGroups.has(groupId)) {
           newGroups.add(groupId);
           needUpdate = true;
         }
         
         if (!newPlaceholders[groupId]) {newPlaceholders[groupId] = [];}
-        
         if (!newPlaceholders[groupId].includes(subgroupId)) {
           newPlaceholders[groupId].push(subgroupId);
           needUpdate = true;
@@ -366,11 +343,9 @@ class MainApp {
       if (needUpdate) {
         templateEntry.groups = Array.from(newGroups);
         templateEntry.placeholders = newPlaceholders;
-        
         await configManager.writeConfig(folderPath, folderConfigOnly);
         return true;
       }
-      
       return false;
     } catch (error) {
       console.error('[UpdateTemplate] Error updating template config:', error);
@@ -408,7 +383,6 @@ class MainApp {
         const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
         let newFileName = fileName;
         let needsRename = false;
-        
         if (newTemplateName && newTemplateName !== currentFileNameWithoutExt) {
           const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
           newFileName = newTemplateName + fileExt;
@@ -425,7 +399,6 @@ class MainApp {
             if (window.profileManager) {
               const metadata = window.profileManager.getProfileMetadata();
               let hasChanges = false;
-              
               Object.keys(metadata).forEach(commune => {
                 Object.keys(metadata[commune]).forEach(profileName => {
                   const profileMeta = metadata[commune][profileName];
@@ -436,7 +409,6 @@ class MainApp {
                   }
                 });
               });
-              
               if (hasChanges) { window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
             }
           } catch (renameError) {
@@ -447,7 +419,6 @@ class MainApp {
         
         const configManager = window.configManager;
         const config = await configManager.readConfig(folderPath);
-        
         if (config && config.templates) {
           const existingIndex = config.templates.findIndex(t => t.filename === fileName);
           if (existingIndex !== -1) {
@@ -457,7 +428,6 @@ class MainApp {
           }
           await configManager.writeConfig(folderPath, config);
         }
-        
         window.notificationManager.info('Đã lưu cấu hình template thành công!');
         await this.selectFile(needsRename ? newFileName : fileName);
       }
@@ -509,17 +479,12 @@ class MainApp {
     try {
       const allowedGroups = new Set(matchedTemplate.groups || []);
       const filtered = JSON.parse(JSON.stringify(folderConfig));
-      
-      if (Array.isArray(filtered.groups)) {
-        filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));
-      }
-      
+      if (Array.isArray(filtered.groups)) {filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));}
       if (Array.isArray(filtered.fieldMappings)) { 
         filtered.fieldMappings = filtered.fieldMappings.filter(m => {
           return allowedGroups.has(m.group) || m.group === 'UNKNOWN';
         });
       }
-      
       return filtered;
     } catch (e) {
       return folderConfig;
@@ -564,10 +529,8 @@ class MainApp {
     try {
       this.showLoading();
       const formData = this.collectFormData();
-      
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
-      
       if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
@@ -614,18 +577,13 @@ class MainApp {
   async autoSavePersonData(formData) {
     try {
       if (!window.personDataService) return;
-      
-      if (!window.personDataService.isLoaded) {
-        await window.personDataService.loadPeople();
-      }
-      
+      if (!window.personDataService.isLoaded) {await window.personDataService.loadPeople();}
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
         if (match) {
           const fieldName = match[1];
           const suffix = match[2] || '1';
-          
           if (!groupedData[suffix]) {
             groupedData[suffix] = {};
           }
@@ -636,7 +594,6 @@ class MainApp {
       for (const [, data] of Object.entries(groupedData)) {
         if (data.Name || data.GT) {
           const existingPerson = this.findExistingPerson(data);
-          
           if (existingPerson) {
             await window.personDataService.updatePerson(existingPerson.id, data);
           } else {
@@ -644,8 +601,7 @@ class MainApp {
           }
         }
       }
-    } catch (error) {
-    }
+    } catch (error) {}
   }
 
   findExistingPerson(data) {
@@ -655,7 +611,6 @@ class MainApp {
       const personData = person.data || {};
       const nameMatch = data.Name && personData.Name === data.Name;
       const cccdMatch = data.CCCD && personData.CCCD === data.CCCD && data.CCCD.trim() !== '';
-      
       return nameMatch || cccdMatch;
     });
     
@@ -701,7 +656,6 @@ class MainApp {
     fileItems.forEach(item => {
       item.addEventListener('click', (event) => {
         event.stopPropagation();
-        
         if (item.classList.contains('disabled')) {
           showWarning('Vui lòng chọn bộ hồ sơ trước khi chọn file');
           if (window.managementPage) {
@@ -709,7 +663,6 @@ class MainApp {
           }
           return;
         }
-        
         const profileId = window.profileManager?.getSelectedProfileId();
         if (!profileId || !profileId.commune || !profileId.profile) {
           showWarning('Vui lòng chọn bộ hồ sơ trước khi chọn file');
@@ -718,7 +671,6 @@ class MainApp {
           }
           return;
         }
-        
         const fileName = item.dataset.fileName;
         this.selectFile(fileName);
       });
@@ -741,7 +693,6 @@ class MainApp {
 
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
-    
     templateList.innerHTML = this.templates.map(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;

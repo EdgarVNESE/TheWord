@@ -17,7 +17,6 @@
     async onInit() {
       await this.loadFolders();
       this.renderFolderList();
-      
       const lastFolderName = localStorage.getItem('lastSelectedFolder');
       if (lastFolderName && this.folders.some(f => f.name === lastFolderName)) {
         await this.selectFolder(lastFolderName);
@@ -80,7 +79,6 @@
     setupCustomEventListeners() {
       const addFileBtn = this.querySelector('#addFileBtn');
       if (addFileBtn) {this.addEventListener(addFileBtn, 'click', () => this.handleAddFile());}
-
       const folderContainer = this.querySelector('#folderListContainer');
       if (folderContainer) {
         this.addDelegatedListener(folderContainer, '.folder-list-item', 'click', function(e) {
@@ -401,7 +399,6 @@
                   finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: newFileName});
                   fileCopied = true;
                   targetFilePath = `${targetFolder}\\${finalFileName}`;
-                  
                   if (newFileName !== fileName) {
                     oldFilePath = `${targetFolder}\\${fileName}`;
                     try {
@@ -413,13 +410,11 @@
                       console.warn('Could not delete old file:', deleteError);
                     }
                   }
-                  
                   await this.cleanupTempFile(tempFilePath);
                 } catch (copyError) {
                   throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
                 }
                 if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
-                
                 const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
                 if (existingTemplateIndex !== -1) {
                   existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
@@ -506,7 +501,7 @@
         const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
         const filePath = `${folderPath}\\${fileName}`;
         const deleteResult = await window.ipcRenderer.invoke('delete-file-path', filePath);
-        
+      
         if (!deleteResult.success) {
           showError(`Không thể xóa file: ${deleteResult.error || 'Lỗi không xác định'}`);
           return;
@@ -531,7 +526,6 @@
           if (window.profileManager) {
             const metadata = window.profileManager.getProfileMetadata();
             let hasChanges = false;
-            
             Object.keys(metadata).forEach(commune => {
               Object.keys(metadata[commune]).forEach(profileName => {
                 const profileMeta = metadata[commune][profileName];
@@ -541,7 +535,6 @@
                 }
               });
             });
-            
             if (hasChanges) {
               window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
             }
@@ -549,7 +542,6 @@
         } catch (metadataError) {
           console.warn('Could not cleanup wordFiles metadata:', metadataError);
         }
-        
         this.files = await this.loadFilesInFolder(this.selectedFolder.path);
         this.renderFileList();
         window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name }}));
@@ -572,14 +564,11 @@
       input.value = currentNameWithoutExt;
       input.className = 'file-rename-input';
       input.style.cssText = 'width: 100%; padding: 4px; border: 1px solid #007bff; border-radius: 3px; font-size: inherit;';
-      
       nameElement.textContent = '';
       nameElement.appendChild(input);
       input.focus();
       input.select();
-      
       let isProcessing = false;
-      
       const finishRename = async (save) => {
         if (isProcessing) return;
         isProcessing = true;
@@ -591,14 +580,11 @@
             nameElement.textContent = originalText;
             return;
           }
-          
           if (newName === currentNameWithoutExt) {
             nameElement.textContent = originalText;
             return;
           }
-          
           const newFileName = newName + fileExt;
-          
           try {
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
             const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
@@ -613,9 +599,7 @@
                 return;
               }
             }
-            
             const renameResult = await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
-            
             if (!renameResult.success) {
               showError(`Không thể đổi tên file: ${renameResult.error || 'Lỗi không xác định'}`);
               nameElement.textContent = originalText;
@@ -625,7 +609,6 @@
             try {
               const configManager = window.configManager;
               const config = await configManager.readConfig(folderPath);
-              
               if (config && config.templates) {
                 const templateIndex = config.templates.findIndex(t => t.filename === fileName);
                 if (templateIndex !== -1) {
@@ -642,7 +625,6 @@
               if (window.profileManager) {
                 const metadata = window.profileManager.getProfileMetadata();
                 let hasChanges = false;
-                
                 Object.keys(metadata).forEach(commune => {
                   Object.keys(metadata[commune]).forEach(profileName => {
                     const profileMeta = metadata[commune][profileName];
@@ -653,15 +635,11 @@
                     }
                   });
                 });
-                
-                if (hasChanges) {
-                  window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
-                }
+                if (hasChanges) {window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
               }
             } catch (metadataError) {
               console.warn('Could not update wordFiles metadata:', metadataError);
             }
-            
             showSuccess(`Đã đổi tên file thành "${newFileName}"`);
             this.files = await this.loadFilesInFolder(this.selectedFolder.path);
             this.renderFileList();
@@ -732,7 +710,8 @@
           const schema = baseConfig.fieldSchemas[schemaName];
           const isActive = index === 0 ? 'active' : '';
           const icon = schemaName === 'PersonalInfo' ? '👤' : 
-                      schemaName === 'LandInfo' ? '🏞️' : 
+                      schemaName === 'LandInfo' ? '🏞️' :
+                      schemaName === 'AssetInfo' ? '⛪' : 
                       schemaName === 'PageInfo' ? '📄' : '📋';
           
           modalHTML += `

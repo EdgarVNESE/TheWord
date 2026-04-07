@@ -102,7 +102,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   
   const reuseDropdownHtml = renderReuseDataDropdown(groupKey, subKey, config);
   if (reuseDropdownHtml) {subgroupDiv.innerHTML += reuseDropdownHtml;}
-
   const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
   const sortedItems = sortGenericFields(items);
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
@@ -116,10 +115,8 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   while (i < filteredItems.length) {
     const rowDiv = document.createElement("div");
     rowDiv.className = "form-row";
-    
     const { ph, def } = filteredItems[i];
     const isFullWidth = def.type === 'land_type_detail' || def.type === 'textarea';
-    
     if (isFullWidth) {
       const { inputHtml } = renderGenericInputField(ph, def, groupKey, subKey);
       const cellDiv = document.createElement("div");
@@ -156,12 +153,10 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   }
   
   const allGroups = window.sessionStorageManager ? window.sessionStorageManager.getAvailableMenGroups() : [];
-  
   if (allGroups.length === 0) return null;
   const isLandGroup = groupKey === 'LAND';
   const isAssetGroup = groupKey === 'ASSET';
   const isPageGroup = groupKey === 'PAGE';
-  
   const availableGroups = allGroups.filter(group => {
     if (group.groupKey === 'OTHER') return false;
     if (isLandGroup) {
@@ -181,15 +176,12 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
           const groupDef = config.groups.find(g => g.id === group.groupKey);
           if (groupDef && groupDef.label) {groupLabel = groupDef.label;}
         }
-        
         if (!groupLabel && config.fieldMappings) {
           const mapping = config.fieldMappings.find(m => m.subgroups && m.subgroups.includes(group.groupKey));
           if (mapping && mapping.label) {groupLabel = mapping.label;}
         }
-        
         if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
       }
-      
       return {...group, displayName: finalDisplayName};
   });
   

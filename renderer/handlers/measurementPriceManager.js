@@ -20,7 +20,6 @@
 
     render() {
       let modal = document.getElementById('measurementPriceModal');
-      
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'measurementPriceModal';
@@ -107,21 +106,17 @@
           </td>
         </tr>
       `).join('');
-
       tbody.innerHTML = rows;
     }
 
     close() {
       const modal = document.getElementById('measurementPriceModal');
-      if (modal) {
-        modal.style.display = 'none';
-      }
+      if (modal) {modal.style.display = 'none';}
     }
 
     openFormModal(areaName = null) {
       const isEdit = !!areaName;
       const area = isEdit ? this.priceData.areas.find(a => a.name === areaName) : null;
-
       let formModal = document.getElementById('mpFormModal');
       if (!formModal) {
         formModal = document.createElement('div');
@@ -142,25 +137,18 @@
               <div class="mp-form-section">
                 <div class="mp-form-group">
                   <label class="mp-form-label">Tên địa bàn <span class="mp-required">*</span></label>
-                  <input type="text" id="mpFormName" class="mp-form-input" 
-                         placeholder="VD: Ea Knốp" 
-                         value="${isEdit ? area.name : ''}" 
-                         ${isEdit ? 'readonly' : ''} required />
+                  <input type="text" id="mpFormName" class="mp-form-input" placeholder="VD: Ea Knốp" value="${isEdit ? area.name : ''}" ${isEdit ? 'readonly' : ''} required />
                 </div>
                 
                 <div class="mp-form-group">
                   <label class="mp-form-label">Hệ số khu vực (HSKV) <span class="mp-required">*</span></label>
-                  <input type="number" step="0.1" id="mpFormHSKV" class="mp-form-input" 
-                         placeholder="VD: 1.0" 
-                         value="${isEdit ? area.HSKV : ''}" required />
+                  <input type="number" step="0.1" id="mpFormHSKV" class="mp-form-input" placeholder="VD: 1.0" value="${isEdit ? area.HSKV : ''}" required />
                 </div>
               </div>
 
               <div class="mp-form-section">
                 <h4 class="mp-form-section-title">Bảng giá theo diện tích</h4>
-                <div class="mp-form-prices">
-                  ${this.renderPriceFormFields(area)}
-                </div>
+                <div class="mp-form-prices">${this.renderPriceFormFields(area)}</div>
               </div>
               
               <div class="mp-form-footer">
@@ -192,9 +180,7 @@
 
     closeForm() {
       const formModal = document.getElementById('mpFormModal');
-      if (formModal) {
-        formModal.style.display = 'none';
-      }
+      if (formModal) {formModal.style.display = 'none';}
     }
 
 
@@ -219,9 +205,7 @@
             <span class="mp-form-price-icon">${range.icon}</span>
             ${range.label}
           </label>
-          <input type="text" id="mpForm_${range.id}" class="mp-form-input mp-form-price-input" 
-                 value="${area ? (area.prices[range.id] || 0) : ''}" 
-                 placeholder="0" />
+          <input type="text" id="mpForm_${range.id}" class="mp-form-input mp-form-price-input" value="${area ? (area.prices[range.id] || 0) : ''}" placeholder="0" />
         </div>
       `).join('');
     }
@@ -278,13 +262,10 @@
             prices: prices
           });
         }
-
         await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
-
         window.notificationManager?.success(isEdit ? 'Đã cập nhật địa bàn!' : 'Đã thêm địa bàn mới!');
         this.closeForm();
         this.renderTable();
-
       } catch (error) {
         console.error('Failed to save area:', error);
         window.notificationManager?.error('Lỗi khi lưu: ' + error.message);
@@ -309,26 +290,20 @@
           resolve(confirm(`Bạn có chắc muốn xóa địa bàn "${areaName}"?`));
         }
       });
-      
       if (confirmed) {
         await this.deleteArea(areaName);
       }
     }
 
     closeConfirm() {}
-
     async deleteArea(areaName) {
       try {
         const index = this.priceData.areas.findIndex(a => a.name === areaName);
         if (index === -1) return;
-
         this.priceData.areas.splice(index, 1);
-
         await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
-
         window.notificationManager?.success('Đã xóa địa bàn!');
         this.renderTable();
-
       } catch (error) {
         console.error('Failed to delete area:', error);
         window.notificationManager?.error('Lỗi khi xóa: ' + error.message);
@@ -347,9 +322,7 @@
       }
 
       const wardName = this.extractWardName(addressD);
-      const areaInfo = this.priceData.areas.find(area => 
-        wardName && wardName.includes(area.name)
-      );
+      const areaInfo = this.priceData.areas.find(area => wardName && wardName.includes(area.name));
 
       if (!areaInfo) {
         console.warn('Area not found for address:', addressD, 'wardName:', wardName);
@@ -383,24 +356,18 @@
     extractWardName(address) {
       if (!address) return null;
       const match = address.match(/(xã|phường)\s+([^,]+)/i);
-      if (match) {
-        return match[0].trim();
-      }
-      
+      if (match) {return match[0].trim();}
       return address;
     }
 
     calculateTotalArea(areaData) {
       const ranges = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-      return ranges.reduce((sum, rangeId) => {
-        return sum + (parseFloat(areaData[rangeId] || 0));
-      }, 0);
+      return ranges.reduce((sum, rangeId) => {return sum + (parseFloat(areaData[rangeId] || 0));}, 0);
     }
 
     autoCalculateOnChange(formData) {
       const addressD = formData.AddressD || formData.Diachidat;
       if (!addressD) return null;
-
       const areaData = {
         SLA: formData.SLA,
         SLB: formData.SLB,
@@ -420,7 +387,6 @@
         result.Tong_st = this.calculateTotalArea(areaData);
         result.Tong_stTXT = this.formatCurrency(result.Tong_st);
       }
-
       return result;
     }
   }
@@ -430,7 +396,5 @@
     window.measurementPriceManager = new MeasurementPriceManager();
   }
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { MeasurementPriceManager };
-  }
+  if (typeof module !== 'undefined' && module.exports) {module.exports = { MeasurementPriceManager };}
 })();

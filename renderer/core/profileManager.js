@@ -39,18 +39,11 @@
       const metadata = data || {};
       const profiles = getAllProfiles();
       let needsUpdate = false;
-      
       Object.keys(profiles).forEach(commune => {
         Object.keys(profiles[commune]).forEach(profileName => {
-          if (!metadata[commune]) {
-            metadata[commune] = {};
-          }
-          
+          if (!metadata[commune]) {metadata[commune] = {};}
           if (!metadata[commune][profileName]) {
-            metadata[commune][profileName] = {
-              createdAt: Date.now(),
-              lastUsed: Date.now()
-            };
+            metadata[commune][profileName] = {createdAt: Date.now(), lastUsed: Date.now()};
             needsUpdate = true;
           } else if (!metadata[commune][profileName].createdAt) {
             metadata[commune][profileName].createdAt = metadata[commune][profileName].lastUsed || Date.now();
@@ -58,11 +51,7 @@
           }
         });
       });
-      
-      if (needsUpdate) {
-        window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-      }
-      
+      if (needsUpdate) {window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);}
       return metadata;
     } catch {
       return {};
@@ -73,16 +62,11 @@
     try {
       const profiles = getAllProfiles();
       const communes = Object.keys(profiles);
-      
-      if (communes.length === 0) {
-        return { commune: null, profile: null };
-      }
-      
+      if (communes.length === 0) { return { commune: null, profile: null };}
       const metadata = getProfileMetadata();
       let lastUsedCommune = null;
       let lastUsedProfile = null;
       let lastUsedTime = 0;
-      
       communes.forEach(commune => {
         const communeProfiles = Object.keys(profiles[commune]);
         communeProfiles.forEach(profileName => {
@@ -102,7 +86,6 @@
         updateProfileMetadata(lastUsedCommune, lastUsedProfile);
         return { commune: lastUsedCommune, profile: lastUsedProfile };
       }
-      
       return { commune: null, profile: null };
     } catch (error) {
       return { commune: null, profile: null };
@@ -112,9 +95,7 @@
   function updateProfileMetadata(commune, profileName, isNewProfile = false, wordFileName = null, groupMappings = null) {
     try {
       const metadata = getProfileMetadata();
-      if (!metadata[commune]) {
-        metadata[commune] = {};
-      }
+      if (!metadata[commune]) {metadata[commune] = {};}
       
       if (isNewProfile || !metadata[commune][profileName]) {
         metadata[commune][profileName] = {
@@ -130,29 +111,17 @@
       }
       
       if (wordFileName && metadata[commune][profileName]) {
-        if (!metadata[commune][profileName].wordFiles) {
-          metadata[commune][profileName].wordFiles = {};
-        }
-        
-        if (!metadata[commune][profileName].wordFiles[wordFileName]) {
-          metadata[commune][profileName].wordFiles[wordFileName] = {};
-        }
-        
-        if (groupMappings) {
-          metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;
-        }
+        if (!metadata[commune][profileName].wordFiles) {metadata[commune][profileName].wordFiles = {};}
+        if (!metadata[commune][profileName].wordFiles[wordFileName]) {metadata[commune][profileName].wordFiles[wordFileName] = {};}
+        if (groupMappings) {metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;}
       }
-      
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
       console.error('Lỗi cập nhật metadata:', error);
     }
   }
 
-  function getSelectedProfileId() {
-    return { commune: currentSelectedCommune, profile: currentSelectedProfile };
-  }
-
+  function getSelectedProfileId() {return { commune: currentSelectedCommune, profile: currentSelectedProfile };}
   function selectProfile(commune, profileName, wordFileName = null) {
     const profiles = getAllProfiles();
     if (profiles[commune] && profiles[commune][profileName]) {
@@ -176,25 +145,14 @@
   }
 
   function createProfile(commune, profileName = null) {
-    if (!commune) {
-      throw new Error('Tên xã không được để trống');
-    }
-    
+    if (!commune) {throw new Error('Tên xã không được để trống');}
     const profiles = getAllProfiles();
-    
-    if (!profiles[commune]) {
-      profiles[commune] = {};
-    }
-    
+    if (!profiles[commune]) {profiles[commune] = {};}
     const finalProfileName = profileName || `Hồ sơ ${getNextProfileNumber(commune)}`;
-    
-    if (profileExists(commune, finalProfileName)) {
-      throw new Error(`Hồ sơ "${finalProfileName}" đã tồn tại trong xã "${commune}"`);
-    }
+    if (profileExists(commune, finalProfileName)) {throw new Error(`Hồ sơ "${finalProfileName}" đã tồn tại trong xã "${commune}"`);}
     
     profiles[commune][finalProfileName] = {};
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    
     updateProfileMetadata(commune, finalProfileName, true);
     selectProfile(commune, finalProfileName);
     return { commune, profile: finalProfileName };
@@ -203,15 +161,10 @@
   function deleteProfile(commune, profileName) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune][profileName]) return false;
-    
     delete profiles[commune][profileName];
-    
-    if (Object.keys(profiles[commune]).length === 0) {
-      delete profiles[commune];
-    }
+    if (Object.keys(profiles[commune]).length === 0) {delete profiles[commune];}
     
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    
     const metadata = getProfileMetadata();
     if (metadata[commune] && metadata[commune][profileName]) {
       delete metadata[commune][profileName];
@@ -225,7 +178,6 @@
       currentSelectedCommune = null;
       currentSelectedProfile = null;
     }
-    
     return true;
   }
 

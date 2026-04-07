@@ -120,9 +120,7 @@ class LandPriceManager {
   }
 
   getPriceByCommune(commune, landType, position = 'vt1') {
-    const result = this.landPrices.find(lp => 
-      lp.commune.toLowerCase() === commune.toLowerCase() && lp.landType.toLowerCase() === landType.toLowerCase() && !lp.subUnit
-    );
+    const result = this.landPrices.find(lp => lp.commune.toLowerCase() === commune.toLowerCase() && lp.landType.toLowerCase() === landType.toLowerCase() && !lp.subUnit);
     return result ? result[position] || '' : '';
   }
 
@@ -135,10 +133,7 @@ class LandPriceManager {
     return result ? result[position] || '' : '';
   }
 
-  getUnitsByLandType(landType) {
-    return this.landPrices.filter(lp => lp.landType.toLowerCase() === landType.toLowerCase());
-  }
-
+  getUnitsByLandType(landType) {return this.landPrices.filter(lp => lp.landType.toLowerCase() === landType.toLowerCase());}
   getSubUnitsByCommune(commune, landType) {
     return this.landPrices.filter(lp => 
       lp.commune.toLowerCase() === commune.toLowerCase() &&
@@ -154,9 +149,7 @@ class LandPriceManager {
     return [...new Set(communes)];
   }
 
-  generateId() {
-    return `lp_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-  }
+  generateId() {return `lp_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;}
 
   async importFromCSV(csvData) {
     try {
@@ -169,7 +162,6 @@ class LandPriceManager {
         headers.forEach((header, index) => {landPriceData[header] = values[index] || '';});
         await this.addLandPrice(landPriceData);
       }
-      
       return true;
     } catch (error) {
       console.error('Failed to import CSV:', error);

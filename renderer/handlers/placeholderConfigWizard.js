@@ -82,23 +82,12 @@
             <div class="placeholder-config-item-body">
               <div class="placeholder-config-field">
                 <label>Tên hiển thị:</label>
-                <input 
-                  type="text" 
-                  class="placeholder-config-input" 
-                  data-placeholder="${placeholder}"
-                  data-field="label"
-                  value="${config.label}"
-                  placeholder="VD: Họ và tên, CCCD..."
-                />
+                <input type="text" class="placeholder-config-input" data-placeholder="${placeholder}" data-field="label" value="${config.label}" placeholder="VD: Họ và tên, CCCD..."/>
               </div>
 
               <div class="placeholder-config-field">
                 <label>Kiểu dữ liệu:</label>
-                <select 
-                  class="placeholder-config-select" 
-                  data-placeholder="${placeholder}"
-                  data-field="type"
-                >
+                <select class="placeholder-config-select" data-placeholder="${placeholder}" data-field="type">
                   <option value="">-- Chọn --</option>
                   ${this._getDataTypeOptions()}
                 </select>
@@ -106,11 +95,7 @@
 
               <div class="placeholder-config-field">
                 <label>Nhóm:</label>
-                <select 
-                  class="placeholder-config-select" 
-                  data-placeholder="${placeholder}"
-                  data-field="schema"
-                >
+                <select class="placeholder-config-select" data-placeholder="${placeholder}" data-field="schema">
                   <option value="">--Chọn--</option>
                   ${this._getSchemaOptions()}
                 </select>
@@ -118,51 +103,28 @@
 
               <div class="placeholder-config-field">
                 <label>Placeholder:</label>
-                <input 
-                  type="text" 
-                  class="placeholder-config-input" 
-                  data-placeholder="${placeholder}"
-                  data-field="placeholder"
-                  value="${config.placeholder || ''}"
-                  placeholder="VD: Nhập họ và tên,..."
-                />
+                <input type="text" class="placeholder-config-input" data-placeholder="${placeholder}" data-field="placeholder" value="${config.placeholder || ''}" placeholder="VD: Nhập họ và tên,..."/>
               </div>
 
               <div class="placeholder-config-field select-options-field full-width" style="display: ${(config.type === 'select' || config.type === 'select-or-textarea') ? 'block' : 'none'};">
                 <label>Các lựa chọn (mỗi dòng một lựa chọn):</label>
-                <textarea 
-                  class="placeholder-config-textarea" 
-                  data-placeholder="${placeholder}"
-                  data-field="options"
-                  placeholder="VD:&#10;Lựa chọn 1&#10;Lựa chọn 2&#10;Lựa chọn 3"
-                  rows="4"
-                >${config.options ? config.options.join('\n') : ''}</textarea>
+                <textarea class="placeholder-config-textarea" data-placeholder="${placeholder}" data-field="options" placeholder="VD:&#10;Lựa chọn 1&#10;Lựa chọn 2&#10;Lựa chọn 3" rows="4">
+                ${config.options ? config.options.join('\n') : ''}
+                </textarea>
                 <small style="color: #666; font-size: 11px;">Nhập mỗi lựa chọn trên một dòng riêng</small>
               </div>
               
               <div class="placeholder-config-field placeholder-config-checkboxes-row">
                 <div class="placeholder-config-checkbox-field">
                   <label class="placeholder-config-checkbox-label">
-                    <input 
-                      type="checkbox" 
-                      class="placeholder-config-checkbox" 
-                      data-placeholder="${placeholder}"
-                      data-field="required"
-                      ${config.required ? 'checked' : ''}
-                    />
+                    <input type="checkbox" class="placeholder-config-checkbox" data-placeholder="${placeholder}" data-field="required" ${config.required ? 'checked' : ''}/>
                     <span>Bắt buộc</span>
                   </label>
                 </div>
 
                 <div class="placeholder-config-checkbox-field">
                   <label class="placeholder-config-checkbox-label">
-                    <input 
-                      type="checkbox" 
-                      class="placeholder-config-checkbox" 
-                      data-placeholder="${placeholder}"
-                      data-field="useDotPlaceholder"
-                      ${config.useDotPlaceholder ? 'checked' : ''}
-                    />
+                    <input type="checkbox" class="placeholder-config-checkbox" data-placeholder="${placeholder}" data-field="useDotPlaceholder" ${config.useDotPlaceholder ? 'checked' : ''}/>
                     <span>Dấu chấm khi trống</span>
                   </label>
                 </div>
@@ -211,19 +173,11 @@
       }
 
       try {
-        if (!window._baseConfigCache) {
-          return 999;
-        }
-        
+        if (!window._baseConfigCache) {return 999;}
         const baseConfig = window._baseConfigCache;
-        if (!baseConfig || !baseConfig.fieldSchemas) {
-          return 999;
-        }
-
+        if (!baseConfig || !baseConfig.fieldSchemas) {return 999;}
         const schemaFields = baseConfig.fieldSchemas[schema];
-        if (!schemaFields || !schemaFields.fields) {
-          return 999;
-        }
+        if (!schemaFields || !schemaFields.fields) {return 999;}
 
         let maxOrder = 0;
         schemaFields.fields.forEach(field => {
@@ -259,18 +213,11 @@
     }
 
     async onInit() {this.renderForm();}
-
     setupCustomEventListeners() {
       const saveBtn = this.querySelector('#saveBtn');
-      if (saveBtn) {
-        this.addEventListener(saveBtn, 'click', () => this.handleSave());
-      }
-
+      if (saveBtn) {this.addEventListener(saveBtn, 'click', () => this.handleSave());}
       const cancelBtn = this.querySelector('#cancelBtn');
-      if (cancelBtn) {
-        this.addEventListener(cancelBtn, 'click', () => this.handleCancel());
-      }
-
+      if (cancelBtn) {this.addEventListener(cancelBtn, 'click', () => this.handleCancel());}
       const configList = this.querySelector('#placeholderConfigList');
       if (configList) {
         this.addDelegatedListener(configList, '.placeholder-config-input', 'input', function() {
@@ -300,9 +247,7 @@
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
           
           if (field === 'type') {
-            const optionsField = configList.querySelector(
-              `.select-options-field[data-placeholder="${placeholder}"], .placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`
-            );
+            const optionsField = configList.querySelector(`.select-options-field[data-placeholder="${placeholder}"], .placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`);
             if (optionsField) {
               optionsField.style.display = (value === 'select' || value === 'select-or-textarea') ? 'block' : 'none';
             }
@@ -316,15 +261,12 @@
           
           if (value && (field === 'required' || field === 'useDotPlaceholder')) {
             const otherField = field === 'required' ? 'useDotPlaceholder' : 'required';
-            const otherCheckbox = configList.querySelector(
-              `.placeholder-config-checkbox[data-placeholder="${placeholder}"][data-field="${otherField}"]`
-            );
+            const otherCheckbox = configList.querySelector(`.placeholder-config-checkbox[data-placeholder="${placeholder}"][data-field="${otherField}"]`);
             if (otherCheckbox && otherCheckbox.checked) {
               otherCheckbox.checked = false;
               window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, otherField, false);
             }
           }
-          
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
         });
       }
@@ -341,21 +283,12 @@
     _setSelectValues() {
       this.newPlaceholders.forEach(placeholder => {
         const config = this.placeholderConfigs.get(placeholder);
-        
         const typeSelect = this.querySelector(`.placeholder-config-select[data-placeholder="${placeholder}"][data-field="type"]`);
-        if (typeSelect && config.type) {
-          typeSelect.value = config.type;
-        }
-        
+        if (typeSelect && config.type) {typeSelect.value = config.type;}
         const schemaSelect = this.querySelector(`.placeholder-config-select[data-placeholder="${placeholder}"][data-field="schema"]`);
-        if (schemaSelect && config.schema) {
-          schemaSelect.value = config.schema;
-        }
-        
+        if (schemaSelect && config.schema) {schemaSelect.value = config.schema;}
         const optionsField = this.querySelector(`.placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`);
-        if (optionsField) {
-          optionsField.style.display = (config.type === 'select' || config.type === 'select-or-textarea') ? 'block' : 'none';
-        }
+        if (optionsField) {optionsField.style.display = (config.type === 'select' || config.type === 'select-or-textarea') ? 'block' : 'none';}
       });
     }
 
@@ -376,33 +309,20 @@
       const errors = [];
       
       for (const [placeholder, config] of this.placeholderConfigs.entries()) {
-        if (!config.label || config.label.trim() === '') {
-          errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);
-        }
-        
-        if (!config.type) {
-          errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);
-        }
-        
+        if (!config.label || config.label.trim() === '') {errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);}
+        if (!config.type) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);}
         if ((config.type === 'select' || config.type === 'select-or-textarea') && (!config.options || config.options.length === 0)) {
           errors.push(`Placeholder "{{${placeholder}}}" cần có ít nhất một lựa chọn`);
         }
-        
-        if (!config.schema) {
-          errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);
-        }
+        if (!config.schema) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);}
       }
       
-      return {
-        valid: errors.length === 0,
-        errors
-      };
+      return {valid: errors.length === 0, errors};
     }
 
     async handleSave() {
       try {
         const validation = this.validateForm();
-        
         if (!validation.valid) {
           this._showErrorMessage('❌ Lỗi xác thực', validation.errors);
           return;
@@ -413,10 +333,7 @@
           if (config.order === null && config.type && config.schema) {
             config.order = this._getAutoOrder(config.type, config.schema);
           }
-          if (config.order === null) {
-            config.order = 999;
-          }
-          
+          if (config.order === null) {config.order = 999;}
           result[placeholder] = config;
         }
 

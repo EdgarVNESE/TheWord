@@ -395,7 +395,6 @@
 
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
-
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
@@ -459,7 +458,6 @@
                 const sgId = typeof sg === 'string' ? sg : sg.id;
                 return sgId === subgroupId;
               });
-              
               if (subgroup) {
                 return {
                   label: typeof subgroup === 'string' ? 'Thông tin' : (subgroup.label || 'Thông tin'),
@@ -490,7 +488,6 @@
       if (!groupId || !subgroupId) return;
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       const index = assignedSubgroups.indexOf(subgroupId);
-      
       if (index > -1) {
         assignedSubgroups.splice(index, 1);
         this.templateEntry.placeholders[groupId] = assignedSubgroups;
@@ -554,7 +551,6 @@
           </ul>
         </div>
       `;
-
       const existingErrors = container.querySelector('.validation-errors');
       if (existingErrors) {existingErrors.remove();}
       container.insertAdjacentHTML('afterbegin', errorHtml);

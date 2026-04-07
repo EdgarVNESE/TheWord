@@ -8,15 +8,15 @@
 !include "license-check.nsh"
 
 ; Application Information
-!define APP_NAME "TheWord"
-!define APP_VERSION "8.4.0"
+!define APP_NAME "PM Tích Hợp Hồ Sơ Địa Chính"
+!define APP_VERSION "8.5.0"
 !define APP_PUBLISHER "LuuTung0102"
 !define APP_DESCRIPTION "Hệ thống tự động hóa văn bản Word"
 !define APP_EXE "TheWord.exe"
 
 ; Installer settings
 Name "${APP_NAME}"
-OutFile "..\dist\TheWord 8.4.0.exe"
+OutFile "..\dist\PM Tích Hợp Hồ Sơ Địa Chính 8.5.exe"
 InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user

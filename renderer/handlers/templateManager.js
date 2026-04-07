@@ -114,9 +114,7 @@ async function updateForm() {
       const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
       const fullFolderPath = `${templatesRoot}\\${folderName}`;
       const ph = await window.ipcRenderer.invoke("get-template-placeholders", fullFolderPath);
-      if (Array.isArray(ph)) {
-        ph.forEach((p) => phSet.add(p));
-      }
+      if (Array.isArray(ph)) {ph.forEach((p) => phSet.add(p));}
     }
 
     let folderConfig = null;
@@ -125,11 +123,8 @@ async function updateForm() {
     if (selectedTemplates.length > 0) {
       const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
       folderPath = `${templatesRoot}\\${selectedTemplates[0]}`;
-      if (typeof window.loadFolderConfig === 'function') {
-        folderConfig = await window.loadFolderConfig(folderPath);
-      }
+      if (typeof window.loadFolderConfig === 'function') {folderConfig = await window.loadFolderConfig(folderPath);}
     }
-    
     if (folderConfig && typeof window.renderGenericForm === 'function') {
       await window.renderGenericForm([...phSet], folderConfig, folderPath);
     } else {
@@ -140,8 +135,7 @@ async function updateForm() {
     }
   } catch (error) {
     console.error('[Template] Error in updateForm:', error);
-    window.stateManager.getElement("formArea").innerHTML = 
-      `<p style='padding: 20px; color: #dc3545;'>⚠️ Lỗi khi tải form: ${error.message}</p>`;
+    window.stateManager.getElement("formArea").innerHTML = `<p style='padding: 20px; color: #dc3545;'>⚠️ Lỗi khi tải form: ${error.message}</p>`;
   }
 }
 
@@ -197,7 +191,6 @@ function setupTemplatePopovers() {
     hideAll();
     rightPop.style.display = willShow ? 'block' : 'none';
   });
-
   document.addEventListener('click', (e) => {if (!e.target.closest('.template-popover') && !e.target.closest('.template-controls')) {hideAll();}});
 }
 

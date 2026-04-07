@@ -1,6 +1,5 @@
 (function() {
   function setupKeyboardShortcuts() {document.addEventListener('keydown', handleKeyboardShortcut);}
-
   function handleKeyboardShortcut(event) {
     const activeElement = document.activeElement;
     const isInputField = activeElement && (
@@ -48,7 +47,6 @@
         showWarning('Vui lòng chọn file trước khi xuất Word');
         return;
       }
-
       if (window.mainAppInstance && typeof window.mainAppInstance.handleExport === 'function') {
         window.mainAppInstance.handleExport();
       } else {
@@ -65,7 +63,6 @@
         showWarning('Vui lòng chọn file trước khi lưu dữ liệu');
         return;
       }
-
       const formData = window.mainAppInstance.collectFormData();
       const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
       const defaultValues = {
@@ -79,11 +76,9 @@
       Object.keys(formData).forEach(key => {
         const value = formData[key];
         if (value === null || value === undefined || value === '') {return; }
-        
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
         const fieldName = match ? match[1] : key;
         const suffix = match ? match[2] : '';
-        
         if (!groupedData[suffix]) {groupedData[suffix] = {};}
         groupedData[suffix][key] = { value, fieldName };
       });
@@ -92,14 +87,9 @@
       Object.keys(groupedData).forEach(suffix => {
         const groupFields = groupedData[suffix];
         const hasNonGTInGroup = Object.values(groupFields).some(field => {return !genderFields.includes(field.fieldName);});
-        
         Object.keys(groupFields).forEach(key => {
           const { value, fieldName } = groupFields[key];
-          
-          if (genderFields.includes(fieldName) && 
-              defaultValues[fieldName] && 
-              defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
-          
+          if (genderFields.includes(fieldName) && defaultValues[fieldName] && defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
           if (fieldName === 'Ngay_Full') {
             const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
             const ngay = formData.Ngay ? formData.Ngay.trim() : '';
@@ -130,10 +120,7 @@
         const config = renderParams?.config;
         const reusedGroups = window.stateManager?.getReusedGroups?.();
         const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-        const saved = window.sessionStorageManager.saveFormData(
-          window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config
-        );
-
+        const saved = window.sessionStorageManager.saveFormData(window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
         if (saved) {
           showSuccess(`Đã lưu ${Object.keys(filteredData).length} trường dữ liệu`);
         } else {
@@ -172,7 +159,6 @@
               input.value = '';
               if (input.getAttribute('data-level') !== 'province') {input.disabled = true;}
             });
-
             if (window.stateManager) {
               window.stateManager.state.reusedGroups = new Set();
               window.stateManager.state.reusedGroupSources = new Map();
@@ -213,6 +199,5 @@
       showError('Lỗi khi chuyển profile');
     }
   }
-
   if (typeof window !== 'undefined') {window.setupKeyboardShortcuts = setupKeyboardShortcuts;}
 })();

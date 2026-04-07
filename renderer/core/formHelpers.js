@@ -27,7 +27,6 @@ function cleanNumberValue(value) {
     const separator = hasComma && !hasDot ? ',' : (hasDot && !hasComma ? '.' : (cleaned.indexOf(',') < cleaned.indexOf('.') ? '.' : ','));
     cleaned = parts[0] + separator + parts.slice(1).join('');
   }
-  
   return cleaned;
 }
 
@@ -50,18 +49,14 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
 }
 
 function setupNumberOnlyInput(el) {
-  const handleInput = (e) => {
-    e.target.value = cleanNumberValue(e.target.value);
-  };
+  const handleInput = (e) => {e.target.value = cleanNumberValue(e.target.value);};
   const handleBlur = (e) => {
     let rawValue = cleanNumberValue(e.target.value);
     if (!rawValue || rawValue === '.' || rawValue === ',') {
       e.target.value = '';
       return;
     }
-    if (rawValue.endsWith('.') || rawValue.endsWith(',')) {
-      rawValue = rawValue.slice(0, -1);
-    }
+    if (rawValue.endsWith('.') || rawValue.endsWith(',')) {rawValue = rawValue.slice(0, -1);}
     e.target.value = rawValue;
   };
   el.addEventListener("input", handleInput);
@@ -79,9 +74,7 @@ function setupNumericInput(el, maxLength) {
   };
   const handlePaste = (e) => {
     e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits(
-      (e.clipboardData || window.clipboardData).getData("text")
-    ).slice(0, maxLength);
+    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, maxLength);
     document.execCommand("insertText", false, text);
   };
   el.addEventListener("input", handleInput);
@@ -137,9 +130,7 @@ function setupCCCDInput(el) {
   el.addEventListener("blur", handleBlur);
   el.addEventListener("paste", (e) => {
     e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits(
-      (e.clipboardData || window.clipboardData).getData("text")
-    ).slice(0, 12);
+    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, 12);
     document.execCommand("insertText", false, text);
   });
 }
@@ -150,9 +141,7 @@ function setupPhoneInput(el) {
   const handleBlur = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
     if (!value) return;
-    e.target.value = (window.REGEX.PHONE_PATTERN.test(value) && window.formatPhoneNumber) 
-      ? window.formatPhoneNumber(value) || value 
-      : value;
+    e.target.value = (window.REGEX.PHONE_PATTERN.test(value) && window.formatPhoneNumber) ? window.formatPhoneNumber(value) || value : value;
   };
   el.addEventListener("input", handleInput);
   el.addEventListener("focus", handleFocus);
@@ -253,14 +242,11 @@ function setupDiaChiInput(el) {
 }
 
 function setupSelectOrTextareaInput(selectEl) {}
-
 function setupEditableSelectInput(textarea) {
   const wrapper = textarea.closest('.editable-select-wrapper');
   if (!wrapper) return;
-  
   const dropdown = wrapper.querySelector('.editable-select-dropdown');
   if (!dropdown) return;
-  
   const fieldName = textarea.getAttribute('data-ph');
   if (!fieldName) {
     console.warn('Field name not found for textarea:', textarea);
@@ -274,14 +260,8 @@ function setupEditableSelectInput(textarea) {
         console.error('IPC renderer not available');
         return false;
       }
-      
-      await window.ipcRenderer.invoke('update-field-options', {
-        fieldName: fieldName,
-        options: newOptions
-      });
-    
+      await window.ipcRenderer.invoke('update-field-options', {fieldName: fieldName,options: newOptions});
       textarea.setAttribute('data-options', JSON.stringify(newOptions));
-      
       return true;
     } catch (error) {
       console.error('Failed to update options:', error);
@@ -292,14 +272,8 @@ function setupEditableSelectInput(textarea) {
   let options = getCurrentOptions();
   let selectedIndex = -1;
   
-  textarea.addEventListener('focus', () => {
-    showDropdown();
-  });
-  
-  textarea.addEventListener('input', () => {
-    showDropdown();
-  });
-  
+  textarea.addEventListener('focus', () => {showDropdown();});
+  textarea.addEventListener('input', () => {showDropdown();});
   textarea.addEventListener('blur', () => {
     setTimeout(async () => {
       const value = textarea.value.trim();
@@ -336,18 +310,12 @@ function setupEditableSelectInput(textarea) {
   });
   
   document.addEventListener('click', (e) => {
-    if (!wrapper.contains(e.target)) {
-      hideDropdown();
-    }
+    if (!wrapper.contains(e.target)) {hideDropdown();}
   });
   
   async function deleteOption(optionValue) {
-    const confirmed = await window.notificationManager.confirm(
-      `Bạn có chắc muốn xóa "${optionValue}"?`
-    );
-    
+    const confirmed = await window.notificationManager.confirm(`Bạn có chắc muốn xóa "${optionValue}"?`);
     if (!confirmed) return false;
-    
     const newOptions = options.filter(opt => opt !== optionValue);
     const success = await updateBaseConfigOptions(newOptions);
     if (success) {
@@ -360,9 +328,7 @@ function setupEditableSelectInput(textarea) {
   
   function showDropdown() {
     const searchText = textarea.value.toLowerCase();
-    const filteredOptions = options.filter(opt => 
-      opt.toLowerCase().includes(searchText)
-    );
+    const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchText));
     
     if (filteredOptions.length === 0) {
       hideDropdown();
@@ -372,9 +338,7 @@ function setupEditableSelectInput(textarea) {
     dropdown.innerHTML = filteredOptions.map((opt, index) => {
       return `
         <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
-          <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">
-            ${opt}
-          </div>
+          <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">${opt}</div>
           <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" title="Xóa">×</button>
         </div>
       `;
@@ -397,9 +361,7 @@ function setupEditableSelectInput(textarea) {
         e.stopPropagation();
         const optionValue = btn.getAttribute('data-value');
         const success = await deleteOption(optionValue);
-        if (success) {
-          showDropdown();
-        }
+        if (success) {showDropdown();}
       });
     });
   }
@@ -469,14 +431,11 @@ function setupCustomSelectInput(input) {
   });
   
   document.addEventListener('click', (e) => {
-    if (!wrapper.contains(e.target)) {
-      hideDropdown();
-    }
+    if (!wrapper.contains(e.target)) {hideDropdown();}
   });
   
   function showDropdown() {
     const currentValue = input.value;
-    
     dropdown.innerHTML = options.map((opt, index) => {
       const isSelected = opt === currentValue;
       return `
@@ -528,8 +487,6 @@ function setupCustomSelectInput(input) {
   }
 }
 
-
-
 function setupCurrencyLikeInput(el, textKey) {
   const handleInput = (e) => {
     e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
@@ -545,9 +502,7 @@ function setupCurrencyLikeInput(el, textKey) {
     
     if (window.numberToVietnameseWords) {
       const moneyText = window.numberToVietnameseWords(value);
-      if (textField && moneyText) {
-        textField.value = moneyText;
-      }
+      if (textField && moneyText) {textField.value = moneyText;}
     }
   };
   el.addEventListener("input", handleInput);
@@ -569,7 +524,6 @@ function setupCurrencyInput(el) {
   }
   
   setupCurrencyLikeInput(el, textKey);
-  
   const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const fieldDef = phMapping[ph];
   if (fieldDef && fieldDef.aliases) {
@@ -587,9 +541,7 @@ function setupCurrencyInput(el) {
     }
     
     el.addEventListener('blur', () => {
-      if (textField && aliasTextField) {
-        aliasTextField.value = textField.value;
-      }
+      if (textField && aliasTextField) {aliasTextField.value = textField.value;}
     });
   }
 }
@@ -640,7 +592,6 @@ function setupCompassInput(el) {
         aliasTextField.className = 'input-field';
         document.body.appendChild(aliasTextField);
       }
-      
       aliasTextField.value = textField.value;
     }
   });
@@ -785,9 +736,7 @@ function setupLandTypeInput(el, id) {
       dropdown.style.display = "none";
     }
   });
-  const handleClickOutside = (e) => {
-    if (!el?.contains(e.target) && !dropdown?.contains(e.target)) {dropdown.style.display = "none";}
-  };
+  const handleClickOutside = (e) => {if (!el?.contains(e.target) && !dropdown?.contains(e.target)) {dropdown.style.display = "none";}};
   document.addEventListener("click", handleClickOutside);
   if (!el._cleanupFunctions) el._cleanupFunctions = [];
   el._cleanupFunctions.push(() => document.removeEventListener("click", handleClickOutside));
@@ -827,7 +776,6 @@ function setupHTSDInput(fieldWrapper, inputId) {
       toggle.classList.remove('active');
       content.classList.add('hidden');
     }
-    
     updateHiddenValue();
   };
   
@@ -854,7 +802,6 @@ function fillHTSDField(groupData, targetSuffix) {
   if (!value) return;
   const fieldName = targetSuffix ? `HTSD${targetSuffix}` : 'HTSD';
   const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
-
   if (!htsdContainer) return;
   const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');
   const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
@@ -910,10 +857,8 @@ function fillHTSDField(groupData, targetSuffix) {
 function setupFlatpickr(selector, config = {}) {
   try {
     if (typeof flatpickr === "undefined") return;
-    
     const inputs = document.querySelectorAll(selector);
     if (inputs.length === 0) return;
-    
     const defaultLocale = {
       firstDayOfWeek: 1,
       weekdays: {
@@ -928,7 +873,6 @@ function setupFlatpickr(selector, config = {}) {
     
     inputs.forEach((input) => {
       if (input._flatpickr) input._flatpickr.destroy();
-      
       const flatpickrConfig = {
         allowInput: true,
         locale: defaultLocale,
@@ -942,7 +886,6 @@ function setupFlatpickr(selector, config = {}) {
         const currentValue = input.value.trim();
         const isYearOnly = /^\d{4}$/.test(currentValue);
         if (!isYearOnly) {createFlatpickr();}
-        
         input.addEventListener('input', function(e) {
           const val = e.target.value.trim();
           const isYearOnly = /^\d{4}$/.test(val);
@@ -1008,14 +951,11 @@ function setupDatetimeInputs() {
       setTimeout(() => {
         const timeContainer = instance.calendarContainer.querySelector('.flatpickr-time');
         if (!timeContainer) return;
-        
         const hourWrapper = timeContainer.querySelector('.flatpickr-hour');
         const minuteWrapper = timeContainer.querySelector('.flatpickr-minute');
-        
         if (hourWrapper && !hourWrapper.parentNode.querySelector('.time-label-hour')) {
           hourWrapper.type = 'number';
           hourWrapper.addEventListener('focus', function() {this.select();});
-          
           const hourLabel = document.createElement('span');
           hourLabel.className = 'time-label time-label-hour';
           hourLabel.textContent = 'giờ';
@@ -1033,9 +973,7 @@ function setupDatetimeInputs() {
           minuteWrapper.parentNode.appendChild(minuteLabel);
         }
         
-        if (!timeContainer.classList.contains('time-labeled')) {
-          timeContainer.classList.add('time-labeled');
-        }
+        if (!timeContainer.classList.contains('time-labeled')) {timeContainer.classList.add('time-labeled');}
       }, 100);
     }
   });
@@ -1053,9 +991,7 @@ function setupAddressSelects() {
     const provinceInput = document.getElementById(`${groupId}_province`);
     const wardInput = document.getElementById(`${groupId}_ward`);
     const villageInput = document.getElementById(`${groupId}_village`);
-    if (provinceInput && wardInput && villageInput) {
-      setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId);
-    }
+    if (provinceInput && wardInput && villageInput) {setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId);}
   });
 }
 
@@ -1067,12 +1003,9 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   provinceInput._addressSetup = addressSetup;
   wardInput._addressSetup = addressSetup;
   villageInput._addressSetup = addressSetup;
-  const filterProvinces = (query) => window.addressData?.filter(p => 
-    p.name.toLowerCase().includes(query.toLowerCase())) || [];
-  const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => 
-    w.name.toLowerCase().includes(query.toLowerCase())) || [];
-  const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => 
-    v.toLowerCase().includes(query.toLowerCase())) || [];
+  const filterProvinces = (query) => window.addressData?.filter(p => p.name.toLowerCase().includes(query.toLowerCase())) || [];
+  const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => w.name.toLowerCase().includes(query.toLowerCase())) || [];
+  const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => v.toLowerCase().includes(query.toLowerCase())) || [];
   const showDropdown = (dropdown, items, onSelect, isVillageDropdown = false) => {
     if (isVillageDropdown && items.length > 0) {
       dropdown.innerHTML = items.map((item, idx) => 
@@ -1084,13 +1017,10 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       dropdown.querySelectorAll('.village-item').forEach((el, idx) => {
         const nameSpan = el.querySelector('.village-name');
         const deleteBtn = el.querySelector('.village-delete-btn');
-        
         nameSpan.onclick = () => onSelect(items[idx]);
-        
         deleteBtn.onclick = async (e) => {
           e.stopPropagation();
           const villageName = deleteBtn.getAttribute('data-village');
-          
           if (!window.notificationManager || !window.notificationManager.confirm) {
             if (!confirm(`Xóa thôn "${villageName}"?`)) return;
           } else {
@@ -1111,17 +1041,13 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
                     await window.ipcRenderer.invoke('address-write', addressData);
                     window.addressData = addressData;
                     addressSetup.selectedWard.villages = ward.villages;
-                    
                     if (window.notificationManager && window.notificationManager.success) {
                       window.notificationManager.success(`Đã xóa thôn: "${villageName}"`);
                     } else if (window.showSuccess) {
                       window.showSuccess(`Đã xóa thôn: "${villageName}"`);
                     }
                     
-                    if (villageInput.value === villageName) {
-                      villageInput.value = '';
-                    }
-                    
+                    if (villageInput.value === villageName) {villageInput.value = '';}
                     hideDropdown(dropdown);
                   }
                 }
@@ -1235,14 +1161,11 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
-  
   villageInput.addEventListener('blur', async () => {
     const enteredValue = villageInput.value.trim();
     if (!enteredValue || !addressSetup.selectedWard) return;
-    
     const existingVillages = addressSetup.selectedWard.villages || [];
     const villageExists = existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase());
-    
     if (!villageExists && window.ipcRenderer) {
       try {
         const addressData = await window.ipcRenderer.invoke('address-read');
@@ -1255,18 +1178,13 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
               await window.ipcRenderer.invoke('address-write', addressData);
               window.addressData = addressData;
               addressSetup.selectedWard.villages = ward.villages;
-              
-              if (window.showSuccess) {
-                window.showSuccess(`Đã lưu thôn mới: "${enteredValue}"`);
-              }
+              if (window.showSuccess) {window.showSuccess(`Đã lưu thôn mới: "${enteredValue}"`);}
             }
           }
         }
       } catch (error) {
         console.error('Error saving new village:', error);
-        if (window.showError) {
-          window.showError('Không thể lưu thôn mới');
-        }
+        if (window.showError) {window.showError('Không thể lưu thôn mới');}
       }
     }
   });
@@ -1329,10 +1247,7 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
     if (!dropdown) return;
     selectedIndex = -1;
     const landKeys = getLandKeys();
-    const filtered = landKeys.filter(key => 
-      !excludeCodes.includes(key) && 
-      (!query || key.toUpperCase().includes(query.toUpperCase()))
-    );
+    const filtered = landKeys.filter(key => !excludeCodes.includes(key) && (!query || key.toUpperCase().includes(query.toUpperCase())));
     dropdown.innerHTML = filtered.map(key => {
       const desc = window.landTypeMap?.[key] || key;
       return `<div class="suggestion-item" data-key="${key}">${key}: ${desc}</div>`;
@@ -1440,12 +1355,7 @@ function setupLandTypeDetailInput(container, inputId) {
       deleteBtn.className = 'tag-delete';
       deleteBtn.innerHTML = '×';
       deleteBtn.title = 'Xóa';
-      deleteBtn.onclick = (e) => {
-        e.stopPropagation();
-        tags.splice(idx, 1);
-        renderTags();
-        updateHiddenValue();
-      };
+      deleteBtn.onclick = (e) => {e.stopPropagation(); tags.splice(idx, 1); renderTags(); updateHiddenValue();};
       tagEl.appendChild(codeSpan);
       tagEl.appendChild(locationSpan);
       tagEl.appendChild(areaSpan);
@@ -1478,7 +1388,6 @@ function setupLandTypeDetailInput(container, inputId) {
   typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
   typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
   typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, locationInput);});
-
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1537,9 +1446,7 @@ function setupLandTypeDetailInput(container, inputId) {
   if (hiddenInput?.value) {
     hiddenInput.value.trim().split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
       const [code, location, area] = part.split('|');
-      if (code) {
-        tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });
-      }
+      if (code) {tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });}
     });
     renderTags();
   }
@@ -1550,9 +1457,7 @@ function setupLandTypeDetailInput(container, inputId) {
     if (currentValue) {
       currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
         const [code, location, area] = part.split('|');
-        if (code) {
-          tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });
-        }
+        if (code) {tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });}
       });
     }
     renderTags();
@@ -1643,18 +1548,9 @@ function setupLandTypeSizeInput(container, inputId) {
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  typeInput.addEventListener('input', (e) => {
-    dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
-  });
-
-  typeInput.addEventListener('focus', () => {
-    dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
-  });
-
-  typeInput.addEventListener('keydown', (e) => {
-    dropdownHelper.handleKeydown(e, areaInput);
-  });
-
+  typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
+  typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
+  typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, areaInput);});
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1705,9 +1601,7 @@ function setupLandTypeSizeInput(container, inputId) {
   if (hiddenInput?.value) {
     hiddenInput.value.trim().split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
       const [code, area] = part.split('|');
-      if (code) {
-        tags.push({ code: code.trim(), area: area?.trim() || '' });
-      }
+      if (code) {tags.push({ code: code.trim(), area: area?.trim() || '' });}
     });
     renderTags();
   }
@@ -1717,9 +1611,7 @@ function setupLandTypeSizeInput(container, inputId) {
     if (currentValue) {
       currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
         const [code, area] = part.split('|');
-        if (code) {
-          tags.push({ code: code.trim(), area: area?.trim() || '' });
-        }
+        if (code) {tags.push({ code: code.trim(), area: area?.trim() || '' });}
       });
     }
     renderTags();
@@ -1735,55 +1627,34 @@ function reSetupAllInputs() {
   setupAddressSelects();
   setupTabNavigation();
   
-  if (typeof window.setupAddressCopyPaste === 'function') {
-    window.setupAddressCopyPaste();
-  }
-
-  document.querySelectorAll('input.number-only').forEach(input => {
-    setupNumberOnlyInput(input);
-  });
-
+  if (typeof window.setupAddressCopyPaste === 'function') {window.setupAddressCopyPaste();}
+  document.querySelectorAll('input.number-only').forEach(input => {setupNumberOnlyInput(input);});
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {
     input.removeAttribute('maxlength');
     setupCCCDInput(input);
   });
 
-  document.querySelectorAll('input[data-ph*="SDT"], input[data-ph*="Phone"]').forEach(input => {
-    setupPhoneInput(input);
-  });
-
+  document.querySelectorAll('input[data-ph*="SDT"], input[data-ph*="Phone"]').forEach(input => {setupPhoneInput(input);});
   document.querySelectorAll('input[data-ph*="MST"]').forEach(input => {
     input.removeAttribute('maxlength');
     setupMSTInput(input);
   });
 
-  document.querySelectorAll('input[data-ph*="Email"], input[data-ph*="EMAIL"]').forEach(input => {
-    setupEmailInput(input);
-  });
-
+  document.querySelectorAll('input[data-ph*="Email"], input[data-ph*="EMAIL"]').forEach(input => {setupEmailInput(input);});
   document.querySelectorAll('input[data-ph*="Name"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph && ph.includes('NamePG')) return;
     setupNameInput(input);
   });
   
-  document.querySelectorAll('input[data-ph="Dia_Chi"]').forEach(input => {
-    setupDiaChiInput(input);
-  });
-
+  document.querySelectorAll('input[data-ph="Dia_Chi"]').forEach(input => {setupDiaChiInput(input);});
   document.querySelectorAll('input[data-ph^="Money"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph?.match(/^Money\d*$/)) setupMoneyInput(input);
   });
 
-  document.querySelectorAll('input[data-type="compass"]').forEach(input => {
-    setupCompassInput(input);
-  });
-  
-  document.querySelectorAll('input[data-type="currency"]').forEach(input => {
-    setupCurrencyInput(input);
-  });
-  
+  document.querySelectorAll('input[data-type="compass"]').forEach(input => {setupCompassInput(input);});
+  document.querySelectorAll('input[data-type="currency"]').forEach(input => {setupCurrencyInput(input);});
   document.querySelectorAll('input[data-ph^="S"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph?.match(/^S\d*$/)) setupSFieldInput(input);
@@ -1851,9 +1722,7 @@ function cleanupAllEventListeners() {
     }
     delete input.dataset.landTypeSetup;
   });
-  document.querySelectorAll('.land-type-dropdown').forEach(dropdown => {
-    dropdown.style.display = 'none';
-  });
+  document.querySelectorAll('.land-type-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
 }
 
 function formatInputValue(value, ph, map) {
@@ -1920,15 +1789,10 @@ function setupLandPriceRefInput(input, inputId) {
   const displayContainer = document.getElementById(`${inputId}_display`);
   
   if (!displayContainer) return;
-  
-  if (!input.dataset.landPriceData) {
-    input.dataset.landPriceData = JSON.stringify([]);
-  }
-  
+  if (!input.dataset.landPriceData) {input.dataset.landPriceData = JSON.stringify([]);}
   const updateDisplay = () => {
     try {
       const landPrices = JSON.parse(input.dataset.landPriceData || '[]');
-      
       if (!landPrices || landPrices.length === 0) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
         return;
@@ -1937,12 +1801,8 @@ function setupLandPriceRefInput(input, inputId) {
       const chipsHtml = landPrices.map((lp) => {
         const parts = [];
         if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-          parts.push(`từ ${lp.roadFrom}`);
-        }
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
-          parts.push(`đến ${lp.roadTo}`);
-        }
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
         const text = parts.join(' ');
         const position = lp.position || 1;
         
@@ -1968,7 +1828,6 @@ function setupLandPriceRefInput(input, inputId) {
   
   const handleClick = async (e) => {
     if (e.target.closest('button')) return;
-    
     if (!window.landPriceUI) {
       showError('Land Price UI chưa được khởi tạo');
       return;
@@ -1976,9 +1835,7 @@ function setupLandPriceRefInput(input, inputId) {
     
     window._landPriceRefSelectMode = true;
     window._landPriceRefTargetInput = input;
-    
     await window.landPriceUI.open();
-    
     const modal = document.getElementById('landPriceModal');
     if (modal) {
       const handleRowClick = (e) => {
@@ -1988,9 +1845,7 @@ function setupLandPriceRefInput(input, inputId) {
         if (copyBtn || editBtn) {
           e.preventDefault();
           e.stopPropagation();
-          
           let landPriceId;
-          
           if (copyBtn) {
             landPriceId = copyBtn.getAttribute('onclick').match(/'([^']+)'/)[1];
           } else if (editBtn) {
@@ -1998,15 +1853,10 @@ function setupLandPriceRefInput(input, inputId) {
           }
           
           if (!landPriceId) return;
-          
           const landPrice = window.landPriceManager.getLandPriceById(landPriceId);
-          
           if (landPrice) {
             showPositionInputModal((position) => {
-              if (!position || position < 1) {
-                return;
-              }
-              
+              if (!position || position < 1) {return;}
               let landPrices = [];
               try {
                 landPrices = JSON.parse(input.dataset.landPriceData || '[]');
@@ -2035,7 +1885,6 @@ function setupLandPriceRefInput(input, inputId) {
       };
       
       modal.addEventListener('click', handleRowClick);
-      
       const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
       window.landPriceUI.hide = function() {
         modal.removeEventListener('click', handleRowClick);
@@ -2049,19 +1898,12 @@ function setupLandPriceRefInput(input, inputId) {
   
   const saveLandPriceSelection = (input, landPrices, position) => {
     landPrices.sort((a, b) => a.position - b.position);
-    
     input.dataset.landPriceData = JSON.stringify(landPrices);
-    
     const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
     input.value = JSON.stringify(dataToSave);
-    
     updateDisplay();
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    
-    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {
-      window.landPriceUI.updateSelectedItemsList();
-    }
-    
+    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {window.landPriceUI.updateSelectedItemsList();}
     showSuccess(`Đã thêm vị trí ${position}`);
   };
   
@@ -2123,11 +1965,9 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
   try {
     let landPrices = JSON.parse(input.dataset.landPriceData || '[]');
     landPrices = landPrices.filter(lp => lp.position !== position);
-    
     input.dataset.landPriceData = JSON.stringify(landPrices);
     const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
     input.value = JSON.stringify(dataToSave);
-    
     const displayContainer = document.getElementById(`${inputId}_display`);
     if (displayContainer) {
       if (landPrices.length === 0) {
@@ -2136,12 +1976,8 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
         const chipsHtml = landPrices.map((lp) => {
           const parts = [];
           if (lp.subUnit) parts.push(lp.subUnit);
-          if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-            parts.push(`từ ${lp.roadFrom}`);
-          }
-          if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
-            parts.push(`đến ${lp.roadTo}`);
-          }
+          if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
+          if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
           const text = parts.join(' ');
           const pos = lp.position || 1;
           
@@ -2162,9 +1998,7 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
     }
     
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {
-      window.landPriceUI.updateSelectedItemsList();
-    }
+    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {window.landPriceUI.updateSelectedItemsList();}
   } catch (e) {
     console.error('Error removing chip:', e);
   }
@@ -2172,25 +2006,14 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
 
 function formatLandPriceDisplay(landPrice) {
   const parts = [];
-  
-  if (landPrice.subUnit) {
-    parts.push(landPrice.subUnit);
-  }
-  
-  if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-    parts.push(`đoạn từ ${landPrice.roadFrom}`);
-  }
-  
-  if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-    parts.push(`đến ${landPrice.roadTo}`);
-  }
-  
+  if (landPrice.subUnit) {parts.push(landPrice.subUnit);}
+  if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
+  if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
   return parts.join(' ');
 }
 
 function formatMultipleLandPrices(landPrices) {
   if (!Array.isArray(landPrices) || landPrices.length === 0) return '';
-  
   return landPrices.map((lp, index) => {
     const text = formatLandPriceDisplay(lp);
     return `Vị trí ${index + 1}: ${text}`;
@@ -2202,15 +2025,11 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
-    
     const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"][data-type="land_price_ref"]`);
     if (!hiddenInput) return;
-    
     const inputId = hiddenInput.id;
     const displayContainer = document.getElementById(`${inputId}_display`);
-    
     if (!displayContainer) return;
-    
     if (!window.landPriceManager) {
       console.warn('landPriceManager not available');
       return;
@@ -2259,16 +2078,11 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
     if (landPrices.length > 0) {
       hiddenInput.value = JSON.stringify(dataArray);
       hiddenInput.dataset.landPriceData = JSON.stringify(landPrices);
-      
       const chipsHtml = landPrices.map((lp) => {
         const parts = [];
         if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-          parts.push(`từ ${lp.roadFrom}`);
-        }
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
-          parts.push(`đến ${lp.roadTo}`);
-        }
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
         const text = parts.join(' ');
         const position = lp.position || 1;
         
@@ -2302,30 +2116,14 @@ function showPositionInputModal(callback) {
   
   const modal = document.createElement('div');
   modal.id = 'positionInputModal';
-  modal.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10000;
+  modal.style.cssText = `position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5);
+    display: flex; align-items: center; justify-content: center; z-index: 10000;
   `;
   
   modal.innerHTML = `
     <div style="background: var(--bg-primary); padding: 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 320px;">
       <h3 style="margin: 0 0 16px 0; color: var(--text-primary); font-size: 1.1em;">Chọn số vị trí</h3>
-      <input 
-        type="number" 
-        id="positionInput" 
-        min="1" 
-        placeholder="Nhập số vị trí (1, 2, 3...)" 
-        style="width: 100%; padding: 10px; border: 2px solid var(--border-primary); border-radius: 6px; font-size: 1em; background: var(--bg-secondary); color: var(--text-primary); box-sizing: border-box;"
-        autofocus
-      />
+      <input type="number" id="positionInput" min="1" placeholder="Nhập số vị trí (1, 2, 3...)" style="width: 100%; padding: 10px; border: 2px solid var(--border-primary); border-radius: 6px; font-size: 1em; background: var(--bg-secondary); color: var(--text-primary); box-sizing: border-box;"autofocus/>
       <div style="display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end;">
         <button id="positionCancelBtn" style="padding: 8px 16px; border: 2px solid var(--border-primary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 6px; cursor: pointer; font-size: 0.9em;">Hủy</button>
         <button id="positionOkBtn" style="padding: 8px 16px; border: none; background: var(--accent-blue); color: white; border-radius: 6px; cursor: pointer; font-size: 0.9em; font-weight: 600;">Xác nhận</button>
@@ -2334,13 +2132,10 @@ function showPositionInputModal(callback) {
   `;
   
   document.body.appendChild(modal);
-  
   const input = document.getElementById('positionInput');
   const okBtn = document.getElementById('positionOkBtn');
   const cancelBtn = document.getElementById('positionCancelBtn');
-  
   input.focus();
-  
   const handleOk = () => {
     const value = parseInt(input.value);
     if (isNaN(value) || value < 1) {
@@ -2352,13 +2147,9 @@ function showPositionInputModal(callback) {
     callback(value);
   };
   
-  const handleCancel = () => {
-    modal.remove();
-  };
-  
+  const handleCancel = () => {modal.remove();};
   okBtn.addEventListener('click', handleOk);
   cancelBtn.addEventListener('click', handleCancel);
-  
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       handleOk();
@@ -2368,9 +2159,7 @@ function showPositionInputModal(callback) {
   });
   
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      handleCancel();
-    }
+    if (e.target === modal) {handleCancel();}
   });
 }
 
@@ -2380,18 +2169,7 @@ function showConfirmModal(message, callback) {
   
   const modal = document.createElement('div');
   modal.id = 'confirmModal';
-  modal.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10000;
-  `;
+  modal.style.cssText = `position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;z-index: 10000;`;
   
   modal.innerHTML = `
     <div style="background: var(--bg-primary); padding: 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 320px; max-width: 480px;">
@@ -2405,12 +2183,9 @@ function showConfirmModal(message, callback) {
   `;
   
   document.body.appendChild(modal);
-  
   const yesBtn = document.getElementById('confirmYesBtn');
   const noBtn = document.getElementById('confirmNoBtn');
-  
   yesBtn.focus();
-  
   const handleYes = () => {
     modal.remove();
     callback(true);
@@ -2423,7 +2198,6 @@ function showConfirmModal(message, callback) {
   
   yesBtn.addEventListener('click', handleYes);
   noBtn.addEventListener('click', handleNo);
-  
   document.addEventListener('keydown', function handleKeydown(e) {
     if (e.key === 'Enter') {
       handleYes();
@@ -2435,15 +2209,12 @@ function showConfirmModal(message, callback) {
   });
   
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      handleNo();
-    }
+    if (e.target === modal) {handleNo();}
   });
 }
 
 window.showPositionInputModal = showPositionInputModal;
 window.showConfirmModal = showConfirmModal;
-
 let copiedAddressData = null;
 let addressCopyPasteInitialized = false;
 
@@ -2456,39 +2227,23 @@ function setupAddressCopyPaste() {
       const btn = e.target.classList.contains('copy-address-btn') ? e.target : e.target.closest('.copy-address-btn');
       const groupId = btn.getAttribute('data-address-group');
       const addressGroup = document.getElementById(groupId);
-      
       if (!addressGroup) return;
-      
       const provinceInput = addressGroup.querySelector('input[data-level="province"]');
       const wardInput = addressGroup.querySelector('input[data-level="ward"]');
       const villageInput = addressGroup.querySelector('input[data-level="village"]');
-      
       if (!provinceInput) return;
-      
       const provinceValue = provinceInput.value.trim();
       const wardValue = wardInput ? wardInput.value.trim() : '';
       const villageValue = villageInput ? villageInput.value.trim() : '';
-      
       if (!provinceValue && !wardValue && !villageValue) {
         showError('Không có dữ liệu địa chỉ để copy');
         return;
       }
       
-      copiedAddressData = {
-        province: provinceValue,
-        ward: wardValue,
-        village: villageValue,
-        provinceSetup: provinceInput._addressSetup || null
-      };
-      
+      copiedAddressData = {province: provinceValue,ward: wardValue, village: villageValue, provinceSetup: provinceInput._addressSetup || null};
       btn.style.background = '#2196F3';
       btn.innerHTML = '✓';
-      
-      setTimeout(() => {
-        btn.style.background = '#4CAF50';
-        btn.innerHTML = '📋';
-      }, 1500);
-      
+      setTimeout(() => {btn.style.background = '#4CAF50'; btn.innerHTML = '📋';}, 1500);
       showSuccess('Đã copy địa chỉ! Nhấn Ctrl+V ở ô địa chỉ khác để dán');
     }
   });
@@ -2496,35 +2251,24 @@ function setupAddressCopyPaste() {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
       const activeElement = document.activeElement;
-      
       if (!activeElement) return;
-      
       const addressGroup = activeElement.closest('.address-group');
       if (!addressGroup || !copiedAddressData) return;
-      
       const isAddressInput = activeElement.hasAttribute('data-level');
       if (!isAddressInput) return;
-      
       e.preventDefault();
-      
       const provinceInput = addressGroup.querySelector('input[data-level="province"]');
       const wardInput = addressGroup.querySelector('input[data-level="ward"]');
       const villageInput = addressGroup.querySelector('input[data-level="village"]');
-      
       if (!provinceInput) return;
-      
       if (copiedAddressData.province) {
         provinceInput.value = copiedAddressData.province;
         provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
         provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
-        
         if (copiedAddressData.provinceSetup && provinceInput._addressSetup) {
           provinceInput._addressSetup.selectedProvince = copiedAddressData.provinceSetup.selectedProvince;
         }
-        
-        if (wardInput) {
-          wardInput.disabled = false;
-        }
+        if (wardInput) {wardInput.disabled = false;}
       }
       
       setTimeout(() => {
@@ -2533,13 +2277,8 @@ function setupAddressCopyPaste() {
           wardInput.dispatchEvent(new Event('input', { bubbles: true }));
           wardInput.dispatchEvent(new Event('change', { bubbles: true }));
           
-          if (copiedAddressData.provinceSetup && wardInput._addressSetup) {
-            wardInput._addressSetup.selectedWard = copiedAddressData.provinceSetup.selectedWard;
-          }
-          
-          if (villageInput) {
-            villageInput.disabled = false;
-          }
+          if (copiedAddressData.provinceSetup && wardInput._addressSetup) {wardInput._addressSetup.selectedWard = copiedAddressData.provinceSetup.selectedWard;}
+          if (villageInput) {villageInput.disabled = false;}
         }
         
         setTimeout(() => {
@@ -2548,7 +2287,6 @@ function setupAddressCopyPaste() {
             villageInput.dispatchEvent(new Event('input', { bubbles: true }));
             villageInput.dispatchEvent(new Event('change', { bubbles: true }));
           }
-          
           showSuccess('Đã dán địa chỉ');
         }, 100);
       }, 100);
@@ -2557,19 +2295,15 @@ function setupAddressCopyPaste() {
 }
 
 window.setupAddressCopyPaste = setupAddressCopyPaste;
-
 window.setupEditableSelectInput = setupEditableSelectInput;
 window.setupCustomSelectInput = setupCustomSelectInput;
 
 function setupTongStAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLO'];
-  
   function updateTongSt(suffix) {
     const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
     const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
-    
     if (!tongStInput) return;
-    
     let total = 0;
     let hasAnyValue = false;
     
@@ -2597,10 +2331,8 @@ function setupTongStAutoUpdate() {
   document.addEventListener('input', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    
     const ph = target.getAttribute('data-ph');
     const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
-    
     if (match) {
       const suffix = match[2] || '';
       setTimeout(() => updateTongSt(suffix), 0);
@@ -2621,7 +2353,6 @@ function setupTongStAutoUpdate() {
   function recalculateAllTongSt() {
     const allInputs = document.querySelectorAll('input[data-ph]');
     const suffixes = new Set();
-    
     allInputs.forEach(input => {
       const ph = input.getAttribute('data-ph');
       if (!ph) return;
@@ -2647,10 +2378,8 @@ if (document.readyState === 'loading') {
 }
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
-
 function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-  
   function updateMeasurementPrices(suffix) {
     if (!window.measurementPriceManager) {
       console.warn('measurementPriceManager not available');
@@ -2664,9 +2393,7 @@ function setupMeasurementPriceAutoUpdate() {
     
     const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
     const addressAltKey = suffix ? `Diachidat${suffix}` : 'Diachidat';
-    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || 
-                       document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
-    
+    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
     if (!addressGroup) {
       const groupId = addressDKey.replace(/[^a-zA-Z0-9]/g, '_');
       addressGroup = document.getElementById(`${groupId}_address_group`);
@@ -2683,7 +2410,6 @@ function setupMeasurementPriceAutoUpdate() {
     slFields.forEach(field => {
       const fieldKey = suffix ? `${field}${suffix}` : field;
       const input = document.querySelector(`[data-ph="${fieldKey}"]`);
-      
       if (input && input.value) {
         const value = parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0;
         quantityData[field] = value;
@@ -2694,29 +2420,18 @@ function setupMeasurementPriceAutoUpdate() {
     });
     
     if (!hasAnyQuantity) {return;}
-    
-    const result = window.measurementPriceManager.calculatePaymentValue(
-      addressValue,
-      quantityData
-    );
-    
+    const result = window.measurementPriceManager.calculatePaymentValue(addressValue, quantityData);
     if (!result) {return;}
-    
     const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
     const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
     if (ctdvInput) {
       const rawValue = result.CTDV.toString();
       ctdvInput.value = rawValue;
-      
       const blurEvent = new Event('blur', { bubbles: true });
       ctdvInput.dispatchEvent(blurEvent);
-      
       const ctdvTxtKey = suffix ? `CTDVTXT${suffix}` : 'CTDVTXT';
       const ctdvTxtInput = document.querySelector(`[data-ph="${ctdvTxtKey}"]`);
-      if (ctdvTxtInput && window.numberToVietnameseWords) {
-        ctdvTxtInput.value = window.numberToVietnameseWords(rawValue);
-      }
-      
+      if (ctdvTxtInput && window.numberToVietnameseWords) {ctdvTxtInput.value = window.numberToVietnameseWords(rawValue);}
       calculateGTTTFromCTDV(suffix);
     }
     
@@ -2739,24 +2454,18 @@ function setupMeasurementPriceAutoUpdate() {
     const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
     const thueKey = suffix ? `Thue${suffix}` : 'Thue';
     const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
-    
     const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
     const thueInput = document.querySelector(`[data-ph="${thueKey}"]`);
     const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
-    
     if (!ctdvInput || !gtttInput) return;
-    
     const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
     const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
-    
     const gtttValue = ctdvValue - (ctdvValue * thueValue);
     
     if (gtttInput) {
       gtttInput.value = gtttValue.toString();
-      
       const blurEvent = new Event('blur', { bubbles: true });
       gtttInput.dispatchEvent(blurEvent);
-      
       const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
       const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
       if (gtttTxtInput && window.numberToVietnameseWords) {
@@ -2775,7 +2484,7 @@ function setupMeasurementPriceAutoUpdate() {
       setTimeout(() => updateMeasurementPrices(suffix), 100);
       return;
     }
-    
+  
     const thueMatch = ph.match(/^Thue(\d*)$/);
     if (thueMatch) {
       const suffix = thueMatch[1] || '';
@@ -2795,7 +2504,6 @@ function setupMeasurementPriceAutoUpdate() {
         const ph = addressGroup.getAttribute('data-ph');
         const match = ph ? ph.match(/^(AddressD|Diachidat)(\d*)$/) : null;
         const suffix = match ? (match[2] || '') : '';
-        
         setTimeout(() => updateMeasurementPrices(suffix), 200);
       }
     }
@@ -2804,7 +2512,6 @@ function setupMeasurementPriceAutoUpdate() {
   document.addEventListener('blur', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    
     const ph = target.getAttribute('data-ph');
     const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
     const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
@@ -2822,16 +2529,13 @@ function setupMeasurementPriceAutoUpdate() {
     allInputs.forEach(input => {
       const ph = input.getAttribute('data-ph');
       if (!ph) return;
-      
       const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
       const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
-      
       if (slMatch || addressMatch) {
         const suffix = (slMatch || addressMatch)[2] || '';
         suffixes.add(suffix);
       }
     });
-    
     suffixes.forEach(suffix => updateMeasurementPrices(suffix));
   }
   
@@ -2841,16 +2545,13 @@ function setupMeasurementPriceAutoUpdate() {
   document.addEventListener('change', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    
     const ph = target.getAttribute('data-ph');
     const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
-    
     if (addressMatch) {
       const suffix = addressMatch[2] || '';
       setTimeout(() => updateMeasurementPrices(suffix), 200);
     }
   });
-  
   setTimeout(recalculateAllMeasurementPrices, 500);
 }
 

@@ -18,15 +18,10 @@ class LandPriceUI {
       } else if (window.XLSX) {
         this.XLSX = window.XLSX;
       }
-      
-      if (!this.XLSX) {
-        console.error('XLSX library not available');
-      }
-    } catch (e) {
+      if (!this.XLSX) {console.error('XLSX library not available');}
+    }catch (e) {
       console.error('Failed to load XLSX:', e);
-      if (window.XLSX) {
-        this.XLSX = window.XLSX;
-      }
+      if (window.XLSX) {this.XLSX = window.XLSX;}
     }
   }
 
@@ -70,10 +65,8 @@ class LandPriceUI {
   updateToolbarButtons() {
     const actionRow = document.querySelector('.action-row');
     if (!actionRow) return;
-
     const existingButtons = actionRow.querySelectorAll('.btn-import, .btn-export, .btn-delete, .btn-add');
     existingButtons.forEach(btn => btn.remove());
-
     if (this.filterLandType) {
       const searchBtn = actionRow.querySelector('.btn-search');
       searchBtn.insertAdjacentHTML('afterend', `
@@ -86,16 +79,13 @@ class LandPriceUI {
     if (this.filterLandType && this.filterCommune) {
       const deleteBtn = actionRow.querySelector('.btn-delete');
       if (deleteBtn) {
-        deleteBtn.insertAdjacentHTML('afterend', `
-          <button class="btn-add" onclick="window.landPriceUI.openAddForm()" style="font-size: 0.85em;">➕ Thêm</button>
-        `);
+        deleteBtn.insertAdjacentHTML('afterend', `<button class="btn-add" onclick="window.landPriceUI.openAddForm()" style="font-size: 0.85em;">➕ Thêm</button>`);
       }
     }
   }
 
   render() {
     let modal = document.getElementById('landPriceModal');
-    
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'landPriceModal';
@@ -105,7 +95,6 @@ class LandPriceUI {
 
     const communes = this.filterLandType ? window.landPriceManager.getCommunesByLandType(this.filterLandType) : [];
     const communeFilterOptions = communes.map(commune => `<option value="${commune}">${commune}</option>`).join('');
-
     modal.innerHTML = `
       <div class="land-price-overlay" onclick="window.landPriceUI.hide()"></div>
       <div class="land-price-container">
@@ -191,11 +180,7 @@ class LandPriceUI {
       const communeSelect = document.getElementById('communeFilter');
       if (communeSelect) communeSelect.value = this.filterCommune;
     }
-    
-    if (window._landPriceRefSelectMode) {
-      this.updateSelectedItemsList();
-    }
-    
+    if (window._landPriceRefSelectMode) {this.updateSelectedItemsList();}
     this.renderList();
   }
 
@@ -215,9 +200,7 @@ class LandPriceUI {
 
     searchInput.addEventListener('input', (e) => {
       if (isFirstInput) {
-        searchInput.value = e.data || '';
-        hiddenInput.value = '';
-        isFirstInput = false;
+        searchInput.value = e.data || ''; hiddenInput.value = ''; isFirstInput = false;
       }
       
       const searchTerm = e.target.value.toLowerCase();
@@ -238,16 +221,13 @@ class LandPriceUI {
     });
 
     document.addEventListener('click', (e) => {
-      if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
-        dropdown.style.display = 'none';
-      }
+      if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) { dropdown.style.display = 'none';}
     });
   }
 
   filterDropdownItems(searchTerm) {
     const dropdown = document.getElementById('landTypeDropdown');
     if (!dropdown) return;
-
     const items = dropdown.querySelectorAll('.dropdown-item');
     items.forEach(item => {
       const text = item.textContent.toLowerCase();
@@ -331,19 +311,14 @@ class LandPriceUI {
     });
     
     const roadColumnsCount = (hasAnyRoadFrom ? 1 : 0) + (hasAnyRoadTo ? 1 : 0);
-    
     const groupedData = [];
     let currentGroup = null;
-    
     paginatedData.forEach(lp => {
       const stt = lp.stt || '';
       const mainStt = stt.split('.')[0];
       
       if (!currentGroup || currentGroup.mainStt !== mainStt) {
-        currentGroup = {
-          mainStt: mainStt,
-          items: []
-        };
+        currentGroup = {mainStt: mainStt, items: []};
         groupedData.push(currentGroup);
       }
       currentGroup.items.push(lp);
@@ -368,7 +343,6 @@ class LandPriceUI {
           ${groupedData.map(group => {
             const subUnitGroups = [];
             let currentSubUnitGroup = null;
-            
             group.items.forEach(lp => {
               const subUnit = lp.subUnit || lp.commune;
               
@@ -441,21 +415,17 @@ class LandPriceUI {
         </tbody>
       </table>
     `;
-
     this.renderPagination(totalPages);
   }
 
   renderPagination(totalPages) {
     const paginationContainer = document.getElementById('paginationControls');
     if (!paginationContainer) return;
-
     if (totalPages <= 1) {
       paginationContainer.innerHTML = '';
       return;
     }
-
-    let paginationHTML = '<div class="pagination">';
-    
+    let paginationHTML = '<div class="pagination">'; 
     paginationHTML += `
       <button 
         class="pagination-btn" 
@@ -485,13 +455,11 @@ class LandPriceUI {
         ${this.currentPage === totalPages ? 'disabled' : ''}
       >Sau ›</button>
     `;
-
     paginationHTML += '</div>';
     paginationContainer.innerHTML = paginationHTML;
   }
 
   goToPage(page) {this.currentPage = page;this.renderList();}
-
   openAddForm() {
     if (!this.filterLandType) {
       showError('Vui lòng chọn loại đất trước');
@@ -518,7 +486,6 @@ class LandPriceUI {
     const landTypeName = this.landTypes[selectedLandType] || selectedLandType;
     const communes = window.landPriceManager.getCommunesByLandType(selectedLandType);
     const communeOptions = communes.map(commune => `<option value="${commune}" ${data?.commune === commune ? 'selected' : ''}>${commune}</option>`).join('');
-
     const formHTML = `
       <div class="land-price-form-overlay" onclick="window.landPriceUI.closeForm()"></div>
       <div class="land-price-form-container">

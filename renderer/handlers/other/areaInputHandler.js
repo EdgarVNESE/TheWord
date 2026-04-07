@@ -6,12 +6,10 @@
     if (!dropdown) return;
     let selectedIndex = -1;
     let programmaticChange = false;
-    
     const ph = input.getAttribute('data-ph');
     const match = ph ? ph.match(/^SV(\d*)$/) : null;
     const suffix = match ? match[1] : '';
     loadValueFromSession(input);
-   
     input.addEventListener('change', (e) => {
       if (!e.isTrusted) {
         programmaticChange = true;
@@ -105,7 +103,6 @@
     const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const loaiDatFInput = document.querySelector(`[data-ph="${loaiDatFKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
-    
     if (loaiDatFInput && loaiDatFInput.value) {
       const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
       entries.forEach(entry => {

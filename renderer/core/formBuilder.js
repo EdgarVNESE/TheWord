@@ -12,14 +12,11 @@
         return `
           <div class="${className}-field${widthClass}">
             <label class="${className}-label">${label}${requiredMark}</label>
-            <select id="${id}" class="${className}-select">
-              ${optionsHTML}
-            </select>
+            <select id="${id}" class="${className}-select">${optionsHTML}</select>
           </div>
         `;
       }
-      // For date fields, use text input (flatpickr will be applied later)
-      // For number fields (like CCCD), use text to allow formatted values (e.g., 051.085.017.813)
+
       const inputType = (type === 'date' || type === 'number') ? 'text' : type;
       return `
         <div class="${className}-field${widthClass}">
@@ -32,18 +29,13 @@
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
       
-      // Get fields from baseConfig
       if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
         console.error('baseConfig not loaded');
         return '';
       }
       
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      
-      // Only show specific fields for localStorage (same as before)
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
-      
-      // Build fields dynamically from baseConfig, but only for allowed fields
       const fields = personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .map(fieldDef => {
@@ -59,7 +51,6 @@
             required: fieldDef.required || false
           };
           
-          // Add options for select fields
           if (fieldDef.type === 'select' && fieldDef.options) {
             field.options = fieldDef.options.map(opt => ({
               value: opt,
@@ -67,20 +58,13 @@
             }));
           }
           
-          // Mark full-width fields (like Address)
-          if (fieldDef.name === 'Address') {
-            field.fullWidth = true;
-          }
-          
+          if (fieldDef.name === 'Address') {field.fullWidth = true;}
           return field;
         });
-      
       return fields.map(field => this.buildField(field)).join('');
     }
     static buildPersonForm(mode = 'add', personData = {}, personId = null) {
-      const title = mode === 'edit' 
-        ? `✏️ Sửa ${personId} - ${personData.Name || ''}` 
-        : '➕ Thêm PERSON mới';
+      const title = mode === 'edit' ? `✏️ Sửa ${personId} - ${personData.Name || ''}` : '➕ Thêm PERSON mới';
       return `
         <div class="person-form-container">
           <div class="person-form-title">${title}</div>
@@ -99,29 +83,20 @@
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = {};
       
-      // Get fields from baseConfig
       if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
         console.error('baseConfig not loaded');
         return data;
       }
       
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      
-      // Only collect specific fields for localStorage
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
-      
-      // Collect data for each allowed field
       personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .forEach(fieldDef => {
           const fieldId = `${prefix}${fieldDef.name}`;
           const element = document.getElementById(fieldId);
-          
-          if (element) {
-            data[fieldDef.name] = element.value.trim();
-          }
+          if (element) {data[fieldDef.name] = element.value.trim();}
         });
-      
       return data;
     }
     static showFormError(message) {
@@ -138,8 +113,6 @@
     
     static setupDatePickers(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
-      
-      // Setup flatpickr for Date field (Ngày sinh)
       const dateInput = document.getElementById(`${prefix}Date`);
       if (dateInput && window.flatpickr) {
         window.flatpickr(dateInput, {
@@ -149,7 +122,6 @@
         });
       }
       
-      // Setup flatpickr for Ngay_cap field (Ngày cấp)
       const ngayCapInput = document.getElementById(`${prefix}Ngay_cap`);
       if (ngayCapInput && window.flatpickr) {
         window.flatpickr(ngayCapInput, {

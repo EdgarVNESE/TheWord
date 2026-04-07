@@ -78,7 +78,6 @@
     }
     
     _generateTemplateName(fileName) {return fileName.replace(/\.[^/.]+$/, '');}
-
     _createPlaceholderMapping(placeholders, matchResult, existingConfig, suggestionResult) {
       const mapping = {};
       const { groups } = matchResult;

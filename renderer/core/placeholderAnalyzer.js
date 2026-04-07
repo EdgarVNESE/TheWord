@@ -6,10 +6,7 @@
       if (!placeholders || placeholders.length === 0) {
         return {
           placeholders: [],
-          patterns: {
-            withSuffix: new Map(),
-            withoutSuffix: []
-          },
+          patterns: {withSuffix: new Map(), withoutSuffix: []},
           groups: {}
         };
       }
@@ -79,25 +76,19 @@
     if (placeholder.endsWith('TXT')) {
       const baseWithSuffix = placeholder.slice(0, -3);
       const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d+)$/);
-      if (match) {
-        return { baseName: match[1], suffix: match[2] };
-      }
+      if (match) {return { baseName: match[1], suffix: match[2] };}
       return { baseName: baseWithSuffix, suffix: null };
     }
     
     const match = placeholder.match(/^([A-Za-z_]+?)(\d+)$/);
-    if (match) {
-      return { baseName: match[1], suffix: match[2] };
-    }
+    if (match) {return { baseName: match[1], suffix: match[2] };}
     return { baseName: placeholder, suffix: null };
   }
 
     findGroupFromFieldSchemas(baseName, fieldSchemas) {
       for (const [schemaName, schema] of Object.entries(fieldSchemas)) {
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
-        if (field && schema.applicableTo && schema.applicableTo.length > 0) {
-          return schema.applicableTo;
-        }
+        if (field && schema.applicableTo && schema.applicableTo.length > 0) {return schema.applicableTo;}
       }
       return null;
     }
@@ -112,7 +103,6 @@
     suggestSubgroupMapping(placeholders, existingConfig) {
       const fieldSchemas = existingConfig.fieldSchemas || {};
       const fieldMappings = existingConfig.fieldMappings || [];
-      
       const suggestedMapping = {};
       const autoCreatedSubgroups = [];
       const placeholderToSubgroup = {};
@@ -126,7 +116,6 @@
           for (const group of applicableGroups) {
             const fieldMapping = fieldMappings.find(fm => fm.group === group);
             if (!fieldMapping || !fieldMapping.suffixes) continue;
-            
             const suffixIndex = fieldMapping.suffixes.indexOf(suffix);
             if (suffixIndex >= 0) {
               const subgroupId = fieldMapping.subgroups[suffixIndex].id;
@@ -157,13 +146,7 @@
         if (!existingSubgroup) {
           const fieldMapping = fieldMappings.find(fm => fm.group === data.group);
           const subgroup = fieldMapping?.subgroups?.find(sg => sg.id === data.subgroupId);
-          
-          autoCreatedSubgroups.push({
-            groupId: data.group,
-            subgroupId: data.subgroupId,
-            label: subgroup?.label || 'Thông tin',
-            visible: subgroup?.visible !== undefined ? subgroup.visible : false
-          });
+          autoCreatedSubgroups.push({groupId: data.group, subgroupId: data.subgroupId, label: subgroup?.label || 'Thông tin', visible: subgroup?.visible !== undefined ? subgroup.visible : false});
         }
       } 
       return {suggestedMapping, autoCreatedSubgroups, placeholderToSubgroup};

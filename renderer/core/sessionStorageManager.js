@@ -84,7 +84,6 @@
   function compareData(oldData, newData, excludeSpecialFields = false) {
     const normalizedOld = normalizeDataForComparison(oldData || {});
     const normalizedNew = normalizeDataForComparison(newData || {});
-    
     let hasAdditions = false;
     let hasChanges = false;
     
@@ -98,14 +97,12 @@
       
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
-      
       if (oldValue === undefined || oldValue === null || oldValue === '') {
         hasAdditions = true;
       } else if (oldValue !== newValue) {
         hasChanges = true;
       }
     }
-    
     if (hasChanges) return "HAS_CHANGES";
     if (hasAdditions) return "ONLY_ADDITIONS";
     return "IDENTICAL";
@@ -114,17 +111,14 @@
   function onlySpecialFieldsChanged(oldData, newData) {
     const normalizedOld = normalizeDataForComparison(oldData || {});
     const normalizedNew = normalizeDataForComparison(newData || {});
-    
     let hasSpecialFieldChange = false;
     let hasNormalFieldChange = false;
     
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
-      
       const isHTSD = key.match(/^HTSD\d*$/);
       const isLandType = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
-      
       if (isHTSD || isLandType || isSV) {
         hasSpecialFieldChange = true;
       } else {
@@ -146,11 +140,8 @@
           mapping.subgroups.forEach((subgroupDef, index) => {
             const subgroupId = typeof subgroupDef === "string" ? subgroupDef : subgroupDef.id;
             const suffix = mapping.suffixes && mapping.suffixes[index] ? mapping.suffixes[index] : "";
-            
             if (mapping.schema) {
-              if (!schemaToSuffixMap[mapping.schema]) {
-                schemaToSuffixMap[mapping.schema] = {};
-              }
+              if (!schemaToSuffixMap[mapping.schema]) {schemaToSuffixMap[mapping.schema] = {};}
               schemaToSuffixMap[mapping.schema][suffix] = subgroupId;
             }
             
@@ -215,7 +206,6 @@
             groupKey = suffixToGroupMap[""][0].groupId;
           }
         }
-        
         if (!groupKey) {groupKey = "OTHER";}
         if (!groups[groupKey]) groups[groupKey] = {};
         groups[groupKey][key] = formData[key];
@@ -230,40 +220,32 @@
     
     const hasRealData = Object.keys(targetData).some(key => {
       if (key === 'HTSD' || (key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', '')))) return false;
-      
       if (key === 'Ngay_Full') {
         const value = targetData[key];
         const currentYear = new Date().getFullYear();
         const defaultPattern = new RegExp(`^[.\s,]*ngày[.\s]*tháng[.\s]*năm\\s*${currentYear}$`);
         if (defaultPattern.test(value)) return false;
       }
-      
       return true;
     });
     
     if (!hasRealData) return false;
-    
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
     const inputFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
     const htsdInput = document.querySelector(`[data-ph="${inputFieldName}"]`);
-    
     if (!htsdInput) return false;
     const htsdContainer = htsdInput.closest('[data-field-type="htsd_custom"]');
     if (!htsdContainer) return false;
-    
     const loai1Active = htsdContainer.querySelector(".htsd-toggle-loai1")?.classList.contains("active") || false;
     const loai2Active = htsdContainer.querySelector(".htsd-toggle-loai2")?.classList.contains("active") || false;
-    
     let printMode = null;
     if (loai1Active && !loai2Active) printMode = "loai1";
     else if (loai2Active && !loai1Active) printMode = "loai2";
     else if (loai1Active && loai2Active) printMode = "both";
-    
     const htsdValue = htsdInput.value.trim();
     if (!loai1Active && !loai2Active && !htsdValue) return false;
     const htsdData =  {value: htsdValue || "", printMode: printMode,};
-    
     const htsdFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
     targetData[htsdFieldName] = htsdData;
     return true;
@@ -271,7 +253,6 @@
 
   function syncLandTypes(targetGroup, changedFields = [], oldData = null) {
     if (!window.LandTypeHandlers || !targetGroup) return;
-    
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
       const match = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
@@ -282,7 +263,6 @@
       const loaiDatKey = suffix ? `MDSD_dat${suffix}` : "MDSD_dat";
       const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : "MDSD_dat_F";
       const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : "MDSD_dat_D";
-      
       const loaiDat = targetGroup[loaiDatKey];
       const loaiDatF = targetGroup[loaiDatFKey];
       const loaiDatD = targetGroup[loaiDatDKey];
@@ -295,7 +275,6 @@
         const oldLoaiDat = oldData[loaiDatKey];
         const oldLoaiDatF = oldData[loaiDatFKey];
         const oldLoaiDatD = oldData[loaiDatDKey];
-        
         loaiDatChanged = normalizeValue(oldLoaiDat) !== normalizeValue(loaiDat);
         loaiDatFChanged = normalizeValue(oldLoaiDatF) !== normalizeValue(loaiDatF);
         loaiDatDChanged = normalizeValue(oldLoaiDatD) !== normalizeValue(loaiDatD);
@@ -304,7 +283,6 @@
         loaiDatFChanged = changedFields.includes(loaiDatFKey);
         loaiDatDChanged = changedFields.includes(loaiDatDKey);
       }
-      
       if (loaiDatDChanged && loaiDatD) {
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
         targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
@@ -330,19 +308,16 @@
 
   function preserveLocationInD(oldD, newD) {
     if (!oldD || !newD) return newD;
-    
+  
     try {
       const oldEntries = oldD.split(';').map(e => e.trim()).filter(Boolean);
       const oldLocations = {};
-      
       oldEntries.forEach(entry => {
         const parts = entry.split('|');
         if (parts.length >= 2) {
           const code = parts[0].trim();
           const location = parts[1].trim();
-          if (location) {
-            oldLocations[code] = location;
-          }
+          if (location) {oldLocations[code] = location;}
         }
       });
       
@@ -357,7 +332,6 @@
         }
         return entry;
       });
-      
       return result.join(';');
     } catch (error) {
       return newD;
@@ -375,7 +349,6 @@
       
       const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
       const suffixes = new Set(['']);
-      
       Object.keys(filteredFormData).forEach(key => {
         slFields.forEach(field => {
           if (key.startsWith(field)) {
@@ -410,7 +383,6 @@
       
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
-      
       const actuallyReusedLocalStorageGroups = new Set();
       const allSubgroupsToExclude = new Set();
       
@@ -419,7 +391,6 @@
           if (reusedKey.startsWith("localStorage:")) {
             const groupKey = reusedKey.replace("localStorage:", "");
             actuallyReusedLocalStorageGroups.add(groupKey);
-            
             if (config?.fieldMappings) {
               const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
               if (mapping && mapping.subgroups) {
@@ -433,18 +404,8 @@
         });
       }
       
-      allSubgroupsToExclude.forEach(subgroupId => {
-        if (dataGroups[subgroupId]) {
-          delete dataGroups[subgroupId];
-        }
-      });
-      
-      actuallyReusedLocalStorageGroups.forEach(groupId => {
-        if (dataGroups[groupId]) {
-          delete dataGroups[groupId];
-        }
-      });
-      
+      allSubgroupsToExclude.forEach(subgroupId => {if (dataGroups[subgroupId]) {delete dataGroups[subgroupId];}});
+      actuallyReusedLocalStorageGroups.forEach(groupId => {if (dataGroups[groupId]) {delete dataGroups[groupId];}});
       const currentProfileId = window.profileManager?.getSelectedProfileId?.();
       const processedGroups = new Set(); 
       
@@ -453,9 +414,7 @@
           const isFromLocalStorage = reusedKey.startsWith("localStorage:");
           if (isFromLocalStorage) {
             const groupKey = reusedKey.replace("localStorage:", "");
-            if (dataGroups[groupKey]) {
-              delete dataGroups[groupKey];
-            }
+            if (dataGroups[groupKey]) {delete dataGroups[groupKey];}
             processedGroups.add(groupKey);
             return;
           }
@@ -483,7 +442,6 @@
           if (sourceData.fromProfile && sourceData.sourceGroup) {
             const refProfile = sourceData.fromProfile;
             const refGroup = sourceData.sourceGroup;
-            
             if (refProfile.commune === currentProfileId.commune && refProfile.profile === currentProfileId.profile) {
               sourceData = allDataGroups[refGroup];
             } else {
@@ -493,7 +451,7 @@
             sourceFileName = `${refProfile.commune}/${refProfile.profile}`;
             sourceGroupKey = refGroup;
           }
-          
+      
           if (!sourceData) {
             processedGroups.add(groupKey);
             return;
@@ -501,17 +459,13 @@
           
           const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId.commune}/${currentProfileId.profile}`;
           const newData = dataGroups[groupKey];
-          
           if (!newData) {
             updateHTSDFields(groupKey, allDataGroups[sourceGroupKey] || {});
             processedGroups.add(groupKey);
             return;
           }
 
-          const comparisonResult = isSameProfile 
-            ? compareData(sourceData, newData, false)  
-            : compareData(sourceData, newData, true);  
-          
+          const comparisonResult = isSameProfile ? compareData(sourceData, newData, false) : compareData(sourceData, newData, true);  
           const onlySpecialChanged = onlySpecialFieldsChanged(sourceData, newData);
           
           if (isSameProfile) {
@@ -520,9 +474,7 @@
               processedGroups.add(groupKey);
             } else if (comparisonResult === "ONLY_ADDITIONS" || onlySpecialChanged) {
               const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[sourceGroupKey]));
-              Object.keys(newData).forEach(key => {
-                allDataGroups[sourceGroupKey][key] = newData[key];
-              });
+              Object.keys(newData).forEach(key => {allDataGroups[sourceGroupKey][key] = newData[key];});
               updateHTSDFields(groupKey, allDataGroups[sourceGroupKey]);
               syncLandTypes(allDataGroups[sourceGroupKey], Object.keys(newData), oldSessionData);
               delete dataGroups[groupKey];
@@ -534,20 +486,14 @@
               const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
-                
-                Object.keys(newData).forEach(key => {
-                  targetProfileData[sourceGroupKey][key] = newData[key];
-                });
+                Object.keys(newData).forEach(key => {targetProfileData[sourceGroupKey][key] = newData[key];});
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
                 window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
               }
               
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile && 
-                       data.fromProfile.commune === commune && 
-                       data.fromProfile.profile === profile && 
-                       data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && data.fromProfile.commune === commune && data.fromProfile.profile === profile && data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
@@ -563,10 +509,7 @@
             } else if (comparisonResult === "IDENTICAL") {
               const [commune, profile] = sourceFileName.split('/');
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile && 
-                       data.fromProfile.commune === commune && 
-                       data.fromProfile.profile === profile && 
-                       data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && data.fromProfile.commune === commune && data.fromProfile.profile === profile && data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
@@ -576,28 +519,21 @@
                   sourceGroup: sourceGroupKey
                 };
               }
-              
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "ONLY_ADDITIONS") {
               const [commune, profile] = sourceFileName.split('/');
               const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
-              
               if (targetProfileData && targetProfileData[sourceGroupKey]) {
                 const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
-                Object.keys(newData).forEach(key => {
-                  targetProfileData[sourceGroupKey][key] = newData[key];
-                });
+                Object.keys(newData).forEach(key => {targetProfileData[sourceGroupKey][key] = newData[key];});
                 updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
                 syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
                 window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
               }
               
               const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-                return data && data.fromProfile && 
-                       data.fromProfile.commune === commune && 
-                       data.fromProfile.profile === profile && 
-                       data.sourceGroup === sourceGroupKey;
+                return data && data.fromProfile && data.fromProfile.commune === commune && data.fromProfile.profile === profile && data.sourceGroup === sourceGroupKey;
               });
               
               if (!existingReference) {
@@ -631,10 +567,7 @@
       
       for (const groupKey of Object.keys(dataGroups)) {
         if (processedGroups.has(groupKey)) continue;
-        
         const newData = dataGroups[groupKey];
-        
-      
         const hasRealData = Object.keys(newData).some(key => {
           if (key === 'HTSD' || key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', ''))) return false;
           if (key === 'Ngay_Full') {
@@ -643,7 +576,6 @@
             const defaultPattern = new RegExp(`^[.\s,]*ngày[.\s]*tháng[.\s]*năm\\s*${currentYear}$`);
             if (defaultPattern.test(value)) return false;
           }
-          
           return true;
         });
         
@@ -661,7 +593,6 @@
           if (currentType !== existingType) continue;
           const comparisonResult = compareData(existingGroupData, newData, true);
           if (comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS") {
-
             const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
             Object.keys(newData).forEach(key => {existingGroupData[key] = newData[key];});
             updateHTSDFields(groupKey, existingGroupData);
@@ -688,7 +619,6 @@
           return true;
         }
       }
-      
       return false;
     } catch (err) {
       return false;
@@ -715,7 +645,6 @@
     Object.keys(allData).forEach((groupKey) => {
       const groupData = allData[groupKey];
       if (!groupData || typeof groupData !== "object") return;
-      
       let displayData = groupData;
       let isReference = false;
       
@@ -731,7 +660,6 @@
           const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
         }
-        
         if (sourceData) {displayData = sourceData;}
       }
       
@@ -742,7 +670,6 @@
         const baseKey = timestampMatch[1];
         const timestamp = timestampMatch[2];
         const formattedTime = formatTimestampForDisplay(timestamp);
-        
         if (baseKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
@@ -808,7 +735,6 @@
           const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
         }
-        
         if (sourceData) {return sourceData;}
       }
       return data;

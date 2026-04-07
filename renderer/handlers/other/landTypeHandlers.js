@@ -93,7 +93,6 @@ function populateDynamicOptions(groupData, targetSuffix) {
     } else if (loaiDatFInput && loaiDatFInput.value) {
       groupData[loaiDatFPh] = loaiDatFInput.value;
     }
-    
     if (Object.keys(groupData).length === 0) {return;}
   }
   
@@ -151,7 +150,6 @@ function populateDynamicOptions(groupData, targetSuffix) {
 
 function fillLandTypeFields(groupData, targetSuffix) {
   if (!groupData || Object.keys(groupData).length === 0) {return;}
-  
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     if (!value || typeof value !== 'string') return;
@@ -232,11 +230,9 @@ function fillLandTypeDetailField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
   if (!hiddenInput) {return;}
-  
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
   if (!container) {return;}
   const isSetup = container.dataset.landTypeDetailSetup === 'true';
-  
   if (!isSetup) {
     hiddenInput.value = valueString;
     if (window.setupLandTypeDetailInput && typeof window.setupLandTypeDetailInput === 'function') {
@@ -261,11 +257,9 @@ function fillLandTypeSizeField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
   if (!hiddenInput) {return;}
-  
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
   if (!container) {return;}
   const isSetup = container.dataset.landTypeSizeSetup === 'true';
-  
   if (!isSetup) {
     hiddenInput.value = valueString;
     if (window.setupLandTypeSizeInput && typeof window.setupLandTypeSizeInput === 'function') {
@@ -293,13 +287,10 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
   const hasLoaiDatF = data.hasOwnProperty(loaiDatFKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
-  
   if (!hasLoaiDat && !hasLoaiDatF && !hasLoaiDatD) {return;}
-  
   const loaiDat = data[loaiDatKey];
   const loaiDatF = data[loaiDatFKey];
   const loaiDatD = data[loaiDatDKey];
-  
   const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
     const parts = e.split('|');
     return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());

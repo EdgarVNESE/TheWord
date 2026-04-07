@@ -1,20 +1,15 @@
 (async function initStorage() {
   try {
-    if (!window.ipcRenderer) {
-      return;
-    }
+    if (!window.ipcRenderer) {return;}
     await window.sessionFileStorage.init();
     const needMigration = (typeof sessionStorage !== 'undefined' && sessionStorage.length > 0);
-
     if (needMigration) {
       if (typeof sessionStorage !== 'undefined') {
         const sessionKeys = Object.keys(sessionStorage);
         if (sessionKeys.length > 0) {
           for (const key of sessionKeys) {
             const value = sessionStorage.getItem(key);
-            if (value) {
-              await window.sessionFileStorage.setItem(key, value);
-            }
+            if (value) {await window.sessionFileStorage.setItem(key, value);}
           }
         }
       }

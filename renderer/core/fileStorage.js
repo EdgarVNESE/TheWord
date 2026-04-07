@@ -70,7 +70,6 @@ class FileStorage {
   }
 
   getItemSync(key) {return this.cache[key] || null;}
-
   removeItemSync(key) {
     delete this.cache[key];
     this.save().catch(() => {});
@@ -83,7 +82,6 @@ class FileStorage {
 }
 
 const sessionFileStorage = new FileStorage('session');
-
 if (typeof window !== 'undefined') {
   window.FileStorage = FileStorage;
   window.sessionFileStorage = sessionFileStorage;

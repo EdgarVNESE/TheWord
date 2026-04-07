@@ -55,7 +55,6 @@
     }
 
     setupCustomEventListeners() {}
-
     addEventListener(element, event, handler, options) {
       if (!element) return;
       element.addEventListener(event, handler, options);
@@ -84,15 +83,11 @@
         logger.debug(`Modal ${this.modalId} hidden`);
       }
       this.onCleanup();
-      if (this.onCloseCallback && typeof this.onCloseCallback === 'function') {
-        this.onCloseCallback();
-      }
+      if (this.onCloseCallback && typeof this.onCloseCallback === 'function') {this.onCloseCallback();}
     }
 
     cleanup() {
-      this.eventListeners.forEach(({ element, event, handler, options }) => {
-        if (element) {element.removeEventListener(event, handler, options);}
-      });
+      this.eventListeners.forEach(({ element, event, handler, options }) => {if (element) {element.removeEventListener(event, handler, options);}});
       this.eventListeners = [];
       this.onCleanup();
     }
@@ -105,14 +100,12 @@
     }
 
     onCleanup() {}
-
     updateBody(html) {
       if (!this.modal) return;
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const body = this.modal.querySelector(`.${baseClass}-body`);
       if (body) {body.innerHTML = html;}
     }
-    
     querySelector(selector) {return this.modal ? this.modal.querySelector(selector) : null;}
     querySelectorAll(selector) {return this.modal ? this.modal.querySelectorAll(selector) : [];}
   }

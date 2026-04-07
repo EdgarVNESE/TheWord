@@ -6,17 +6,12 @@
 
     async readConfig(folderPath) {
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!window.ipcRenderer) {
-          throw new Error('IPC renderer not available');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!window.ipcRenderer) {throw new Error('IPC renderer not available');}
         const config = await window.ipcRenderer.invoke('read-folder-config', folderPath);
         if (config) {
           const validation = this.validateConfig(config);
-          if (!validation.valid) {
-          }
+          if (!validation.valid) {}
           this.configCache.set(folderPath, config);
         }
         return config;
@@ -27,23 +22,13 @@
 
     async writeConfig(folderPath, config) {
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!config || typeof config !== 'object') {
-          throw new Error('Invalid config object');
-        }
-        if (!window.ipcRenderer) {
-          throw new Error('IPC renderer not available');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!config || typeof config !== 'object') {throw new Error('Invalid config object');}
+        if (!window.ipcRenderer) {throw new Error('IPC renderer not available');}
         const validation = this.validateConfig(config);
-        if (!validation.valid) {
-          throw new Error(`Invalid config structure: ${validation.errors.join(', ')}`);
-        }
+        if (!validation.valid) {throw new Error(`Invalid config structure: ${validation.errors.join(', ')}`);}
         const success = await window.ipcRenderer.invoke('write-folder-config', folderPath, config);
-        if (!success) {
-          throw new Error('Failed to write config file');
-        }
+        if (!success) {throw new Error('Failed to write config file');}
         this.configCache.set(folderPath, config);
         return success;
       } catch (error) {
@@ -53,12 +38,8 @@
 
     async createBackup(folderPath) {
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!window.ipcRenderer) {
-          throw new Error('IPC renderer not available');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!window.ipcRenderer) {throw new Error('IPC renderer not available');}
         const backupPath = await window.ipcRenderer.invoke('backup-folder-config', folderPath);     
         return backupPath;
       } catch (error) {
@@ -68,19 +49,11 @@
 
     async restoreFromBackup(backupPath, folderPath) {
       try {
-        if (!backupPath || typeof backupPath !== 'string') {
-          throw new Error('Invalid backup path');
-        }
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!window.ipcRenderer) {
-          throw new Error('IPC renderer not available');
-        }
+        if (!backupPath || typeof backupPath !== 'string') {throw new Error('Invalid backup path');}
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!window.ipcRenderer) {throw new Error('IPC renderer not available');}
         const success = await window.ipcRenderer.invoke('restore-folder-config', backupPath, folderPath);
-        if (!success) {
-          throw new Error('Failed to restore config from backup');
-        }
+        if (!success) {throw new Error('Failed to restore config from backup');}
         this.configCache.delete(folderPath);
         return success;
       } catch (error) {
@@ -100,9 +73,7 @@
       }
       const requiredFields = ['templates'];
       requiredFields.forEach(field => {
-        if (!(field in config)) {
-          errors.push(`Missing required field: ${field}`);
-        }
+        if (!(field in config)) {errors.push(`Missing required field: ${field}`);}
       });
       if (config.templates) {
         if (!Array.isArray(config.templates)) {
@@ -110,9 +81,7 @@
         } else {
           config.templates.forEach((template, index) => {
             const templateErrors = this._validateTemplateEntry(template);
-            templateErrors.forEach(err => {
-              errors.push(`Template ${index} (${template?.filename || 'unknown'}): ${err}`);
-            });
+            templateErrors.forEach(err => {errors.push(`Template ${index} (${template?.filename || 'unknown'}): ${err}`);});
           });
           const filenames = config.templates.map(t => t.filename).filter(Boolean);
           const duplicates = filenames.filter((item, index) => filenames.indexOf(item) !== index);
@@ -170,10 +139,7 @@
           });
         }
       }
-      return {
-        valid: errors.length === 0,
-        errors
-      };
+      return {valid: errors.length === 0, errors};
     }
 
     _validateTemplateEntry(template) {
@@ -185,9 +151,7 @@
 
       const requiredFields = ['id', 'filename', 'name', 'groups', 'placeholders'];
       requiredFields.forEach(field => {
-        if (!(field in template)) {
-          errors.push(`Missing required field: ${field}`);
-        }
+        if (!(field in template)) {errors.push(`Missing required field: ${field}`);}
       });
 
       if (template.id !== undefined) {
@@ -252,27 +216,17 @@
 
     async addTemplateEntry(folderPath, templateEntry) {
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!templateEntry || typeof templateEntry !== 'object') {
-          throw new Error('Invalid template entry');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Invalid template entry');}
         const templateErrors = this._validateTemplateEntry(templateEntry);
-        if (templateErrors.length > 0) {
-          throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);
-        }
+        if (templateErrors.length > 0) {throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);}
         let config = await this.readConfig(folderPath);
         if (!config) {config = this._createDefaultConfig();}
         if (!config.templates) {config.templates = [];}
         const existingIndex = config.templates.findIndex(t => t.filename === templateEntry.filename);
-        if (existingIndex !== -1) {
-          throw new Error(`Template with filename "${templateEntry.filename}" already exists`);
-        }
+        if (existingIndex !== -1) {throw new Error(`Template with filename "${templateEntry.filename}" already exists`);}
         const existingIdIndex = config.templates.findIndex(t => t.id === templateEntry.id);
-        if (existingIdIndex !== -1) {
-          throw new Error(`Template with ID "${templateEntry.id}" already exists`);
-        }
+        if (existingIdIndex !== -1) {throw new Error(`Template with ID "${templateEntry.id}" already exists`);}
         config.templates.push(templateEntry);
         await this.writeConfig(folderPath, config);
         return true;
@@ -283,35 +237,21 @@
 
     async updateTemplateEntry(folderPath, templateId, templateEntry) {
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (!templateId || typeof templateId !== 'string') {
-          throw new Error('Invalid template ID');
-        }
-        if (!templateEntry || typeof templateEntry !== 'object') {
-          throw new Error('Invalid template entry');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (!templateId || typeof templateId !== 'string') {throw new Error('Invalid template ID');}
+        if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Invalid template entry');}
         const config = await this.readConfig(folderPath);
-        if (!config) {
-          throw new Error('Config not found');
-        }
-        if (!config.templates || !Array.isArray(config.templates)) {
-          throw new Error('Invalid config: templates array not found');
-        }
+        if (!config) {throw new Error('Config not found');}
+        if (!config.templates || !Array.isArray(config.templates)) {throw new Error('Invalid config: templates array not found');}
         const templateIndex = config.templates.findIndex(t => t.id === templateId);
-        if (templateIndex === -1) {
-          throw new Error(`Template with id "${templateId}" not found`);
-        }
+        if (templateIndex === -1) {throw new Error(`Template with id "${templateId}" not found`);}
         const updatedTemplate = {
           ...config.templates[templateIndex],
           ...templateEntry,
           id: templateId 
         };
         const templateErrors = this._validateTemplateEntry(updatedTemplate);
-        if (templateErrors.length > 0) {
-          throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);
-        }
+        if (templateErrors.length > 0) {throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);}
         config.templates[templateIndex] = updatedTemplate;
         await this.writeConfig(folderPath, config);
         return true;
@@ -363,16 +303,11 @@
     async safeConfigUpdate(folderPath, updateFn) {
       let backupPath = null;
       try {
-        if (!folderPath || typeof folderPath !== 'string') {
-          throw new Error('Invalid folder path');
-        }
-        if (typeof updateFn !== 'function') {
-          throw new Error('Update function must be a function');
-        }
+        if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}
+        if (typeof updateFn !== 'function') {throw new Error('Update function must be a function');}
         try {
           backupPath = await this.createBackup(folderPath);
         } catch (backupError) {}
-
         const config = await this.readConfig(folderPath);
         if (!config) {throw new Error('Config not found');}
         const updatedConfig = await updateFn(config);
@@ -393,10 +328,7 @@
             };
           }
         }
-        return { 
-          success: false, 
-          error: error.message 
-        };
+        return { success: false, error: error.message };
       }
     }
   }

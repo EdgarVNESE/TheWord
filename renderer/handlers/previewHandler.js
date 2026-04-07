@@ -28,7 +28,6 @@ class PreviewHandler {
     const fileNameEl = document.getElementById('previewFileName');
     const fileSizeEl = document.getElementById('previewFileSize');
     const previewContentEl = document.getElementById('previewContent');
-
     if (fileNameEl) fileNameEl.textContent = previewData.fileName || 'Văn bản';
     if (fileSizeEl) fileSizeEl.textContent = this.formatFileSize(previewData.fileSize || 0);
     if (previewContentEl && previewData.html) {previewContentEl.innerHTML = previewData.html;}
@@ -122,7 +121,6 @@ class PreviewHandler {
           const profileId = window.profileManager.getSelectedProfileId();
           if (profileId && profileId.commune && profileId.profile) {
             const profileData = window.profileManager.getSelectedProfile();
-            
             if (profileData && Object.keys(profileData).length > 0) {
               const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
               const folderPath = `${templatesRoot}\\${exportData.folderPath.replace(/\//g, '\\')}`;
@@ -147,9 +145,7 @@ class PreviewHandler {
                   config.fieldSchemas.PersonalInfo.fields.forEach(field => {
                     personalInfoFields.add(field.name.toLowerCase());
                     if (field.aliases) {
-                      field.aliases.split(',').forEach(alias => {
-                        personalInfoFields.add(alias.trim().toLowerCase());
-                      });
+                      field.aliases.split(',').forEach(alias => {personalInfoFields.add(alias.trim().toLowerCase());});
                     }
                   });
                 }
@@ -157,9 +153,7 @@ class PreviewHandler {
                   config.fieldSchemas.LandInfo.fields.forEach(field => {
                     landInfoFields.add(field.name.toLowerCase());
                     if (field.aliases) {
-                      field.aliases.split(',').forEach(alias => {
-                        landInfoFields.add(alias.trim().toLowerCase());
-                      });
+                      field.aliases.split(',').forEach(alias => {landInfoFields.add(alias.trim().toLowerCase());});
                     }
                   });
                 }
@@ -167,9 +161,7 @@ class PreviewHandler {
                   config.fieldSchemas.AssetInfo.fields.forEach(field => {
                     assetInfoFields.add(field.name.toLowerCase());
                     if (field.aliases) {
-                      field.aliases.split(',').forEach(alias => {
-                        assetInfoFields.add(alias.trim().toLowerCase());
-                      });
+                      field.aliases.split(',').forEach(alias => {assetInfoFields.add(alias.trim().toLowerCase());});
                     }
                   });
                 }
@@ -180,7 +172,6 @@ class PreviewHandler {
                   window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
                       const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                      
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
                           const subgroupId = typeof sg === 'string' ? sg : sg.id;
@@ -193,8 +184,7 @@ class PreviewHandler {
                 if (window.baseConfig.fieldMappings.LandInfo) {
                   window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                      const hasApplicableGroup = mappingDef.applicableGroups && 
-                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                       
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
@@ -208,8 +198,7 @@ class PreviewHandler {
                 if (window.baseConfig.fieldMappings.AssetInfo) {
                   window.baseConfig.fieldMappings.AssetInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                      const hasApplicableGroup = mappingDef.applicableGroups && 
-                        mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                      const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                       
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
@@ -262,7 +251,6 @@ class PreviewHandler {
                   if (baseGroupKey.startsWith('HOME')) return;
                   if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) return;
                   if (!usedGroupPrefixes.has(baseGroupKey)) return;
-                  
                   if (sourceInfo && sourceInfo.sourceGroupKey) {
                     const sourceBaseKey = sourceInfo.sourceGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
                     
@@ -295,17 +283,13 @@ class PreviewHandler {
               for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                 if (savedGroupData && typeof savedGroupData === 'object') {
                   const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                  
                   if (baseGroupKey.startsWith('HOME')) continue;
                   if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) continue;
                   if (!usedGroupPrefixes.has(baseGroupKey)) continue;
                   if (!visibleSubgroups.has(savedGroupKey)) continue;
-                  if (!groupMappings[baseGroupKey]) {
-                    groupMappings[baseGroupKey] = savedGroupKey;
-                  }
+                  if (!groupMappings[baseGroupKey]) {groupMappings[baseGroupKey] = savedGroupKey;}
                 }
               }
-              
               
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(
@@ -328,7 +312,6 @@ class PreviewHandler {
       }
     } catch (error) {
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
-
       let errorMessage = error.message;
       if (errorMessage.includes('EBUSY') || errorMessage.includes('resource busy or locked')) {
         errorMessage = 'File đang được mở bởi chương trình khác. Vui lòng đóng file và thử lại.';
@@ -339,7 +322,6 @@ class PreviewHandler {
       } else if (errorMessage.includes('EPERM')) {
         errorMessage = 'Thao tác không được phép. Vui lòng chạy với quyền Administrator.';
       }
-
       if (window.mainAppInstance) {window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);}
     } finally {
       await this.cleanupPreview();
@@ -348,16 +330,11 @@ class PreviewHandler {
 
   createSessionFormData(formData) {
     const sessionData = { ...formData };
-    
     if (sessionData.Ngay_Full) {
       const diaChi = sessionData.Dia_Chi ? sessionData.Dia_Chi.trim() : '';
       const ngay = sessionData.Ngay ? sessionData.Ngay.trim() : '';
-      
-      if (!diaChi && !ngay) {
-        delete sessionData.Ngay_Full;
-      }
+      if (!diaChi && !ngay) {delete sessionData.Ngay_Full;}
     }
-    
     return sessionData;
   }
 

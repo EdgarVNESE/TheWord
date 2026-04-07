@@ -23,7 +23,6 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   Object.keys(originalMapping).forEach(placeholder => {
     const def = originalMapping[placeholder];
     const subgroupId = def.subgroup;
-    
     if (subgroupToGroup[subgroupId]) {
       correctedMapping[placeholder] = {...def, group: subgroupToGroup[subgroupId]};
     } else {
@@ -43,7 +42,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const resolvedPlaceholders = placeholders.map(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return ph;
-    
     const baseName = match[1];
     const suffix = match[2] || '';
     
@@ -89,19 +87,15 @@ async function renderGenericForm(placeholders, config, folderPath) {
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
   baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
-  
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return;
-    
     const baseName = match[1];
     const suffix = match[2];
-  
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
-        
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
         if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type')) {
           const textKey = `${ph}TXT`;
@@ -113,9 +107,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   
   dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
-  
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
-  
   const validPlaceholders = allPlaceholders.filter(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return true;
@@ -162,12 +154,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
   }))];
   
   window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
-  
   const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
   const groupLabels = window.getGroupLabels(config);
   const subgroupLabels = window.getSubgroupLabels(config);
   const grouped = {};
-  
   normalizedExpandedPlaceholders.forEach(ph => {
     const def = phMapping[ph];
     if (!def) {return;}
@@ -182,7 +172,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
   window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
   window.stateManager.resetReuse();
   window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {el.value = '';});
-  
   if (typeof window.cleanupAllEventListeners === 'function') {window.cleanupAllEventListeners();}
   const area = window.stateManager.getElement("formArea");
   area.innerHTML = "";
@@ -196,16 +185,13 @@ async function renderGenericForm(placeholders, config, folderPath) {
   if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
     window.visibleSubgroups = new Set();
     const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
-    
     if (config.fieldMappings) {
       config.fieldMappings.forEach(mapping => {
         if (mapping.subgroups && mapping.subgroups.length > 0) {
           const groupPlaceholders = templatePlaceholders[mapping.group] || [];
-          
           mapping.subgroups.forEach((subgroup, index) => {
             const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
             const hasExplicitVisible = typeof subgroup === 'object' && subgroup.hasOwnProperty('visible');          
-            
             if (hasExplicitVisible && subgroup.visible === true) {
               window.visibleSubgroups.add(subgroupId);
               window.defaultVisibleSubgroups.add(subgroupId); 
@@ -443,7 +429,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
           () => resolve(false)
         );
       });
-      
       if (!confirmed) return;
       window.visibleSubgroups.delete(subgroupId);
       const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
@@ -538,7 +523,6 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
     btn.style.background = 'white';
     btn.style.color = '#333';
   });
-  
   clickedButton.classList.add('active');
   clickedButton.style.fontWeight = 'bold';
   clickedButton.style.borderColor = '#4CAF50';
@@ -547,7 +531,6 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   
   window.stateManager.addReusedGroup(`localStorage:${groupKey}`);
   const person = window.getPersonById ? window.getPersonById(personId) : null;
-  
   if (!person) {
     if (previewDiv) previewDiv.style.display = 'none';
     return;
@@ -555,7 +538,6 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   
   let html = `<p style="margin-bottom: 10px; font-size: 16px;"><strong>📋 ${person.name}</strong></p>`;
   html += '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">';
-  
   Object.keys(person.data).forEach(key => {
     const value = person.data[key];
     if (value) {
@@ -565,7 +547,6 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   });
   
   html += '</div>';
-  
   if (previewContent) previewContent.innerHTML = html;
   if (previewDiv) previewDiv.style.display = 'block';
 }
@@ -836,7 +817,6 @@ function setupInlineAddButtonListeners() {
                     if (!confirmed) return;   
                     window.visibleSubgroups.delete(subgroupIdToRemove);
                     groupDiv.removeChild(newSubgroupDiv);
-                    
                     const remainingHidden = availableSubgroups.filter(sg => {
                       const subId = typeof sg === 'string' ? sg : sg.id;
                       return !window.visibleSubgroups.has(subId);
@@ -852,9 +832,7 @@ function setupInlineAddButtonListeners() {
                         const lastVisibleSubgroup = window.stateManager.querySelector(`[data-subgroup-id="${lastVisibleId}"]`);
                         if (lastVisibleSubgroup) {
                           const addBtn = lastVisibleSubgroup.querySelector('.add-subgroup-btn-inline');
-                          if (addBtn) {
-                            addBtn.style.display = '';
-                          }
+                          if (addBtn) {addBtn.style.display = '';}
                         }
                       }
                     }
@@ -888,15 +866,12 @@ function collectGenericFormData() {
       const person = window.getPersonById ? window.getPersonById(personId) : null;
       if (person && person.data) {
         localStoragePersonIds[groupKey] = personId;
-        
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
           data[placeholder] = person.data[key];
-    
           if ((key === 'GT') && person.data[key]) {
             const sexPh = suffix ? `Sex${suffix}` : 'Sex';
             const gtPh = suffix ? `gt${suffix}` : 'gt';
-            
             if (person.data[key] === 'Ông' || person.data[key] === 'ông') {
               data[sexPh] = 'Nam';
               data[gtPh] = 'ông';
@@ -921,7 +896,6 @@ function collectGenericFormData() {
     }
     
     let value = el.value.trim();
-    
     const moneyMatch = ph.match(/^Money(\d*)$/);
     if (moneyMatch && value) {
       const rawMoney = window.REGEX_HELPERS.removeNonDigits(value);
@@ -1051,12 +1025,10 @@ function collectGenericFormData() {
       if (htsdContainer) {
         const loai1Active = htsdContainer.querySelector('.htsd-toggle-loai1')?.classList.contains('active') || false;
         const loai2Active = htsdContainer.querySelector('.htsd-toggle-loai2')?.classList.contains('active') || false;
-        
         let printMode = null;
         if (loai1Active && !loai2Active) printMode = 'loai1';
         else if (loai2Active && !loai1Active) printMode = 'loai2';
         else if (loai1Active && loai2Active) printMode = 'both';
-  
         data[ph] = { value: value || '', printMode: printMode};
         return;
       }
@@ -1078,7 +1050,6 @@ function collectGenericFormData() {
     if ((ph.includes('GT') || ph.includes('GT')) && value) {
       const sexPh = ph.replace('GT', 'Sex').replace('GT', 'Sex');
       const gtPh = ph.replace('GT', 'gt').replace('GT', 'gt');
-      
       if (value === 'Ông' || value === 'ông') {
         data[sexPh] = 'Nam';
         data[gtPh] = 'ông';
@@ -1134,13 +1105,10 @@ function collectGenericFormData() {
   };
   
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
-  
   const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
-  
   let diaChiPart = diaChi || '............';
   if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
-  
   let ngayPart = '';
   
   if (ngayStr) {
@@ -1160,12 +1128,10 @@ function collectGenericFormData() {
   }
   
   data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
-  
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
       const suffix = key.replace('GT', '');
       const gtKey = `gt${suffix}`;
-      
       if (data[key] === 'Ông') {
         data[gtKey] = 'ông';
       } else if (data[key] === 'Bà') {
@@ -1182,7 +1148,6 @@ function collectGenericFormData() {
       const value = data[key];
       if (value) {
         const textKey = `${key}TXT`;
-        
         if (fieldDef.type === 'compass') {
           const areaText = window.numberToAreaWords ? window.numberToAreaWords(value) : '';
           if (areaText) data[textKey] = areaText;
@@ -1191,7 +1156,6 @@ function collectGenericFormData() {
           const moneyText = window.numberToVietnameseWords ? window.numberToVietnameseWords(rawMoney) : '';
           if (moneyText) data[textKey] = moneyText;
         }
-        
         if (fieldDef.aliases) {
           const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
           const suffix = match ? match[2] : '';
@@ -1201,7 +1165,6 @@ function collectGenericFormData() {
       }
     }
   });
-  
   window._localStoragePersonIds = localStoragePersonIds;
   return data;
 }

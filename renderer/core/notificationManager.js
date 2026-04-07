@@ -39,7 +39,6 @@
     error(message, duration = 2500) {return this.show(message, 'error', duration);}
     warning(message, duration = 2500) {return this.show(message, 'warning', duration);}
     info(message, duration = 2000) {return this.show(message, 'info', duration);}
-
     confirm(message, onConfirm, onCancel) {
       return new Promise((resolve) => {
         const modal = document.createElement('div');
@@ -79,12 +78,7 @@
       });
     }
     getIcon(type) {
-      const icons = {
-        success: '✅',
-        error: '❌',
-        warning: '⚠️',
-        info: 'ℹ️'
-      };
+      const icons = {success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️'};
       return icons[type] || icons.info;
     }
     escapeHtml(text) {
@@ -99,23 +93,11 @@
 
   if (typeof window !== 'undefined') {
     window.notificationManager = new NotificationManager();
-    window.showNotification = (message, type, duration) => {
-      return window.notificationManager.show(message, type, duration);
-    };
-    window.showSuccess = (message, duration) => {
-      return window.notificationManager.success(message, duration);
-    };
-    window.showError = (message, duration) => {
-      return window.notificationManager.error(message, duration);
-    };
-    window.showWarning = (message, duration) => {
-      return window.notificationManager.warning(message, duration);
-    };
-    window.showInfo = (message, duration) => {
-      return window.notificationManager.info(message, duration);
-    };
-    window.showConfirm = (message, onConfirm, onCancel) => {
-      return window.notificationManager.confirm(message, onConfirm, onCancel);
-    };
+    window.showNotification = (message, type, duration) => {return window.notificationManager.show(message, type, duration);};
+    window.showSuccess = (message, duration) => {return window.notificationManager.success(message, duration);};
+    window.showError = (message, duration) => {return window.notificationManager.error(message, duration);};
+    window.showWarning = (message, duration) => {return window.notificationManager.warning(message, duration);};
+    window.showInfo = (message, duration) => {return window.notificationManager.info(message, duration);};
+    window.showConfirm = (message, onConfirm, onCancel) => {return window.notificationManager.confirm(message, onConfirm, onCancel);};
   }
 })();

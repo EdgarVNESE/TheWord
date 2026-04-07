@@ -26,7 +26,6 @@ class StateManager {
   querySelector(selector) {
     const cacheKey = `qs:${selector}`;
     if (!this.domCacheEnabled) {return document.querySelector(selector);}
-    
     if (!this.domCache.has(cacheKey)) {
       const element = document.querySelector(selector);
       if (element) {this.domCache.set(cacheKey, element);}
@@ -36,7 +35,6 @@ class StateManager {
   }
   
   querySelectorAll(selector) {return document.querySelectorAll(selector);}
-  
   clearDOMCache(id = null) {
     if (id) {
       this.domCache.delete(id);
@@ -48,12 +46,7 @@ class StateManager {
   
   invalidateDOMCache() {this.domCache.clear();}
   enableDOMCache() {this.domCacheEnabled = true;}
-  
-  disableDOMCache() {
-    this.domCacheEnabled = false;
-    this.domCache.clear();
-  }
-
+  disableDOMCache() {this.domCacheEnabled = false; this.domCache.clear();}
   setRenderParams(params) {this.state.renderParams = params;}
   getRenderParams() {return this.state.renderParams;}
   setRenderDataStructures(data) {this.state.renderDataStructures = data;}

@@ -17,10 +17,8 @@ function processTXTPlaceholders(placeholders, config) {
     const baseWithSuffix = txtPh.slice(0, -3);
     const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return;
-    
     const baseFieldName = match[1];
     const suffix = match[2] || ''; 
-    
     let realFieldName = baseFieldName;
     if (config && config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
@@ -36,12 +34,10 @@ function processTXTPlaceholders(placeholders, config) {
     }
     
     const fieldWithSuffix = realFieldName + suffix;
-    
     if (!placeholders.includes(fieldWithSuffix) && !baseFieldsToAdd.includes(fieldWithSuffix)) {
       baseFieldsToAdd.push(fieldWithSuffix);
     }
   });
-  
   return baseFieldsToAdd;
 }
 
@@ -57,13 +53,8 @@ function expandLandType(raw) {
 
 function formatCCCD(number) {
   if (!number) return "";
-  if (number.length === 9 && /^\d{9}$/.test(number)) {
-    return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}`;
-  }
-  
-  if (number.length === 12 && /^\d{12}$/.test(number)) {
-    return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}.${number.slice(9, 12)}`;
-  }
+  if (number.length === 9 && /^\d{9}$/.test(number)) {return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}`;}
+  if (number.length === 12 && /^\d{12}$/.test(number)) {return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}.${number.slice(9, 12)}`;}
   return "";
 }
 
@@ -74,7 +65,6 @@ function formatPhoneNumber(phoneNumber) {
 
 function formatMST(mst) {
   if (!mst || !/^\d{10}$|^\d{12}$|^\d{13}$/.test(mst)) return "";
-  
   if (mst.length === 10) {
     return `${mst.slice(0, 3)}.${mst.slice(3, 6)}.${mst.slice(6, 9)}.${mst.slice(9, 10)}`;
   } else if (mst.length === 12) {
@@ -86,7 +76,6 @@ function formatMST(mst) {
 
 function formatMSTForWord(mst) {
   if (!mst || !/^\d{10}$|^\d{12}$|^\d{13}$/.test(mst)) return "";
-  
   if (mst.length === 10) {
     return mst;
   } else if (mst.length === 12) {
@@ -125,10 +114,8 @@ function numberToVietnameseWords(number) {
     let ten = Math.floor((n % 100) / 10);
     let unit = n % 10;
     let str = "";
-    
     if (hundred) str += words[hundred] + " trăm";
     else if (n >= 10 && !isHighestOrder) str += "không trăm"; 
-    
     if (ten > 1) {
       str += (str ? " " : "") + words[ten] + " mươi";
       if (unit) {
@@ -172,7 +159,6 @@ function numberToAreaWords(number) {
     const [integerPart, decimalPart] = numStr.split('.');
     const integerNum = parseInt(integerPart, 10);
     const decimalNum = decimalPart ? parseInt(decimalPart, 10) : 0;
-    
     if (isNaN(integerNum) && isNaN(decimalNum)) return "";
     if (integerNum === 0 && decimalNum === 0) return "không mét vuông";
     let result = "";
@@ -210,7 +196,6 @@ function numberToAreaWordsInteger(number) {
 
     if (hundred) str += words[hundred] + " trăm";
     else if (n >= 10 && !isHighestOrder) str += "không trăm";
-    
     if (ten > 1) {
       str += (str ? " " : "") + words[ten] + " mươi";
       if (unit) {
