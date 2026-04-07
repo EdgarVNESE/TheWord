@@ -8,15 +8,16 @@
 !include "license-check.nsh"
 
 ; Application Information
-!define APP_NAME "PM Tích Hợp Hồ Sơ Địa Chính"
+!define APP_NAME "TheWord"
+!define APP_DISPLAY_NAME "PM Tich Hop HS Dia Chinh"
 !define APP_VERSION "8.5.0"
 !define APP_PUBLISHER "LuuTung0102"
-!define APP_DESCRIPTION "Hệ thống tự động hóa văn bản Word"
+!define APP_DESCRIPTION "Phan Mem Tich Hop Ho So Dia Chinh"
 !define APP_EXE "TheWord.exe"
 
 ; Installer settings
-Name "${APP_NAME}"
-OutFile "..\dist\PM Tích Hợp Hồ Sơ Địa Chính 8.5.exe"
+Name "${APP_DISPLAY_NAME}"
+OutFile "..\dist\PM Tich Hop HS Dia Chinh.exe"
 InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
@@ -32,7 +33,7 @@ RequestExecutionLevel user
 
 ; Finish page - run app and show readme
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Run ${APP_NAME}"
+!define MUI_FINISHPAGE_RUN_TEXT "Run ${APP_DISPLAY_NAME}"
 !define MUI_FINISHPAGE_SHOWREADME ""
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "Create Desktop Shortcut"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
@@ -63,9 +64,9 @@ Section "MainSection" SEC01
   File /r "..\dist\win-unpacked\*.*"
   
   ; Create Start Menu shortcuts
-  CreateDirectory "$SMPROGRAMS\${APP_NAME}"
-  CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-  CreateShortcut "$SMPROGRAMS\${APP_NAME}\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
+  CreateDirectory "$SMPROGRAMS\${APP_DISPLAY_NAME}"
+  CreateShortcut "$SMPROGRAMS\${APP_DISPLAY_NAME}\${APP_DISPLAY_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+  CreateShortcut "$SMPROGRAMS\${APP_DISPLAY_NAME}\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
   
   ; Desktop shortcut will be created by finish page checkbox
   
@@ -77,7 +78,7 @@ Section "MainSection" SEC01
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   
   ; Add to Add/Remove Programs
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayName" "${APP_NAME}"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayName" "${APP_DISPLAY_NAME}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "UninstallString" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "Publisher" "${APP_PUBLISHER}"
@@ -88,7 +89,7 @@ SectionEnd
 
 ; Function to create desktop shortcut
 Function CreateDesktopShortcut
-  CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+  CreateShortcut "$DESKTOP\${APP_DISPLAY_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
 FunctionEnd
 
 ; Uninstaller Section
@@ -106,8 +107,8 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   
   ; Remove shortcuts
-  Delete "$DESKTOP\${APP_NAME}.lnk"
-  RMDir /r "$SMPROGRAMS\${APP_NAME}"
+  Delete "$DESKTOP\${APP_DISPLAY_NAME}.lnk"
+  RMDir /r "$SMPROGRAMS\${APP_DISPLAY_NAME}"
   
   ; Remove registry keys
   DeleteRegKey HKCU "Software\${APP_NAME}"
