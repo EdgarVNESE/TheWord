@@ -55,7 +55,7 @@
               <h3>Folders</h3>
             </div>
             <div id="folderListContainer" class="folder-list-container">
-              <!-- Folder list will be rendered here -->
+              <!-- Danh sách thư mục sẽ được hiển thị tại đây -->
             </div>
           </div>
           <div class="file-manager-main">
@@ -324,7 +324,6 @@
             if (detectionResult.hasNewPlaceholders) {
               const placeholderConfigWizard = window.placeholderConfigWizard;
               const placeholderConfigs = await placeholderConfigWizard.open(detectionResult.newPlaceholders, mergedConfig);
-
               if (!placeholderConfigs) {
                 showInfo('Đã hủy cấu hình placeholder mới');
                 await this.cleanupTempFile(tempFilePath);
@@ -336,7 +335,7 @@
                 showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
                 if (window.clearConfigCache) {window.clearConfigCache();}
               } catch (error) {
-                console.error('Error adding to baseConfig:', error);
+                console.error('Lỗi khi thêm vào baseConfig:', error);
                 showWarning(`Phát hiện ${detectionResult.newPlaceholders.length} placeholder mới nhưng không thể tự động thêm vào baseConfig.json.\n\nLỗi: ${error.message}\n\nVui lòng thêm thủ công.`);
               }
             }
@@ -407,7 +406,7 @@
                         fs.unlinkSync(oldFilePath);
                       }
                     } catch (deleteError) {
-                      console.warn('Could not delete old file:', deleteError);
+                      console.warn('Không thể xóa tệp cũ:', deleteError);
                     }
                   }
                   await this.cleanupTempFile(tempFilePath);
@@ -540,7 +539,7 @@
             }
           }
         } catch (metadataError) {
-          console.warn('Could not cleanup wordFiles metadata:', metadataError);
+          console.warn('Không thể dọn dẹp wordFiles:', metadataError);
         }
         this.files = await this.loadFilesInFolder(this.selectedFolder.path);
         this.renderFileList();
@@ -618,7 +617,7 @@
                 }
               }
             } catch (configError) {
-              console.warn('Could not update config.json:', configError);
+              console.warn('Không thể cập nhật tệp config.json:', configError);
             }
             
             try {
@@ -638,7 +637,7 @@
                 if (hasChanges) {window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
               }
             } catch (metadataError) {
-              console.warn('Could not update wordFiles metadata:', metadataError);
+              console.warn('Không thể cập nhật wordFiles:', metadataError);
             }
             showSuccess(`Đã đổi tên file thành "${newFileName}"`);
             this.files = await this.loadFilesInFolder(this.selectedFolder.path);
@@ -671,7 +670,7 @@
       try {
         await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
       } catch (error) {
-        console.warn('Failed to cleanup temp file:', error);
+        console.warn('Không thể dọn dẹp tệp tạm thời:', error);
       }
     }
 
@@ -867,7 +866,6 @@
                   await self.deleteFieldFromBaseConfig(schemaName, fieldName);
                   showInfo(`Đã xóa trường "${fieldName}"`);
                   closeModal();
-                  
                   if (window.clearConfigCache) {window.clearConfigCache();}
                   if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {await window.updateForm();}
                   setTimeout(() => self.showBaseConfigFields(), 300);
@@ -881,7 +879,7 @@
         });
         
       } catch (error) {
-        console.error('Error showing base config fields:', error);
+        console.error('Lỗi khi hiển thị các trường cấu hình cơ bản:', error);
         showError('Không thể hiển thị danh sách trường dữ liệu');
       }
     }
@@ -1030,9 +1028,7 @@
         };
         
         const closeBtn = document.getElementById('closePlaceholderInfoBtn');
-        if (closeBtn) {
-          closeBtn.addEventListener('click', (e) => {e.stopPropagation(); closeModal();});
-        }
+        if (closeBtn) {closeBtn.addEventListener('click', (e) => {e.stopPropagation(); closeModal();});}
         
         const tabs = modal.querySelectorAll('.placeholder-info-tab');
         tabs.forEach(tab => {
@@ -1091,9 +1087,7 @@
             });
           });
         }
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) {closeModal();}
-        });
+        modal.addEventListener('click', (e) => {if (e.target === modal) {closeModal();}});
       } catch (error) {
         showError(`Không thể tải thông tin trường dữ liệu: ${error.message}`);
       }
@@ -1192,9 +1186,7 @@
 
       const closeBtn = document.getElementById('closeExcelExportBtn');
       if (closeBtn) {closeBtn.addEventListener('click', closeModal);}
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {closeModal();}
-      });
+      modal.addEventListener('click', (e) => { if (e.target === modal) {closeModal();}});
 
       const communeBtns = modal.querySelectorAll('.excel-commune-btn');
       communeBtns.forEach(btn => {
@@ -1263,7 +1255,6 @@
                   const refProfileName = groupData.fromProfile.profile;
                   const refSourceGroup = groupData.sourceGroup;
                   const refProfile = allProfiles[refCommune]?.[refProfileName];
-                  
                   if (refProfile && refProfile[refSourceGroup]) {
                     dataToFlatten = refProfile[refSourceGroup];
                     isReference = true;
@@ -1364,7 +1355,6 @@
                   schema: schemaName
                 };
                 fieldOrder[field.name] = field.order || 999;
-                
                 if (field.aliases) {
                   const aliases = field.aliases.split(',').map(a => a.trim());
                   aliases.forEach(alias => { aliasMap[alias.toLowerCase()] = field.name;});
@@ -1499,7 +1489,6 @@
               const baseField = baseMatch[1];
               const baseSuffix = baseMatch[2];
               const lowerBaseField = baseField.toLowerCase();
-              
               let resolvedField = baseField;
               if (aliasMap[lowerBaseField]) {
                 resolvedField = aliasMap[lowerBaseField];
@@ -1610,7 +1599,6 @@
             const variant = match[1];
             const suffix = match[2];
             const key = `MDSD_dat${suffix}`;
-            
             if (!loaiDatGroups[key]) {loaiDatGroups[key] = [];}
             loaiDatGroups[key].push({ placeholder: p, variant });
           }
@@ -1630,12 +1618,10 @@
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
           if (placeholder.name === 'TT' || placeholder.name === 'LB') {return false;}
-          
           const hasData = filteredProfiles.some(profile => {
             const value = profile.data[placeholder.name];
             return value !== null && value !== undefined && value !== '' && !(typeof value === 'string' && value.trim() === '');
           });
-          
           return hasData;
         });
         
@@ -1643,26 +1629,20 @@
           const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'AssetInfo': 3, 'PageInfo': 4, 'Unknown': 999 };
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
-          
           if (orderA !== orderB) {return orderA - orderB;}
-          
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);
             if (!match) {return 0;}
             return parseInt(match[1]);
           };
-          
           const getBaseName = (name) => {return name.replace(/\d+$/, '');};
           const suffixA = getNumericSuffix(a.name);
           const suffixB = getNumericSuffix(b.name);
-          
           if (suffixA !== suffixB) {return suffixA - suffixB;}
-          
           const baseA = getBaseName(a.name);
           const baseB = getBaseName(b.name);
           const fieldOrderA = fieldOrder[baseA] || 999;
           const fieldOrderB = fieldOrder[baseB] || 999;
-          
           if (fieldOrderA !== fieldOrderB) {return fieldOrderA - fieldOrderB;}
           return baseA.localeCompare(baseB);
         });
