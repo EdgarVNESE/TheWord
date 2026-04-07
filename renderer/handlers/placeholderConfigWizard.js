@@ -152,7 +152,6 @@
         { value: 'land_type_size', label: 'Loại đất có diện tích' },
         { value: 'land_type_detail', label: 'Loại đất chi tiết' }
       ];
-      
       return dataTypes.map(dt => `<option value="${dt.value}">${dt.label}</option>`).join('');
     }
 
@@ -163,14 +162,11 @@
         { value: 'AssetInfo', label: 'Thông tin tài sản'},
         { value: 'PageInfo', label: 'Thông tin trang' }
       ];
-      
       return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
     }
 
     _getAutoOrder(type, schema) {
-      if (!type || !schema) {
-        return 999;
-      }
+      if (!type || !schema) {return 999;}
 
       try {
         if (!window._baseConfigCache) {return 999;}
@@ -178,7 +174,6 @@
         if (!baseConfig || !baseConfig.fieldSchemas) {return 999;}
         const schemaFields = baseConfig.fieldSchemas[schema];
         if (!schemaFields || !schemaFields.fields) {return 999;}
-
         let maxOrder = 0;
         schemaFields.fields.forEach(field => {
           if (field.type === type && field.order) {
@@ -189,7 +184,6 @@
             }
           }
         });
-
         return maxOrder > 0 ? maxOrder : 1;
       } catch (error) {
         console.error('Error calculating auto order:', error);
@@ -199,10 +193,7 @@
 
     async _loadBaseConfig() {
       try {
-        if (!window.ipcRenderer) {
-          console.error('IPC renderer not available');
-          return null;
-        }
+        if (!window.ipcRenderer) {return null;}
         const baseConfig = await window.ipcRenderer.invoke('read-base-config');
         window._baseConfigCache = baseConfig;
         return baseConfig;
@@ -231,7 +222,6 @@
           const placeholder = this.getAttribute('data-placeholder');
           const field = this.getAttribute('data-field');
           const value = this.value;
-          
           if (field === 'options') {
             const optionsArray = value.split('\n').filter(option => option.trim() !== '');
             window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, optionsArray);
@@ -245,7 +235,6 @@
           const field = this.getAttribute('data-field');
           const value = this.value;
           window.placeholderConfigWizard.updatePlaceholderConfig(placeholder, field, value);
-          
           if (field === 'type') {
             const optionsField = configList.querySelector(`.select-options-field[data-placeholder="${placeholder}"], .placeholder-config-item[data-placeholder="${placeholder}"] .select-options-field`);
             if (optionsField) {
@@ -258,7 +247,6 @@
           const placeholder = this.getAttribute('data-placeholder');
           const field = this.getAttribute('data-field');
           const value = this.checked;
-          
           if (value && (field === 'required' || field === 'useDotPlaceholder')) {
             const otherField = field === 'required' ? 'useDotPlaceholder' : 'required';
             const otherCheckbox = configList.querySelector(`.placeholder-config-checkbox[data-placeholder="${placeholder}"][data-field="${otherField}"]`);
@@ -307,7 +295,6 @@
 
     validateForm() {
       const errors = [];
-      
       for (const [placeholder, config] of this.placeholderConfigs.entries()) {
         if (!config.label || config.label.trim() === '') {errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);}
         if (!config.type) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);}
@@ -316,7 +303,6 @@
         }
         if (!config.schema) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);}
       }
-      
       return {valid: errors.length === 0, errors};
     }
 
@@ -341,7 +327,6 @@
           this.resolveCallback(result);
           this.resolveCallback = null;
         }
-        
         this.hide();
       } catch (error) {
         this._showErrorMessage('❌ Lỗi không mong đợi', [error.message || 'Đã xảy ra lỗi khi lưu cấu hình']);
@@ -360,7 +345,6 @@
       this.newPlaceholders = [];
       this.existingConfig = null;
       this.placeholderConfigs.clear();
-      
       if (this.resolveCallback) {
         this.resolveCallback(null);
         this.resolveCallback = null;

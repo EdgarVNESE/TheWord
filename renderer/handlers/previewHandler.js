@@ -94,7 +94,6 @@ class PreviewHandler {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
-
       const result = await window.ipcRenderer.invoke("export-single-document", {
         folderPath: exportData.folderPath,
         fileName: exportData.fileName,
@@ -131,15 +130,11 @@ class PreviewHandler {
               const landInfoFields = new Set();
               const assetInfoFields = new Set();
               const localStorageSubgroups = new Set();
-              
               let templateGroups = [];
               if (config && config.templates) {
                 const templateDef = config.templates.find(t => t.filename === exportData.fileName);
-                if (templateDef && templateDef.groups) {
-                  templateGroups = templateDef.groups;
-                }
+                if (templateDef && templateDef.groups) {templateGroups = templateDef.groups;}
               }
-              
               if (config && config.fieldSchemas) {
                 if (config.fieldSchemas.PersonalInfo && config.fieldSchemas.PersonalInfo.fields) {
                   config.fieldSchemas.PersonalInfo.fields.forEach(field => {
@@ -166,7 +161,6 @@ class PreviewHandler {
                   });
                 }
               }
-              
               if (window.baseConfig && window.baseConfig.fieldMappings) {
                 if (window.baseConfig.fieldMappings.PersonalInfo) {
                   window.baseConfig.fieldMappings.PersonalInfo.forEach(mappingDef => {
@@ -185,7 +179,6 @@ class PreviewHandler {
                   window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
                       const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                      
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
                           const subgroupId = typeof sg === 'string' ? sg : sg.id;
@@ -199,7 +192,6 @@ class PreviewHandler {
                   window.baseConfig.fieldMappings.AssetInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
                       const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                      
                       if (hasApplicableGroup) {
                         mappingDef.subgroups.forEach(sg => {
                           const subgroupId = typeof sg === 'string' ? sg : sg.id;
@@ -210,20 +202,16 @@ class PreviewHandler {
                   });
                 }
               }
-              
               const usedGroupPrefixes = new Set();
-              
               if (placeholders && placeholders.length > 0) {
                 placeholders.forEach(ph => {
                   let cleanPh = ph;
                   if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {cleanPh = ph.slice(0, -3);}
-                  
                   const match = cleanPh.match(/^([A-Za-z_]+)(\d*)$/);
                   if (match) {
                     const baseName = match[1].toLowerCase();
                     const suffix = match[2];
                     const fullNameLower = cleanPh.toLowerCase();
-                    
                     if (localStorageSubgroups.has(fullNameLower)) {return;}
                     if (personalInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `MEN${suffix}` : 'MEN1';
@@ -241,10 +229,8 @@ class PreviewHandler {
                   }
                 });
               }
-              
               const groupMappings = {};
               const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-              
               if (reusedGroupSources && reusedGroupSources.size > 0) {
                 reusedGroupSources.forEach((sourceInfo, groupKey) => {
                   const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
@@ -253,7 +239,6 @@ class PreviewHandler {
                   if (!usedGroupPrefixes.has(baseGroupKey)) return;
                   if (sourceInfo && sourceInfo.sourceGroupKey) {
                     const sourceBaseKey = sourceInfo.sourceGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    
                     if (profileData[sourceInfo.sourceGroupKey]) {
                       groupMappings[baseGroupKey] = sourceInfo.sourceGroupKey;
                     } else {
@@ -278,7 +263,6 @@ class PreviewHandler {
                   }
                 });
               }
-              
               const visibleSubgroups = window.visibleSubgroups || new Set();
               for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                 if (savedGroupData && typeof savedGroupData === 'object') {
@@ -290,7 +274,6 @@ class PreviewHandler {
                   if (!groupMappings[baseGroupKey]) {groupMappings[baseGroupKey] = savedGroupKey;}
                 }
               }
-              
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(
                   profileId.commune,
@@ -302,7 +285,6 @@ class PreviewHandler {
             }
           }
         }
-
         if (window.mainAppInstance) {
           window.mainAppInstance.lastExportedPath = result.outputPath;
           window.mainAppInstance.showSuccess('Văn bản đã được tạo thành công!');

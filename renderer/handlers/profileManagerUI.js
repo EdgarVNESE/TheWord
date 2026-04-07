@@ -44,7 +44,6 @@
       if (!yearFilter) return;
       const metadata = window.profileManager.getProfileMetadata();
       const years = new Set();
-
       Object.values(metadata).forEach(communeData => {
         Object.values(communeData).forEach(profileData => {
           if (profileData.createdAt) {
@@ -53,14 +52,12 @@
           }
         });
       });
-
       const sortedYears = Array.from(years).sort((a, b) => b - a);
       let options = '<option value="">📅 Năm</option>';
       sortedYears.forEach(year => {
         const selected = this.selectedYear == year ? 'selected' : '';
         options += `<option value="${year}" ${selected}>${year}</option>`;
       });
-
       yearFilter.innerHTML = options;
     }
 
@@ -68,20 +65,14 @@
       return `
         <div class="profile-manager-content">
           <div class="profile-manager-header">
-            <button id="createProfileBtn" class="btn btn-primary">
-              ➕
-            </button>
+            <button id="createProfileBtn" class="btn btn-primary">➕</button>
             <div class="profile-search-box">
               <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ..." />
             </div>
             <div class="profile-filter-box">
-              <select id="yearFilterSelect">
-                <option value="">📅 Tất cả năm</option>
-              </select>
+              <select id="yearFilterSelect"><option value="">📅 Tất cả năm</option></select>
             </div>
-            <button id="toggleShowAllBtn" class="btn btn-secondary">
-              📋 Tất cả
-            </button>
+            <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
           </div>
           <div id="profileListContainer" class="profile-list-container">
             <!-- Danh sách hồ sơ sẽ được hiển thị tại đây -->
@@ -238,9 +229,7 @@
       const hiddenCount = filteredProfiles.length - displayProfiles.length;
       const groupedByCommune = {};
       displayProfiles.forEach(profile => {
-        if (!groupedByCommune[profile.commune]) {
-          groupedByCommune[profile.commune] = [];
-        }
+        if (!groupedByCommune[profile.commune]) {groupedByCommune[profile.commune] = [];}
         groupedByCommune[profile.commune].push(profile);
       });
 
@@ -487,7 +476,6 @@
       `;
 
       document.body.insertAdjacentHTML('beforeend', modalHTML);
-      
       const overlay = document.getElementById('createProfileModalOverlay');
       const communeSelect = document.getElementById('communeSelect');
       const newCommuneInput = document.getElementById('newCommuneInput');
@@ -611,9 +599,7 @@
       try {
         if (window.personDataService && window.personDataService.loadPeople) {
           window.personDataService.loadPeople().then(() => {
-            if (window.personManager && window.personManager.isOpen) {
-              window.personManager.renderPersonList();
-            }
+            if (window.personManager && window.personManager.isOpen) {window.personManager.renderPersonList();}
           });
         }
 
@@ -720,10 +706,7 @@
           throw new Error(result.error || 'Export failed');
         }
       } catch (error) {
-        window.notificationManager.show(
-          `Lỗi khi xuất hồ sơ: ${error.message}`,
-          'error'
-        );
+        window.notificationManager.show(`Lỗi khi xuất hồ sơ: ${error.message}`,'error');
       }
     }
 
@@ -932,7 +915,6 @@
             }
           }
         }
-        
         if (updated) {
           window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
           if (window.profileManager) {window.profileManager.profiles = allProfiles;}
@@ -942,14 +924,12 @@
       }
     }
   }
-
   if (typeof window !== "undefined") {window.profileManagerUI = new ProfileManagerUI();}
 })();
 
 function updateProfileIndicator() {
   const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
   const indicator = document.getElementById("activeProfileIndicator");
-
   if (!indicator) return;
   if (currentProfile) {
     indicator.innerHTML = `<span class="profile-icon">📁</span><span class="profile-name">${currentProfile.displayName}</span>`;
@@ -960,9 +940,7 @@ function updateProfileIndicator() {
   }
 }
 
-function openProfileManagement() {
-  if (window.managementPage) {window.managementPage.openProfileManagement();}
-}
+function openProfileManagement() {if (window.managementPage) {window.managementPage.openProfileManagement();}}
 
 if (typeof window !== "undefined") {
   window.updateProfileIndicator = updateProfileIndicator;

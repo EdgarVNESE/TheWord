@@ -760,40 +760,20 @@ class LandPriceUI {
       if (this.filterCommune) {
         const sheetData = this.prepareSheetData(filteredData);
         const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-        const colWidths = [
-          { wch: 5 },
-          { wch: 30 },
-          { wch: 35 },
-          { wch: 35 },
-          { wch: 10 },
-          { wch: 10 },
-          { wch: 10 },
-          { wch: 10 }
-        ];
+        const colWidths = [{ wch: 5 },{ wch: 30 },{ wch: 35 },{ wch: 35 },{ wch: 10 },{ wch: 10 },{ wch: 10 },{ wch: 10 }];
         worksheet['!cols'] = colWidths;
         XLSX.utils.book_append_sheet(workbook, worksheet, this.filterCommune.substring(0, 31));
       } else {
         const groupedByCommune = {};
         filteredData.forEach(item => {
-          if (!groupedByCommune[item.commune]) {
-            groupedByCommune[item.commune] = [];
-          }
+          if (!groupedByCommune[item.commune]) {groupedByCommune[item.commune] = [];}
           groupedByCommune[item.commune].push(item);
         });
 
         Object.keys(groupedByCommune).sort().forEach(commune => {
           const sheetData = this.prepareSheetData(groupedByCommune[commune]);
           const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-          const colWidths = [
-            { wch: 5 },
-            { wch: 30 },
-            { wch: 35 },
-            { wch: 35 },
-            { wch: 10 },
-            { wch: 10 },
-            { wch: 10 },
-            { wch: 10 }
-          ];
+          const colWidths = [{ wch: 5 },{ wch: 30 },{ wch: 35 },{ wch: 35 },{ wch: 10 },{ wch: 10 },{ wch: 10 },{ wch: 10 }];
           worksheet['!cols'] = colWidths;
           const sheetName = commune.substring(0, 31);
           XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
@@ -958,7 +938,6 @@ class LandPriceUI {
               return;
             }
           }
-          
           await window.landPriceManager.saveToStorage();
           showSuccess(`Đã nhập ${importedData.length} bản ghi từ ${totalSheets} xã thành công!`);
           this.renderList();
@@ -967,7 +946,6 @@ class LandPriceUI {
           showError('Lỗi khi đọc file Excel: ' + error.message);
         }
       };
-      
       reader.readAsArrayBuffer(file);
     } catch (error) {
       console.error('Error importing Excel:', error);
@@ -978,7 +956,6 @@ class LandPriceUI {
   copyLandPriceId(id) {
     if (!id) return;
     if (window._landPriceRefSelectMode) {return;}
-    
     navigator.clipboard.writeText(id).then(() => {
       showSuccess('Đã copy ID giá đất');
     }).catch(err => {
@@ -1006,12 +983,8 @@ class LandPriceUI {
       listContainer.innerHTML = landPrices.map((lp) => {
         const parts = [];
         if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
-          parts.push(`đoạn từ ${lp.roadFrom}`);
-        }
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
-          parts.push(`đến ${lp.roadTo}`);
-        }
+        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`đoạn từ ${lp.roadFrom}`);}
+        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
         const text = parts.join(' ');
         const position = lp.position || 1;
         

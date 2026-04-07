@@ -183,7 +183,6 @@
       if (formModal) {formModal.style.display = 'none';}
     }
 
-
     renderPriceFormFields(area) {
       const priceRanges = [
         { id: 'SLA', label: 'Dưới 100m²', icon: '🟢' },
@@ -256,11 +255,7 @@
             area.prices = prices;
           }
         } else {
-          this.priceData.areas.push({
-            name: areaName,
-            HSKV: hskv,
-            prices: prices
-          });
+          this.priceData.areas.push({name: areaName, HSKV: hskv, prices: prices});
         }
         await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
         window.notificationManager?.success(isEdit ? 'Đã cập nhật địa bàn!' : 'Đã thêm địa bàn mới!');
@@ -290,9 +285,7 @@
           resolve(confirm(`Bạn có chắc muốn xóa địa bàn "${areaName}"?`));
         }
       });
-      if (confirmed) {
-        await this.deleteArea(areaName);
-      }
+      if (confirmed) {await this.deleteArea(areaName);}
     }
 
     closeConfirm() {}
@@ -345,12 +338,7 @@
         }
       });
 
-      return {
-        CTDV: totalValue,
-        CTDVTXT: this.formatCurrency(totalValue),
-        HSKV: areaInfo.HSKV,
-        prices: priceDetails
-      };
+      return {CTDV: totalValue, CTDVTXT: this.formatCurrency(totalValue), HSKV: areaInfo.HSKV, prices: priceDetails};
     }
 
     extractWardName(address) {
@@ -368,18 +356,9 @@
     autoCalculateOnChange(formData) {
       const addressD = formData.AddressD || formData.Diachidat;
       if (!addressD) return null;
-      const areaData = {
-        SLA: formData.SLA,
-        SLB: formData.SLB,
-        SLC: formData.SLC,
-        SLD: formData.SLD,
-        SLE: formData.SLE,
-        SLF: formData.SLF,
-        SLG: formData.SLG,
-        SLH: formData.SLH,
-        SLQ: formData.SLQ,
-        SLK: formData.SLK,
-        SLO: formData.SLO
+      const areaData = {SLA: formData.SLA, SLB: formData.SLB, SLC: formData.SLC, SLD: formData.SLD,
+        SLE: formData.SLE, SLF: formData.SLF, SLG: formData.SLG, SLH: formData.SLH, SLQ: formData.SLQ,
+        SLK: formData.SLK, SLO: formData.SLO
       };
 
       const result = this.calculatePaymentValue(addressD, areaData);

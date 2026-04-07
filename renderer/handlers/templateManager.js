@@ -159,7 +159,6 @@ function setupTemplatePopovers() {
   const leftPop = window.stateManager.querySelector('.left-popover');
   const rightPop = window.stateManager.querySelector('.right-popover');
   if (!leftBtn || !rightBtn || !leftPop || !rightPop) return;
-
   const placePopovers = () => {
     const controls = window.stateManager.querySelector('.template-controls');
     if (!controls) return;
