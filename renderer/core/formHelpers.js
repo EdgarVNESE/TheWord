@@ -1728,14 +1728,11 @@ function cleanupAllEventListeners() {
 function formatInputValue(value, ph, map) {
   if (!value || !map) return value || '';
   let formatted = value;
-  
   if (map.type === "date") {
     const yearOnly = value.match(/^(\d{4})$/);
     if (yearOnly) return yearOnly[1];
-    
     const dmMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     const isoMatch = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    
     if (dmMatch) {
       const dd = dmMatch[1].padStart(2, "0");
       const mm = dmMatch[2].padStart(2, "0");
@@ -1787,7 +1784,6 @@ if (typeof window !== 'undefined') {
 
 function setupLandPriceRefInput(input, inputId) {
   const displayContainer = document.getElementById(`${inputId}_display`);
-  
   if (!displayContainer) return;
   if (!input.dataset.landPriceData) {input.dataset.landPriceData = JSON.stringify([]);}
   const updateDisplay = () => {
@@ -1797,7 +1793,6 @@ function setupLandPriceRefInput(input, inputId) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
         return;
       }
-      
       const chipsHtml = landPrices.map((lp) => {
         const parts = [];
         if (lp.subUnit) parts.push(lp.subUnit);
@@ -1818,7 +1813,6 @@ function setupLandPriceRefInput(input, inputId) {
           </div>
         `;
       }).join('');
-      
       displayContainer.innerHTML = chipsHtml;
     } catch (e) {
       console.error('Error updating display:', e);
@@ -1841,7 +1835,6 @@ function setupLandPriceRefInput(input, inputId) {
       const handleRowClick = (e) => {
         const copyBtn = e.target.closest('.btn-copy-id');
         const editBtn = e.target.closest('.btn-edit');
-        
         if (copyBtn || editBtn) {
           e.preventDefault();
           e.stopPropagation();
@@ -1851,7 +1844,6 @@ function setupLandPriceRefInput(input, inputId) {
           } else if (editBtn) {
             landPriceId = editBtn.getAttribute('onclick').match(/'([^']+)'/)[1];
           }
-          
           if (!landPriceId) return;
           const landPrice = window.landPriceManager.getLandPriceById(landPriceId);
           if (landPrice) {
@@ -1863,7 +1855,6 @@ function setupLandPriceRefInput(input, inputId) {
               } catch (e) {
                 landPrices = [];
               }
-              
               const existingIndex = landPrices.findIndex(lp => lp.position === position);
               if (existingIndex !== -1) {
                 showConfirmModal(
@@ -1883,7 +1874,6 @@ function setupLandPriceRefInput(input, inputId) {
           }
         }
       };
-      
       modal.addEventListener('click', handleRowClick);
       const originalHide = window.landPriceUI.hide.bind(window.landPriceUI);
       window.landPriceUI.hide = function() {
@@ -1936,12 +1926,10 @@ function setupLandPriceRefInput(input, inputId) {
       } else if (input.value.startsWith('lp_')) {
         dataArray = [{ id: input.value, position: 1 }];
       }
-      
       const landPrices = dataArray.map(item => {
         const lp = window.landPriceManager?.getLandPriceById(item.id);
         return lp ? { ...lp, position: item.position } : null;
       }).filter(Boolean);
-      
       if (landPrices.length > 0) {
         input.dataset.landPriceData = JSON.stringify(landPrices);
         updateDisplay();
@@ -1950,7 +1938,6 @@ function setupLandPriceRefInput(input, inputId) {
       console.error('Error loading land price data:', e);
     }
   }
-  
   if (!input._cleanupFunctions) input._cleanupFunctions = [];
   input._cleanupFunctions.push(() => {
     displayContainer.removeEventListener('click', handleClick);
@@ -1961,7 +1948,6 @@ function setupLandPriceRefInput(input, inputId) {
 window.removeLandPriceChipByPosition = function(inputId, position) {
   const input = document.getElementById(inputId);
   if (!input) return;
-  
   try {
     let landPrices = JSON.parse(input.dataset.landPriceData || '[]');
     landPrices = landPrices.filter(lp => lp.position !== position);
@@ -1980,7 +1966,6 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
           if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
           const text = parts.join(' ');
           const pos = lp.position || 1;
-          
           return `
             <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
               <span style="font-weight: 600;">VT${pos}:</span>
@@ -1996,7 +1981,6 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
         displayContainer.innerHTML = chipsHtml;
       }
     }
-    
     input.dispatchEvent(new Event('change', { bubbles: true }));
     if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {window.landPriceUI.updateSelectedItemsList();}
   } catch (e) {
@@ -2034,7 +2018,6 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
       console.warn('landPriceManager not available');
       return;
     }
-    
     let dataArray = [];
     if (!value) {
       dataArray = [];
@@ -2109,7 +2092,6 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
 }
 
 window.fillLandPriceRefFields = fillLandPriceRefFields;
-
 function showPositionInputModal(callback) {
   const existingModal = document.getElementById('positionInputModal');
   if (existingModal) existingModal.remove();
@@ -2146,7 +2128,6 @@ function showPositionInputModal(callback) {
     modal.remove();
     callback(value);
   };
-  
   const handleCancel = () => {modal.remove();};
   okBtn.addEventListener('click', handleOk);
   cancelBtn.addEventListener('click', handleCancel);
@@ -2157,10 +2138,7 @@ function showPositionInputModal(callback) {
       handleCancel();
     }
   });
-  
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {handleCancel();}
-  });
+  modal.addEventListener('click', (e) => {if (e.target === modal) {handleCancel();}});
 }
 
 function showConfirmModal(message, callback) {
@@ -2170,7 +2148,6 @@ function showConfirmModal(message, callback) {
   const modal = document.createElement('div');
   modal.id = 'confirmModal';
   modal.style.cssText = `position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;z-index: 10000;`;
-  
   modal.innerHTML = `
     <div style="background: var(--bg-primary); padding: 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 320px; max-width: 480px;">
       <h3 style="margin: 0 0 16px 0; color: var(--text-primary); font-size: 1.1em;">Xác nhận</h3>
@@ -2207,17 +2184,13 @@ function showConfirmModal(message, callback) {
       document.removeEventListener('keydown', handleKeydown);
     }
   });
-  
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {handleNo();}
-  });
+  modal.addEventListener('click', (e) => {if (e.target === modal) {handleNo();}});
 }
 
 window.showPositionInputModal = showPositionInputModal;
 window.showConfirmModal = showConfirmModal;
 let copiedAddressData = null;
 let addressCopyPasteInitialized = false;
-
 function setupAddressCopyPaste() {
   if (addressCopyPasteInitialized) return;
   addressCopyPasteInitialized = true;
@@ -2276,7 +2249,6 @@ function setupAddressCopyPaste() {
           wardInput.value = copiedAddressData.ward;
           wardInput.dispatchEvent(new Event('input', { bubbles: true }));
           wardInput.dispatchEvent(new Event('change', { bubbles: true }));
-          
           if (copiedAddressData.provinceSetup && wardInput._addressSetup) {wardInput._addressSetup.selectedWard = copiedAddressData.provinceSetup.selectedWard;}
           if (villageInput) {villageInput.disabled = false;}
         }

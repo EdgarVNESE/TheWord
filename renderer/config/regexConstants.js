@@ -17,7 +17,6 @@ const THOUSANDS_PATTERN = /\B(?=(\d{3})+(?!\d))/g;
 const MULTIPLE_SPACES_PATTERN = / +/g;
 const FORWARD_SLASH_PATTERN = /\//g;
 const M2_SUFFIX_PATTERN = /m2/g;
-
 const ADDRESS_PREFIX_T_PATTERN = /T\. /g;
 const ADDRESS_PREFIX_TP_PATTERN = /TP\. /g;
 const ADDRESS_PREFIX_H_PATTERN = /H\. /g;
@@ -28,10 +27,8 @@ const ADDRESS_PREFIX_PHUONG_PATTERN = /Phường /g;
 const ADDRESS_PREFIX_TT_PATTERN = /TT\. /g;
 const ADDRESS_PREFIX_THON_PATTERN = /Thôn /g;
 const ADDRESS_PREFIX_BUON_PATTERN = /Buôn /g;
-
 const SLUG_NON_ALPHANUMERIC_PATTERN = /[^a-z0-9]+/g;
 const SLUG_TRIM_PATTERN = /^-+|-+$/g;
-
 function removeNonDigits(str) {return str.replace(NON_DIGIT_PATTERN, '');}
 function removeNonNumeric(str) {return str.replace(NON_NUMERIC_PATTERN, '');}
 function removeDots(str) {return str.replace(DOT_PATTERN, '');}
@@ -40,14 +37,12 @@ function formatThousands(str) {return str.replace(THOUSANDS_PATTERN, ',');}
 function cleanSpaces(str) {return str.replace(MULTIPLE_SPACES_PATTERN, ' ');}
 function toBackslash(str) {return str.replace(FORWARD_SLASH_PATTERN, '\\');}
 function toSafeId(str) {return str.replace(SAFE_ID_PATTERN, '_');}
-
 function toSlug(str) {
   return str
     .toLowerCase()
     .replace(SLUG_NON_ALPHANUMERIC_PATTERN, '-')
     .replace(SLUG_TRIM_PATTERN, '');
 }
-
 function cleanAddressPrefix(str) {
   return str
     .replace(ADDRESS_PREFIX_T_PATTERN, '')
@@ -61,7 +56,6 @@ function cleanAddressPrefix(str) {
     .replace(ADDRESS_PREFIX_THON_PATTERN, '')
     .replace(ADDRESS_PREFIX_BUON_PATTERN, '');
 }
-
 if (typeof window !== 'undefined') {
   window.REGEX = {
     CCCD_PATTERN,
@@ -83,7 +77,6 @@ if (typeof window !== 'undefined') {
     MULTIPLE_SPACES_PATTERN,
     FORWARD_SLASH_PATTERN,
     M2_SUFFIX_PATTERN,
-    
     ADDRESS_PREFIX_T_PATTERN,
     ADDRESS_PREFIX_TP_PATTERN,
     ADDRESS_PREFIX_H_PATTERN,
@@ -94,7 +87,6 @@ if (typeof window !== 'undefined') {
     ADDRESS_PREFIX_TT_PATTERN,
     ADDRESS_PREFIX_THON_PATTERN,
     ADDRESS_PREFIX_BUON_PATTERN,
-    
     SLUG_NON_ALPHANUMERIC_PATTERN,
     SLUG_TRIM_PATTERN
   };

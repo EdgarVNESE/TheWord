@@ -1,5 +1,4 @@
 let landTypeMap = {};
-
 (async function loadLandTypes() {
   try {
     const response = await fetch('./renderer/config/land_types.json');
@@ -7,7 +6,6 @@ let landTypeMap = {};
     window.landTypeMap = landTypeMap;
   } catch (error) {}
 })();
-
 
 function processTXTPlaceholders(placeholders, config) {
   const txtPlaceholders = placeholders.filter(p => p.endsWith('TXT'));

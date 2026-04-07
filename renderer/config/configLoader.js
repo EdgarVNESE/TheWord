@@ -266,11 +266,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
               if (placeholder === expectedPlaceholder) {
                 const baseFieldName = fieldDef.name;
                 const baseField = schemaFields[baseFieldName] || {};
-                const fieldConfig = {
-                  ...baseField,
-                  ...fieldDef,
-                  group: group, subgroup: subgroupId, subgroupLabel: subgroupLabel
-                };
+                const fieldConfig = {...baseField, ...fieldDef, group: group, subgroup: subgroupId, subgroupLabel: subgroupLabel};
 
                 if (fieldDef.hasOwnProperty('required')) {
                   fieldConfig.required = fieldDef.required;
@@ -301,10 +297,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         const fieldName = placeholder.replace(/\d+$/, '');
         const schemaField = schemaFields[fieldName];
         if (schemaField) {
-          mapping[placeholder] = {
-            ...schemaField,
-            group: 'UNKNOWN', subgroup: 'INFO'
-          };
+          mapping[placeholder] = {...schemaField, group: 'UNKNOWN', subgroup: 'INFO'};
 
           if (schemaField.hasOwnProperty('required')) {
             mapping[placeholder].required = schemaField.required;
@@ -393,7 +386,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       if (gtMatch && mapping[placeholder]) {
         const suffix = gtMatch[1];
         const GTKey = suffix ? `GT${suffix}` : 'GT';
-
         if (!normalizedPlaceholders.includes(GTKey) && !mapping[GTKey]) {
           const gtMapping = mapping[placeholder];
           const nameKey = suffix ? `Name${suffix}` : 'Name';
@@ -419,7 +411,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     });
   }
-
   const loaiDatFields = Object.keys(mapping).filter(k => k.includes('MDSD_dat') || k.includes('LD'));
   if (loaiDatFields.length > 0) {}
   return mapping;

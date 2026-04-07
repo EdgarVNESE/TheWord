@@ -11,7 +11,6 @@
     Object.keys(allProfiles).forEach(commune => {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') return;
-      
       Object.keys(communeData).forEach(profile => {
         if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
         const profileData = communeData[profile];
