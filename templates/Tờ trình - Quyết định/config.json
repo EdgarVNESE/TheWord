@@ -16,9 +16,9 @@
       "filename": "TTr  TH cấp lại.docx",
       "name": "TTr  TH cấp lại",
       "description": "",
-      "groups": ["BA","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
-        "BA": ["MEN1"],
+        "TTHN": ["MEN1"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
