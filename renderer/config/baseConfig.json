@@ -77,7 +77,7 @@
         {"name":"Tong_st","label":"Tổng số thửa","type":"number","order":4,"required":false,"readonly":true},
         {"name":"HSKV","label":"Hệ số khu vực","type":"number","order":4,"required":false,"readonly":true},
         {"name":"CTDV","label":"Chi trả dịch vụ","type":"currency","order":4,"required":false},
-        {"name":"Thue","label":"Thuế (%)","type":"number","order":4,"required":false,"placeholder":"VD: 10"},
+        {"name":"Thue","label":"Thuế (%)","type":"number","order":4,"required":false,"placeholder":"VD: 10","exportWord": false},
         {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":4,"required":false,"readonly":true},
         {"name":"B_Goc","label":"Bản gốc ","type":"number","order":4,"required":false},
         {"name":"B_sao","label":"Bản sao","type":"number","order":4,"required":false},

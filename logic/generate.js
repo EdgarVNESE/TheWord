@@ -764,8 +764,27 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDuplicateAddresses(fullData, options.phMapping);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
+    const filteredData = { ...processedData };
+    if (baseConfig && baseConfig.fieldSchemas) {
+      Object.keys(baseConfig.fieldSchemas).forEach(schemaName => {
+        const schema = baseConfig.fieldSchemas[schemaName];
+        if (schema.fields) {
+          schema.fields.forEach(field => {
+            if (field.exportWord === false) {
+              const baseName = field.name;
+              Object.keys(filteredData).forEach(key => {
+                if (key === baseName || key.match(new RegExp(`^${baseName}\\d+$`))) {
+                  delete filteredData[key];
+                }
+              });
+            }
+          });
+        }
+      });
+    }
+    
     try {
-      doc.render(processedData);
+      doc.render(filteredData);
     } catch (error) {
       handleTemplateError(error, templatePath, 'render');
     }
