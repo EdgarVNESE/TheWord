@@ -3,11 +3,18 @@ function setupLandTypeSync() {
   const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allLoaiDatDInputs = document.querySelectorAll('input[data-type="land_type_detail"]');
   
+  let isDataFilling = false;
+  window.addEventListener('data-filled', () => {
+    isDataFilling = true;
+    setTimeout(() => { isDataFilling = false; }, 200);
+  });
+  
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
     const suffix = detailPh.replace('MDSD_dat_D', '');
     const sizePh = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
@@ -77,6 +84,207 @@ function setupLandTypeSync() {
       loaiDatFInput.addEventListener('input', syncFtoBasic);
       loaiDatFInput.addEventListener('change', syncFtoBasic);
     }
+    
+    const syncToTHSD = (event) => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (!thsdInput) return;
+      if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
+      
+      let landCodes = [];
+      
+      if (loaiDatDInput && loaiDatDInput.value) {
+        const entries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
+        landCodes = entries.map(entry => {
+          const parts = entry.split('|');
+          return parts[0] ? parts[0].trim() : '';
+        }).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0 && loaiDatFInput && loaiDatFInput.value) {
+        const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
+        landCodes = entries.map(entry => {
+          const match = entry.match(/^([A-Z]+)/);
+          return match ? match[1] : '';
+        }).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0 && loaiDatInput && loaiDatInput.value) {
+        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0) {
+        thsdInput.value = '';
+        return;
+      }
+      
+      const landTypes = window.landTypeMap || {};
+      const landNames = landCodes.map(code => {
+        const name = landTypes[code];
+        return name ? `${name}:     ` : `${code}:     `;
+      });
+      
+      thsdInput.value = landNames.join('; ');
+      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
+      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    
+    const syncToVTTD = (event) => {
+      const vttdPh = suffix ? `VTTD${suffix}` : 'VTTD';
+      const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
+      if (!vttdInput) return;
+      if (isDataFilling && vttdInput.value && vttdInput.value.trim()) {return;}
+      if (!loaiDatDInput || !loaiDatDInput.value) {return;}
+      
+      const entries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
+      const landTypes = window.landTypeMap || {};
+      const vttdParts = entries.map(entry => {
+        const parts = entry.split('|');
+        const code = parts[0] ? parts[0].trim() : '';
+        const location = parts[1] ? parts[1].trim() : '';
+        
+        if (!code || !location) return null;
+        
+        const name = landTypes[code] || code;
+        return `${name}: ${location}`;
+      }).filter(Boolean);
+      
+      if (vttdParts.length === 0) {
+        vttdInput.value = '';
+        return;
+      }
+      
+      vttdInput.value = vttdParts.join('; ');
+      vttdInput.dispatchEvent(new Event('input', { bubbles: true }));
+      vttdInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    
+    loaiDatDInput.addEventListener('input', syncToTHSD);
+    loaiDatDInput.addEventListener('change', syncToTHSD);
+    
+    loaiDatDInput.addEventListener('input', syncToVTTD);
+    loaiDatDInput.addEventListener('change', syncToVTTD);
+    
+    if (loaiDatFInput) {
+      loaiDatFInput.addEventListener('input', syncToTHSD);
+      loaiDatFInput.addEventListener('change', syncToTHSD);
+    }
+    
+    if (loaiDatInput) {
+      loaiDatInput.addEventListener('input', syncToTHSD);
+      loaiDatInput.addEventListener('change', syncToTHSD);
+    }
+  });
+  
+  setupStandaloneLandTypeToTHSD();
+}
+
+function setupStandaloneLandTypeToTHSD() {
+  let isDataFilling = false;
+  window.addEventListener('data-filled', () => {
+    isDataFilling = true;
+    setTimeout(() => { isDataFilling = false; }, 200);
+  });
+  
+  const allLoaiDatFInputs = document.querySelectorAll('input[data-type="land_type_size"]');
+  
+  allLoaiDatFInputs.forEach(loaiDatFInput => {
+    const sizePh = loaiDatFInput.getAttribute('data-ph');
+    const suffix = sizePh.replace('MDSD_dat_F', '');
+    const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
+    
+    const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
+    if (loaiDatDInput) return;
+    const loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
+    const syncToTHSD = (event) => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (!thsdInput) return;
+      if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
+      let landCodes = [];
+
+      if (loaiDatFInput && loaiDatFInput.value) {
+        const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
+        landCodes = entries.map(entry => {
+          const match = entry.match(/^([A-Z]+)/);
+          return match ? match[1] : '';
+        }).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0 && loaiDatInput && loaiDatInput.value) {
+        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0) {
+        thsdInput.value = '';
+        return;
+      }
+      
+      const landTypes = window.landTypeMap || {};
+      const landNames = landCodes.map(code => {
+        const name = landTypes[code];
+        return name ? `${name}:     ` : `${code}:     `;
+      });
+      
+      thsdInput.value = landNames.join('; ');
+      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
+      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    
+    loaiDatFInput.addEventListener('input', syncToTHSD);
+    loaiDatFInput.addEventListener('change', syncToTHSD);
+    
+    if (loaiDatInput) {
+      loaiDatInput.addEventListener('input', syncToTHSD);
+      loaiDatInput.addEventListener('change', syncToTHSD);
+    }
+  });
+  
+  const allLoaiDatInputs = document.querySelectorAll('input[data-type="land_type"]');
+  allLoaiDatInputs.forEach(loaiDatInput => {
+    const basicPh = loaiDatInput.getAttribute('data-ph');
+    const suffix = basicPh.replace('MDSD_dat', '');
+    const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const sizePh = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
+    const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
+    const loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
+    if (loaiDatDInput || loaiDatFInput) return;
+    
+    const syncToTHSD = (event) => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (!thsdInput) return;
+      
+      if (event && !event.isTrusted) {
+        if (thsdInput.value && thsdInput.value.trim()) {
+          return;
+        }
+      }
+      
+      let landCodes = [];
+      
+      if (loaiDatInput && loaiDatInput.value) {
+        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
+      }
+      
+      if (landCodes.length === 0) {
+        if (event && event.isTrusted) {thsdInput.value = '';}
+        return;
+      }
+      
+      const landTypes = window.landTypeMap || {};
+      const landNames = landCodes.map(code => {
+        const name = landTypes[code];
+        return name ? `${name}:     ` : `${code}:     `;
+      });
+      
+      thsdInput.value = landNames.join('; ');
+      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
+      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    
+    loaiDatInput.addEventListener('input', syncToTHSD);
+    loaiDatInput.addEventListener('change', syncToTHSD);
   });
 }
 

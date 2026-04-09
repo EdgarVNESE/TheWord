@@ -137,6 +137,23 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
+    
+    if (groupData.THSD !== undefined) {
+      const thsdPh = targetSuffix ? `THSD${targetSuffix}` : 'THSD';
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (thsdInput) {
+        thsdInput.value = groupData.THSD || '';
+      }
+    }
+    
+    if (groupData.VTTD !== undefined) {
+      const vttdPh = targetSuffix ? `VTTD${targetSuffix}` : 'VTTD';
+      const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
+      if (vttdInput) {
+        vttdInput.value = groupData.VTTD || '';
+      }
+    }
+    
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
     window.dispatchEvent(new Event('data-filled'));
   }, 50);

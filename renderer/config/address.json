@@ -552,7 +552,7 @@
     "wards": [
       {"name": "phường Bình Kiến", "villages": []},
       {"name": "xã Buôn Đôn", "villages": []},
-      {"name": "phường Buôn Hồ", "villages": ["thôn 2"]},
+      {"name": "phường Buôn Hồ", "villages": [""]},
       {"name": "phường Buôn Ma Thuột", "villages": []},
       {"name": "xã Cuôr Đăng", "villages": []},
       {"name": "phường Cư Bao", "villages": []},
