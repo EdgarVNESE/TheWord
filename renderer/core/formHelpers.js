@@ -1580,10 +1580,7 @@ function setupLandTypeSizeInput(container, inputId) {
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
     const area = areaInput.value.trim();
-    if (!code) {
-      typeInput.focus();
-      return;
-    }
+    if (!code) {typeInput.focus(); return;}
     if (currentTagIndex >= 0) {
       tags[currentTagIndex] = { code, area };
       currentTagIndex = -1;

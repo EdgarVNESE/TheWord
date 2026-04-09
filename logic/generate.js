@@ -6,6 +6,16 @@ const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
 const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 
+// Load land types mapping
+let landTypesMap = {};
+try {
+  const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
+  const landTypesData = fs.readFileSync(landTypesPath, 'utf8');
+  landTypesMap = JSON.parse(landTypesData);
+} catch (e) {
+  console.error('Error loading land_types.json:', e);
+}
+
 function numberToVietnameseWords(number) {
   number = Number(number);
   if (!Number.isFinite(number) || isNaN(number)) return "";
@@ -259,6 +269,49 @@ function processMSTFields(dataObj) {
         } else {
           dataObj[key] = rawMST;
         }
+      }
+    }
+  });
+}
+
+function processLandTypeSizeFields(dataObj, phMapping = {}) {
+  Object.keys(dataObj).forEach(key => {
+    const fieldInfo = phMapping[key];
+    const isLandTypeSizeField = fieldInfo && fieldInfo.type === 'land_type_size';
+    
+    if (isLandTypeSizeField && dataObj[key] && typeof dataObj[key] === 'string') {
+      const value = dataObj[key].trim();
+      if (!value) return;
+      
+      try {
+        const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
+        const formattedPairs = pairs.map(pair => {
+          // Check if already formatted (contains m²)
+          if (pair.includes('m²')) {
+            // Try to extract code and convert: "100m² CLN" -> "100m²: Đất trồng cây lâu năm"
+            const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
+            if (match) {
+              const area = match[1];
+              const code = match[2].toUpperCase();
+              const landTypeName = landTypesMap[code] || code;
+              return `${area}m²: ${landTypeName}`;
+            }
+            return pair;
+          }
+          
+          // Original format: CODE|AREA
+          const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+          if (pipeMatch) {
+            const code = pipeMatch[1].toUpperCase();
+            const area = pipeMatch[2];
+            const landTypeName = landTypesMap[code] || code;
+            return `${area}m²: ${landTypeName}`;
+          }
+          return pair;
+        });
+        dataObj[key] = formattedPairs.join('; ');
+      } catch (e) {
+        // Keep original value if parsing fails
       }
     }
   });
@@ -727,6 +780,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
     processMSTFields(data);
+    processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
     processHTSDFields(fullData);
@@ -735,6 +789,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(fullData, options.phMapping);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
+    processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping);
     processDuplicateAddresses(fullData, options.phMapping);
     

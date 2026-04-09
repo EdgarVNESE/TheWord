@@ -41,7 +41,6 @@
         .map(fieldDef => {
           const fieldId = `${prefix}${fieldDef.name}`;
           const fieldValue = data[fieldDef.name] || fieldDef.defaultValue || '';
-          
           const field = {
             type: fieldDef.type,
             id: fieldId,

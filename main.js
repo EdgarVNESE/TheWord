@@ -1434,6 +1434,15 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       return value;
     };
     
+    let landTypesMap = {};
+    try {
+      const landTypesPath = path.join(__dirname, 'renderer', 'config', 'land_types.json');
+      const landTypesData = fs.readFileSync(landTypesPath, 'utf8');
+      landTypesMap = JSON.parse(landTypesData);
+    } catch (e) {
+      console.error('Error loading land_types.json:', e);
+    }
+    
     const formatLoaiDatF = (value) => {
       if (!value || typeof value !== 'string' || !value.trim()) {return value;}
       try {
@@ -1441,7 +1450,10 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
         const formattedPairs = pairs.map(pair => {
           const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
           if (pipeMatch) {
-            return `${pipeMatch[2]}m² ${pipeMatch[1].toUpperCase()}`;
+            const code = pipeMatch[1].toUpperCase();
+            const area = pipeMatch[2];
+            const landTypeName = landTypesMap[code] || code;
+            return `${area}m²: ${landTypeName}`;
           }
           return pair;
         });
