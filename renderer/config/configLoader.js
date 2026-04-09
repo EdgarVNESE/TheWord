@@ -95,7 +95,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
       return placeholder;
     });
-
     normalizedPlaceholders = [...new Set(normalizedPlaceholders)];
     const baseFieldsToAdd = window.processTXTPlaceholders(normalizedPlaceholders, config);
     if (baseFieldsToAdd.length > 0) {
@@ -267,7 +266,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 const baseFieldName = fieldDef.name;
                 const baseField = schemaFields[baseFieldName] || {};
                 const fieldConfig = {...baseField, ...fieldDef, group: group, subgroup: subgroupId, subgroupLabel: subgroupLabel};
-
                 if (fieldDef.hasOwnProperty('required')) {
                   fieldConfig.required = fieldDef.required;
                 } else if (!fieldConfig.hasOwnProperty('required')) {
@@ -298,7 +296,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         const schemaField = schemaFields[fieldName];
         if (schemaField) {
           mapping[placeholder] = {...schemaField, group: 'UNKNOWN', subgroup: 'INFO'};
-
           if (schemaField.hasOwnProperty('required')) {
             mapping[placeholder].required = schemaField.required;
           } else {

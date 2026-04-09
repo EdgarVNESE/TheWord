@@ -127,7 +127,6 @@
     const matchField = results[0]?.matchField || 'Name';
     const communes = [...new Set(results.map(r => r.commune))].sort();
     const communeOptions = communes.map(commune => `<option value="${commune}">${commune}</option>`).join('');
-    
     const modalHTML = `
       <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
         <div class="data-suggestion-modal">
@@ -172,7 +171,6 @@
       let filtered = results;
       const selectedCommune = communeFilter.value;
       if (selectedCommune !== '') {filtered = results.filter(result => result.commune === selectedCommune);}
-      
       filteredResults = filtered;
       suggestionList.innerHTML = filteredResults.map((result, index) => renderSuggestionItem(result, index, matchField)).join('');
       filterCount.textContent = `(${filteredResults.length} kết quả)`;
@@ -183,6 +181,13 @@
           closeModal();
         });
       });
+      
+      // Load BCN/BNCN info asynchronously for LandInfo results
+      if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
+        filteredResults.forEach((result, idx) => {
+          loadBCNBNCNInfo(result, idx);
+        });
+      }
     };
     
     communeFilter.addEventListener('change', updateSuggestionList);
@@ -196,11 +201,15 @@
   function renderSuggestionItem(result, index, matchField) {
     const data = result.data;
     let displayFields;
+    let additionalInfo = '';
     
     if (matchField === 'Name') {
-      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_Cap', 'Ngay_Cap', 'Address'];
+      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
       displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'Loai_Dat', 'THSD'];
+      
+      // BCN/BNCN will be loaded asynchronously
+      additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
     } else {
@@ -241,6 +250,7 @@
         <div class="data-suggestion-item-fields">
           ${fieldsHTML}
         </div>
+        ${additionalInfo}
         <div class="data-suggestion-item-actions">
           <button class="btn btn-primary btn-sm data-suggestion-select-btn">
             ✓ Chọn dữ liệu này
@@ -249,6 +259,194 @@
       </div>
     `;
   }
+  
+  function findLatestProfileUsingLandInfo(sourceCommune, sourceProfile, sourceGroupKey) {
+    const allProfiles = window.profileManager?.getAllProfiles() || {};
+    const metadata = window.profileManager?.getProfileMetadata() || {};
+    
+    let latestProfileWithBCNBNCN = null;
+    let latestTimeWithBCNBNCN = 0;
+    let latestProfileAny = null;
+    let latestTimeAny = 0;
+    
+    Object.keys(allProfiles).forEach(commune => {
+      const communeData = allProfiles[commune];
+      if (!communeData || typeof communeData !== 'object') return;
+      
+      Object.keys(communeData).forEach(profile => {
+        const profileData = communeData[profile];
+        if (!profileData || typeof profileData !== 'object') return;
+        let usesThisLand = false;
+        Object.keys(profileData).forEach(groupKey => {
+          const groupData = profileData[groupKey];
+          if (groupData && groupData.fromProfile) {
+            if (groupData.fromProfile.commune === sourceCommune &&
+                groupData.fromProfile.profile === sourceProfile &&
+                groupData.sourceGroup === sourceGroupKey) {
+              usesThisLand = true;
+            }
+          }
+        });
+        
+        if (commune === sourceCommune && profile === sourceProfile) {usesThisLand = true;}
+        if (usesThisLand) {
+          const profileMeta = metadata[commune]?.[profile];
+          const createdAt = profileMeta?.createdAt || 0;
+          
+          // Check if this profile has wordFiles with BCN/BNCN
+          let hasBCNBNCNFile = false;
+          if (profileMeta?.wordFiles) {
+            for (const wordFile in profileMeta.wordFiles) {
+              const groupMappings = profileMeta.wordFiles[wordFile];
+              const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
+              const hasBCN = Object.keys(groupMappings).some(key => {
+                const match = key.match(/^MEN(\d+)$/);
+                return match && parseInt(match[1]) >= 1 && parseInt(match[1]) <= 10;
+              });
+              const hasBNCN = Object.keys(groupMappings).some(key => {
+                const match = key.match(/^MEN(\d+)$/);
+                return match && parseInt(match[1]) >= 11 && parseInt(match[1]) <= 20;
+              });
+              
+              if (hasInfo && hasBCN && hasBNCN) {
+                hasBCNBNCNFile = true;
+                break;
+              }
+            }
+          }
+          
+          // Track latest profile with BCN/BNCN
+          if (hasBCNBNCNFile && createdAt > latestTimeWithBCNBNCN) {
+            latestTimeWithBCNBNCN = createdAt;
+            latestProfileWithBCNBNCN = { commune, profile };
+          }
+          
+          // Track latest profile overall
+          if (createdAt > latestTimeAny) {
+            latestTimeAny = createdAt;
+            latestProfileAny = { commune, profile };
+          }
+        }
+      });
+    });
+    
+    // Prefer profile with BCN/BNCN, fallback to any profile
+    return latestProfileWithBCNBNCN || latestProfileAny;
+  }
+  
+  function findBCNandBNCN(commune, profileName) {
+    const result = { bcn: null, bncn: null };
+    try {
+      const allProfiles = window.profileManager?.getAllProfiles() || {};
+      const profileData = allProfiles[commune]?.[profileName];
+      if (!profileData) return result;
+      
+      const metadata = window.profileManager?.getProfileMetadata() || {};
+      const profileMetadata = metadata[commune]?.[profileName];
+      
+      if (profileMetadata?.wordFiles) {
+        const wordFiles = Object.keys(profileMetadata.wordFiles);
+        
+        for (const wordFile of wordFiles) {
+          const groupMappings = profileMetadata.wordFiles[wordFile];
+          if (!groupMappings) continue;
+          
+          const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
+          if (!hasInfo) continue;
+          
+          const hasBCN = Object.values(groupMappings).some(value => {
+            const match = value.match(/^MEN(\d+)_/);
+            if (match) {
+              const num = parseInt(match[1]);
+              return num >= 1 && num <= 10;
+            }
+            return false;
+          });
+          
+          const hasBNCN = Object.values(groupMappings).some(value => {
+            const match = value.match(/^MEN(\d+)_/);
+            if (match) {
+              const num = parseInt(match[1]);
+              return num >= 11 && num <= 20;
+            }
+            return false;
+          });
+          
+          if (!hasBCN || !hasBNCN) continue;
+          
+          // Check if this Word file belongs to a template with BCN/BNCN groups
+          const bcnBncnTemplateNames = [
+            'chuyển nhượng',
+            'tặng cho',
+            'hợp đồng chuyển nhượng',
+            'hợp đồng tặng cho',
+            'hđ chuyển nhượng'
+          ];
+          
+          const fileNameLower = wordFile.toLowerCase();
+          const isBCNBNCNTemplate = bcnBncnTemplateNames.some(name => fileNameLower.includes(name));
+          
+          if (isBCNBNCNTemplate) {
+            // Extract BCN and BNCN from the mappings
+            Object.keys(groupMappings).forEach(key => {
+              const mappedKey = groupMappings[key];
+              const actualData = profileData[mappedKey];
+              
+              if (actualData && actualData.Name) {
+                // Check the mapped value (e.g., MEN7_xxx, MEN13_xxx) not the key
+                const match = mappedKey.match(/^MEN(\d+)_/);
+                if (match) {
+                  const num = parseInt(match[1]);
+                  if (num >= 1 && num <= 10 && !result.bcn) {
+                    result.bcn = actualData.Name;
+                  }
+                  else if (num >= 11 && num <= 20 && !result.bncn) {
+                    result.bncn = actualData.Name;
+                  }
+                }
+              }
+            });
+            break; // Use the first matching file
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error finding BCN/BNCN:', error);
+    }
+    return result;
+  }
+  
+  async function loadBCNBNCNInfo(result, index) {
+    try {
+      const latestProfile = findLatestProfileUsingLandInfo(result.commune, result.profile, result.groupKey);
+      if (!latestProfile) return;
+      
+      const bcnBncnInfo = findBCNandBNCN(latestProfile.commune, latestProfile.profile);
+      
+      if (bcnBncnInfo.bcn || bcnBncnInfo.bncn) {
+        const container = document.getElementById(`bcn-bncn-${index}`);
+        if (!container) return;
+        
+        const isSourceProfile = latestProfile.commune === result.commune && latestProfile.profile === result.profile;
+        const profileLabel = isSourceProfile ? 
+          'Thông tin từ hồ sơ nguồn:' : 
+          `Đang dùng trong: ${latestProfile.commune}/${latestProfile.profile}`;
+        
+        let html = `<div style="font-size: 11px; color: #666; margin-bottom: 4px; font-style: italic;">${profileLabel}</div>`;
+        if (bcnBncnInfo.bcn) {
+          html += `<div class="suggestion-field"><span class="suggestion-field-label">👤 BCN:</span><span class="suggestion-field-value">${bcnBncnInfo.bcn}</span></div>`;
+        }
+        if (bcnBncnInfo.bncn) {
+          html += `<div class="suggestion-field"><span class="suggestion-field-label">👤 BNCN:</span><span class="suggestion-field-value">${bcnBncnInfo.bncn}</span></div>`;
+        }
+        
+        container.innerHTML = html;
+        container.style.display = '';
+      }
+    } catch (error) {
+      console.error('Error loading BCN/BNCN info:', error);
+    }
+  }
 
   function getFieldLabel(field) {
     const labels = {
@@ -256,8 +454,8 @@
       GT: 'Giới tính',
       Date: 'Ngày sinh',
       CCCD: 'Số CCCD',
-      Noi_Cap: 'Nơi cấp',
-      Ngay_Cap: 'Ngày cấp',
+      Noi_cap: 'Nơi cấp',
+      Ngay_cap: 'Ngày cấp',
       Address: 'Địa chỉ',
       GCN_so: 'Quyền sử dụng',
       S_vaoso: 'Số vào sổ',

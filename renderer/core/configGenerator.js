@@ -16,6 +16,7 @@
         }
       };
     }
+    
     matchFieldSchemas(placeholders, fieldSchemas) {
       const matches = new Map();
       const unmatchedPlaceholders = [];
@@ -54,6 +55,7 @@
       }
       return {groups: Array.from(groupsSet), matches, schemaToGroups, unmatchedPlaceholders};
     }
+
     createDefaultConfig() {
       return {
         templates: [],
@@ -78,6 +80,7 @@
     }
     
     _generateTemplateName(fileName) {return fileName.replace(/\.[^/.]+$/, '');}
+
     _createPlaceholderMapping(placeholders, matchResult, existingConfig, suggestionResult) {
       const mapping = {};
       const { groups } = matchResult;
@@ -105,6 +108,7 @@
       }
       return mapping;
     }
+    
     _getSuffixesForGroup(group, matches, existingMappings) {
       const suffixesSet = new Set();
       for (const [, matchInfo] of matches.entries()) {
@@ -165,7 +169,6 @@
         }
       };
     }
-    
     _getDefaultFieldMappings() {return [];}
 }
   if (typeof module !== 'undefined' && module.exports) {module.exports = ConfigGenerator;}

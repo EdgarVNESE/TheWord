@@ -56,6 +56,7 @@ class MainApp {
             const folderExists = await window.ipcRenderer.invoke("check-folder-exists", folderPath);
             if (!folderExists) {return null;}
             const files = await window.ipcRenderer.invoke("get-files-in-folder", folderPath);
+            
             return {
               name: folderConfig.name,
               displayName: folderConfig.name,

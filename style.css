@@ -5635,6 +5635,17 @@ body.dark-mode .profile-name {
   user-select: text;
 }
 
+.suggestion-additional-info {
+  background: #f0f7ff;
+  border: 1px solid #b3d9ff;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
 .suggestion-field {
   display: flex;
   gap: 8px;
@@ -6669,6 +6680,11 @@ body.dark-mode .data-suggestion-item {
 body.dark-mode .data-suggestion-item:hover {
   border-color: #4a90e2;
   box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
+}
+
+body.dark-mode .suggestion-additional-info {
+  background: #1e3a5f;
+  border-color: #2d5a8a;
 }
 
 body.dark-mode .data-suggestion-match-badge {

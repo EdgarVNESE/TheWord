@@ -32,8 +32,7 @@ const xmlUtils = {
         return str.toLowerCase().split(' ').map(word => {if (word.length === 0) return word; return word.charAt(0).toUpperCase() + word.slice(1);}).join(' ');
     },
     checkRemovalPolicy: function(subgroupsInParagraph, placeholders, options, data) {
-         if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {return false;}
-         
+         if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {return false;} 
          const shouldRemove = Array.from(subgroupsInParagraph).every(subgroupId => {
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
