@@ -6,7 +6,6 @@ const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
 const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 
-// Load land types mapping
 let landTypesMap = {};
 try {
   const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
@@ -286,9 +285,7 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
       try {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
         const formattedPairs = pairs.map(pair => {
-          // Check if already formatted (contains m²)
           if (pair.includes('m²')) {
-            // Try to extract code and convert: "100m² CLN" -> "100m²: Đất trồng cây lâu năm"
             const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
             if (match) {
               const area = match[1];
@@ -299,7 +296,6 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
             return pair;
           }
           
-          // Original format: CODE|AREA
           const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
           if (pipeMatch) {
             const code = pipeMatch[1].toUpperCase();
@@ -310,9 +306,7 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
           return pair;
         });
         dataObj[key] = formattedPairs.join('; ');
-      } catch (e) {
-        // Keep original value if parsing fails
-      }
+      } catch (e) {}
     }
   });
 }

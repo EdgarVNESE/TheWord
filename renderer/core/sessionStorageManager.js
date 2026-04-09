@@ -253,6 +253,7 @@
 
   function syncLandTypes(targetGroup, changedFields = [], oldData = null) {
     if (!window.LandTypeHandlers || !targetGroup) return;
+    
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
       const match = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
@@ -283,19 +284,51 @@
         loaiDatFChanged = changedFields.includes(loaiDatFKey);
         loaiDatDChanged = changedFields.includes(loaiDatDKey);
       }
-      if (loaiDatDChanged && loaiDatD) {
-        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
-        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
-      } else if (loaiDatFChanged && loaiDatF) {
+      
+      // Determine which field was actually changed by user (not auto-synced)
+      // Priority based on which field appears first in changedFields array
+      const loaiDatIndex = changedFields.indexOf(loaiDatKey);
+      const loaiDatFIndex = changedFields.indexOf(loaiDatFKey);
+      const loaiDatDIndex = changedFields.indexOf(loaiDatDKey);
+      
+      // Find which field was changed first (lowest index, excluding -1)
+      const indices = [
+        { type: 'F', index: loaiDatFIndex, changed: loaiDatFChanged, value: loaiDatF },
+        { type: 'D', index: loaiDatDIndex, changed: loaiDatDChanged, value: loaiDatD },
+        { type: 'basic', index: loaiDatIndex, changed: loaiDatChanged, value: loaiDat }
+      ].filter(item => item.index >= 0 && item.changed && item.value);
+      
+      if (indices.length === 0) return;
+      
+      // Sort by index to find which was changed first (by user)
+      indices.sort((a, b) => a.index - b.index);
+      const primaryChange = indices[0];
+      
+      if (primaryChange.type === 'F') {
+        // Sync FROM F to the other two fields
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
         const oldD = loaiDatD;
         const newD = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatF);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);
-      } else if (loaiDatChanged && loaiDat) {
+        
+        // IMPORTANT: Keep F unchanged since it's the source
+        targetGroup[loaiDatFKey] = loaiDatF;
+      } else if (primaryChange.type === 'D') {
+        // Sync FROM D to the other two fields
+        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
+        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
+        
+        // IMPORTANT: Keep D unchanged since it's the source
+        targetGroup[loaiDatDKey] = loaiDatD;
+      } else if (primaryChange.type === 'basic') {
+        // Sync FROM basic to the other two fields
         targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
         const oldD = loaiDatD;
         const newD = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);
+        
+        // IMPORTANT: Keep basic unchanged since it's the source
+        targetGroup[loaiDatKey] = loaiDat;
       }
     });
   }

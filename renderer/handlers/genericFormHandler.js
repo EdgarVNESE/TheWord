@@ -930,12 +930,17 @@ function collectGenericFormData() {
 
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
+      console.log('[Collect] Processing tag-input:', ph, 'hidden value:', el.value);
+      
       if (value && value.trim() !== '') {
+        console.log('[Collect] Using hidden input value directly');
         data[ph] = value;
       } else {
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');
+          console.log('[Collect] Found', tags.length, 'tags in DOM');
+          
           if (tags.length > 0) {
             const tagValues = [];
             const containerType = landTypeSizeContainer.getAttribute('data-type');
@@ -965,42 +970,34 @@ function collectGenericFormData() {
                     
                     tagValues.push(`${code}|${location}|${area}`);
                   } else {
+                    // For land_type_size (MDSD_dat_F)
                     let area = '';
                     if (areaSpan) {
                       const areaText = areaSpan.textContent.trim();
                       const areaMatch = areaText.match(/(\d+(?:\.\d+)?)/);
                       area = areaMatch ? areaMatch[1] : '';
                     }
-                    if (area) {
-                      tagValues.push(`${code} ${area}`);
-                    } else {
-                      tagValues.push(code);
-                    }
+                    // Always use CODE|AREA format for consistency
+                    tagValues.push(`${code}|${area}`);
                   }
                 }
               }
             });
             if (tagValues.length > 0) {
-              value = tagValues.join('; ');
+              value = tagValues.join(';');
             }
           }
         }
       }
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        const pairsWithArea = pairs.filter(p => /\d/.test(p));
-        if (pairsWithArea.length === 0 && pairs.length > 0) {
-          value = pairs.join('; ');
-        } else {
-          const formatted = pairsWithArea.map(pair => {
-            const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
-            if (pipeMatch) {return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;}
-            return pair;
-          }).join('; ');
-          value = formatted || pairs.join('; '); 
-        }
+        
+        // For MDSD_dat_F, keep the original format: CODE|AREA
         const loaiDatFMatch = ph.match(/^MDSD_dat_F(\d*)$/);
         if (loaiDatFMatch) {
+          // Just use the value as-is for MDSD_dat_F
+          value = pairs.join(';');
+          
           const suffix = loaiDatFMatch[1];
           const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
           
@@ -1012,6 +1009,19 @@ function collectGenericFormData() {
             if (codes.length > 0) {
               data[loaiDatKey] = codes.join('+');
             }
+          }
+        } else {
+          // For other fields, keep original formatting logic
+          const pairsWithArea = pairs.filter(p => /\d/.test(p));
+          if (pairsWithArea.length === 0 && pairs.length > 0) {
+            value = pairs.join('; ');
+          } else {
+            const formatted = pairsWithArea.map(pair => {
+              const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
+              if (pipeMatch) {return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;}
+              return pair;
+            }).join('; ');
+            value = formatted || pairs.join('; '); 
           }
         }
       }
@@ -1166,6 +1176,7 @@ function collectGenericFormData() {
     }
   });
   window._localStoragePersonIds = localStoragePersonIds;
+  
   return data;
 }
 

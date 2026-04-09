@@ -1605,10 +1605,15 @@ function setupLandTypeSizeInput(container, inputId) {
   container.reloadLandTypeSizeValue = function() {
     tags.length = 0;
     const currentValue = hiddenInput.value.trim();
+    
     if (currentValue) {
-      currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
+    const parts = currentValue.split(';').map(p => p.trim()).filter(Boolean);
+      
+      parts.forEach(part => {
         const [code, area] = part.split('|');
-        if (code) {tags.push({ code: code.trim(), area: area?.trim() || '' });}
+        if (code) {
+          tags.push({ code: code.trim(), area: area?.trim() || '' });
+        }
       });
     }
     renderTags();

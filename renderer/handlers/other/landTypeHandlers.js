@@ -80,7 +80,6 @@ function setupLandTypeSync() {
         loaiDatInput.setAttribute('data-synced-from', syncSource);
         loaiDatInput.dispatchEvent(new Event('change', { bubbles: true }));
       };
-      
       loaiDatFInput.addEventListener('input', syncFtoBasic);
       loaiDatFInput.addEventListener('change', syncFtoBasic);
     }
@@ -89,9 +88,7 @@ function setupLandTypeSync() {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (!thsdInput) return;
       if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
-      
       let landCodes = [];
-      
       if (loaiDatDInput && loaiDatDInput.value) {
         const entries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
         landCodes = entries.map(entry => {
@@ -141,9 +138,7 @@ function setupLandTypeSync() {
         const parts = entry.split('|');
         const code = parts[0] ? parts[0].trim() : '';
         const location = parts[1] ? parts[1].trim() : '';
-        
         if (!code || !location) return null;
-        
         const name = landTypes[code] || code;
         return `${name}: ${location}`;
       }).filter(Boolean);
@@ -174,7 +169,6 @@ function setupLandTypeSync() {
       loaiDatInput.addEventListener('change', syncToTHSD);
     }
   });
-  
   setupStandaloneLandTypeToTHSD();
 }
 
@@ -193,7 +187,6 @@ function setupStandaloneLandTypeToTHSD() {
     const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
-    
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     if (loaiDatDInput) return;
     const loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
@@ -225,15 +218,12 @@ function setupStandaloneLandTypeToTHSD() {
         const name = landTypes[code];
         return name ? `${name}:     ` : `${code}:     `;
       });
-      
       thsdInput.value = landNames.join('; ');
       thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
       thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
     };
-    
     loaiDatFInput.addEventListener('input', syncToTHSD);
     loaiDatFInput.addEventListener('change', syncToTHSD);
-    
     if (loaiDatInput) {
       loaiDatInput.addEventListener('input', syncToTHSD);
       loaiDatInput.addEventListener('change', syncToTHSD);
@@ -256,9 +246,7 @@ function setupStandaloneLandTypeToTHSD() {
       if (!thsdInput) return;
       
       if (event && !event.isTrusted) {
-        if (thsdInput.value && thsdInput.value.trim()) {
-          return;
-        }
+        if (thsdInput.value && thsdInput.value.trim()) {return;}
       }
       
       let landCodes = [];
@@ -342,7 +330,6 @@ function populateDynamicOptions(groupData, targetSuffix) {
   const svPlaceholder = targetSuffix ? `SV${targetSuffix}` : 'SV';
   const svSelect = document.querySelector(`select[data-ph="${svPlaceholder}"]`);
   const svInput = document.querySelector(`input[data-ph="${svPlaceholder}"]`);
-  
   if (svSelect && svSelect.classList.contains('dynamic-options-field')) {
     const currentValue = svSelect.value;
     svSelect.innerHTML = '<option value="">-- Chọn --</option>';
@@ -464,9 +451,9 @@ function fillLandTypeDetailField(placeholder, valueString) {
 function fillLandTypeSizeField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
-  if (!hiddenInput) {return;}
+  if (!hiddenInput) return;
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
-  if (!container) {return;}
+  if (!container) return;
   const isSetup = container.dataset.landTypeSizeSetup === 'true';
   if (!isSetup) {
     hiddenInput.value = valueString;

@@ -149,9 +149,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (groupData.VTTD !== undefined) {
       const vttdPh = targetSuffix ? `VTTD${targetSuffix}` : 'VTTD';
       const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
-      if (vttdInput) {
-        vttdInput.value = groupData.VTTD || '';
-      }
+      if (vttdInput) {vttdInput.value = groupData.VTTD || '';}
     }
     
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});

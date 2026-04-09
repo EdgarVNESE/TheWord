@@ -182,7 +182,6 @@
         });
       });
       
-      // Load BCN/BNCN info asynchronously for LandInfo results
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         filteredResults.forEach((result, idx) => {
           loadBCNBNCNInfo(result, idx);
@@ -207,8 +206,6 @@
       displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
       displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'Loai_Dat', 'THSD'];
-      
-      // BCN/BNCN will be loaded asynchronously
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
@@ -293,7 +290,6 @@
           const profileMeta = metadata[commune]?.[profile];
           const createdAt = profileMeta?.createdAt || 0;
           
-          // Check if this profile has wordFiles with BCN/BNCN
           let hasBCNBNCNFile = false;
           if (profileMeta?.wordFiles) {
             for (const wordFile in profileMeta.wordFiles) {
@@ -315,13 +311,11 @@
             }
           }
           
-          // Track latest profile with BCN/BNCN
           if (hasBCNBNCNFile && createdAt > latestTimeWithBCNBNCN) {
             latestTimeWithBCNBNCN = createdAt;
             latestProfileWithBCNBNCN = { commune, profile };
           }
           
-          // Track latest profile overall
           if (createdAt > latestTimeAny) {
             latestTimeAny = createdAt;
             latestProfileAny = { commune, profile };
@@ -329,8 +323,6 @@
         }
       });
     });
-    
-    // Prefer profile with BCN/BNCN, fallback to any profile
     return latestProfileWithBCNBNCN || latestProfileAny;
   }
   
@@ -374,7 +366,6 @@
           
           if (!hasBCN || !hasBNCN) continue;
           
-          // Check if this Word file belongs to a template with BCN/BNCN groups
           const bcnBncnTemplateNames = [
             'chuyển nhượng',
             'tặng cho',
@@ -387,13 +378,11 @@
           const isBCNBNCNTemplate = bcnBncnTemplateNames.some(name => fileNameLower.includes(name));
           
           if (isBCNBNCNTemplate) {
-            // Extract BCN and BNCN from the mappings
             Object.keys(groupMappings).forEach(key => {
               const mappedKey = groupMappings[key];
               const actualData = profileData[mappedKey];
               
               if (actualData && actualData.Name) {
-                // Check the mapped value (e.g., MEN7_xxx, MEN13_xxx) not the key
                 const match = mappedKey.match(/^MEN(\d+)_/);
                 if (match) {
                   const num = parseInt(match[1]);
@@ -406,7 +395,7 @@
                 }
               }
             });
-            break; // Use the first matching file
+            break;
           }
         }
       }
