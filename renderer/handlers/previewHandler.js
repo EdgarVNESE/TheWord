@@ -230,50 +230,73 @@ class PreviewHandler {
                 });
               }
               const groupMappings = {};
-              const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-              if (reusedGroupSources && reusedGroupSources.size > 0) {
-                reusedGroupSources.forEach((sourceInfo, groupKey) => {
-                  const baseGroupKey = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                  if (baseGroupKey.startsWith('HOME')) return;
-                  if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) return;
-                  if (!usedGroupPrefixes.has(baseGroupKey)) return;
-                  if (sourceInfo && sourceInfo.sourceGroupKey) {
-                    const sourceBaseKey = sourceInfo.sourceGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    if (profileData[sourceInfo.sourceGroupKey]) {
-                      groupMappings[baseGroupKey] = sourceInfo.sourceGroupKey;
-                    } else {
-                      for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                        const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                        if (savedBaseKey === sourceBaseKey) {
-                          groupMappings[baseGroupKey] = savedGroupKey;
-                          break;
+              const visibleSubgroups = window.visibleSubgroups || new Set();
+              const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
+              const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
+              
+              visibleSubgroups.forEach(subgroupId => {
+                if (subgroupId.startsWith('HOME')) return;
+                if (localStorageSubgroups.has(subgroupId.toLowerCase())) return;
+                if (!usedGroupPrefixes.has(subgroupId)) return;
+                
+                let matchedGroupKey = null;
+                
+                if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
+                  matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
+                } else {
+                  const candidates = [];
+                  for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                    const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                    if (baseGroupKey === subgroupId) {
+                      candidates.push(savedGroupKey);
+                    }
+                  }
+                  
+                  if (candidates.length > 0) {
+                    candidates.sort((a, b) => {
+                      const timestampA = a.match(/_(\d{8}_\d{6,9})$/)?.[1] || '';
+                      const timestampB = b.match(/_(\d{8}_\d{6,9})$/)?.[1] || '';
+                      return timestampB.localeCompare(timestampA);
+                    });
+                    matchedGroupKey = candidates[0];
+                  } else {
+                    const mapping = config?.fieldMappings?.find(m => m.subgroups?.some(sg => {
+                      const sgId = typeof sg === 'string' ? sg : sg.id;
+                      return sgId === subgroupId;
+                    }));
+                    
+                    if (mapping && mapping.suffixes) {
+                      const subgroupIndex = mapping.subgroups.findIndex(sg => {
+                        const sgId = typeof sg === 'string' ? sg : sg.id;
+                        return sgId === subgroupId;
+                      });
+                      const suffix = mapping.suffixes[subgroupIndex];
+                      
+                      const fieldNames = ['Name', 'CCCD', 'GT', 'Date', 'GCN_so', 'S_vaoso'];
+                      
+                      for (const fieldName of fieldNames) {
+                        const fieldKey = `${fieldName}${suffix}`;
+                        const fieldValue = formData[fieldKey];
+                        
+                        if (fieldValue) {
+                          for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                            if (savedGroupData && savedGroupData[fieldName] === fieldValue) {
+                              matchedGroupKey = savedGroupKey;
+                              break;
+                            }
+                          }
+                          if (matchedGroupKey) break;
                         }
                       }
                     }
-                  } else if (profileData[groupKey]) {
-                    groupMappings[baseGroupKey] = groupKey;
-                  } else {
-                    for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                      const savedBaseKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                      if (savedBaseKey === baseGroupKey) {
-                        groupMappings[baseGroupKey] = savedGroupKey;
-                        break;
-                      }
-                    }
                   }
-                });
-              }
-              const visibleSubgroups = window.visibleSubgroups || new Set();
-              for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
-                if (savedGroupData && typeof savedGroupData === 'object') {
-                  const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                  if (baseGroupKey.startsWith('HOME')) continue;
-                  if (localStorageSubgroups.has(baseGroupKey.toLowerCase())) continue;
-                  if (!usedGroupPrefixes.has(baseGroupKey)) continue;
-                  if (!visibleSubgroups.has(savedGroupKey)) continue;
-                  if (!groupMappings[baseGroupKey]) {groupMappings[baseGroupKey] = savedGroupKey;}
                 }
-              }
+                
+                if (matchedGroupKey) {
+                  groupMappings[subgroupId] = matchedGroupKey;
+                }
+              });
+              
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(
                   profileId.commune,
