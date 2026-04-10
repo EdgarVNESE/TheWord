@@ -729,6 +729,28 @@ ipcMain.handle("write-local-storage", async (event, data) => {
   }
 });
 
+ipcMain.handle("open-output-folder", async (event, filePath) => {
+  try {
+    if (!filePath) {
+      const outputDir = path.join(__dirname, "output");
+      if (fs.existsSync(outputDir)) {
+        await shell.openPath(outputDir);
+        return { success: true };
+      }
+      return { success: false, error: 'Output folder not found' };
+    }
+    const folderPath = path.dirname(filePath);
+    if (fs.existsSync(folderPath)) {
+      await shell.openPath(folderPath);
+      return { success: true };
+    } else {
+      return { success: false, error: 'Folder not found' };
+    }
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
 ipcMain.handle("copy-file-to-folder", async (event, { sourcePath, targetFolder, fileName }) => {
   try {
     if (!fs.existsSync(sourcePath)) {throw new Error('Không tìm thấy file nguồn');}
