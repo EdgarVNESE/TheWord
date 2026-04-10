@@ -57,11 +57,7 @@
               ℹ️ Phát hiện <strong>${this.newPlaceholders.length}</strong> placeholder mới. Vui lòng cấu hình thông tin.
             </p>
           </div>
-
-          <div class="placeholder-config-list" id="placeholderConfigList">
-            ${this._renderPlaceholderList()}
-          </div>
-
+          <div class="placeholder-config-list" id="placeholderConfigList">${this._renderPlaceholderList()}</div>
           <div class="placeholder-config-actions">
             <button id="cancelBtn" class="placeholder-config-btn placeholder-config-btn-cancel">❌ Hủy</button>
             <button id="saveBtn" class="placeholder-config-btn placeholder-config-btn-save">✅ Lưu</button>
@@ -142,15 +138,14 @@
         { value: 'date', label: 'Ngày tháng' },
         { value: 'datetime', label: 'Ngày giờ' },
         { value: 'textarea', label: 'Văn bản dài' },
-        { value: 'select', label: 'Danh sách lựa chọn' },
-        { value: 'select-or-textarea', label: 'Danh sách lựa chọn(có nhập tay)' },
+        { value: 'select', label: 'Lựa chọn cố định' },
+        { value: 'select-or-textarea', label: 'Danh sách lựa chọn động' },
         { value: 'address-select', label: 'Địa chỉ' },
         { value: 'currency', label: 'Tiền tệ' },
         { value: 'compass', label: 'Diện tích (m²)' },
         { value: 'land_price_ref', label: 'Địa chỉ từ bảng giá đất' },
         { value: 'land_type', label: 'Loại đất' },
-        { value: 'land_type_size', label: 'Loại đất có diện tích' },
-        { value: 'land_type_detail', label: 'Loại đất chi tiết' }
+        { value: 'land_type_size', label: 'Loại đất kèm diện tích' }
       ];
       return dataTypes.map(dt => `<option value="${dt.value}">${dt.label}</option>`).join('');
     }
@@ -167,7 +162,6 @@
 
     _getAutoOrder(type, schema) {
       if (!type || !schema) {return 999;}
-
       try {
         if (!window._baseConfigCache) {return 999;}
         const baseConfig = window._baseConfigCache;
@@ -313,7 +307,6 @@
           this._showErrorMessage('❌ Lỗi xác thực', validation.errors);
           return;
         }
-
         const result = {};
         for (const [placeholder, config] of this.placeholderConfigs.entries()) {
           if (config.order === null && config.type && config.schema) {

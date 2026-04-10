@@ -3,7 +3,6 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const crypto = require("crypto");
-const AdmZip = require("adm-zip");
 const mammoth = require("mammoth");
 const { generateDocx } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
@@ -662,48 +661,6 @@ ipcMain.handle("open-template-file", async (event, fileName) => {
   }
 });
 
-ipcMain.handle("export-word", async (event, { folderName, data, exportType }) => {
-  try {
-    const tempDir = path.join(app.getPath("temp"), "word_exports");
-    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
-    const generatedPaths = [];
-    const templatesDir = getTemplatesDir();
-    const folderPath = path.join(templatesDir, folderName);
-    const files = fs.readdirSync(folderPath).filter(f => f.endsWith(".docx"));
-    for (const file of files) {
-      const inputPath = path.join(folderPath, file);
-      const outputPath = path.join(tempDir,`${path.parse(file).name}_filled.docx`);
-      await generateDocx(inputPath, data, outputPath);
-      generatedPaths.push(outputPath);
-    }
-    if (exportType === "zip") {
-      const { filePath } = await dialog.showSaveDialog({
-        title: "Chọn nơi lưu file ZIP",
-        defaultPath: `${folderName}.zip`,
-        filters: [{ name: "Zip Files", extensions: ["zip"] }],
-      });
-      if (!filePath) return null;
-      const zip = new AdmZip();
-      for (const docPath of generatedPaths) zip.addLocalFile(docPath);
-      zip.writeZip(filePath);
-      generatedPaths.forEach((p) => fs.unlinkSync(p));
-      return filePath;
-    } else {
-      const { filePaths } = await dialog.showOpenDialog({title: "Chọn thư mục lưu file Word", properties: ["openDirectory"],});
-      if (!filePaths || !filePaths[0]) return null;
-      const saveDir = filePaths[0];
-      for (const file of generatedPaths) {
-        const dest = path.join(saveDir, path.basename(file));
-        fs.copyFileSync(file, dest);
-        fs.unlinkSync(file);
-      }
-      return saveDir;
-    }
-  } catch (err) {
-    return null;
-  }
-});
-
 ipcMain.handle("load-main-config", async () => {
   try {
     const configDir = getConfigDir();
@@ -812,33 +769,6 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       generatedPath: outputPath, 
       fileName: path.basename(outputPath)
     };    
-  } catch (err) {
-    return {
-      success: false,
-      error: err.message
-    };
-  }
-});
-
-ipcMain.handle("export-documents", async (event, { templateName, formData }) => {
-  try {
-    const templatesRoot = getTemplatesDir();
-    const folderPath = path.join(templatesRoot, templateName);
-    if (!fs.existsSync(folderPath)) {throw new Error(`Không tìm thấy thư mục template: ${templateName}`);}
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
-    if (files.length === 0) {throw new Error(`Không tìm thấy file Word nào trong ${templateName}`);}
-    const generatedPaths = [];
-    for (const file of files) {
-      const filePath = path.join(folderPath, file);
-      const outputPath = await generateDocx(filePath, formData);
-      if (outputPath) {generatedPaths.push(outputPath);}
-    }
-    if (generatedPaths.length === 0) {throw new Error('Không có văn bản nào được tạo');}
-    return {
-      success: true,
-      generatedPaths: generatedPaths,
-      count: generatedPaths.length
-    };
   } catch (err) {
     return {
       success: false,

@@ -1,6 +1,6 @@
 {
   "name": "TheWord",
-  "version": "8.5.0",
+  "version": "8.6.0",
   "description": "Hệ thống tự động hóa văn bản Word",
   "main": "main.js",
   "scripts": {
@@ -21,7 +21,6 @@
   "license": "ISC",
   "dependencies": {
     "@xmldom/xmldom": "^0.8.11",
-    "adm-zip": "^0.5.16",
     "angular-expressions": "^1.5.1",
     "docxtemplater": "^3.66.7",
     "exceljs": "^4.4.0",
