@@ -271,13 +271,10 @@ class PreviewHandler {
                         return sgId === subgroupId;
                       });
                       const suffix = mapping.suffixes[subgroupIndex];
-                      
-                      const fieldNames = ['Name', 'CCCD', 'GT', 'Date', 'GCN_so', 'S_vaoso'];
-                      
-                      for (const fieldName of fieldNames) {
-                        const fieldKey = `${fieldName}${suffix}`;
+                      const sampleField = config?.fieldSchemas?.[mapping.schema]?.fields?.[0]?.name;
+                      if (sampleField && suffix) {
+                        const fieldKey = `${sampleField}${suffix}`;
                         const fieldValue = formData[fieldKey];
-                        
                         if (fieldValue) {
                           for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                             if (savedGroupData && savedGroupData[fieldName] === fieldValue) {
@@ -285,7 +282,6 @@ class PreviewHandler {
                               break;
                             }
                           }
-                          if (matchedGroupKey) break;
                         }
                       }
                     }
@@ -296,7 +292,7 @@ class PreviewHandler {
                   groupMappings[subgroupId] = matchedGroupKey;
                 }
               });
-              
+
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(
                   profileId.commune,

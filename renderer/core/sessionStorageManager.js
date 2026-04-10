@@ -628,7 +628,22 @@
           allDataGroups[versionedKey] = newData;
           updateHTSDFields(groupKey, allDataGroups[versionedKey]);
           syncLandTypes(allDataGroups[versionedKey], Object.keys(newData), null);
+          if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+          window.subgroupToSavedGroupKeyMap.set(groupKey, versionedKey);
           delete dataGroups[groupKey];
+        } else {
+          const matchedKey = Object.keys(allDataGroups).find(existingGroupKey => {
+            if (allDataGroups[existingGroupKey] && allDataGroups[existingGroupKey].fromProfile) return false;
+            const existingType = getGroupType(existingGroupKey);
+            const currentType = getGroupType(groupKey);
+            if (currentType !== existingType) return false;
+            const comparisonResult = compareData(allDataGroups[existingGroupKey], newData, false);
+            return comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS";
+          });
+          if (matchedKey) {
+            if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+            window.subgroupToSavedGroupKeyMap.set(groupKey, matchedKey);
+          }
         }
       }
       

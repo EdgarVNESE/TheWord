@@ -646,6 +646,8 @@ function setupReuseDataListeners() {
         sourceGroupKey: actualSourceGroupKey,
         sourceData: sourceData
       });
+      if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+      window.subgroupToSavedGroupKeyMap.set(targetSubgroup, sourceGroupKey);
       fillFormWithMenData(sourceData, targetSuffix);
     };
     option._clickHandler = handler;
