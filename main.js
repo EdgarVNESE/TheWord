@@ -28,6 +28,19 @@ function decryptData(encryptedData) {
   return JSON.parse(decrypted);
 }
 
+function decodePathIfNeeded(inputPath) {
+  try {
+    // Check if path contains URL-encoded characters (%)
+    if (inputPath && inputPath.includes('%')) {
+      return decodeURIComponent(inputPath);
+    }
+    return inputPath;
+  } catch (error) {
+    // If decoding fails, return original path
+    return inputPath;
+  }
+}
+
 function getTemplatesDir() {
   if (app.isPackaged) {
     const installDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord');

@@ -19,10 +19,13 @@ async function loadBaseConfig() {
 
 async function loadFolderConfig(folderPath, forceReload = false) {
   try {
-    if (forceReload && configCache[folderPath]) {delete configCache[folderPath];}
-    if (configCache[folderPath]) {return configCache[folderPath];}
+    // Decode URL-encoded path to handle Unicode characters (Vietnamese)
+    const decodedFolderPath = decodeURIComponent(folderPath);
     
-    const configPath = path.join(folderPath, 'config.json');
+    if (forceReload && configCache[decodedFolderPath]) {delete configCache[decodedFolderPath];}
+    if (configCache[decodedFolderPath]) {return configCache[decodedFolderPath];}
+    
+    const configPath = path.join(decodedFolderPath, 'config.json');
     const configExists = await ipcRenderer.invoke('check-file-exists', configPath);
     if (!configExists) {return null;}
     const configContent = await ipcRenderer.invoke('read-file-content', configPath);
@@ -54,7 +57,7 @@ async function loadFolderConfig(folderPath, forceReload = false) {
         });
       });
     }
-    configCache[folderPath] = mergedConfig;
+    configCache[decodedFolderPath] = mergedConfig;
     return mergedConfig;
   } catch (error) {
     console.error('Error loading config:', error);

@@ -462,13 +462,13 @@
         if (!targetFolders.includes(template.name)) continue;
         if (!template.files || !template.files.includes(fileName)) continue;
         
-        const configPath = `${template.path}/config.json`;
-        
         try {
-          const response = await fetch(configPath);
-          if (!response.ok) continue;
+          // Use IPC to read config instead of fetch to avoid URL encoding issues
+          const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+          const folderPath = `${templatesRoot}\\${template.path.replace(/\//g, '\\')}`;
           
-          const folderConfig = await response.json();
+          // Load config using the configLoader which handles decoding
+          const folderConfig = await window.loadFolderConfig(folderPath);
           
           if (folderConfig && folderConfig.templates) {
             for (const templateDef of folderConfig.templates) {
@@ -478,6 +478,7 @@
             }
           }
         } catch (configError) {
+          console.error('Error loading config for template:', template.name, configError);
           continue;
         }
       }
