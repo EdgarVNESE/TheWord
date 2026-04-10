@@ -32,7 +32,6 @@
     const hours = String(now.getHours()).padStart(2, "0");
     const minutes = String(now.getMinutes()).padStart(2, "0");
     const seconds = String(now.getSeconds()).padStart(2, "0");
-    
     if (includeMilliseconds) {
       const milliseconds = String(now.getMilliseconds()).padStart(3, "0");
       return `${year}${month}${day}_${hours}${minutes}${seconds}${milliseconds}`;
@@ -43,21 +42,17 @@
   function generateVersionedKey(baseKey, existingGroups) {
     const MAX_KEY_LENGTH = 255;
     const TIMESTAMP_WITH_MS_LENGTH = 18;
-    
     let truncatedBaseKey = baseKey;
     if (baseKey.length + TIMESTAMP_WITH_MS_LENGTH + 1 > MAX_KEY_LENGTH) {
       const maxBaseLength = MAX_KEY_LENGTH - TIMESTAMP_WITH_MS_LENGTH - 1;
       truncatedBaseKey = baseKey.substring(0, maxBaseLength);
     }
-    
     let timestamp = generateTimestamp(false);
     let versionedKey = `${truncatedBaseKey}_${timestamp}`;
-    
     if (existingGroups[versionedKey]) {
       timestamp = generateTimestamp(true);
       versionedKey = `${truncatedBaseKey}_${timestamp}`;
     }
-    
     return versionedKey;
   }
 
@@ -67,7 +62,6 @@
     const day = timestamp.substring(6, 8);
     const hours = timestamp.substring(9, 11);
     const minutes = timestamp.substring(11, 13);
-    
     if (timestamp.length > 15) {
       const seconds = timestamp.substring(13, 15);
       const milliseconds = timestamp.substring(15);
@@ -94,7 +88,6 @@
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
       }
-      
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
       if (oldValue === undefined || oldValue === null || oldValue === '') {
@@ -144,7 +137,6 @@
               if (!schemaToSuffixMap[mapping.schema]) {schemaToSuffixMap[mapping.schema] = {};}
               schemaToSuffixMap[mapping.schema][suffix] = subgroupId;
             }
-            
             if (!suffixToGroupMap[suffix]) {suffixToGroupMap[suffix] = [];}
             suffixToGroupMap[suffix].push({
               groupId: subgroupId,
@@ -168,7 +160,6 @@
     
     Object.keys(formData).forEach((key) => {
       const match = key.match(/^([A-Za-z_]+?)(\d+)$/);
-      
       if (match) {
         const fieldName = match[1];
         const suffix = match[2];
@@ -191,7 +182,6 @@
       } else {
         let groupKey = null;
         const fieldSchemas = fieldToGroupMap[key];
-      
         if (fieldSchemas && fieldSchemas.length > 0) {
           for (const fieldSchema of fieldSchemas) {
             if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][""]) {
@@ -217,7 +207,6 @@
   function updateHTSDFields(groupKey, targetData) {
     const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
     if (!baseGroupType.startsWith('INFO')) {return false;}
-    
     const hasRealData = Object.keys(targetData).some(key => {
       if (key === 'HTSD' || (key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', '')))) return false;
       if (key === 'Ngay_Full') {
@@ -253,7 +242,6 @@
 
   function syncLandTypes(targetGroup, changedFields = [], oldData = null) {
     if (!window.LandTypeHandlers || !targetGroup) return;
-    
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
       const match = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
@@ -288,18 +276,14 @@
       const loaiDatIndex = changedFields.indexOf(loaiDatKey);
       const loaiDatFIndex = changedFields.indexOf(loaiDatFKey);
       const loaiDatDIndex = changedFields.indexOf(loaiDatDKey);
-      
       const indices = [
         { type: 'F', index: loaiDatFIndex, changed: loaiDatFChanged, value: loaiDatF },
         { type: 'D', index: loaiDatDIndex, changed: loaiDatDChanged, value: loaiDatD },
         { type: 'basic', index: loaiDatIndex, changed: loaiDatChanged, value: loaiDat }
       ].filter(item => item.index >= 0 && item.changed && item.value);
-      
       if (indices.length === 0) return;
-      
       indices.sort((a, b) => a.index - b.index);
       const primaryChange = indices[0];
-      
       if (primaryChange.type === 'F') {
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
         const oldD = loaiDatD;
@@ -328,7 +312,6 @@
 
   function preserveLocationInD(oldD, newD) {
     if (!oldD || !newD) return newD;
-  
     try {
       const oldEntries = oldD.split(';').map(e => e.trim()).filter(Boolean);
       const oldLocations = {};
@@ -340,7 +323,6 @@
           if (location) {oldLocations[code] = location;}
         }
       });
-      
       const newEntries = newD.split(';').map(e => e.trim()).filter(Boolean);
       const result = newEntries.map(entry => {
         const parts = entry.split('|');
@@ -366,7 +348,6 @@
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
         filteredFormData[key] = formData[key];
       });
-      
       const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
       const suffixes = new Set(['']);
       Object.keys(filteredFormData).forEach(key => {
@@ -383,7 +364,6 @@
       suffixes.forEach(suffix => {
         let total = 0;
         let hasAnyValue = false;
-        
         slFields.forEach(field => {
           const fieldKey = `${field}${suffix}`;
           if (filteredFormData[fieldKey]) {
@@ -472,11 +452,7 @@
             sourceGroupKey = refGroup;
           }
       
-          if (!sourceData) {
-            processedGroups.add(groupKey);
-            return;
-          }
-          
+          if (!sourceData) {processedGroups.add(groupKey); return;}
           const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId.commune}/${currentProfileId.profile}`;
           const newData = dataGroups[groupKey];
           if (!newData) {
@@ -599,11 +575,7 @@
           return true;
         });
         
-        if (!hasRealData) {
-          delete dataGroups[groupKey];
-          continue;
-        }
-        
+        if (!hasRealData) {delete dataGroups[groupKey]; continue;}
         const currentType = getGroupType(groupKey);
         let foundMatch = false;
         
@@ -688,7 +660,6 @@
         const sourceProfile = groupData.fromProfile;
         const sourceGroup = groupData.sourceGroup;
         let sourceData = null;
-        
         if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
         } else {
@@ -748,21 +719,17 @@
       if (b.timestamp) return 1;
       return a.displayName.localeCompare(b.displayName);
     });
-    
     return available;
   }
 
   function getMenGroupData(fileName, menKey) {
     const allData = getAllSessionData();
-    
     if (allData && allData[menKey]) {
       const data = allData[menKey];
-      
       if (data.fromProfile && data.sourceGroup) {
         const sourceProfile = data.fromProfile;
         const sourceGroup = data.sourceGroup;
         let sourceData = null;
-        
         const currentProfileId = window.profileManager?.getSelectedProfileId?.();
         if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
@@ -796,6 +763,7 @@
   }
 
   if (typeof window !== "undefined") {
-    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, getMenGroupData, clearAllSessionData, hasPersistedSession,};
+    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, 
+      getMenGroupData, clearAllSessionData, hasPersistedSession,};
   }
 })();

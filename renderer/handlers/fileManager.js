@@ -536,6 +536,9 @@
             });
             if (hasChanges) {
               window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+              if (window.clearBCNBNCNCache) {
+                window.clearBCNBNCNCache();
+              }
             }
           }
         } catch (metadataError) {
@@ -634,7 +637,12 @@
                     }
                   });
                 });
-                if (hasChanges) {window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
+                if (hasChanges) {
+                  window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+                  if (window.clearBCNBNCNCache) {
+                    window.clearBCNBNCNCache();
+                  }
+                }
               }
             } catch (metadataError) {
               console.warn('Không thể cập nhật wordFiles:', metadataError);

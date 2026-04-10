@@ -410,7 +410,12 @@ class MainApp {
                   }
                 });
               });
-              if (hasChanges) { window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);}
+              if (hasChanges) { 
+                window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+                if (window.clearBCNBNCNCache) {
+                  window.clearBCNBNCNCache();
+                }
+              }
             }
           } catch (renameError) {
             window.notificationManager.error(`Không thể đổi tên file: ${renameError.message}`);

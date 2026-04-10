@@ -197,6 +197,9 @@
   function trackWordFileUsage(commune, profileName, wordFileName, groupMappings = null) {
     try {
       updateProfileMetadata(commune, profileName, false, wordFileName, groupMappings);
+      if (window.clearBCNBNCNCache) {
+        window.clearBCNBNCNCache();
+      }
     } catch (error) {
       console.error('Lỗi tracking file Word:', error);
     }

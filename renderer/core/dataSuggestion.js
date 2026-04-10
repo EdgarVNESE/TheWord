@@ -372,7 +372,7 @@
     return result;
   }
   
-  function findBCNandBNCN(commune, profileName) {
+  async function findBCNandBNCN(commune, profileName) {
     const cacheKey = `${commune}|${profileName}`;
     if (bcnBncnCache.has(cacheKey)) {return bcnBncnCache.get(cacheKey);}
     const result = { bcn: null, bncn: null };
@@ -389,45 +389,56 @@
       
       if (profileMetadata?.wordFiles) {
         const wordFiles = Object.keys(profileMetadata.wordFiles);
-        const bcnBncnTemplatePatterns = ['chuyển nhượng','tặng cho','hợp đồng chuyển nhượng','hợp đồng tặng cho','hđ chuyển nhượng'];
 
         for (const wordFile of wordFiles) {
           const groupMappings = profileMetadata.wordFiles[wordFile];
           if (!groupMappings) continue;
+          
           const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
           if (!hasInfo) continue;
-          const fileNameLower = wordFile.toLowerCase();
-          const isBCNBNCNTemplate = bcnBncnTemplatePatterns.some(name => fileNameLower.includes(name));
-          if (!isBCNBNCNTemplate) continue;
+          
+          const templateConfig = await findTemplateConfigByFileName(wordFile);
+          if (!templateConfig || !templateConfig.placeholders) continue;
+          
+          const bcnPlaceholders = templateConfig.placeholders.BCN || [];
+          const bncnPlaceholders = templateConfig.placeholders.BNCN || [];
+          
+          if (bcnPlaceholders.length === 0 || bncnPlaceholders.length === 0) continue;
+          
           let hasBCN = false;
           let hasBNCN = false;
           
-          for (const value of Object.values(groupMappings)) {
-            const match = value.match(/^MEN(\d+)_/);
-            if (match) {
-              const num = parseInt(match[1]);
-              if (num >= 1 && num <= 10) hasBCN = true;
-              if (num >= 11 && num <= 20) hasBNCN = true;
-              if (hasBCN && hasBNCN) break;
-            }
+          for (const key in groupMappings) {
+            if (bcnPlaceholders.includes(key)) hasBCN = true;
+            if (bncnPlaceholders.includes(key)) hasBNCN = true;
+            if (hasBCN && hasBNCN) break;
           }
           
           if (!hasBCN || !hasBNCN) continue;
+          
           for (const key in groupMappings) {
             const mappedKey = groupMappings[key];
-            const actualData = profileData[mappedKey];
-            if (actualData && actualData.Name) {
-              const match = mappedKey.match(/^MEN(\d+)_/);
-              if (match) {
-                const num = parseInt(match[1]);
-                if (num >= 1 && num <= 10 && !result.bcn) {
-                  result.bcn = actualData.Name;
-                }
-                else if (num >= 11 && num <= 20 && !result.bncn) {
-                  result.bncn = actualData.Name;
-                }
-                if (result.bcn && result.bncn) break;
+            let actualData = profileData[mappedKey];
+            
+            if (actualData && actualData.fromProfile && actualData.sourceGroup) {
+              const refCommune = actualData.fromProfile.commune;
+              const refProfile = actualData.fromProfile.profile;
+              const refGroup = actualData.sourceGroup;
+              
+              const refProfileData = allProfiles[refCommune]?.[refProfile];
+              if (refProfileData && refProfileData[refGroup]) {
+                actualData = refProfileData[refGroup];
               }
+            }
+            
+            if (actualData && actualData.Name) {
+              if (bcnPlaceholders.includes(key) && !result.bcn) {
+                result.bcn = actualData.Name;
+              }
+              else if (bncnPlaceholders.includes(key) && !result.bncn) {
+                result.bncn = actualData.Name;
+              }
+              if (result.bcn && result.bncn) break;
             }
           }
           if (result.bcn || result.bncn) break;
@@ -441,6 +452,41 @@
     return result;
   }
   
+  async function findTemplateConfigByFileName(fileName) {
+    try {
+      const allTemplates = window.mainAppInstance?.templates || [];
+      
+      const targetFolders = ['Chuyển Nhượng-Tặng cho'];
+      
+      for (const template of allTemplates) {
+        if (!targetFolders.includes(template.name)) continue;
+        if (!template.files || !template.files.includes(fileName)) continue;
+        
+        const configPath = `${template.path}/config.json`;
+        
+        try {
+          const response = await fetch(configPath);
+          if (!response.ok) continue;
+          
+          const folderConfig = await response.json();
+          
+          if (folderConfig && folderConfig.templates) {
+            for (const templateDef of folderConfig.templates) {
+              if (templateDef.filename === fileName) {
+                return templateDef;
+              }
+            }
+          }
+        } catch (configError) {
+          continue;
+        }
+      }
+    } catch (error) {
+      console.error('Error finding template config:', error);
+    }
+    return null;
+  }
+  
   function loadBCNBNCNInfo(result, index) {
     const container = document.getElementById(`bcn-bncn-${index}`);
     if (!container) return;
@@ -449,21 +495,20 @@
     button.className = 'btn btn-sm btn-secondary';
     button.style.cssText = 'font-size: 11px; padding: 2px 8px; margin-top: 4px;';
     button.textContent = '👤 Xem BCN/BNCN';
-    button.onclick = function() {
+    button.onclick = async function() {
       button.disabled = true;
       button.textContent = 'Đang tải...';
 
-      setTimeout(() => {
-        try {
-          const latestProfile = findLatestProfileUsingLandInfo(result.commune, result.profile, result.groupKey);
-          if (!latestProfile) {
-            button.textContent = 'Không tìm thấy';
-            return;
-          }
-          
-          const bcnBncnInfo = findBCNandBNCN(latestProfile.commune, latestProfile.profile);
-          
-          if (bcnBncnInfo.bcn || bcnBncnInfo.bncn) {
+      try {
+        const latestProfile = findLatestProfileUsingLandInfo(result.commune, result.profile, result.groupKey);
+        if (!latestProfile) {
+          button.textContent = 'Không tìm thấy';
+          return;
+        }
+        
+        const bcnBncnInfo = await findBCNandBNCN(latestProfile.commune, latestProfile.profile);
+        
+        if (bcnBncnInfo.bcn || bcnBncnInfo.bncn) {
             const isSourceProfile = latestProfile.commune === result.commune && latestProfile.profile === result.profile;
             const profileLabel = isSourceProfile ? 
               'Thông tin từ hồ sơ nguồn:' : 
@@ -494,7 +539,6 @@
           console.error('Error loading BCN/BNCN info:', error);
           button.textContent = 'Lỗi';
         }
-      }, 0);
     };
     container.appendChild(button);
     container.style.display = '';
@@ -656,6 +700,7 @@
     window.dataSuggestion = {findSimilarByField, findSimilarByName, findSimilarByGCN_so, findSimilarByNamePG, findSimilarByLandField,
       setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal, clearCache
     };
+    window.clearBCNBNCNCache = clearCache;
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startObservingDOM);
     } else {
