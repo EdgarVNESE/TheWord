@@ -56,7 +56,7 @@
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số","required":true},
         {"name":"GCN_m","label":"QSD đất mới(Số sery)","type":"text","order":1,"required":false},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
-        {"name":"Noi_capG","order":2,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk"]},
+        {"name":"Noi_capG","order":2,"label":"Nơi cấp giấy","type":"select-or-textarea","required":true,"options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","UBND xã Hoằng Lộc"]},
         {"name":"Ngay_capG","order":2,"label":"Ngày cấp giấy","type":"date","required":true},
         {"name":"TDCSPL","order":2,"label":"Thay đổi cơ sở pháp lý","type":"date"},
         {"name":"TL_So","label":"Số trích lục","type":"text","order":3,"required":false},
