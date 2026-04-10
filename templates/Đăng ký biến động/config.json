@@ -7,7 +7,7 @@
       "description": "",
       "groups": ["TTHN","LAND"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
+        "TTHN": ["MEN1","MEN2","MEN3"],
         "LAND": ["INFO"]
       }
     }
