@@ -86,11 +86,11 @@ function generateInfoData() {
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
     MDSD_dat: loaiDatType,
-    MDSD_dat_F: `${loaiDatType}|${randomInt(100, 1000)}`,
+    MDSD_dat_S: `${loaiDatType}|${randomInt(100, 1000)}`,
     MDSD_dat_D: `${loaiDatType}|Vị trí ${viTriNumber}|${randomInt(100, 1000)}`,
     HTSD: {
       value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
-      printMode: randomItem(['loai1', 'loai2'])
+      printMode: randomItem(['loai1'])
     },
     Resp: randomItem(['A', 'B']),
     Money: `${randomInt(10, 500)},000,000`,

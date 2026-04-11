@@ -411,7 +411,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
     });
   }
-  const loaiDatFields = Object.keys(mapping).filter(k => k.includes('MDSD_dat') || k.includes('LD'));
+  const loaiDatFields = Object.keys(mapping).filter(k => k.includes('MDSD_dat') || k.includes('SD'));
   if (loaiDatFields.length > 0) {}
   return mapping;
 }

@@ -84,7 +84,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD\d*$/);
-        const isLandType = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
+        const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
       }
@@ -110,7 +110,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
       const isHTSD = key.match(/^HTSD\d*$/);
-      const isLandType = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
+      const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
       if (isHTSD || isLandType || isSV) {
         hasSpecialFieldChange = true;
@@ -244,40 +244,40 @@
     if (!window.LandTypeHandlers || !targetGroup) return;
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
-      const match = key.match(/^(MDSD_dat)(_[FD])?(\d*)$/);
+      const match = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
       if (match) {suffixes.add(match[3] || "");}
     });
     
     suffixes.forEach((suffix) => {
       const loaiDatKey = suffix ? `MDSD_dat${suffix}` : "MDSD_dat";
-      const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : "MDSD_dat_F";
+      const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : "MDSD_dat_S";
       const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : "MDSD_dat_D";
       const loaiDat = targetGroup[loaiDatKey];
-      const loaiDatF = targetGroup[loaiDatFKey];
+      const loaiDatS = targetGroup[loaiDatSKey];
       const loaiDatD = targetGroup[loaiDatDKey];
       
       let loaiDatChanged = false;
-      let loaiDatFChanged = false;
+      let loaiDatSChanged = false;
       let loaiDatDChanged = false;
       
       if (oldData) {
         const oldLoaiDat = oldData[loaiDatKey];
-        const oldLoaiDatF = oldData[loaiDatFKey];
+        const oldLoaiDatS = oldData[loaiDatSKey];
         const oldLoaiDatD = oldData[loaiDatDKey];
         loaiDatChanged = normalizeValue(oldLoaiDat) !== normalizeValue(loaiDat);
-        loaiDatFChanged = normalizeValue(oldLoaiDatF) !== normalizeValue(loaiDatF);
+        loaiDatSChanged = normalizeValue(oldLoaiDatS) !== normalizeValue(loaiDatS);
         loaiDatDChanged = normalizeValue(oldLoaiDatD) !== normalizeValue(loaiDatD);
       } else {
         loaiDatChanged = changedFields.includes(loaiDatKey);
-        loaiDatFChanged = changedFields.includes(loaiDatFKey);
+        loaiDatSChanged = changedFields.includes(loaiDatSKey);
         loaiDatDChanged = changedFields.includes(loaiDatDKey);
       }
       
       const loaiDatIndex = changedFields.indexOf(loaiDatKey);
-      const loaiDatFIndex = changedFields.indexOf(loaiDatFKey);
+      const loaiDatSIndex = changedFields.indexOf(loaiDatSKey);
       const loaiDatDIndex = changedFields.indexOf(loaiDatDKey);
       const indices = [
-        { type: 'F', index: loaiDatFIndex, changed: loaiDatFChanged, value: loaiDatF },
+        { type: 'F', index: loaiDatSIndex, changed: loaiDatSChanged, value: loaiDatS },
         { type: 'D', index: loaiDatDIndex, changed: loaiDatDChanged, value: loaiDatD },
         { type: 'basic', index: loaiDatIndex, changed: loaiDatChanged, value: loaiDat }
       ].filter(item => item.index >= 0 && item.changed && item.value);
@@ -285,17 +285,17 @@
       indices.sort((a, b) => a.index - b.index);
       const primaryChange = indices[0];
       if (primaryChange.type === 'F') {
-        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatF);
+        targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatFtoBasic(loaiDatS);
         const oldD = loaiDatD;
-        const newD = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatF);
+        const newD = window.LandTypeHandlers.convertLoaiDatFtoD(loaiDatS);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);
-        targetGroup[loaiDatFKey] = loaiDatF;
+        targetGroup[loaiDatSKey] = loaiDatS;
       } else if (primaryChange.type === 'D') {
         targetGroup[loaiDatKey] = window.LandTypeHandlers.convertLoaiDatDtoBasic(loaiDatD);
-        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
+        targetGroup[loaiDatSKey] = window.LandTypeHandlers.convertLoaiDatDtoF(loaiDatD);
         targetGroup[loaiDatDKey] = loaiDatD;
       } else if (primaryChange.type === 'basic') {
-        targetGroup[loaiDatFKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
+        targetGroup[loaiDatSKey] = window.LandTypeHandlers.convertLoaiDatBasicToF(loaiDat);
         const oldD = loaiDatD;
         const newD = window.LandTypeHandlers.convertLoaiDatBasicToD(loaiDat);
         targetGroup[loaiDatDKey] = preserveLocationInD(oldD, newD);

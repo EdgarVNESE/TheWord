@@ -46,21 +46,20 @@
       }
     },
     {
-      "id": "don-trinh-bay-nguon-goc-ncn",
-      "filename": "Don trinh bay nguon goc - NCN.docx",
+      "id": "n-tr-nh-b-y-ngu-n-g-c-ncn",
+      "filename": "Đơn trình bày nguồn gốc - NCN.docx",
       "name": "Đơn trình bày nguồn gốc - NCN",
       "description": "",
-      "groups": ["BA","BB","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
-        "BA": ["MEN1","MEN2"],
-        "BB": ["MEN3"],
+        "TTHN": ["MEN1","MEN2","MEN3"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
     },
     {
       "id": "don-trinh-bay-nguon-goc-kh",
-      "filename": "Don trinh bay nguon goc -KH.docx",
+      "filename": "Đơn trình bày nguồn gốc -KH.docx",
       "name": "Đơn trình bày nguồn gốc -KH",
       "description": "",
       "groups": ["BA","BB","LAND","PAGE"],
@@ -73,7 +72,7 @@
     },
     {
       "id": "don-dang-ky",
-      "filename": "Don dang ky.docx",
+      "filename": "Đơn đăng ký.docx",
       "name": "Đơn đăng ký",
       "description": "",
       "groups": ["TTHN","LAND","PAGE"],

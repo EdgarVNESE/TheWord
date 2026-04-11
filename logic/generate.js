@@ -635,10 +635,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
     } catch (e) {}
     
-    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(_[FD])?(\d*)$/));
+    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(_[SD])?(\d*)$/));
     const suffixes = new Set(['']);
     loaiDatKeys.forEach(k => {
-      const match = k.match(/^MDSD_dat(_[FD])?(\d+)$/);
+      const match = k.match(/^MDSD_dat(_[SD])?(\d+)$/);
       if (match && match[2]) suffixes.add(match[2]);
     });
     
@@ -852,12 +852,12 @@ function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
 
 function processLoaiDatFields(data, suffix, landTypeMap) {
   const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-  const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+  const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
   const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
   
-  if (data[loaiDatFKey] && data[loaiDatFKey].trim()) {
+  if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {
-      const pairs = data[loaiDatFKey].split(';').map(p => p.trim()).filter(Boolean);
+      const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
       const formattedPairs = pairs.map(pair => {
         const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
         if (pipeMatch) {
@@ -865,7 +865,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
         }
         return pair;
       });
-      data[loaiDatFKey] = formattedPairs.join('; ');
+      data[loaiDatSKey] = formattedPairs.join('; ');
     } catch (e) {}
   }
   

@@ -1602,7 +1602,7 @@
 
         const loaiDatGroups = {};
         placeholdersWithLabels.forEach(p => {
-          const match = p.name.match(/^(MDSD_dat(?:_D|_F)?)(\d*)$/);
+          const match = p.name.match(/^(MDSD_dat(?:_D|_S)?)(\d*)$/);
           if (match) {
             const variant = match[1];
             const suffix = match[2];
@@ -1615,7 +1615,7 @@
         const toRemove = new Set();
         Object.values(loaiDatGroups).forEach(group => {
           if (group.length > 1) {
-            const priority = { 'MDSD_dat_D': 3, 'MDSD_dat_F': 2, 'MDSD_dat': 1 };
+            const priority = { 'MDSD_dat_D': 3, 'MDSD_dat_S': 2, 'MDSD_dat': 1 };
             group.sort((a, b) => (priority[b.variant] || 0) - (priority[a.variant] || 0));
             for (let i = 1; i < group.length; i++) {
               toRemove.add(group[i].placeholder.name);

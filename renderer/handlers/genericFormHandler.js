@@ -490,21 +490,21 @@ function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
   allPlaceholders.forEach(ph => {
-    const match = ph.match(/^MDSD_dat(_[FD])?(\d+)$/);
+    const match = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
     if (match && match[2]) {suffixes.add(match[2]);}
   });
   
   suffixes.forEach(suffix => {
     const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const hasLoaiDatD = allPlaceholders.some(ph => ph === loaiDatDKey);
-    const hasLoaiDatF = allPlaceholders.some(ph => ph === loaiDatFKey);
+    const hasLoaiDatS = allPlaceholders.some(ph => ph === loaiDatSKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
     if (hasLoaiDatD) {
-      if (hasLoaiDatF) skipFields.add(loaiDatFKey);
+      if (hasLoaiDatS) skipFields.add(loaiDatSKey);
       if (hasLoaiDat) skipFields.add(loaiDatKey);
-    } else if (hasLoaiDatF) {
+    } else if (hasLoaiDatS) {
       if (hasLoaiDat) skipFields.add(loaiDatKey);
     }
   });
@@ -972,7 +972,7 @@ function collectGenericFormData() {
                     
                     tagValues.push(`${code}|${location}|${area}`);
                   } else {
-                    // For land_type_size (MDSD_dat_F)
+                    // For land_type_size (MDSD_dat_S)
                     let area = '';
                     if (areaSpan) {
                       const areaText = areaSpan.textContent.trim();
@@ -994,13 +994,13 @@ function collectGenericFormData() {
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
         
-        // For MDSD_dat_F, keep the original format: CODE|AREA
-        const loaiDatFMatch = ph.match(/^MDSD_dat_F(\d*)$/);
-        if (loaiDatFMatch) {
-          // Just use the value as-is for MDSD_dat_F
+        // For MDSD_dat_S, keep the original format: CODE|AREA
+        const loaiDatSMatch = ph.match(/^MDSD_dat_S(\d*)$/);
+        if (loaiDatSMatch) {
+          // Just use the value as-is for MDSD_dat_S
           value = pairs.join(';');
           
-          const suffix = loaiDatFMatch[1];
+          const suffix = loaiDatSMatch[1];
           const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
           
           if (!data[loaiDatKey]) {
@@ -1102,7 +1102,7 @@ function collectGenericFormData() {
       const sourceData = sourceInfo.sourceData;
       if (sourceData) {
         if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {data.MDSD_dat_D = sourceData.MDSD_dat_D;}
-        if (sourceData.MDSD_dat_F && !data.MDSD_dat_F) {data.MDSD_dat_F = sourceData.MDSD_dat_F;}
+        if (sourceData.MDSD_dat_S && !data.MDSD_dat_S) {data.MDSD_dat_S = sourceData.MDSD_dat_S;}
         if (sourceData.MDSD_dat && !data.MDSD_dat) {data.MDSD_dat = sourceData.MDSD_dat;}
       }
     });

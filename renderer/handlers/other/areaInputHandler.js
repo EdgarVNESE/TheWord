@@ -99,12 +99,12 @@
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
     const seenAreas = new Set();
-    const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    const loaiDatFInput = document.querySelector(`[data-ph="${loaiDatFKey}"]`);
+    const loaiDatSInput = document.querySelector(`[data-ph="${loaiDatSKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
-    if (loaiDatFInput && loaiDatFInput.value) {
-      const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
+    if (loaiDatSInput && loaiDatSInput.value) {
+      const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
       entries.forEach(entry => {
         const match = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
         if (match) {
@@ -134,8 +134,8 @@
     if (suggestions.length === 0) {
       const formData = collectFormFieldData();
       const sessionData = getSessionDataForCurrentGroup(formData, suffix);
-      if (sessionData[loaiDatFKey]) {
-        const entries = sessionData[loaiDatFKey].split(';').map(e => e.trim()).filter(Boolean);
+      if (sessionData[loaiDatSKey]) {
+        const entries = sessionData[loaiDatSKey].split(';').map(e => e.trim()).filter(Boolean);
         entries.forEach(entry => {
           const match = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
           if (match) {
@@ -275,7 +275,7 @@
       const target = e.target;
       if (target && target.hasAttribute && target.hasAttribute('data-ph')) {
         const ph = target.getAttribute('data-ph');
-        if (ph && (ph.includes('MDSD_dat_F') || ph.includes('MDSD_dat_D') || ph.match(/^MDSD_dat\d*$/))) {
+        if (ph && (ph.includes('MDSD_dat_S') || ph.includes('MDSD_dat_D') || ph.match(/^MDSD_dat\d*$/))) {
           setTimeout(refreshAreaInputSuggestions, 100);
         }
       }

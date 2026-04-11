@@ -397,12 +397,8 @@
             }
             
             if (actualData && actualData.Name) {
-              if (bcnPlaceholders.includes(key) && !result.bcn) {
-                result.bcn = actualData.Name;
-              }
-              else if (bncnPlaceholders.includes(key) && !result.bncn) {
-                result.bncn = actualData.Name;
-              }
+              if (bcnPlaceholders.includes(key) && !result.bcn) {result.bcn = actualData.Name;}
+              else if (bncnPlaceholders.includes(key) && !result.bncn) {result.bncn = actualData.Name;}
               if (result.bcn && result.bncn) break;
             }
           }
@@ -410,7 +406,7 @@
         }
       }
     } catch (error) {
-      console.error('Error finding BCN/BNCN:', error);
+      console.error('Lỗi khi tìm BCN/BNCN:', error);
     }
     bcnBncnCache.set(cacheKey, result);
     clearOldCache();
@@ -421,16 +417,13 @@
     try {
       const allTemplates = window.mainAppInstance?.templates || [];
       const targetFolders = ['Chuyển Nhượng-Tặng cho'];
-      
       for (const template of allTemplates) {
         if (!targetFolders.includes(template.name)) continue;
         if (!template.files || !template.files.includes(fileName)) continue;
-        
         try {
           const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
           const folderPath = `${templatesRoot}\\${template.path.replace(/\//g, '\\')}`;
           const folderConfig = await window.loadFolderConfig(folderPath);
-          
           if (folderConfig && folderConfig.templates) {
             for (const templateDef of folderConfig.templates) {
               if (templateDef.filename === fileName) {return templateDef;}
@@ -465,9 +458,7 @@
           button.textContent = 'Không tìm thấy';
           return;
         }
-        
         const bcnBncnInfo = await findBCNandBNCN(latestProfile.commune, latestProfile.profile);
-        
         if (bcnBncnInfo.bcn || bcnBncnInfo.bncn) {
             const isSourceProfile = latestProfile.commune === result.commune && latestProfile.profile === result.profile;
             const profileLabel = isSourceProfile ? 

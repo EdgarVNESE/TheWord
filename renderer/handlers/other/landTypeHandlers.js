@@ -12,20 +12,20 @@ function setupLandTypeSync() {
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
     const suffix = detailPh.replace('MDSD_dat_D', '');
-    const sizePh = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
-    let loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
+    let loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
     let loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
-    if (!loaiDatFInput && skipLandFields.has(sizePh)) {
-      loaiDatFInput = document.createElement('input');
-      loaiDatFInput.type = 'hidden';
-      loaiDatFInput.setAttribute('data-ph', sizePh);
-      loaiDatFInput.setAttribute('data-type', 'land_type_size');
-      loaiDatFInput.id = `hidden-${sizePh}`;
-      document.body.appendChild(loaiDatFInput);
+    if (!loaiDatSInput && skipLandFields.has(sizePh)) {
+      loaiDatSInput = document.createElement('input');
+      loaiDatSInput.type = 'hidden';
+      loaiDatSInput.setAttribute('data-ph', sizePh);
+      loaiDatSInput.setAttribute('data-type', 'land_type_size');
+      loaiDatSInput.id = `hidden-${sizePh}`;
+      document.body.appendChild(loaiDatSInput);
     }
     
     if (!loaiDatInput && skipLandFields.has(basicPh)) {
@@ -37,8 +37,8 @@ function setupLandTypeSync() {
       document.body.appendChild(loaiDatInput);
     }
     
-    if (loaiDatFInput) {
-      loaiDatFInput.addEventListener('focus', () => {loaiDatFInput.removeAttribute('data-synced-from');});
+    if (loaiDatSInput) {
+      loaiDatSInput.addEventListener('focus', () => {loaiDatSInput.removeAttribute('data-synced-from');});
       
       const syncDtoF = () => {
         const value = loaiDatDInput.value;
@@ -52,21 +52,21 @@ function setupLandTypeSync() {
           return code && area ? `${code}|${area}` : code;
         }).filter(Boolean);
         
-        loaiDatFInput.value = converted.join(';');
-        loaiDatFInput.setAttribute('data-synced-from', detailPh);
-        loaiDatFInput.dispatchEvent(new Event('change', { bubbles: true }));
-        loaiDatFInput.dispatchEvent(new Event('input', { bubbles: true }));
+        loaiDatSInput.value = converted.join(';');
+        loaiDatSInput.setAttribute('data-synced-from', detailPh);
+        loaiDatSInput.dispatchEvent(new Event('change', { bubbles: true }));
+        loaiDatSInput.dispatchEvent(new Event('input', { bubbles: true }));
       };
       
       loaiDatDInput.addEventListener('input', syncDtoF);
       loaiDatDInput.addEventListener('change', syncDtoF);
     }
     
-    if (loaiDatFInput && loaiDatInput) {
+    if (loaiDatSInput && loaiDatInput) {
       loaiDatInput.addEventListener('focus', () => {loaiDatInput.removeAttribute('data-synced-from');});
       
       const syncFtoBasic = () => {
-        const value = loaiDatFInput.value;
+        const value = loaiDatSInput.value;
         if (!value) return;
         
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
@@ -75,13 +75,13 @@ function setupLandTypeSync() {
           return match ? match[1] : '';
         }).filter(Boolean);
         
-        const syncSource = loaiDatFInput.getAttribute('data-synced-from') || sizePh;
+        const syncSource = loaiDatSInput.getAttribute('data-synced-from') || sizePh;
         loaiDatInput.value = codes.join('+');
         loaiDatInput.setAttribute('data-synced-from', syncSource);
         loaiDatInput.dispatchEvent(new Event('change', { bubbles: true }));
       };
-      loaiDatFInput.addEventListener('input', syncFtoBasic);
-      loaiDatFInput.addEventListener('change', syncFtoBasic);
+      loaiDatSInput.addEventListener('input', syncFtoBasic);
+      loaiDatSInput.addEventListener('change', syncFtoBasic);
     }
     
     const syncToTHSD = (event) => {
@@ -97,8 +97,8 @@ function setupLandTypeSync() {
         }).filter(Boolean);
       }
       
-      if (landCodes.length === 0 && loaiDatFInput && loaiDatFInput.value) {
-        const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
+      if (landCodes.length === 0 && loaiDatSInput && loaiDatSInput.value) {
+        const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
         landCodes = entries.map(entry => {
           const match = entry.match(/^([A-Z]+)/);
           return match ? match[1] : '';
@@ -159,9 +159,9 @@ function setupLandTypeSync() {
     loaiDatDInput.addEventListener('input', syncToVTTD);
     loaiDatDInput.addEventListener('change', syncToVTTD);
     
-    if (loaiDatFInput) {
-      loaiDatFInput.addEventListener('input', syncToTHSD);
-      loaiDatFInput.addEventListener('change', syncToTHSD);
+    if (loaiDatSInput) {
+      loaiDatSInput.addEventListener('input', syncToTHSD);
+      loaiDatSInput.addEventListener('change', syncToTHSD);
     }
     
     if (loaiDatInput) {
@@ -181,9 +181,9 @@ function setupStandaloneLandTypeToTHSD() {
   
   const allLoaiDatFInputs = document.querySelectorAll('input[data-type="land_type_size"]');
   
-  allLoaiDatFInputs.forEach(loaiDatFInput => {
-    const sizePh = loaiDatFInput.getAttribute('data-ph');
-    const suffix = sizePh.replace('MDSD_dat_F', '');
+  allLoaiDatFInputs.forEach(loaiDatSInput => {
+    const sizePh = loaiDatSInput.getAttribute('data-ph');
+    const suffix = sizePh.replace('MDSD_dat_S', '');
     const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
@@ -196,8 +196,8 @@ function setupStandaloneLandTypeToTHSD() {
       if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
       let landCodes = [];
 
-      if (loaiDatFInput && loaiDatFInput.value) {
-        const entries = loaiDatFInput.value.split(';').map(e => e.trim()).filter(Boolean);
+      if (loaiDatSInput && loaiDatSInput.value) {
+        const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
         landCodes = entries.map(entry => {
           const match = entry.match(/^([A-Z]+)/);
           return match ? match[1] : '';
@@ -222,8 +222,8 @@ function setupStandaloneLandTypeToTHSD() {
       thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
       thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
     };
-    loaiDatFInput.addEventListener('input', syncToTHSD);
-    loaiDatFInput.addEventListener('change', syncToTHSD);
+    loaiDatSInput.addEventListener('input', syncToTHSD);
+    loaiDatSInput.addEventListener('change', syncToTHSD);
     if (loaiDatInput) {
       loaiDatInput.addEventListener('input', syncToTHSD);
       loaiDatInput.addEventListener('change', syncToTHSD);
@@ -235,11 +235,11 @@ function setupStandaloneLandTypeToTHSD() {
     const basicPh = loaiDatInput.getAttribute('data-ph');
     const suffix = basicPh.replace('MDSD_dat', '');
     const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    const sizePh = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+    const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
-    const loaiDatFInput = document.querySelector(`[data-ph="${sizePh}"]`);
-    if (loaiDatDInput || loaiDatFInput) return;
+    const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
+    if (loaiDatDInput || loaiDatSInput) return;
     
     const syncToTHSD = (event) => {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
@@ -279,15 +279,15 @@ function setupStandaloneLandTypeToTHSD() {
 function populateDynamicOptions(groupData, targetSuffix) {
   if (!groupData) {
     const loaiDatDPh = targetSuffix ? `MDSD_dat_D${targetSuffix}` : 'MDSD_dat_D';
-    const loaiDatFPh = targetSuffix ? `MDSD_dat_F${targetSuffix}` : 'MDSD_dat_F';
+    const loaiDatSPh = targetSuffix ? `MDSD_dat_S${targetSuffix}` : 'MDSD_dat_S';
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDPh}"]`);
-    const loaiDatFInput = document.querySelector(`[data-ph="${loaiDatFPh}"]`);
+    const loaiDatSInput = document.querySelector(`[data-ph="${loaiDatSPh}"]`);
     
     groupData = {};
     if (loaiDatDInput && loaiDatDInput.value) {
       groupData[loaiDatDPh] = loaiDatDInput.value;
-    } else if (loaiDatFInput && loaiDatFInput.value) {
-      groupData[loaiDatFPh] = loaiDatFInput.value;
+    } else if (loaiDatSInput && loaiDatSInput.value) {
+      groupData[loaiDatSPh] = loaiDatSInput.value;
     }
     if (Object.keys(groupData).length === 0) {return;}
   }
@@ -389,8 +389,8 @@ function convertLoaiDatDtoBasic(loaiDatD) {
   return codes.join('+');
 }
 
-function convertLoaiDatFtoD(loaiDatF) {
-  const entries = loaiDatF.split(';').map(e => e.trim()).filter(Boolean);
+function convertLoaiDatFtoD(loaiDatS) {
+  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
   return entries.map(entry => {
     const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
     if (pipeMatch) {return `${pipeMatch[1]}||${pipeMatch[2]}`;}
@@ -400,8 +400,8 @@ function convertLoaiDatFtoD(loaiDatF) {
   }).join(';');
 }
 
-function convertLoaiDatFtoBasic(loaiDatF) {
-  const entries = loaiDatF.split(';').map(e => e.trim()).filter(Boolean);
+function convertLoaiDatFtoBasic(loaiDatS) {
+  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
   const codes = entries.map(entry => {
     const pipeMatch = entry.match(/^([A-Z]+)\|/i);
     if (pipeMatch) return pipeMatch[1];
@@ -477,21 +477,21 @@ function fillLandTypeSizeField(placeholder, valueString) {
 
 function generateLandTypeFormatsForSuffix(data, suffix) {
   const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-  const loaiDatFKey = suffix ? `MDSD_dat_F${suffix}` : 'MDSD_dat_F';
+  const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
   const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
-  const hasLoaiDatF = data.hasOwnProperty(loaiDatFKey);
+  const hasLoaiDatF = data.hasOwnProperty(loaiDatSKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
   if (!hasLoaiDat && !hasLoaiDatF && !hasLoaiDatD) {return;}
   const loaiDat = data[loaiDatKey];
-  const loaiDatF = data[loaiDatFKey];
+  const loaiDatS = data[loaiDatSKey];
   const loaiDatD = data[loaiDatDKey];
   const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
     const parts = e.split('|');
     return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
   });
   
-  const hasDetailInF = loaiDatF && loaiDatF.match(/\d+(?:\.\d+)?/);
+  const hasDetailInF = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
   let sourceValue = null;
   let sourceType = null;
   
@@ -499,13 +499,13 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     sourceValue = loaiDatD;
     sourceType = 'D';
   } else if (hasDetailInF) {
-    sourceValue = loaiDatF;
+    sourceValue = loaiDatS;
     sourceType = 'F';
   } else if (loaiDatD && loaiDatD.trim()) {
     sourceValue = loaiDatD;
     sourceType = 'D';
-  } else if (loaiDatF && loaiDatF.trim()) {
-    sourceValue = loaiDatF;
+  } else if (loaiDatS && loaiDatS.trim()) {
+    sourceValue = loaiDatS;
     sourceType = 'F';
   } else if (loaiDat && loaiDat.trim()) {
     sourceValue = loaiDat;
@@ -522,11 +522,11 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     }
   }
   
-  if (!loaiDatF || !loaiDatF.trim()) {
+  if (!loaiDatS || !loaiDatS.trim()) {
     if (sourceType === 'D') {
-      data[loaiDatFKey] = convertLoaiDatDtoF(sourceValue);
+      data[loaiDatSKey] = convertLoaiDatDtoF(sourceValue);
     } else if (sourceType === 'basic') {
-      data[loaiDatFKey] = convertLoaiDatBasicToF(sourceValue);
+      data[loaiDatSKey] = convertLoaiDatBasicToF(sourceValue);
     }
   }
   
@@ -542,7 +542,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
 function generateAllLandTypeFormats(data) {
   const suffixes = new Set(['']); 
   Object.keys(data).forEach(key => {
-    const match = key.match(/^MDSD_dat(_[FD])?(\d+)$/);
+    const match = key.match(/^MDSD_dat(_[SD])?(\d+)$/);
     if (match && match[2]) {suffixes.add(match[2]);}
   });
   suffixes.forEach(suffix => {generateLandTypeFormatsForSuffix(data, suffix);});
