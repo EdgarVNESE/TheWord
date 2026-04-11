@@ -81,7 +81,7 @@ function generateInfoData() {
     GCN_so: generateQSH(),
     S_vaoso: `CH ${randomInt(10000, 99999)}`,
     Ngay_capG: generateDate(2015, 2024),
-    Noi_capG: `UBND ${ward.name}`,
+    Noi_capG: `Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar`,
     TDS: String(randomInt(1, 500)),
     TBD: String(randomInt(1, 100)),
     S: `${randomInt(100, 10000)}.${randomInt(0, 9)}`,
@@ -94,7 +94,7 @@ function generateInfoData() {
     },
     Resp: randomItem(['A', 'B']),
     Money: `${randomInt(10, 500)},000,000`,
-    NG: 'Công nhận QSĐ như giao đất không thu tiền sử dụng đất',
+    NG_SDdat: 'Công nhận QSĐ như giao đất không thu tiền sử dụng đất',
     THSD: `${randomInt(2040, 2070)}`,
     AddressD: generateAddress()
   };
