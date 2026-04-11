@@ -277,14 +277,34 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
     const fieldInfo = phMapping[key];
     const isLandTypeSizeField = fieldInfo && fieldInfo.type === 'land_type_size';
-    
     if (isLandTypeSizeField && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (!value) return;
       
       try {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        const formattedPairs = pairs.map(pair => {
+        const formattedPairsWithCode = pairs.map(pair => {
+          if (pair.includes('m²')) {
+            const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
+            if (match) {
+              const area = match[1];
+              const code = match[2].toUpperCase();
+              return `${area}m²: ${code}`;
+            }
+            return pair;
+          }
+          
+          const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+          if (pipeMatch) {
+            const code = pipeMatch[1].toUpperCase();
+            const area = pipeMatch[2];
+            return `${area}m²: ${code}`;
+          }
+          return pair;
+        });
+        dataObj[key] = formattedPairsWithCode.join('; ');
+        const stxtKey = `${key}TXT`;
+        const formattedPairsWithName = pairs.map(pair => {
           if (pair.includes('m²')) {
             const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
             if (match) {
@@ -305,8 +325,10 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
           }
           return pair;
         });
-        dataObj[key] = formattedPairs.join('; ');
-      } catch (e) {}
+        dataObj[stxtKey] = formattedPairsWithName.join('; ');
+      } catch (e) {
+        console.error('[processLandTypeSizeFields] Error:', e);
+      }
     }
   });
 }
@@ -743,6 +765,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';
+        }
+      }
+      
+      if (ph.endsWith('TXT')) {
+        const baseField = ph.slice(0, -3);
+        const realBaseField = aliasMap[baseField] || baseField;
+        if (!fullData[realBaseField] && data[realBaseField]) {
+          fullData[realBaseField] = data[realBaseField];
         }
       }
     });

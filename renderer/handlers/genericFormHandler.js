@@ -97,7 +97,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
-        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type')) {
+        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type' || field.type === 'land_type_size')) {
           const textKey = `${ph}TXT`;
           if (!dependentFields.includes(textKey)) {dependentFields.push(textKey);}
           break;
@@ -972,14 +972,12 @@ function collectGenericFormData() {
                     
                     tagValues.push(`${code}|${location}|${area}`);
                   } else {
-                    // For land_type_size (MDSD_dat_S)
                     let area = '';
                     if (areaSpan) {
                       const areaText = areaSpan.textContent.trim();
                       const areaMatch = areaText.match(/(\d+(?:\.\d+)?)/);
                       area = areaMatch ? areaMatch[1] : '';
                     }
-                    // Always use CODE|AREA format for consistency
                     tagValues.push(`${code}|${area}`);
                   }
                 }
@@ -993,13 +991,9 @@ function collectGenericFormData() {
       }
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        
-        // For MDSD_dat_S, keep the original format: CODE|AREA
         const loaiDatSMatch = ph.match(/^MDSD_dat_S(\d*)$/);
         if (loaiDatSMatch) {
-          // Just use the value as-is for MDSD_dat_S
           value = pairs.join(';');
-          
           const suffix = loaiDatSMatch[1];
           const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
           
@@ -1013,7 +1007,6 @@ function collectGenericFormData() {
             }
           }
         } else {
-          // For other fields, keep original formatting logic
           const pairsWithArea = pairs.filter(p => /\d/.test(p));
           if (pairsWithArea.length === 0 && pairs.length > 0) {
             value = pairs.join('; ');
