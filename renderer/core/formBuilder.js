@@ -51,12 +51,8 @@
           };
           
           if (fieldDef.type === 'select' && fieldDef.options) {
-            field.options = fieldDef.options.map(opt => ({
-              value: opt,
-              label: opt
-            }));
+            field.options = fieldDef.options.map(opt => ({value: opt,label: opt}));
           }
-          
           if (fieldDef.name === 'Address') {field.fullWidth = true;}
           return field;
         });

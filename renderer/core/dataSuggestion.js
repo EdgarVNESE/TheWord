@@ -1,7 +1,7 @@
 (function() {
   const bcnBncnCache = new Map();
   const MAX_CACHE_SIZE = 100;
-  const MAX_RESULTS = 20;
+  const MAX_RESULTS = 30;
   
   function clearOldCache() {
     if (bcnBncnCache.size > MAX_CACHE_SIZE) {
@@ -79,15 +79,9 @@
           if (similarity >= 80) {
             const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
             if (!dataSourceMap.has(sourceKey)) {
-              dataSourceMap.set(sourceKey, {
-                commune: sourceCommune,
-                profile: sourceProfile,
-                groupKey: sourceGroupKey,
-                data: actualData,
-                similarity,
-                matchField: fieldName,
-                matchValue: fieldValue,
-                usedInProfiles: []
+              dataSourceMap.set(sourceKey, {commune: sourceCommune, profile: sourceProfile, groupKey: sourceGroupKey,
+                data: actualData, similarity, matchField: fieldName,
+                matchValue: fieldValue, usedInProfiles: []
               });
             }
             dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
@@ -196,15 +190,11 @@
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         if (window.requestIdleCallback) {
           window.requestIdleCallback(() => {
-            filteredResults.forEach((result, idx) => {
-              loadBCNBNCNInfo(result, idx);
-            });
+            filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});
           });
         } else {
           setTimeout(() => {
-            filteredResults.forEach((result, idx) => {
-              loadBCNBNCNInfo(result, idx);
-            });
+            filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});
           }, 100);
         }
       }
@@ -265,14 +255,10 @@
           <span class="data-suggestion-used-label">🔗 Đã dùng trong:</span>
           <span class="data-suggestion-used-profiles">${profileList}</span>
         </div>` : ''}
-        <div class="data-suggestion-item-fields">
-          ${fieldsHTML}
-        </div>
+        <div class="data-suggestion-item-fields">${fieldsHTML}</div>
         ${additionalInfo}
         <div class="data-suggestion-item-actions">
-          <button class="btn btn-primary btn-sm data-suggestion-select-btn">
-            ✓ Chọn dữ liệu này
-          </button>
+          <button class="btn btn-primary btn-sm data-suggestion-select-btn">✓ Chọn dữ liệu này</button>
         </div>
       </div>
     `;
@@ -280,10 +266,7 @@
   
   function findLatestProfileUsingLandInfo(sourceCommune, sourceProfile, sourceGroupKey) {
     const cacheKey = `latest|${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
-    if (bcnBncnCache.has(cacheKey)) {
-      return bcnBncnCache.get(cacheKey);
-    }
-    
+    if (bcnBncnCache.has(cacheKey)) {return bcnBncnCache.get(cacheKey);}
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const metadata = window.profileManager?.getProfileMetadata() || {};
     
@@ -297,7 +280,6 @@
     for (const commune in allProfiles) {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') continue;
-      
       for (const profile in communeData) {
         const profileData = communeData[profile];
         if (!profileData || typeof profileData !== 'object') continue;
@@ -308,9 +290,7 @@
           for (const groupKey in profileData) {
             const groupData = profileData[groupKey];
             if (groupData && groupData.fromProfile) {
-              if (groupData.fromProfile.commune === sourceCommune &&
-                  groupData.fromProfile.profile === sourceProfile &&
-                  groupData.sourceGroup === sourceGroupKey) {
+              if (groupData.fromProfile.commune === sourceCommune && groupData.fromProfile.profile === sourceProfile && groupData.sourceGroup === sourceGroupKey) {
                 usesThisLand = true;
                 break;
               }
@@ -319,24 +299,20 @@
         }
         
         if (!usesThisLand) continue;
-        
         const profileMeta = metadata[commune]?.[profile];
         const createdAt = profileMeta?.createdAt || 0;
-        
         let hasBCNBNCNFile = false;
         if (profileMeta?.wordFiles) {
           for (const wordFile in profileMeta.wordFiles) {
             const fileNameLower = wordFile.toLowerCase();
             const isBCNBNCNTemplate = bcnBncnTemplatePatterns.some(name => fileNameLower.includes(name));
             if (!isBCNBNCNTemplate) continue;
-            
             const groupMappings = profileMeta.wordFiles[wordFile];
             const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
             if (!hasInfo) continue;
-            
+          
             let hasBCN = false;
             let hasBNCN = false;
-            
             for (const key in groupMappings) {
               const match = key.match(/^MEN(\d+)$/);
               if (match) {
@@ -346,7 +322,6 @@
                 if (hasBCN && hasBNCN) break;
               }
             }
-            
             if (hasInfo && hasBCN && hasBNCN) {
               hasBCNBNCNFile = true;
               break;
@@ -386,28 +361,21 @@
       
       const metadata = window.profileManager?.getProfileMetadata() || {};
       const profileMetadata = metadata[commune]?.[profileName];
-      
       if (profileMetadata?.wordFiles) {
         const wordFiles = Object.keys(profileMetadata.wordFiles);
-
         for (const wordFile of wordFiles) {
           const groupMappings = profileMetadata.wordFiles[wordFile];
           if (!groupMappings) continue;
-          
           const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
           if (!hasInfo) continue;
-          
           const templateConfig = await findTemplateConfigByFileName(wordFile);
           if (!templateConfig || !templateConfig.placeholders) continue;
-          
           const bcnPlaceholders = templateConfig.placeholders.BCN || [];
           const bncnPlaceholders = templateConfig.placeholders.BNCN || [];
-          
           if (bcnPlaceholders.length === 0 || bncnPlaceholders.length === 0) continue;
-          
           let hasBCN = false;
           let hasBNCN = false;
-          
+  
           for (const key in groupMappings) {
             if (bcnPlaceholders.includes(key)) hasBCN = true;
             if (bncnPlaceholders.includes(key)) hasBNCN = true;
@@ -424,11 +392,8 @@
               const refCommune = actualData.fromProfile.commune;
               const refProfile = actualData.fromProfile.profile;
               const refGroup = actualData.sourceGroup;
-              
               const refProfileData = allProfiles[refCommune]?.[refProfile];
-              if (refProfileData && refProfileData[refGroup]) {
-                actualData = refProfileData[refGroup];
-              }
+              if (refProfileData && refProfileData[refGroup]) {actualData = refProfileData[refGroup];}
             }
             
             if (actualData && actualData.Name) {
@@ -455,7 +420,6 @@
   async function findTemplateConfigByFileName(fileName) {
     try {
       const allTemplates = window.mainAppInstance?.templates || [];
-      
       const targetFolders = ['Chuyển Nhượng-Tặng cho'];
       
       for (const template of allTemplates) {
@@ -463,27 +427,22 @@
         if (!template.files || !template.files.includes(fileName)) continue;
         
         try {
-          // Use IPC to read config instead of fetch to avoid URL encoding issues
           const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
           const folderPath = `${templatesRoot}\\${template.path.replace(/\//g, '\\')}`;
-          
-          // Load config using the configLoader which handles decoding
           const folderConfig = await window.loadFolderConfig(folderPath);
           
           if (folderConfig && folderConfig.templates) {
             for (const templateDef of folderConfig.templates) {
-              if (templateDef.filename === fileName) {
-                return templateDef;
-              }
+              if (templateDef.filename === fileName) {return templateDef;}
             }
           }
         } catch (configError) {
-          console.error('Error loading config for template:', template.name, configError);
+          console.error('Lỗi khi tải cấu hình cho mẫu:', template.name, configError);
           continue;
         }
       }
     } catch (error) {
-      console.error('Error finding template config:', error);
+      console.error('Lỗi tìm cấu hình mẫu:', error);
     }
     return null;
   }

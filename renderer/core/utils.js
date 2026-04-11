@@ -32,9 +32,7 @@ function processTXTPlaceholders(placeholders, config) {
     }
     
     const fieldWithSuffix = realFieldName + suffix;
-    if (!placeholders.includes(fieldWithSuffix) && !baseFieldsToAdd.includes(fieldWithSuffix)) {
-      baseFieldsToAdd.push(fieldWithSuffix);
-    }
+    if (!placeholders.includes(fieldWithSuffix) && !baseFieldsToAdd.includes(fieldWithSuffix)) {baseFieldsToAdd.push(fieldWithSuffix);}
   });
   return baseFieldsToAdd;
 }
@@ -152,7 +150,6 @@ function numberToVietnameseWords(number) {
 function numberToAreaWords(number) {
   const numStr = typeof number === 'string' ? number : number.toString();
   const hasDecimal = numStr.includes('.');
-  
   if (hasDecimal) {
     const [integerPart, decimalPart] = numStr.split('.');
     const integerNum = parseInt(integerPart, 10);
