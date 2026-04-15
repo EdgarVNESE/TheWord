@@ -677,33 +677,33 @@
         const timestamp = timestampMatch[2];
         const formattedTime = formatTimestampForDisplay(timestamp);
         if (baseKey.startsWith("MEN")) {
-          displayName = `${displayData.Name || displayData.name || "Chưa có tên"} (${formattedTime})`;
+          displayName = `${displayData.Name || displayData.CCCD || "Chưa có tên"} (${formattedTime})`;
         } else if (baseKey.startsWith("LEGAL")) {
           displayName = `${displayData.GCN_so || "Cơ sở pháp lý"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
-          displayName = `${displayData.TDS || "TT thửa đất"} (${formattedTime})`;
+          displayName = `${displayData.TDS || displayData.TBD || "Thông tin thửa đất"} (${formattedTime})`;
         } else if (baseKey.startsWith("CONTRACT")) {
-          displayName = `Hợp đồng (${formattedTime})`;
+          displayName = `Thông tin Hợp đồng (${formattedTime})`;
         } else if (baseKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất (${formattedTime})`;  
         } else if (baseKey.startsWith("HOME")) {
-          displayName = `Thông tin trang (${formattedTime})`;
+          displayName = `Thông tin cơ quan QLNN (${formattedTime})`;
         } else {
           displayName = `${baseKey} (${formattedTime})`;
         }
       } else {
         if (groupKey.startsWith("MEN")) {
-          displayName = `${displayData.Name || displayData.name || "Chưa có tên"}`;
+          displayName = `${displayData.Name || displayData.CCCD || "Chưa có tên"}`;
         } else if (groupKey.startsWith("LEGAL")) {
           displayName = `${displayData.GCN_so || "Cơ sở pháp lý"}`;
         } else if (groupKey.startsWith("INFO")) {
-          displayName = `${displayData.TDS || "TT thửa đất"}`;
+          displayName = `${displayData.TDS || displayData.TBD || "Thông tin thửa đất"}`;
         } else if (groupKey.startsWith("CONTRACT")) {
-          displayName = `Hợp đồng`;
+          displayName = `Thông tin Hợp đồng`;
         } else if (groupKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất`;
         } else if (groupKey.startsWith("HOME")) {
-          displayName = `Thông tin trang`;
+          displayName = `Thông tin Cơ quan QLNN`;
         } else {
           displayName = groupKey;
         }

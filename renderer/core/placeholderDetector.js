@@ -121,7 +121,7 @@
         'LandInfo': 'Thông tin đất đai',
         'AssetInfo': 'Thông tin CMD-TSGL Vđất',
         'ContractInfo': 'Thông tin hợp đồng',
-        'PageInfo': 'Thông tin trang'
+        'PageInfo': 'Thông tin CQuan QLNN'
       };
       return descriptions[schemaName] || 'Thông tin';
     }

@@ -334,7 +334,7 @@
       {
         "applicableGroups": ["PAGE"],
         "subgroups": [
-          {"id":"HOME","label":"Thông tin trang","visible":true}
+          {"id":"HOME","label":"Thông tin cơ quan QLNN","visible":true}
         ]
       }
     ]

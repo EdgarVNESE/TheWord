@@ -139,7 +139,7 @@ function processHTSDValue(value, printMode) {
 
 function processHTSDFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
-    const isHTSDField = (key === 'HTSD' || key.match(/^HTSD\d*$/)) && !key.includes('_');
+    const isHTSDField = (key === 'HTSD_dat' || key.match(/^HTSD_dat\d*$/)) && !key.includes('_');
     if (!isHTSDField) return;
     let value, printMode;
     if (typeof dataObj[key] === 'object' && dataObj[key] !== null) {
@@ -703,7 +703,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     }
     
     Object.keys(data).forEach(k => {
-      const isHTSDField = (k === 'HTSD' || k.match(/^HTSD\d*$/)) && !k.includes('_');
+      const isHTSDField = (k === 'HTSD_dat' || k.match(/^HTSD_dat\d*$/)) && !k.includes('_');
       if (isHTSDField && typeof data[k] === 'object') return;
       
       if (typeof data[k] === 'string') {
@@ -824,14 +824,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       if (aliasMap[ph]) {
         const realFieldName = aliasMap[ph];
         const value = data[realFieldName];
-        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';
         }
       } else {
         const value = data[ph];
-        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';

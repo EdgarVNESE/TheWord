@@ -157,7 +157,7 @@
         { value: 'LandInfo', label: 'Thông tin đất đai'},
         { value: 'AssetInfo', label: 'Thông tin CMD-tài sản'},
         { value: 'ContractInfo', label: 'Thông tin hợp đồng'},
-        { value: 'PageInfo', label: 'Thông tin trang' }
+        { value: 'PageInfo', label: 'Thông tin CQuan QLNN' }
       ];
       return schemas.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
     }
