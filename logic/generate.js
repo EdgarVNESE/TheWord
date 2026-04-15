@@ -410,16 +410,72 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
       }
       
       // Kiểm tra lỗi Unclosed tag
-      const hasUnclosedTags = errorsArray.some(e => 
+      const unclosedTagErrors = errorsArray.filter(e => 
         (e.message && e.message.includes('Unclosed tag')) ||
-        (e.explanation && e.explanation.includes('Unclosed tag'))
+        (e.explanation && e.explanation.includes('unclosed')) ||
+        (e.properties?.id === 'unclosed_tag')
       );
-      if (hasUnclosedTags) {
+      
+      if (unclosedTagErrors.length > 0) {
+        const unclosedTags = [];
+        
+        unclosedTagErrors.forEach(e => {
+          if (e.properties && e.properties.xtag) {
+            unclosedTags.push(e.properties.xtag.trim());
+          } else if (e.properties && e.properties.context) {
+            // Thử tìm tag trong context
+            const match = e.properties.context.match(/\{\{([^}]+)$/);
+            if (match) {
+              unclosedTags.push(match[1].trim());
+            }
+          }
+        });
+        
+        if (unclosedTags.length > 0) {
+          const uniqueTags = [...new Set(unclosedTags)];
+          const tagList = uniqueTags.map(tag => {
+            // Loại bỏ các ký tự không phải placeholder
+            const cleanTag = tag.replace(/[;,.\-\s]+$/, '');
+            return `• {{${cleanTag}}} (thiếu dấu })`;
+          }).join('\n');
+          
+          throw new Error(
+            `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
+            `Phát hiện lỗi ở:\n${tagList}`
+          );
+        }
+        
         throw new Error(
-          `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}`
+          `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
+          `Phát hiện ${unclosedTagErrors.length} placeholder thiếu dấu đóng }}`
         );
       }
     }
+  }
+  
+  // Kiểm tra lỗi unclosed tag ở cấp độ error chính
+  if (error.properties && error.properties.id === 'unclosed_tag') {
+    let tagName = '';
+    if (error.properties.xtag) {
+      tagName = error.properties.xtag.trim().replace(/[;,.\-\s]+$/, '');
+    } else if (error.properties.context) {
+      const match = error.properties.context.match(/\{\{([^}]+)$/);
+      if (match) {
+        tagName = match[1].trim();
+      }
+    }
+    
+    if (tagName) {
+      throw new Error(
+        `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
+        `Phát hiện lỗi ở:\n• {{${tagName}}} (thiếu dấu })`
+      );
+    }
+    
+    throw new Error(
+      `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
+      `Phát hiện placeholder thiếu dấu đóng }}`
+    );
   }
   
   // Fallback: hiển thị lỗi gốc
