@@ -10419,11 +10419,12 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   transition: all 0.2s ease;
   border-radius: 8px;
   flex-shrink: 0;
-  white-space: nowrap;
+  white-space: normal;
   position: relative;
   z-index: 1;
   width: 100%;
   text-align: left;
+  line-height: 1.3;
 }
 
 .placeholder-info-tab:hover {
@@ -10441,11 +10442,14 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
 .placeholder-info-tab .tab-icon {
   font-size: 1.1rem;
   flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .placeholder-info-tab .tab-label {
-  white-space: nowrap;
+  white-space: normal;
   font-size: 0.85rem;
+  word-wrap: break-word;
+  flex: 1;
 }
 
 .placeholder-info-modal-body {

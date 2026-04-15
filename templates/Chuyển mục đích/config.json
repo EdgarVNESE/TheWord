@@ -17,9 +17,10 @@
       "filename": "bản mô tả tách hợp thửa đất.docx",
       "name": "bản mô tả tách hợp thửa đất",
       "description": "",
-      "groups": ["TTHN","LAND"],
+      "groups": ["TTHN","LAND","CSPL"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"]
       }
     },

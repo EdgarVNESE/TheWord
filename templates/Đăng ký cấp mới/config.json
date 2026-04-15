@@ -3,7 +3,7 @@
     {
       "id": "danh-s-ch-ck",
       "filename": "Danh sách CK.docx",
-      "name": "DS C khai",
+      "name": "Danh sách CK",
       "description": "",
       "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
@@ -76,10 +76,11 @@
       "filename": "Đơn đăng ký.docx",
       "name": "Đơn đăng ký",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","ASSET"],
       "placeholders": {
         "TTHN": ["MEN1"],
         "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
       }
     },
