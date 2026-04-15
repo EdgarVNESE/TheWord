@@ -1064,7 +1064,7 @@ function collectGenericFormData() {
       }
     }
     
-    if (ph && (ph === 'HTSD' || ph.match(/^HTSD\d*$/))) {
+    if (ph && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
       if (data[ph] && typeof data[ph] === 'object' && data[ph].printMode) { 
         return;
       }

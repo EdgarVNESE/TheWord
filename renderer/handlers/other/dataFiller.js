@@ -84,7 +84,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
       return;
     }
     
-    if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {return;}
+    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {return;}
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}

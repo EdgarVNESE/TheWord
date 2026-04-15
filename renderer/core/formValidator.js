@@ -21,7 +21,7 @@ function validateForm() {
 function validateHTSDFields(formData) {
   const errors = [];
   Object.keys(formData).forEach(key => {
-    if ((key === 'HTSD' || key.match(/^HTSD\d*$/))) {
+    if ((key === 'HTSD_dat' || key.match(/^HTSD_dat\d*$/))) {
       if (typeof formData[key] === 'object' && formData[key] !== null) {
         const htsdData = formData[key];
         if (htsdData.printMode === 'both') {
@@ -139,7 +139,7 @@ function highlightErrorFields(errors) {
   
   errors.forEach(error => {
     const fieldName = error.field;
-    if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {
+    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {
       const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
       if (htsdContainer) {highlightHTSDField(htsdContainer);}
       return;
@@ -250,7 +250,7 @@ function scrollToFirstError(errors) {
   if (errors.length === 0) return;
   const firstError = errors[0];
   const fieldName = firstError.field;
-  if (fieldName === 'HTSD' || fieldName.match(/^HTSD\d*$/)) {
+  if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {
     const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
     if (htsdContainer) {
       const section = htsdContainer.closest('.form-section');

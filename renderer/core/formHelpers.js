@@ -798,7 +798,7 @@ function setupHTSDInput(fieldWrapper, inputId) {
 }
 
 function fillHTSDField(groupData, targetSuffix) {
-  let htsdData = groupData['HTSD'];
+  let htsdData = groupData['HTSD_dat'];
   if (!htsdData) return;
   let value, printMode;
   if (typeof htsdData === 'object' && htsdData !== null) {
@@ -810,7 +810,7 @@ function fillHTSDField(groupData, targetSuffix) {
   } else {return;}
 
   if (!value) return;
-  const fieldName = targetSuffix ? `HTSD${targetSuffix}` : 'HTSD';
+  const fieldName = targetSuffix ? `HTSD_dat${targetSuffix}` : 'HTSD_dat';
   const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
   if (!htsdContainer) return;
   const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');

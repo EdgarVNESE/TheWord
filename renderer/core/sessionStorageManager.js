@@ -83,7 +83,7 @@
     
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
-        const isHTSD = key.match(/^HTSD\d*$/);
+        const isHTSD = key.match(/^HTSD_dat\d*$/);
         const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
@@ -109,7 +109,7 @@
     
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
-      const isHTSD = key.match(/^HTSD\d*$/);
+      const isHTSD = key.match(/^HTSD_dat\d*$/);
       const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
       if (isHTSD || isLandType || isSV) {
@@ -208,7 +208,7 @@
     const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
     if (!baseGroupType.startsWith('INFO')) {return false;}
     const hasRealData = Object.keys(targetData).some(key => {
-      if (key === 'HTSD' || (key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', '')))) return false;
+      if (key === 'HTSD_dat' || (key.startsWith('HTSD_dat') && /^\d+$/.test(key.replace('HTSD_dat', '')))) return false;
       if (key === 'Ngay_Full') {
         const value = targetData[key];
         const currentYear = new Date().getFullYear();
@@ -221,7 +221,7 @@
     if (!hasRealData) return false;
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
-    const inputFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
+    const inputFieldName = groupSuffix ? `HTSD_dat${groupSuffix}` : 'HTSD_dat';
     const htsdInput = document.querySelector(`[data-ph="${inputFieldName}"]`);
     if (!htsdInput) return false;
     const htsdContainer = htsdInput.closest('[data-field-type="htsd_custom"]');
@@ -235,7 +235,7 @@
     const htsdValue = htsdInput.value.trim();
     if (!loai1Active && !loai2Active && !htsdValue) return false;
     const htsdData =  {value: htsdValue || "", printMode: printMode,};
-    const htsdFieldName = groupSuffix ? `HTSD${groupSuffix}` : 'HTSD';
+    const htsdFieldName = groupSuffix ? `HTSD_dat${groupSuffix}` : 'HTSD_dat';
     targetData[htsdFieldName] = htsdData;
     return true;
   }
@@ -565,7 +565,7 @@
         if (processedGroups.has(groupKey)) continue;
         const newData = dataGroups[groupKey];
         const hasRealData = Object.keys(newData).some(key => {
-          if (key === 'HTSD' || key.startsWith('HTSD') && /^\d+$/.test(key.replace('HTSD', ''))) return false;
+          if (key === 'HTSD_dat' || key.startsWith('HTSD_dat') && /^\d+$/.test(key.replace('HTSD_dat', ''))) return false;
           if (key === 'Ngay_Full') {
             const value = newData[key];
             const currentYear = new Date().getFullYear();
