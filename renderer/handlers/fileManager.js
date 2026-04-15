@@ -710,7 +710,8 @@
               <div class="placeholder-info-search">
                 <input type="text" id="placeholderSearchInput" placeholder="🔍 Tìm kiếm trường dữ liệu..." />
               </div>
-              <div class="placeholder-info-tabs">
+              <div class="placeholder-info-main-container">
+                <div class="placeholder-info-tabs">
         `;
         
         sortedSchemas.forEach((schemaName, index) => {
@@ -749,15 +750,18 @@
             const fieldLabel = field.label || field.name;
             const isRequired = field.required ? '⭐' : '';
             const hasAlias = field.aliases ? true : false;
-            const badgeText = field.name;
+            const displayName = hasAlias ? field.aliases : field.name;
+            const secondaryName = hasAlias ? field.name : null;
             
             modalHTML += `
                   <div class="placeholder-info-item placeholder-info-item-deletable" data-field-name="${field.name}" data-schema="${schemaName}">
-                    <span class="placeholder-info-badge">${badgeText}</span>
-                    <span class="placeholder-info-label">
-                      <span class="placeholder-info-label-inner" data-text="${fieldLabel} ${isRequired}">${fieldLabel} ${isRequired}</span>
-                      ${hasAlias ? `<span class="placeholder-info-alias" data-text="${field.aliases}">${field.aliases}</span>` : ''}
-                    </span>
+                    <div class="placeholder-info-right">
+                      <span class="placeholder-info-badge-primary">${displayName}</span>
+                      ${secondaryName ? `<span class="placeholder-info-badge-secondary">${secondaryName}</span>` : ''}
+                    </div>
+                    <div class="placeholder-info-left">
+                      <span class="placeholder-info-label-main" data-text="${fieldLabel} ${isRequired}">${fieldLabel} ${isRequired}</span>
+                    </div>
                   </div>
             `;
           });
@@ -819,13 +823,15 @@
             const searchTerm = e.target.value.toLowerCase().trim();
             const allItems = modal.querySelectorAll('.placeholder-info-item');
             allItems.forEach(item => {
-              const badge = item.querySelector('.placeholder-info-badge');
-              const label = item.querySelector('.placeholder-info-label-inner');
-              const alias = item.querySelector('.placeholder-info-alias');
-              const badgeText = badge ? badge.textContent.toLowerCase() : '';
-              const labelText = label ? label.getAttribute('data-text').toLowerCase() : '';
-              const aliasText = alias ? alias.getAttribute('data-text').toLowerCase() : '';
-              const matches = badgeText.includes(searchTerm) || labelText.includes(searchTerm) || aliasText.includes(searchTerm);
+              const labelMain = item.querySelector('.placeholder-info-label-main');
+              const badgePrimary = item.querySelector('.placeholder-info-badge-primary');
+              const badgeSecondary = item.querySelector('.placeholder-info-badge-secondary');
+              
+              const labelText = labelMain ? labelMain.getAttribute('data-text').toLowerCase() : '';
+              const primaryText = badgePrimary ? badgePrimary.textContent.toLowerCase() : '';
+              const secondaryText = badgeSecondary ? badgeSecondary.textContent.toLowerCase() : '';
+              
+              const matches = labelText.includes(searchTerm) || primaryText.includes(searchTerm) || secondaryText.includes(searchTerm);
               
               if (matches || searchTerm === '') {
                 item.style.display = 'flex';

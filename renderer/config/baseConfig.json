@@ -28,6 +28,7 @@
         {"name":"TT","order":1,"label":"Tiêu đề TT","type":"text","hidden":true},
         {"name":"GT","order":1,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
+        {"name":"NameT","order":2,"label":"Họ và tên (hoa chữ đầu)","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
         {"name":"Date","order":3,"label":"Ngày sinh","type":"date","required":true,"aliases":"N_sinh"},
         {"name":"QH","order":3,"label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
         {"name":"Sex","order":4,"label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
@@ -41,13 +42,12 @@
         {"name":"TLKT","order":11,"label":"Trích lục khai tử","type":"text","required":true},
         {"name":"Noi_capTu","order":11,"label":"Nơi cấp giấy tử","type":"textarea","required":true},
         {"name":"Ngay_capTu","order":11,"label":"Ngày cấp giấy tử","type":"date","required":true},
-        {"name":"Date_Tu","order":11,"label":"Ngày mất","type":"date","required":true},
+        {"name":"Date_Tu","order":11,"label":"Ngày mất","type":"date","required":true,"aliases":"Ngay_mat"},
         {"name":"SDT","order":12,"label":"Số điện thoại","type":"text","dotPlaceholder":"........................","required":false},
         {"name":"Email","order":12,"label":"Địa chỉ email","type":"text","dotPlaceholder":"........................","required":false},
         {"name":"MST","order":13,"label":"Mã số thuế","type":"number","required":false},
         {"name":"STK","label":"Số tài khoản","type":"textarea","order":13,"required":false,"placeholder":"Nhập STK ngân hàng"},
-        {"name":"Address","order":14,"label":"Thường trú tại","type":"address-select","required":true,"aliases":"Noi_tt"},
-        {"name":"NameT","label":"Họ và tên","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"}
+        {"name":"Address","order":14,"label":"Thường trú tại","type":"address-select","required":true,"aliases":"Noi_tt"}
       ]
     },
     "LegalInfo": {
