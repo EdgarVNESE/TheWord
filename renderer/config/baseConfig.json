@@ -103,6 +103,8 @@
         {"name":"Nam_kh","label":"Khai hoang năm","type":"date","order":9,"required":true},
         {"name":"Nam_cn","label":"Chuyển nhượng năm","type":"date","order":9,"required":true},
         {"name":"Nam_sd","label":"Sử dụng năm","type":"date","order":9,"required":false},
+        {"name":"H_thanh","label":"Số thửa cần hợp","type":"number","order":10,"required":false},
+        {"name":"T_thanh","label":"Số thửa cần tách","type":"number","order":10,"required":false},
         {"name":"VTTD_NN","order":12,"label":"Vị trí thửa đất","type":"textarea","placeholder":"VD: Đất NN: Vị trí 2; NTS:Vị trí 1","required":true},
         {"name":"DDKV_ont_odt","label":"Đoạn đường khu vực ONT-ODT","type":"land_price_ref","order":12,"required":false},
         {"name":"Hso_Dduong_KV","label":"Hệ số đoạn đường khu vực","type":"select-or-textarea","order":8,"required":false,"options":[]},
@@ -130,8 +132,8 @@
         {"name":"Exp","order":6,"label":"Năm chăm sóc/năm kinh doanh","type":"textarea","required":true,"aliases":"Kinh_nghiem"},
         {"name":"S_PNN","order":3,"label":"Diện tích đất PNN","type":"compass","required":true,"aliases":"DTich_datPNN"},
         {"name":"S_NN","order":3,"label":"Diện tích đất NN","type":"compass","required":true,"aliases":"DTich_datNN"},
-        {"name":"MDSD_dat_C","label":"Loại đất trước khi CM đích","type":"land_type","order":4,"required":false},
-        {"name":"MDSD_dat_M","label":"Loại đất sau khi CM đích","type":"land_type","order":4,"required":false}
+        {"name":"MDSD_dat_C","label":"Loại đất trước khi CM đích","type":"land_type_size","order":4,"required":false},
+        {"name":"MDSD_dat_M","label":"Loại đất sau khi CM đích","type":"land_type_size","order":4,"required":false}
       ]
     },
     "ContractInfo": {

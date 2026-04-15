@@ -73,7 +73,7 @@ function generateMenData() {
 function generateInfoData() {
   const province = randomItem(addressData);
   const ward = randomItem(province.wards);
-  const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC', 'LUK', 'SKN', 'BCS'];
+  const landTypes = ['NHK', 'CLN', 'ONT', 'NTS', 'LUA', 'BHK', 'TSC', 'LUK', 'SKN', 'BCS', 'ODT'];
   const viTriNumber = randomInt(1, 7);
   const loaiDatType = randomItem(landTypes);
   
@@ -88,14 +88,14 @@ function generateInfoData() {
     MDSD_dat: loaiDatType,
     MDSD_dat_S: `${loaiDatType}|${randomInt(100, 1000)}`,
     MDSD_dat_D: `${loaiDatType}|Vị trí ${viTriNumber}|${randomInt(100, 1000)}`,
-    HTSD: {
+    HTSD_dat: {
       value: randomItem(['Sử dụng riêng', 'Sử dụng chung']),
       printMode: randomItem(['loai1'])
     },
     Resp: randomItem(['A', 'B']),
     Money: `${randomInt(10, 500)},000,000`,
-    NG_SDdat: 'Công nhận QSĐ như giao đất không thu tiền sử dụng đất',
-    THSD: `${randomInt(2040, 2070)}`,
+    NGSD_dat: 'Công nhận QSĐ như giao đất không thu tiền sử dụng đất',
+    THSD_dat: `${randomInt(2040, 2070)}`,
     AddressD: generateAddress()
   };
 }
@@ -205,7 +205,7 @@ function generateProfile(profileId, allProfiles) {
           printMode: randomItem(['loai1'])
         },
         MDSD_dat: variantLandType,
-        MDSD_dat_F: `${variantLandType}|${randomInt(100, 1000)}`,
+        MDSD_dat_S: `${variantLandType}|${randomInt(100, 1000)}`,
         MDSD_dat_D: `${variantLandType}|Vị trí ${randomInt(1, 7)}|${randomInt(100, 1000)}`,
         SV: randomItem(['Có', 'Không', ''])
       };
