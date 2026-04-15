@@ -117,7 +117,6 @@ function setupLandTypeSync() {
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
-        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
         if (code === 'ONT' || code === 'ODT') {
           return name ? `${name}: lâu dài` : `${code}: lâu dài`;
         }
@@ -220,7 +219,6 @@ function setupStandaloneLandTypeToTHSD() {
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
-        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
         if (code === 'ONT' || code === 'ODT') {
           return name ? `${name}: lâu dài` : `${code}: lâu dài`;
         }
@@ -253,10 +251,6 @@ function setupStandaloneLandTypeToTHSD() {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (!thsdInput) return;
       
-      if (event && !event.isTrusted) {
-        if (thsdInput.value && thsdInput.value.trim()) {return;}
-      }
-      
       let landCodes = [];
       
       if (loaiDatInput && loaiDatInput.value) {
@@ -264,14 +258,13 @@ function setupStandaloneLandTypeToTHSD() {
       }
       
       if (landCodes.length === 0) {
-        if (event && event.isTrusted) {thsdInput.value = '';}
+        thsdInput.value = '';
         return;
       }
       
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
-        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
         if (code === 'ONT' || code === 'ODT') {
           return name ? `${name}: lâu dài` : `${code}: lâu dài`;
         }
@@ -285,6 +278,10 @@ function setupStandaloneLandTypeToTHSD() {
     
     loaiDatInput.addEventListener('input', syncToTHSD);
     loaiDatInput.addEventListener('change', syncToTHSD);
+
+    if (loaiDatInput.value && loaiDatInput.value.trim()) {
+      syncToTHSD();
+    }
   });
 }
 
