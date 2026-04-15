@@ -117,6 +117,10 @@ function setupLandTypeSync() {
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
+        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
+        if (code === 'ONT' || code === 'ODT') {
+          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
+        }
         return name ? `${name}:     ` : `${code}:     `;
       });
       
@@ -216,6 +220,10 @@ function setupStandaloneLandTypeToTHSD() {
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
+        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
+        if (code === 'ONT' || code === 'ODT') {
+          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
+        }
         return name ? `${name}:     ` : `${code}:     `;
       });
       thsdInput.value = landNames.join('; ');
@@ -263,6 +271,10 @@ function setupStandaloneLandTypeToTHSD() {
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {
         const name = landTypes[code];
+        // Nếu là ONT hoặc ODT, thay khoảng trắng bằng "lâu dài"
+        if (code === 'ONT' || code === 'ODT') {
+          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
+        }
         return name ? `${name}:     ` : `${code}:     `;
       });
       
