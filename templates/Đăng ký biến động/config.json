@@ -1,14 +1,31 @@
 {
   "templates": [
     {
+      "id": "bien-dong-tong",
+      "filename": "Biến động - Tổng.docx",
+      "name": "Biến động - Tổng",
+      "description": "",
+      "groups": ["BUQ","BNUQ","CSPL","LAND","ASSET","PAGE"],
+      "placeholders": {
+        "BUQ": ["MEN1","MEN2"],
+        "BNUQ": ["MEN11"],
+        "CSPL": ["LEGAL","LEGAL2","LEGAL3","LEGAL4","LEGAL5","LEGAL6","LEGAL7","LEGAL8","LEGAL9","LEGAL10"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
       "id": "test3",
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["TTHN","LAND"],
+      "groups": ["TTHN","CSPL","LAND","CTI"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2","MEN3"],
-        "LAND": ["INFO"]
+        "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"]
       }
     }
   ]

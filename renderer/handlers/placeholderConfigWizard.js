@@ -346,7 +346,6 @@
       }
       this.rejectCallback = null;
     }
-
     _showErrorMessage(title, errors) {
       const errorList = Array.isArray(errors) ? errors : [errors];
       const message = `${title}\n\n${errorList.map((err, i) => `${i + 1}. ${err}`).join('\n')}`;
