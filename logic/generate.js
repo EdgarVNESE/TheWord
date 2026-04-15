@@ -334,33 +334,103 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
 }
 
 function handleTemplateError(error, templatePath, phase = 'compile') {
-  const isUnclosedTagError = error.message && (error.message.includes('Unclosed tag') || error.message.includes('Multi error'));
-  
-  if (isUnclosedTagError && error.properties && Array.isArray(error.properties.errors)) {
-    const hasUnclosedTags = error.properties.errors.some(e => 
-      (e.message && e.message.includes('Unclosed tag')) ||
-      (e.explanation && e.explanation.includes('Unclosed tag'))
-    );
-    if (hasUnclosedTags) {
-      throw new Error(
-        `❌ Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
-        `📝 Hướng dẫn khắc phục:\n` +
-        `1. Kiểm tra xem placeholder đã dùng font Times New Roman chưa\n` +
-        `2. Kiểm tra cấu trúc {{Placeholder}} - phải có đúng 2 ngoặc nhọn mở và đóng\n` +
-        `3. Nếu vẫn lỗi: Xóa placeholder đó đi và gõ lại từ đầu\n` +
-        `4. Đảm bảo không có ký tự đặc biệt hoặc khoảng trắng thừa trong {{Placeholder}}`
+  // Kiểm tra lỗi Scope parser TRƯỚC (placeholder có khoảng trắng hoặc ký tự không hợp lệ)
+  if (error.properties) {
+    let errorsArray = [];
+    
+    // Thử nhiều cách lấy errors array
+    if (Array.isArray(error.properties.errors)) {
+      errorsArray = error.properties.errors;
+    } else if (Array.isArray(error.properties)) {
+      errorsArray = error.properties;
+    } else if (error.properties.id === 'multi_error' && error.properties.errors) {
+      errorsArray = error.properties.errors;
+    }
+    
+    if (errorsArray.length > 0) {
+      // Tìm tất cả lỗi có chứa "scope parser" hoặc "compilation failed"
+      const scopeParserErrors = errorsArray.filter(e => {
+        const explanation = (e.explanation || '').toLowerCase();
+        const message = (e.message || '').toLowerCase();
+        const id = (e.properties?.id || '').toLowerCase();
+        
+        return explanation.includes('scope parser') || 
+               explanation.includes('compilation failed') ||
+               explanation.includes('failed to compile') ||
+               message.includes('scope parser') ||
+               id.includes('scopeparser');
+      });
+      
+      if (scopeParserErrors.length > 0) {
+        const invalidTags = [];
+        
+        scopeParserErrors.forEach(e => {
+          // Ưu tiên lấy từ properties.xtag
+          if (e.properties && e.properties.xtag) {
+            invalidTags.push(e.properties.xtag.trim());
+          } else {
+            // Fallback: tìm trong explanation
+            const explanation = e.explanation || e.message || '';
+            
+            // Thử nhiều pattern khác nhau
+            let match = explanation.match(/tag\s+"([^"]+)"/i) || 
+                        explanation.match(/tag\s+'([^']+)'/i) ||
+                        explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) ||
+                        explanation.match(/\{\{([^}]+)\}\}/);
+            
+            if (match && match[1]) {
+              invalidTags.push(match[1].trim());
+            }
+          }
+        });
+        
+        if (invalidTags.length > 0) {
+          const uniqueTags = [...new Set(invalidTags)];
+          const tagList = uniqueTags.map(tag => {
+            const hasSpace = /\s/.test(tag);
+            const hasSpecialChar = /[^a-zA-Z0-9_]/.test(tag.replace(/\s/g, ''));
+            let issue = '';
+            if (hasSpace) issue = ' (có khoảng trắng)';
+            else if (hasSpecialChar) issue = ' (có ký tự đặc biệt)';
+            return `• {{${tag}}}${issue}`;
+          }).join('\n');
+          
+          throw new Error(
+            `Lỗi placeholder không hợp lệ trong file ${path.basename(templatePath)}:\n\n` +
+            `Phát hiện lỗi ở:\n${tagList}`
+          );
+        }
+        
+        // Nếu không tìm được tag cụ thể, hiển thị thông báo chung
+        throw new Error(
+          `Lỗi placeholder không hợp lệ trong file ${path.basename(templatePath)}:\n\n` +
+          `Phát hiện ${scopeParserErrors.length} placeholder có vấn đề\n\n` +
+          `Chi tiết lỗi:\n${scopeParserErrors.map((e, i) => `${i+1}. ${e.explanation || e.message}`).join('\n')}`
+        );
+      }
+      
+      // Kiểm tra lỗi Unclosed tag
+      const hasUnclosedTags = errorsArray.some(e => 
+        (e.message && e.message.includes('Unclosed tag')) ||
+        (e.explanation && e.explanation.includes('Unclosed tag'))
       );
+      if (hasUnclosedTags) {
+        throw new Error(
+          `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}`
+        );
+      }
     }
   }
   
-  let msg = `❌ Lỗi ${phase} template ${path.basename(templatePath)}: ${error.message}`;
+  // Fallback: hiển thị lỗi gốc
+  let msg = `Lỗi ${phase} template ${path.basename(templatePath)}: ${error.message}`;
   if (error.properties && Array.isArray(error.properties.errors)) {
     const details = error.properties.errors.map((e, idx) => {
       const expl = e.explanation || e.message || JSON.stringify(e);
       const context = e.context ? JSON.stringify(e.context, null, 2) : '';
       return `${idx + 1}. ${expl}${context ? '\n   Chi tiết: ' + context : ''}`;
     }).join('\n');
-    msg += '\n📋 Chi tiết:\n' + details;
+    msg += '\n\nChi tiết:\n' + details;
   }
   throw new Error(msg);
 }
@@ -401,7 +471,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
   const addressByGroup = new Map();
 
   Object.keys(data).forEach(key => {
-    const match = key.match(/^(Address|TT_tai)(\d+)$/);
+    const match = key.match(/^(Address|Noi_tt)(\d+)$/);
     if (match) {
       const fieldName = match[1];
       const number = parseInt(match[2]);
@@ -410,7 +480,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
       let groupKey = 'default';
       let phDef = phMapping[key];
 
-      if (!phDef && fieldName === 'TT_tai') {
+      if (!phDef && fieldName === 'Noi_tt') {
         const addressKey = `Address${number}`;
         phDef = phMapping[addressKey];
       }
@@ -464,9 +534,9 @@ function processDuplicateAddresses(data, phMapping = {}) {
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data) {
-  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|TT_tai)\d+$/));
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|Noi_tt)\d+$/));
   if (addressPlaceholders.length === 0) return false;
-  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|TT_tai)\d+$/));
+  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|Noi_tt)\d+$/));
   if (nonAddressPlaceholders.length > 0) {return false;}
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];

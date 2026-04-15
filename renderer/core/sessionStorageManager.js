@@ -678,9 +678,13 @@
         const formattedTime = formatTimestampForDisplay(timestamp);
         if (baseKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"} (${formattedTime})`;
+        } else if (baseKey.startsWith("LEGAL")) {
+          displayName = `${displayData.GCN_so || "Cơ sở pháp lý"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
-          displayName = `${displayData.GCN_so || "TT thửa đất"} (${formattedTime})`;
-         } else if (baseKey.startsWith("ASSET")) {
+          displayName = `${displayData.TDS || "TT thửa đất"} (${formattedTime})`;
+        } else if (baseKey.startsWith("CONTRACT")) {
+          displayName = `Hợp đồng (${formattedTime})`;
+        } else if (baseKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất (${formattedTime})`;  
         } else if (baseKey.startsWith("HOME")) {
           displayName = `Thông tin trang (${formattedTime})`;
@@ -690,8 +694,12 @@
       } else {
         if (groupKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.name || "Chưa có tên"}`;
+        } else if (groupKey.startsWith("LEGAL")) {
+          displayName = `${displayData.GCN_so || "Cơ sở pháp lý"}`;
         } else if (groupKey.startsWith("INFO")) {
-          displayName = `${displayData.GCN_so || "TT thửa đất"}`;
+          displayName = `${displayData.TDS || "TT thửa đất"}`;
+        } else if (groupKey.startsWith("CONTRACT")) {
+          displayName = `Hợp đồng`;
         } else if (groupKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất`;
         } else if (groupKey.startsWith("HOME")) {

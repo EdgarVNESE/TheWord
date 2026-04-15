@@ -276,7 +276,7 @@
     "wards": [
       {"name": "xã An Trạch", "villages": []},
       {"name": "phường An Xuyên", "villages": []},
-      {"name": "phường Bạc Liêu", "villages": []},
+      {"name": "phường Bạc Liêu", "villages": ["thôn 2"]},
       {"name": "xã Biển Bạch", "villages": []},
       {"name": "xã Cái Đôi Vàm", "villages": []},
       {"name": "xã Cái Nước", "villages": []},

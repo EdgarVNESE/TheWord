@@ -272,7 +272,7 @@ Return
 
 ${EndIf}
 
-${If} $ActivationKey == "Trongquy1974@"
+${If} $ActivationKey == "Quy01061974@"
 
 ${NSD_SetText} $StatusLabel "Kích hoạt thành công"
 

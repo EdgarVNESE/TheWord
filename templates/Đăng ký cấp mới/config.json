@@ -50,10 +50,11 @@
       "filename": "Đơn trình bày nguồn gốc - NCN.docx",
       "name": "Đơn trình bày nguồn gốc - NCN",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["LAND","BA","BB","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2","MEN3"],
         "LAND": ["INFO"],
+        "BA": ["MEN1","MEN2"],
+        "BB": ["MEN3"],
         "PAGE": ["HOME"]
       }
     },
@@ -79,6 +80,22 @@
       "placeholders": {
         "TTHN": ["MEN1"],
         "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "n-ng-k-tr-n-b-r",
+      "filename": "Đơn đăng ký- Trọn bộ R.docx",
+      "name": "Đơn đăng ký- Trọn bộ R",
+      "description": "",
+      "groups": ["BA","BB","CSPL","LAND","ASSET","CTI","PAGE"],
+      "placeholders": {
+        "BA": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BB": ["MEN11"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
       }
     }

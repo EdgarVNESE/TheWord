@@ -1,3 +1,36 @@
+// Thứ tự ưu tiên hiển thị loại đất
+const LAND_TYPE_ORDER = [
+  'ODT', 'ONT', 'CLN', 'CHN', 'NTS', 'LUA', 'LUC', 'LUK', 'RSX',
+  'LNP', 'RDD', 'RPH', 'RSN', 'CNT', 'LMU', 'NKH', 'HNK',
+  'OTC', 'TSC', 'CQA', 'CQP', 'CAN', 'DSN', 'DVH', 'DXH', 'DYT',
+  'DGD', 'DTT', 'DKH', 'DMT', 'DKT', 'DNG', 'DSK', 'CSK', 'SCC',
+  'SKK', 'SKN', 'SCT', 'TMD', 'SKC', 'SKS', 'CCC', 'DGT', 'DTL',
+  'DCT', 'DPC', 'DDD', 'DRA', 'DNL', 'DBV', 'DCH', 'DKV', 'TON',
+  'TIN', 'NTD', 'TVC', 'MNC', 'SON', 'PNK', 'CSD', 'CGT', 'BCS',
+  'DCS', 'NCS', 'MCS', 'NHK'
+];
+
+function sortLandTypeKeys(keys) {
+  return keys.sort((a, b) => {
+    const indexA = LAND_TYPE_ORDER.indexOf(a);
+    const indexB = LAND_TYPE_ORDER.indexOf(b);
+    
+    // Nếu cả hai đều có trong danh sách ưu tiên
+    if (indexA !== -1 && indexB !== -1) {
+      return indexA - indexB;
+    }
+    
+    // Nếu chỉ a có trong danh sách ưu tiên
+    if (indexA !== -1) return -1;
+    
+    // Nếu chỉ b có trong danh sách ưu tiên
+    if (indexB !== -1) return 1;
+    
+    // Nếu cả hai đều không có trong danh sách, sắp xếp theo alphabet
+    return a.localeCompare(b);
+  });
+}
+
 function cleanDecimalValue(value) {
   if (!value || value === '') return '';
   let cleaned = value.replace(/[^\d.,]/g, '').replace(/,/g, '.');
@@ -664,7 +697,7 @@ function setupLandTypeInput(el, id) {
   }
 
   el.dataset.landTypeSetup = 'true';
-  const landKeys = window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
+  const landKeys = window.landTypeMap ? sortLandTypeKeys(Object.keys(window.landTypeMap)) : [];
   const getSelectedCodes = (value) => value.split("+").map(s => s.trim().toUpperCase()).filter(Boolean);
   const getCurrentQuery = (value, cursorPos) => {
     const beforeCursor = value.slice(0, cursorPos);
@@ -1208,7 +1241,7 @@ function setupTabNavigation() {
 
 function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   let selectedIndex = -1;
-  const getLandKeys = () => window.landTypeMap ? Object.keys(window.landTypeMap).sort() : [];
+  const getLandKeys = () => window.landTypeMap ? sortLandTypeKeys(Object.keys(window.landTypeMap)) : [];
   function updateDropdown(query, excludeCodes = []) {
     if (!dropdown) return;
     selectedIndex = -1;
@@ -2398,7 +2431,7 @@ function setupMeasurementPriceAutoUpdate() {
     if (!ctdvInput || !gtttInput) return;
     const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
     const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
-    const gtttValue = ctdvValue - (ctdvValue * thueValue);
+    const gtttValue = ctdvValue + (ctdvValue * thueValue);
     
     if (gtttInput) {
       gtttInput.value = gtttValue.toString();

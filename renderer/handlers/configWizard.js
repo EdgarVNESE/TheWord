@@ -148,7 +148,8 @@
         'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
         'Thừa kế': ['NM', 'NTK', 'MP'],
-        'Khác': ['LAND', 'ASSET', 'PAGE']
+        'Thông tin đất đai': ['CSPL', 'LAND', 'ASSET', 'CTI'],
+        'Khác': ['PAGE']
       };
       
       let html = '';
@@ -613,7 +614,13 @@
       
       suffixes.sort((a, b) => parseInt(a) - parseInt(b));
       let schema = 'PersonalInfo';
-      const schemaMapping = {'LAND': 'LandInfo',};
+      const schemaMapping = {
+        'LAND': 'LandInfo',
+        'CSPL': 'LegalInfo',
+        'CTI': 'ContractInfo',
+        'ASSET': 'AssetInfo',
+        'PAGE': 'PageInfo'
+      };
       schema = schemaMapping[groupId] || schema;
       return {
         group: groupId,

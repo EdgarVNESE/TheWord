@@ -3890,11 +3890,13 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .notification-modal-message {
-  font-size: 16px;
+  font-size: 15px;
   color: #333;
-  line-height: 1.6;
+  line-height: 1.8;
   margin-bottom: 30px;
   white-space: pre-line;
+  text-align: left;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 .notification-modal-actions {

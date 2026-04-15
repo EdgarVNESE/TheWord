@@ -14,7 +14,7 @@ function setupLandTypeSync() {
     const suffix = detailPh.replace('MDSD_dat_D', '');
     const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
+    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
@@ -126,7 +126,7 @@ function setupLandTypeSync() {
     };
     
     const syncToVTTD = (event) => {
-      const vttdPh = suffix ? `VTTD${suffix}` : 'VTTD';
+      const vttdPh = suffix ? `VTTD_NN${suffix}` : 'VTTD_NN';
       const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
       if (!vttdInput) return;
       if (isDataFilling && vttdInput.value && vttdInput.value.trim()) {return;}
@@ -186,7 +186,7 @@ function setupStandaloneLandTypeToTHSD() {
     const suffix = sizePh.replace('MDSD_dat_S', '');
     const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
+    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     if (loaiDatDInput) return;
     const loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
@@ -236,7 +236,7 @@ function setupStandaloneLandTypeToTHSD() {
     const suffix = basicPh.replace('MDSD_dat', '');
     const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-    const thsdPh = suffix ? `THSD${suffix}` : 'THSD';
+    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
     if (loaiDatDInput || loaiDatSInput) return;

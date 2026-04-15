@@ -117,7 +117,10 @@
     _getSchemaDescription(schemaName) {
       const descriptions = {
         'PersonalInfo': 'Thông tin cá nhân',
+        'LegalInfo': 'Thông tin cơ sở pháp lý',
         'LandInfo': 'Thông tin đất đai',
+        'AssetInfo': 'Thông tin CMD-TSGL Vđất',
+        'ContractInfo': 'Thông tin hợp đồng',
         'PageInfo': 'Thông tin trang'
       };
       return descriptions[schemaName] || 'Thông tin';
@@ -126,8 +129,10 @@
     _getDefaultApplicableTo(schemaName) {
       const defaults = {
         'PersonalInfo': ['BCN', 'BNCN', 'BCT', 'NCN'],
+        'LegalInfo': ['CSPL'],
         'LandInfo': ['LAND'],
-        'AssetInfo':['ASSET'],
+        'AssetInfo': ['ASSET'],
+        'ContractInfo': ['CTI'],
         'PageInfo': ['PAGE']
       };
       return defaults[schemaName] || [];

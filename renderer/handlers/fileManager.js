@@ -690,7 +690,7 @@
           return;
         }
         
-        const schemaOrder = ['PersonalInfo', 'LandInfo', 'AssetInfo','PageInfo'];
+        const schemaOrder = ['PersonalInfo', 'LegalInfo','LandInfo', 'AssetInfo', 'ContractInfo','PageInfo'];
         const sortedSchemas = Object.keys(baseConfig.fieldSchemas).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -717,8 +717,10 @@
           const schema = baseConfig.fieldSchemas[schemaName];
           const isActive = index === 0 ? 'active' : '';
           const icon = schemaName === 'PersonalInfo' ? '👤' : 
+                      schemaName === 'LegalInfo' ? '⚖️' :
                       schemaName === 'LandInfo' ? '🏞️' :
-                      schemaName === 'AssetInfo' ? '⛪' : 
+                      schemaName === 'AssetInfo' ? '⛪' :
+                      schemaName === 'ContractInfo' ? '📕' : 
                       schemaName === 'PageInfo' ? '📄' : '📋';
           
           modalHTML += `
@@ -907,9 +909,11 @@
         const schemaInfo = {};
         const defaultSchemaNames = {
           'PersonalInfo': 'Thông tin cá nhân',
+          'LegalInfo': 'Thông tin cơ sở pháp lý',
           'LandInfo': 'Thông tin đất đai',
-          'AssetInfo': 'Thông tin tài sản G-liền với đất',
-          'PageInfo': 'Thông tin trang'
+          'AssetInfo': 'Thông tin CMD-TSGL Vđất',
+          'ContractInfo': 'Thông tin hợp đồng',
+          'PageInfo': 'Thông tin CQuan QLNN'
         };
         
         if (config.fieldSchemas) {
@@ -930,7 +934,7 @@
         });
         
         const folderName = folderPath.split(/[/\\]/).pop();
-        const schemaOrder = ['PersonalInfo', 'LandInfo', 'AssetInfo','PageInfo'];
+        const schemaOrder = ['PersonalInfo', 'LegalInfo','LandInfo', 'AssetInfo', 'ContractInfo','PageInfo'];
         const sortedSchemas = Object.keys(fieldsBySchema).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -970,9 +974,11 @@
             const schema = fieldsBySchema[schemaName];
             const isActive = index === 0 ? 'active' : '';
             const icon = schemaName === 'PersonalInfo' ? '👤' : 
-                        schemaName === 'LandInfo' ? '🏞️' :
-                        schemaName === 'AssetInfo' ? '⛪' : 
-                        schemaName === 'PageInfo' ? '📄' : '📋';
+                      schemaName === 'LegalInfo' ? '⚖️' :
+                      schemaName === 'LandInfo' ? '🏞️' :
+                      schemaName === 'AssetInfo' ? '⛪' :
+                      schemaName === 'ContractInfo' ? '📕' : 
+                      schemaName === 'PageInfo' ? '📄' : '📋';
             
             modalHTML += `
                 <button class="placeholder-info-tab ${isActive}" data-tab="${schemaName}">
@@ -1388,6 +1394,19 @@
               }
             });
           }
+            if (window.baseConfig.fieldMappings.LegalInfo) {
+            window.baseConfig.fieldMappings.LegalInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
+                  });
+                }
+              }
+            });
+          }
           if (window.baseConfig.fieldMappings.LandInfo) {
             window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
               if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
@@ -1403,6 +1422,19 @@
           }
           if (window.baseConfig.fieldMappings.AssetInfo) {
             window.baseConfig.fieldMappings.AssetInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
+                  });
+                }
+              }
+            });
+          }
+            if (window.baseConfig.fieldMappings.ContractInfo) {
+            window.baseConfig.fieldMappings.ContractInfo.forEach(mappingDef => {
               if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
                 const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
                 if (hasApplicableGroup) {
@@ -1634,7 +1666,7 @@
         });
         
         placeholdersWithData.sort((a, b) => {
-          const schemaOrder = { 'PersonalInfo': 1, 'LandInfo': 2, 'AssetInfo': 3, 'PageInfo': 4, 'Unknown': 999 };
+          const schemaOrder = { 'PersonalInfo': 1, 'LegalInfo': 2,'LandInfo': 3, 'AssetInfo': 4, 'ContractInfo': 5,'PageInfo': 6, 'Unknown': 999 };
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
           if (orderA !== orderB) {return orderA - orderB;}

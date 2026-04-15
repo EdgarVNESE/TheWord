@@ -8,8 +8,12 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   if (groupData) {
     if (groupData.Name || groupData.CCCD || groupData.GT) {
       groupType = 'MEN';
+    } else if (groupData.GCN_so && (groupData.S_vaoso || groupData.Noi_capG)) {
+      groupType = 'LEGAL';
     } else if (groupData.GCN_so || groupData.TDS || groupData.TBD) {
       groupType = 'INFO';
+    } else if (groupData.SLA || groupData.CTDV || groupData.Money) {
+      groupType = 'CONTRACT';
     } else if (groupData.Kinh_Gui || groupData.NamePG || groupData.Chuc_Vu) {
       groupType = 'HOME';
     }
@@ -138,18 +142,18 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
     
-    if (groupData.THSD !== undefined) {
-      const thsdPh = targetSuffix ? `THSD${targetSuffix}` : 'THSD';
+    if (groupData.THSD_dat !== undefined) {
+      const thsdPh = targetSuffix ? `THSD_dat${targetSuffix}` : 'THSD_dat';
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (thsdInput) {
-        thsdInput.value = groupData.THSD || '';
+        thsdInput.value = groupData.THSD_dat || '';
       }
     }
     
-    if (groupData.VTTD !== undefined) {
-      const vttdPh = targetSuffix ? `VTTD${targetSuffix}` : 'VTTD';
+    if (groupData.VTTD_NN !== undefined) {
+      const vttdPh = targetSuffix ? `VTTD_NN${targetSuffix}` : 'VTTD_NN';
       const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
-      if (vttdInput) {vttdInput.value = groupData.VTTD || '';}
+      if (vttdInput) {vttdInput.value = groupData.VTTD_NN || '';}
     }
     
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
