@@ -91,9 +91,7 @@
         {"name":"THSD_datM","label":"Thời hạn sử dụng mới","type":"textarea","order":5,"required":false},
         {"name":"HTSD_dat","order":6,"label":"Hình thức sử dụng","type":"htsd_custom","required":true,"options":["Sử dụng chung","Sử dụng riêng"]},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"date","order":7,"required":false},
-      
         {"name":"Hso_Dduong_KV","label":"Hệ số đoạn đường khu vực","type":"select-or-textarea","order":8,"required":false,"options":[]},
-        
         {"name":"Ngay_CK","order":9,"label":"Ngày công khai","type":"date","required":false},
         {"name":"Ngay_KT","order":9,"label":"Ngày kết thúc","type":"date","required":false},
         {"name":"Nam_kh","label":"Khai hoang năm","type":"date","order":9,"required":true},
@@ -149,19 +147,19 @@
         {"name":"SLQ","label":"Trên 50ha-100ha","type":"number","order":1,"required":false,"placeholder":"Số thửa"},
         {"name":"SLK","label":"Trên 100ha-500ha","type":"number","order":1,"required":false,"placeholder":"Số thửa"},
         {"name":"SLO","label":"Trên 500ha-1000ha","type":"number","order":1,"required":false,"placeholder":"Số thửa"},
-        {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"textarea","order":1,"required":false},
-        {"name":"Tong_st","label":"Tổng số thửa","type":"number","order":2,"required":false,"readonly":true},
-        {"name":"HSKV","label":"Hệ số khu vực","type":"number","order":2,"required":false,"readonly":true},
-        {"name":"CTDV","label":"Chi trả dịch vụ","type":"currency","order":2,"required":false},
-        {"name":"Thue","label":"Thuế (%)","type":"number","order":2,"required":false,"placeholder":"VD: 10","exportWord":false},
-        {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":2,"required":false,"readonly":true},
-        {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":3,"required":false},
-        {"name":"So_tienTU","label":"Số tiền tạm ứng","type":"currency","order":3,"required":false},
-        {"name":"B_Goc","label":"Bản gốc ","type":"number","order":4,"required":false},
-        {"name":"B_sao","label":"Bản sao","type":"number","order":4,"required":false},
-        {"name":"Resp","order":5,"label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true,"aliases":"TNT"},
-        {"name":"Money","order":5,"label":"Giá chuyển nhượng","type":"currency","placeholder":"Số tiền","required":true,"aliases":"So_tien"},
-        {"name":"AddressTBT","order":16,"label":"Địa chỉ thông báo thuế","type":"address-select","aliases":"Dchi_TBT"}
+        {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"textarea","order":2,"required":false},
+        {"name":"Tong_st","label":"Tổng số thửa","type":"number","order":3,"required":false,"readonly":true},
+        {"name":"HSKV","label":"Hệ số khu vực","type":"number","order":4,"required":false,"readonly":true},
+        {"name":"CTDV","label":"Chi trả dịch vụ","type":"currency","order":5,"required":false},
+        {"name":"Thue","label":"Thuế (%)","type":"number","order":6,"required":false,"placeholder":"VD: 10","exportWord":false},
+        {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":7,"required":false,"readonly":true},
+        {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":8,"required":false},
+        {"name":"So_tienTU","label":"Số tiền tạm ứng","type":"currency","order":8,"required":false},
+        {"name":"B_goc","label":"Bản gốc ","type":"number","order":9,"required":false},
+        {"name":"B_sao","label":"Bản sao","type":"number","order":9,"required":false},
+        {"name":"Resp","order":10,"label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true,"aliases":"TNT"},
+        {"name":"Money","order":10,"label":"Giá chuyển nhượng","type":"currency","placeholder":"Số tiền","required":true,"aliases":"So_tien"},
+        {"name":"AddressTBT","order":11,"label":"Địa chỉ thông báo thuế","type":"address-select","aliases":"Dchi_TBT"}
       ]
     },
     "PageInfo": {
