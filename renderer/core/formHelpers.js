@@ -1787,11 +1787,7 @@ function setupLandPriceRefInput(input, inputId) {
         return;
       }
       const chipsHtml = landPrices.map((lp) => {
-        const parts = [];
-        if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
-        const text = parts.join(' ');
+        const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
         
         return `
@@ -1953,11 +1949,7 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
       } else {
         const chipsHtml = landPrices.map((lp) => {
-          const parts = [];
-          if (lp.subUnit) parts.push(lp.subUnit);
-          if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
-          if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
-          const text = parts.join(' ');
+          const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const pos = lp.position || 1;
           return `
             <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
@@ -2054,12 +2046,9 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
     if (landPrices.length > 0) {
       hiddenInput.value = JSON.stringify(dataArray);
       hiddenInput.dataset.landPriceData = JSON.stringify(landPrices);
+      
       const chipsHtml = landPrices.map((lp) => {
-        const parts = [];
-        if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
-        const text = parts.join(' ');
+        const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
         
         return `
@@ -2077,6 +2066,48 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
       
       displayContainer.innerHTML = chipsHtml;
       hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+      
+      const baseName = fieldName.replace(targetSuffix || '', '');
+      const match = baseName.match(/^[A-Z]+_(.+)$/);
+      
+      if (match) {
+        const priceLandBaseName = `Gia1m2_${match[1]}`;
+        const priceLandPh = targetSuffix ? `${priceLandBaseName}${targetSuffix}` : priceLandBaseName;
+        
+        if (!groupData[priceLandBaseName]) {
+          const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
+          if (priceLandInput) {
+            const priceTexts = landPrices.map(lp => {
+              const position = lp.position || 1;
+              const priceField = `vt${position}`;
+              const price = lp[priceField] || 0;
+              const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+              return `VT${position}:${formattedPrice}`;
+            });
+            
+            const priceLandValue = priceTexts.join('|');
+            priceLandInput.value = priceLandValue;
+            const priceLandDisplayContainer = document.getElementById(`${priceLandInput.id}_display`);
+            if (priceLandDisplayContainer) {
+              const priceChipsHtml = landPrices.map(lp => {
+                const position = lp.position || 1;
+                const priceField = `vt${position}`;
+                const price = lp[priceField] || 0;
+                const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+                
+                return `
+                  <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--accent-green); color: white; border-radius: 10px; font-size: 0.8em; white-space: nowrap; width: fit-content;">
+                    <span style="font-weight: 600;">VT${position}:</span>
+                    <span style="font-weight: 500;">${formattedPrice}</span>
+                  </div>
+                `;
+              }).join('');
+              
+              priceLandDisplayContainer.innerHTML = priceChipsHtml;
+            }
+          }
+        }
+      }
     } else {
       hiddenInput.value = typeof value === 'string' ? value : JSON.stringify(value);
       displayContainer.innerHTML = `<span style="color: var(--text-secondary);">${typeof value === 'string' ? value : JSON.stringify(value)}</span>`;
@@ -2526,4 +2557,140 @@ if (document.readyState === 'loading') {
   setupMeasurementPriceAutoUpdate();
 }
 
-window.setupMeasurementPriceAutoUpdate = setupMeasurementPriceAutoUpdate; 
+window.setupMeasurementPriceAutoUpdate = setupMeasurementPriceAutoUpdate;
+
+function setupPriceLandAutoUpdate() {
+  function updatePriceLandField(landPriceRefPh, suffix = '') {
+    if (!window.landPriceManager) {
+      console.warn('landPriceManager not available');
+      return;
+    }
+    
+    const baseName = landPriceRefPh.replace(suffix, '');
+    const match = baseName.match(/^[A-Z]+_(.+)$/);
+    if (!match) return;
+    const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
+    updatePriceFromLandPriceRef(landPriceRefPh, priceLandPh);
+  }
+  
+  function updatePriceFromLandPriceRef(landPriceRefPh, priceLandPh) {
+    const landPriceRefInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
+    const displayContainer = landPriceRefInput ? document.getElementById(`${landPriceRefInput.id}_display`) : null;
+    if (!landPriceRefInput || !displayContainer) return;
+    const landPriceRefSourceInput = document.querySelector(`[data-ph="${landPriceRefPh}"]`);
+    if (!landPriceRefSourceInput) return;
+    const landPriceData = landPriceRefSourceInput.dataset.landPriceData;
+    if (!landPriceData) {
+      landPriceRefInput.value = '';
+      displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
+      return;
+    }
+    
+    try {
+      const landPrices = JSON.parse(landPriceData);
+      if (!landPrices || landPrices.length === 0) {
+        landPriceRefInput.value = '';
+        displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
+        return;
+      }
+      
+      const priceTexts = landPrices.map(lp => {
+        const position = lp.position || 1;
+        const priceField = `vt${position}`;
+        const price = lp[priceField] || 0;
+        const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+        return `VT${position}:${formattedPrice}`;
+      });
+      
+      landPriceRefInput.value = priceTexts.join('|');
+      
+      const chipsHtml = landPrices.map(lp => {
+        const position = lp.position || 1;
+        const priceField = `vt${position}`;
+        const price = lp[priceField] || 0;
+        const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+        
+        return `
+          <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--accent-green); color: white; border-radius: 10px; font-size: 0.8em; white-space: nowrap; width: fit-content;">
+            <span style="font-weight: 600;">VT${position}:</span>
+            <span style="font-weight: 500;">${formattedPrice}</span>
+          </div>
+        `;
+      }).join('');
+      
+      displayContainer.innerHTML = chipsHtml;
+      landPriceRefInput.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) {
+      console.error('Error updating price_land field:', e);
+      landPriceRefInput.value = '';
+      displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
+    }
+  }
+  
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach(mutation => {
+      if (mutation.type === 'attributes' && mutation.attributeName === 'data-land-price-data') {
+        const input = mutation.target;
+        const ph = input.getAttribute('data-ph');
+        if (ph) {
+          const match = ph.match(/^(.+?)(\d*)$/);
+          const baseName = match ? match[1] : ph;
+          const suffix = match ? match[2] : '';
+          updatePriceLandField(ph, suffix);
+        }
+      }
+    });
+  });
+  
+  document.querySelectorAll('input[data-type="land_price_ref"]').forEach(input => {
+    observer.observe(input, { attributes: true, attributeFilter: ['data-land-price-data'] });
+    const ph = input.getAttribute('data-ph');
+    if (ph && input.dataset.landPriceData) {
+      const match = ph.match(/^(.+?)(\d*)$/);
+      const baseName = match ? match[1] : ph;
+      const suffix = match ? match[2] : '';
+      updatePriceLandField(ph, suffix);
+    }
+  });
+  
+  document.addEventListener('change', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-type')) return;
+    
+    const dataType = target.getAttribute('data-type');
+    if (dataType === 'land_price_ref') {
+      const ph = target.getAttribute('data-ph');
+      if (ph) {
+        const match = ph.match(/^(.+?)(\d*)$/);
+        const baseName = match ? match[1] : ph;
+        const suffix = match ? match[2] : '';
+        setTimeout(() => updatePriceLandField(ph, suffix), 100);
+      }
+    }
+  });
+  
+  function recalculateAllPriceLand() {
+    document.querySelectorAll('input[data-type="land_price_ref"]').forEach(input => {
+      const ph = input.getAttribute('data-ph');
+      if (ph && input.dataset.landPriceData) {
+        const match = ph.match(/^(.+?)(\d*)$/);
+        const baseName = match ? match[1] : ph;
+        const suffix = match ? match[2] : '';
+        updatePriceLandField(ph, suffix);
+      }
+    });
+  }
+  
+  window.addEventListener('form-rendered', recalculateAllPriceLand);
+  window.addEventListener('subgroup-added', recalculateAllPriceLand);
+  window.addEventListener('data-filled', recalculateAllPriceLand);
+  setTimeout(recalculateAllPriceLand, 500);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupPriceLandAutoUpdate);
+} else {
+  setupPriceLandAutoUpdate();
+}
+
+window.setupPriceLandAutoUpdate = setupPriceLandAutoUpdate; 

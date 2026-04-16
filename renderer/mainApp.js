@@ -572,8 +572,17 @@ class MainApp {
       const data = {};
       document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
         const ph = el.getAttribute('data-ph');
-        if (ph) {data[ph] = el.value.trim();}
+        if (ph) {
+          data[ph] = el.value.trim();
+          // Debug land_price_ref fields
+          if (el.getAttribute('data-type') === 'land_price_ref') {
+            console.log(`[Collect Form Data] ${ph}:`, el.value);
+            console.log(`[Collect Form Data] ${ph} type:`, typeof el.value);
+            console.log(`[Collect Form Data] ${ph} starts with [:`, el.value.startsWith('['));
+          }
+        }
       });
+      console.log('[Collect Form Data] All data:', data);
       return data;
     } catch (error) {
       return {};

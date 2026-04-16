@@ -263,6 +263,21 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       </div>
       ${wrapperEnd}
     `;
+  } else if (type === "price_land") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="price_land" />
+      <div 
+        id="${safeId}_display" 
+        class="price-land-display-container" 
+        style="min-height: 28px; padding: 4px 6px; border: 2px solid var(--border-primary); border-radius: 4px; background: var(--bg-tertiary); display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; width: fit-content; max-width: 100%;"
+        title="Giá trị tự động từ bảng giá đất"
+      >
+        <span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.85em;">Chưa có giá</span>
+      </div>
+      ${wrapperEnd}
+    `;
   } else if (type === "select-or-textarea") {
     const options = fieldDef.options || [];
     const rows = 2;

@@ -11,6 +11,21 @@ class LandPriceUI {
     this.loadXLSX();
   }
 
+  // Helper function để tạo text mô tả từ land price data
+  getLandPriceDescription(lp) {
+    const parts = [];
+    if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
+    if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') parts.push(`từ ${lp.roadFrom}`);
+    if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') parts.push(`đến ${lp.roadTo}`);
+    
+    if (parts.length > 0) return parts.join(' ');
+    
+    // Nếu không có thông tin chi tiết, kiểm tra loại đất
+    const landType = lp.landType || '';
+    const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+    return isRiceLand ? 'Đất NN' : landType;
+  }
+
   loadXLSX() {
     try {
       if (typeof require !== 'undefined') {
@@ -981,11 +996,7 @@ class LandPriceUI {
       }
       
       listContainer.innerHTML = landPrices.map((lp) => {
-        const parts = [];
-        if (lp.subUnit) parts.push(lp.subUnit);
-        if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`đoạn từ ${lp.roadFrom}`);}
-        if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
-        const text = parts.join(' ');
+        const text = this.getLandPriceDescription(lp);
         const position = lp.position || 1;
         
         return `
@@ -1016,11 +1027,7 @@ class LandPriceUI {
           displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
         } else {
           const chipsHtml = landPrices.map((lp) => {
-            const parts = [];
-            if (lp.subUnit) parts.push(lp.subUnit);
-            if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {parts.push(`từ ${lp.roadFrom}`);}
-            if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {parts.push(`đến ${lp.roadTo}`);}
-            const text = parts.join(' ');
+            const text = window.landPriceUI.getLandPriceDescription(lp);
             const pos = lp.position || 1;
             
             return `
@@ -1059,3 +1066,18 @@ class LandPriceUI {
 }
 
 if (typeof window !== 'undefined') {window.landPriceUI = new LandPriceUI();}
+
+// Global helper function để tạo text mô tả từ land price data
+window.getLandPriceDescription = function(lp) {
+  const parts = [];
+  if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
+  if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') parts.push(`từ ${lp.roadFrom}`);
+  if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') parts.push(`đến ${lp.roadTo}`);
+  
+  if (parts.length > 0) return parts.join(' ');
+  
+  // Nếu không có thông tin chi tiết, kiểm tra loại đất
+  const landType = lp.landType || '';
+  const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+  return isRiceLand ? 'Đất NN' : landType;
+};

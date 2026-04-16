@@ -273,6 +273,34 @@ function processMSTFields(dataObj) {
   });
 }
 
+function processPriceLandFields(dataObj, phMapping = {}) {
+  Object.keys(dataObj).forEach(key => {
+    const fieldInfo = phMapping[key];
+    const isPriceLandField = fieldInfo && fieldInfo.type === 'price_land';
+    if (isPriceLandField && dataObj[key] && typeof dataObj[key] === 'string') {
+      const value = dataObj[key].trim();
+      if (!value) return;
+    
+      const parts = value.split('|').map(p => p.trim()).filter(Boolean);
+      const formattedParts = parts.map(part => {
+        const match = part.match(/^VT(\d+):(.+)$/);
+        if (!match) return part;
+        
+        const position = match[1];
+        const priceStr = match[2].replace(/\./g, '');
+        const priceInThousands = parseFloat(priceStr);
+        
+        if (isNaN(priceInThousands)) return part;
+        const priceInVND = priceInThousands * 1000;
+        const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return `Vị trí ${position}: ${formattedPrice} đồng/m²`;
+      });
+      
+      dataObj[key] = formattedParts.join('; ');
+    }
+  });
+}
+
 function processLandTypeSizeFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
     const fieldInfo = phMapping[key];
@@ -334,11 +362,8 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
 }
 
 function handleTemplateError(error, templatePath, phase = 'compile') {
-  // Kiểm tra lỗi Scope parser TRƯỚC (placeholder có khoảng trắng hoặc ký tự không hợp lệ)
   if (error.properties) {
     let errorsArray = [];
-    
-    // Thử nhiều cách lấy errors array
     if (Array.isArray(error.properties.errors)) {
       errorsArray = error.properties.errors;
     } else if (Array.isArray(error.properties)) {
@@ -348,7 +373,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
     }
     
     if (errorsArray.length > 0) {
-      // Tìm tất cả lỗi có chứa "scope parser" hoặc "compilation failed"
       const scopeParserErrors = errorsArray.filter(e => {
         const explanation = (e.explanation || '').toLowerCase();
         const message = (e.message || '').toLowerCase();
@@ -365,14 +389,10 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         const invalidTags = [];
         
         scopeParserErrors.forEach(e => {
-          // Ưu tiên lấy từ properties.xtag
           if (e.properties && e.properties.xtag) {
             invalidTags.push(e.properties.xtag.trim());
           } else {
-            // Fallback: tìm trong explanation
             const explanation = e.explanation || e.message || '';
-            
-            // Thử nhiều pattern khác nhau
             let match = explanation.match(/tag\s+"([^"]+)"/i) || 
                         explanation.match(/tag\s+'([^']+)'/i) ||
                         explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) ||
@@ -401,7 +421,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
           );
         }
         
-        // Nếu không tìm được tag cụ thể, hiển thị thông báo chung
         throw new Error(
           `Lỗi placeholder không hợp lệ trong file ${path.basename(templatePath)}:\n\n` +
           `Phát hiện ${scopeParserErrors.length} placeholder có vấn đề\n\n` +
@@ -409,7 +428,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         );
       }
       
-      // Kiểm tra lỗi Unclosed tag
       const unclosedTagErrors = errorsArray.filter(e => 
         (e.message && e.message.includes('Unclosed tag')) ||
         (e.explanation && e.explanation.includes('unclosed')) ||
@@ -423,7 +441,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
           if (e.properties && e.properties.xtag) {
             unclosedTags.push(e.properties.xtag.trim());
           } else if (e.properties && e.properties.context) {
-            // Thử tìm tag trong context
             const match = e.properties.context.match(/\{\{([^}]+)$/);
             if (match) {
               unclosedTags.push(match[1].trim());
@@ -434,7 +451,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         if (unclosedTags.length > 0) {
           const uniqueTags = [...new Set(unclosedTags)];
           const tagList = uniqueTags.map(tag => {
-            // Loại bỏ các ký tự không phải placeholder
             const cleanTag = tag.replace(/[;,.\-\s]+$/, '');
             return `• {{${cleanTag}}} (thiếu dấu })`;
           }).join('\n');
@@ -452,8 +468,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
       }
     }
   }
-  
-  // Kiểm tra lỗi unclosed tag ở cấp độ error chính
+
   if (error.properties && error.properties.id === 'unclosed_tag') {
     let tagName = '';
     if (error.properties.xtag) {
@@ -478,7 +493,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
     );
   }
   
-  // Fallback: hiển thị lỗi gốc
   let msg = `Lỗi ${phase} template ${path.basename(templatePath)}: ${error.message}`;
   if (error.properties && Array.isArray(error.properties.errors)) {
     const details = error.properties.errors.map((e, idx) => {
@@ -826,14 +840,25 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         if (landPrices.length > 0) {
           const formatted = landPrices.map((landPrice) => {
             const parts = [];
-            if (landPrice.subUnit) parts.push(landPrice.subUnit);
+            if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
             if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
               parts.push(`đoạn từ ${landPrice.roadFrom}`);
             }
             if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
               parts.push(`đến ${landPrice.roadTo}`);
             }
-            const text = parts.join(' ');
+            
+            // Nếu không có thông tin chi tiết, dùng mã loại đất
+            let text;
+            if (parts.length > 0) {
+              text = parts.join(' ');
+            } else {
+              // Chỉ LUK, LUA, LUC hiển thị "Đất NN", còn lại hiển thị mã loại đất
+              const landType = landPrice.landType || '';
+              const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+              text = isRiceLand ? 'Đất NN' : landType;
+            }
+            
             const position = landPrice.position || 1;
             return `Vị trí ${position}: ${text}`;
           }).join('\n');
@@ -930,6 +955,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
     processMSTFields(data);
+    processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping);
     processDuplicateAddresses(data, options.phMapping);
@@ -939,6 +965,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(fullData, options.phMapping);
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
+    processPriceLandFields(fullData, options.phMapping);
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping);
     processDuplicateAddresses(fullData, options.phMapping);
