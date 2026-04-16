@@ -1,4 +1,3 @@
-// Thứ tự ưu tiên hiển thị loại đất
 const LAND_TYPE_ORDER = [
   'ODT', 'ONT', 'CLN', 'CHN', 'NTS', 'LUA', 'LUC', 'LUK', 'RSX',
   'LNP', 'RDD', 'RPH', 'RSN', 'CNT', 'LMU', 'NKH', 'HNK',
@@ -14,19 +13,9 @@ function sortLandTypeKeys(keys) {
   return keys.sort((a, b) => {
     const indexA = LAND_TYPE_ORDER.indexOf(a);
     const indexB = LAND_TYPE_ORDER.indexOf(b);
-    
-    // Nếu cả hai đều có trong danh sách ưu tiên
-    if (indexA !== -1 && indexB !== -1) {
-      return indexA - indexB;
-    }
-    
-    // Nếu chỉ a có trong danh sách ưu tiên
+    if (indexA !== -1 && indexB !== -1) {return indexA - indexB;}
     if (indexA !== -1) return -1;
-    
-    // Nếu chỉ b có trong danh sách ưu tiên
     if (indexB !== -1) return 1;
-    
-    // Nếu cả hai đều không có trong danh sách, sắp xếp theo alphabet
     return a.localeCompare(b);
   });
 }
@@ -125,17 +114,8 @@ function setInputValidation(el, isValid, message) {
     el.title = message;
   }
 }
-
-function setInputWarning(el, message) {
-  el.style.borderColor = '#ffa500';
-  el.title = message;
-}
-
-function clearInputStyle(el) {
-  el.style.borderColor = '';
-  el.title = '';
-}
-
+function setInputWarning(el, message) { el.style.borderColor = '#ffa500'; el.title = message;}
+function clearInputStyle(el) {el.style.borderColor = ''; el.title = '';}
 function isValidEmail(email) {return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
 function setupCCCDInput(el) {
   const handleInput = (e) => {
@@ -274,7 +254,6 @@ function setupDiaChiInput(el) {
   });
 }
 
-function setupSelectOrTextareaInput(selectEl) {}
 function setupEditableSelectInput(textarea) {
   const wrapper = textarea.closest('.editable-select-wrapper');
   if (!wrapper) return;
@@ -1096,7 +1075,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       } else if (e.key === 'Enter') {
         e.preventDefault();
         if (selectedIndex >= 0 && items[selectedIndex]) {
-          // Click vào village-name span thay vì item để tránh trigger delete button
           const nameSpan = items[selectedIndex].querySelector('.village-name');
           if (nameSpan) {
             nameSpan.click();
@@ -1147,20 +1125,18 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   wardInput.addEventListener('focus', wardHandler);
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
-  // Đánh dấu khi user đã chọn từ dropdown
   villageInput._selectedFromDropdown = false;
   
   const villageHandler = () => {
     if (!addressSetup.selectedWard) return;
     const query = villageInput.value.trim();
     const filtered = filterVillages(query);
-    // Luôn hiển thị dropdown khi có villages, ngay cả khi query rỗng
     const allVillages = addressSetup.selectedWard.villages || [];
     if (allVillages.length > 0) {
       const displayItems = filtered.length > 0 ? filtered : allVillages;
       showDropdown(villageDropdown, displayItems, (village) => {
         villageInput.value = village;
-        villageInput._selectedFromDropdown = true; // Đánh dấu đã chọn từ dropdown
+        villageInput._selectedFromDropdown = true;
         hideDropdown(villageDropdown);
         const nextInput = findNextInput(villageInput);
         if (nextInput) nextInput.focus();
@@ -1170,7 +1146,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     }
   };
   villageInput.addEventListener('input', (e) => {
-    villageInput._selectedFromDropdown = false; // Reset flag khi user gõ
+    villageInput._selectedFromDropdown = false;
     if (document.activeElement === e.target) villageHandler();
   });
   villageInput.addEventListener('focus', villageHandler);
@@ -1182,13 +1158,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     
     const existingVillages = addressSetup.selectedWard.villages || [];
     const villageExists = existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase());
-    
-    // Nếu đã chọn từ dropdown hoặc giá trị đã tồn tại, không lưu mới
-    if (villageInput._selectedFromDropdown || villageExists) {
-      return;
-    }
-    
-    // Chỉ lưu giá trị mới khi user thực sự muốn nhập thôn mới (không chọn từ dropdown)
+    if (villageInput._selectedFromDropdown || villageExists) {return;}
     if (window.ipcRenderer) {
       try {
         const addressData = await window.ipcRenderer.invoke('address-read');

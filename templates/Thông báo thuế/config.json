@@ -5,10 +5,12 @@
       "filename": "Tờ khai lệ phí.docx",
       "name": "Tờ khai lệ phí",
       "description": "Giấy tờ liên quan đến thuế",
-      "groups": ["NT","CG","LAND"],
+      "groups": ["NT","CG","LAND","ASSET","CTI"],
       "placeholders": {
         "NT": ["MEN1"],
         "CG": ["MEN2"],
+        "CTI":["CONTRACT"],
+        "ASSET": ["ASSET"],
         "LAND": ["INFO"]
       }
     },

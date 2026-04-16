@@ -128,39 +128,8 @@ function setupLandTypeSync() {
       thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
     };
     
-    const syncToVTTD = (event) => {
-      const vttdPh = suffix ? `VTTD_NN${suffix}` : 'VTTD_NN';
-      const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
-      if (!vttdInput) return;
-      if (isDataFilling && vttdInput.value && vttdInput.value.trim()) {return;}
-      if (!loaiDatDInput || !loaiDatDInput.value) {return;}
-      
-      const entries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
-      const landTypes = window.landTypeMap || {};
-      const vttdParts = entries.map(entry => {
-        const parts = entry.split('|');
-        const code = parts[0] ? parts[0].trim() : '';
-        const location = parts[1] ? parts[1].trim() : '';
-        if (!code || !location) return null;
-        const name = landTypes[code] || code;
-        return `${name}: ${location}`;
-      }).filter(Boolean);
-      
-      if (vttdParts.length === 0) {
-        vttdInput.value = '';
-        return;
-      }
-      
-      vttdInput.value = vttdParts.join('; ');
-      vttdInput.dispatchEvent(new Event('input', { bubbles: true }));
-      vttdInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    
     loaiDatDInput.addEventListener('input', syncToTHSD);
     loaiDatDInput.addEventListener('change', syncToTHSD);
-    
-    loaiDatDInput.addEventListener('input', syncToVTTD);
-    loaiDatDInput.addEventListener('change', syncToVTTD);
     
     if (loaiDatSInput) {
       loaiDatSInput.addEventListener('input', syncToTHSD);
