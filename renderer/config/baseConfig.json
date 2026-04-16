@@ -30,7 +30,7 @@
         {"name":"Name","order":2,"label":"Họ và tên","type":"text","placeholder":"Họ và tên","required":true,"aliases":"Ten"},
         {"name":"NameT","order":2,"label":"Họ và tên (hoa chữ đầu)","type":"text","hidden":true,"placeholder":"Họ và tên","aliases":"TenT"},
         {"name":"Date","order":3,"label":"Ngày sinh","type":"date","required":true,"aliases":"N_sinh"},
-        {"name":"QH","order":3,"label":"Quan hệ","type":"select","options":["Con","Vợ","Chồng"],"required":true},
+        {"name":"QH_Nthan","order":3,"label":"Quan hệ-Nhân thân","type":"select-or-textarea","options":["Ông nội","Bà nội","Ông ngoại","Bà ngoại","Cha đẻ","Mẹ đẻ","Con đẻ","Cha nuôi","Mẹ nuôi","Con nuôi","Anh ruột","Chị ruột","Em ruột","Anh chồng","Chị chồng","Em chồng","Anh vợ","Chị vợ","Em vợ","Cha chồng","Mẹ chồng","Cha Vợ","Mẹ vợ","Vợ","Chồng"],"required":false},
         {"name":"Sex","order":4,"label":"Giới tính(Nam/Nữ)","type":"text","placeholder":"Nhập giới tính","required":true},
         {"name":"Folk","order":5,"label":"Dân tộc","placeholder":"Dân tộc","type":"text","required":true,"aliases":"D_toc"},
         {"name":"CCCD","order":6,"label":"CCCD","type":"number","placeholder":"Nhập CCCD","required":true},
@@ -59,7 +59,10 @@
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":true,"placeholder":"Nhập số vào sổ"},
         {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk"]},
         {"name":"Ngay_capG","order":4,"label":"Ngày cấp giấy","type":"date"},
-        {"name":"TDCSPL","order":5,"label":"Thay đổi cơ sở pháp lý","type":"date"}
+        {"name":"TDCSPL","order":5,"label":"Thay đổi cơ sở pháp lý","type":"date"},
+        {"name":"Tluc_so","label":"Số trích lục","type":"text","order":6,"required":false},
+        {"name":"Cquan_capTL","label":"Cơ quan cấp trích lục","type":"select-or-textarea","order":7,"required":false,"options":[]},
+        {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":8,"required":false}
       ]
     },
     "LandInfo": {
@@ -88,13 +91,9 @@
         {"name":"THSD_datM","label":"Thời hạn sử dụng mới","type":"textarea","order":5,"required":false},
         {"name":"HTSD_dat","order":6,"label":"Hình thức sử dụng","type":"htsd_custom","required":true,"options":["Sử dụng chung","Sử dụng riêng"]},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"date","order":7,"required":false},
-        {"name":"Tluc_so","label":"Số trích lục","type":"text","order":8,"required":false},
-        {"name":"Cquan_capTL","label":"Cơ quan cấp trích lục","type":"select-or-textarea","order":8,"required":false,"options":[]},
-        {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":8,"required":false},
+      
         {"name":"Hso_Dduong_KV","label":"Hệ số đoạn đường khu vực","type":"select-or-textarea","order":8,"required":false,"options":[]},
-        {"name":"So_Tr","label":"Số tờ trình","type":"text","order":9,"required":false},
-        {"name":"Ncap_TTr","label":"Nơi cấp tờ trình","type":"select-or-textarea","order":9,"required":false,"options":["Phòng kinh tể xã Ea Knốp","Phòng kinh tể xã Ea Kar","Phòng kinh tể xã Ea Ô","Phòng kinh tể xã Cư Yang","Phòng kinh tể xã Ea Păl"]},
-        {"name":"Ngay_Tr","label":"Ngày duyệt tờ trình","type":"date","order":9,"required":false},
+        
         {"name":"Ngay_CK","order":9,"label":"Ngày công khai","type":"date","required":false},
         {"name":"Ngay_KT","order":9,"label":"Ngày kết thúc","type":"date","required":false},
         {"name":"Nam_kh","label":"Khai hoang năm","type":"date","order":9,"required":true},
@@ -112,7 +111,6 @@
         {"name":"ND_Tt","label":"Nội dung công việc","type":"textarea","order":15,"required":false},
         {"name":"AddressD","order":16,"label":"Địa chỉ thửa đất","type":"address-select","required":true,"aliases":"Dchi_dat"},
         {"name":"CMD","label":"Chuyển mục đích","type":"select-or-textarea","order":16,"required":false,"options":["Thuê đất","Chuyển mục đích sử dung đất"]},
-        {"name":"Ly_do","label":"Lý do thu hồi","type":"select-or-textarea","order":16,"required":false,"options":["Cấp không đúng diện tích, hình thể thửa đất"]},
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },
@@ -175,18 +173,21 @@
         {"name":"Dia_Chi","order":2,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"...............","aliases":"Ten_xa"},
         {"name":"Ngay","order":2,"label":"Ngày tháng năm","type":"date"},
         {"name":"NNhan_hoso","order":3,"label":"Ngày nhận hồ sơ","type":"date"},
-        {"name":"GenderPG","order":4,"label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":"..........","aliases":"GTPG"},
-        {"name":"NamePG","order":4,"label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":"..............................................","aliases":"TenPG"},
-        {"name":"Noi_XN","order":5,"label":"Nơi xác nhận","type":"select-or-textarea","dotPlaceholder":".......................................................................................................................","options":["Trung tâm hành chính công xã Ea Knốp, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Păl, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Ô, tỉnh Đắk Lắk","Trung tâm hành chính công xã Cư Yang, tỉnh Đắk Lắk"]},
-        {"name":"Chuc_Vu","order":5,"label":"Chức vụ","type":"select-or-textarea","dotPlaceholder":".........................................................................","options":["Giám đốc Trung tâm hành chính công xã Ea Knốp","Giám đốc Trung tâm hành chính công xã Ea Kar","Giám đốc Trung tâm hành chính công xã Ea Păl","Giám đốc Trung tâm hành chính công xã Ea Ô","Giám đốc Trung tâm hành chính công xã Cư Yang","Phó Giám đốc Trung tâm hành chính công xã Ea Knốp","Phó Giám đốc Trung tâm hành chính công xã Ea Kar","Phó Giám đốc Trung tâm hành chính công xã Ea Păl","Phó Giám đốc Trung tâm hành chính công xã Ea Ô","Phó Giám đốc Trung tâm hành chính công xã Cư Yang"]},
-        {"name":"NDBD","order":6,"label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":true},
-        {"name":"HDBD","order":6,"label":"Hợp đồng","type":"text","hidden":true,"required":false},
-        {"name":"YCSP","label":"Yêu cầu sản phẩm","type":"select-or-textarea","order":7,"required":false,"options":["Trích đo chỉnh lý thửa đất, Trích lục bản đồ","Trích lục bản đồ địa chính","Trích lục thửa đất"]},
-        {"name":"MDSD","label":"Mục đích sử dụng","type":"select-or-textarea","order":7,"required":false,"options":["Cấp lại, cấp đổi giấy chứng nhận QSDĐ, quyền sử hữu tài sản gắn liền với đất","Đăng ký cấp giấy CNQSD đất, QSH tài sản gắn liền với đất"]},
-        {"name":"Ten_thon","label":"Tên thôn","type":"select-or-textarea","order":8,"required":false,"options":["thôn Đoàn kết 2"]},
-        {"name":"Co_quan","label":"Cơ quan QLNN","type":"select-or-textarea","order":8,"required":false,"options":["UNND xã Ea K nốp"]},
-        {"name":"PTN","label":"Phương thức nhận ","type":"text","order":9,"required":false},
-        {"name":"Ngay_Full","order":10,"label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true}
+        {"name":"So_Tr","label":"Số tờ trình","type":"text","order":4,"required":false},
+        {"name":"Ncap_TTr","label":"Nơi cấp tờ trình","type":"select-or-textarea","order":4,"required":false,"options":["Phòng kinh tể xã Ea Knốp","Phòng kinh tể xã Ea Kar","Phòng kinh tể xã Ea Ô","Phòng kinh tể xã Cư Yang","Phòng kinh tể xã Ea Păl"]},
+        {"name":"Ngay_Tr","label":"Ngày duyệt tờ trình","type":"date","order":4,"required":false},
+        {"name":"GenderPG","order":5,"label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":"..........","aliases":"GTPG"},
+        {"name":"NamePG","order":5,"label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":"..............................................","aliases":"TenPG"},
+        {"name":"Noi_XN","order":6,"label":"Nơi xác nhận","type":"select-or-textarea","dotPlaceholder":".......................................................................................................................","options":["Trung tâm hành chính công xã Ea Knốp, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Păl, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Ô, tỉnh Đắk Lắk","Trung tâm hành chính công xã Cư Yang, tỉnh Đắk Lắk"]},
+        {"name":"Chuc_Vu","order":6,"label":"Chức vụ","type":"select-or-textarea","dotPlaceholder":".........................................................................","options":["Giám đốc Trung tâm hành chính công xã Ea Knốp","Giám đốc Trung tâm hành chính công xã Ea Kar","Giám đốc Trung tâm hành chính công xã Ea Păl","Giám đốc Trung tâm hành chính công xã Ea Ô","Giám đốc Trung tâm hành chính công xã Cư Yang","Phó Giám đốc Trung tâm hành chính công xã Ea Knốp","Phó Giám đốc Trung tâm hành chính công xã Ea Kar","Phó Giám đốc Trung tâm hành chính công xã Ea Păl","Phó Giám đốc Trung tâm hành chính công xã Ea Ô","Phó Giám đốc Trung tâm hành chính công xã Cư Yang"]},
+        {"name":"NDBD","order":7,"label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":true},
+        {"name":"HDBD","order":7,"label":"Hợp đồng","type":"text","hidden":true,"required":false},
+        {"name":"YCSP","label":"Yêu cầu sản phẩm","type":"select-or-textarea","order":8,"required":false,"options":["Trích đo chỉnh lý thửa đất, Trích lục bản đồ","Trích lục bản đồ địa chính","Trích lục thửa đất"]},
+        {"name":"MDSD","label":"Mục đích sử dụng","type":"select-or-textarea","order":8,"required":false,"options":["Cấp lại, cấp đổi giấy chứng nhận QSDĐ, quyền sử hữu tài sản gắn liền với đất","Đăng ký cấp giấy CNQSD đất, QSH tài sản gắn liền với đất"]},
+        {"name":"Ten_thon","label":"Tên thôn","type":"select-or-textarea","order":9,"required":false,"options":["thôn Đoàn kết 2"]},
+        {"name":"Co_quan","label":"Cơ quan QLNN","type":"select-or-textarea","order":9,"required":false,"options":["UNND xã Ea K nốp"]},
+        {"name":"PTN","label":"Phương thức nhận ","type":"text","order":10,"required":false},
+        {"name":"Ngay_Full","order":11,"label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true}
       ]
     }
   },

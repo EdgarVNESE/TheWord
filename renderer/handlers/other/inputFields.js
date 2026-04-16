@@ -265,7 +265,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     `;
   } else if (type === "select-or-textarea") {
     const options = fieldDef.options || [];
-    const rows = 4;
+    const rows = 2;
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
@@ -280,7 +280,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           spellcheck="false"
           autocomplete="off"
           data-options='${JSON.stringify(options)}'
-          style="resize: vertical; min-height: 80px;"
+          style="resize: vertical; min-height: 40px;"
         ></textarea>
         <div class="editable-select-dropdown" style="display: none;"></div>
       </div>
