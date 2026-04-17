@@ -4,7 +4,7 @@ const Docxtemplater = require("docxtemplater");
 const expressionParser = require("docxtemplater/expressions.js");
 const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
-const { toTitleCase, replaceM2InXml, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
+const { toTitleCase, replaceM2InXml, replaceDongSuperscriptInXml, toSuperscript, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 
 let landTypesMap = {};
 try {
@@ -75,12 +75,24 @@ function sanitizeStringValue(value) {
   return result;
 }
 
-function processAreaFields(dataObj, phMapping = {}) {
+function processAreaFields(dataObj, phMapping = {}, aliasMap = {}) {
   Object.keys(dataObj).forEach(key => {
-    const fieldInfo = phMapping[key];
+    const realFieldName = aliasMap[key] || key;
+    const fieldInfo = phMapping[realFieldName] || phMapping[key];
     const isAreaType = fieldInfo && (fieldInfo.type === 'compass' || fieldInfo.type === 'area-input');
     const isAreaField = key.match(/^S(_[A-Z]+)?(\d*)$/) || key.match(/^SV(\d*)$/) || key.match(/^DT(_[A-Z]+)?(\d*)$/);
-    if ((isAreaType || isAreaField) && dataObj[key] && typeof dataObj[key] === 'string') {
+    const isRealFieldArea = realFieldName.match(/^S(_[A-Z]+)?(\d*)$/) || realFieldName.match(/^SV(\d*)$/) || realFieldName.match(/^DT(_[A-Z]+)?(\d*)$/);
+    let isAreaAlias = false;
+    if (fieldInfo && fieldInfo.aliases) {
+      const aliases = Array.isArray(fieldInfo.aliases) ? fieldInfo.aliases : [fieldInfo.aliases];
+      isAreaAlias = aliases.some(alias => 
+        alias.match(/^S(_[A-Z]+)?(\d*)$/) || 
+        alias.match(/^SV(\d*)$/) || 
+        alias.match(/^DT(_[A-Z]+)?(\d*)$/)
+      );
+    }
+    
+    if ((isAreaType || isAreaField || isRealFieldArea || isAreaAlias) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
         dataObj[key] = `${value}m²`;
@@ -137,10 +149,14 @@ function processHTSDValue(value, printMode) {
   return result;
 }
 
-function processHTSDFields(dataObj) {
+function processHTSDFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
-    const isHTSDField = (key === 'HTSD_dat' || key.match(/^HTSD_dat\d*$/)) && !key.includes('_');
-    if (!isHTSDField) return;
+    const fieldInfo = phMapping[key];
+    const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
+    
+    if (!isHTSDCustomField) return;
+    if (typeof dataObj[key] !== 'object' && typeof dataObj[key] !== 'string') {return;}
+    
     let value, printMode;
     if (typeof dataObj[key] === 'object' && dataObj[key] !== null) {
       value = dataObj[key].value;
@@ -148,6 +164,7 @@ function processHTSDFields(dataObj) {
     } else if (typeof dataObj[key] === 'string') {
       value = dataObj[key];
     }
+    
     const result = processHTSDValue(value, printMode);
     dataObj[key] = result;
   });
@@ -730,6 +747,29 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
     } catch (e) {}
     
+    const enabledGroups = options.enabledGroups || new Set();
+    const phMapping = options.phMapping || {};
+    
+    if (enabledGroups.size > 0) {
+      const disabledPlaceholders = new Set();
+      Object.keys(phMapping).forEach(ph => {
+        const fieldInfo = phMapping[ph];
+        if (fieldInfo && fieldInfo.group && !enabledGroups.has(fieldInfo.group)) {
+          disabledPlaceholders.add(ph);
+        }
+      });
+      
+      disabledPlaceholders.forEach(ph => {
+        if (data[ph] !== undefined) {
+          delete data[ph];
+        }
+        const txtKey = `${ph}TXT`;
+        if (data[txtKey] !== undefined) {
+          delete data[txtKey];
+        }
+      });
+    }
+    
     const aliasMap = {};
     if (baseConfig) {
       templatePhs.forEach(ph => {
@@ -773,8 +813,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     }
     
     Object.keys(data).forEach(k => {
-      const isHTSDField = (k === 'HTSD_dat' || k.match(/^HTSD_dat\d*$/)) && !k.includes('_');
-      if (isHTSDField && typeof data[k] === 'object') return;
+      const fieldInfo = options.phMapping ? options.phMapping[k] : null;
+      const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
+      if (isHTSDCustomField && typeof data[k] === 'object') return;
       
       if (typeof data[k] === 'string') {
         const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -786,7 +827,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       
       if (data[k] === null || data[k] === undefined) {
         data[k] = "";
-      } else if (typeof data[k] !== 'string' && !isHTSDField) {
+      } else if (typeof data[k] !== 'string' && !isHTSDCustomField) {
         data[k] = String(data[k]);
       }
     });
@@ -848,20 +889,28 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
               parts.push(`đến ${landPrice.roadTo}`);
             }
             
-            // Nếu không có thông tin chi tiết, dùng mã loại đất
             let text;
             if (parts.length > 0) {
               text = parts.join(' ');
             } else {
-              // Chỉ LUK, LUA, LUC hiển thị "Đất NN", còn lại hiển thị mã loại đất
               const landType = landPrice.landType || '';
               const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
               text = isRiceLand ? 'Đất NN' : landType;
             }
             
             const position = landPrice.position || 1;
-            return `Vị trí ${position}: ${text}`;
-          }).join('\n');
+            const priceField = `vt${position}`;
+            const price = landPrice[priceField] || 0;
+            
+            let result = `${text}: Vị trí ${position}`;
+            if (price > 0) {
+              const priceInVND = price * 1000;
+              const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+              result += `, Giá đất: ${formattedPrice} đồng/m²; `;
+            }
+            
+            return result;
+          }).join('');
           data[key] = formatted;
         }
       }
@@ -894,7 +943,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       if (hasAnyValue && total > 0) {data[tongStKey] = total.toString();}
     });
     
-    const phMapping = options.phMapping || {};
     Object.keys(phMapping).forEach(ph => {
       const fieldDef = phMapping[ph];
       if (fieldDef.type === 'land_type' && data[ph]) {processLandTypeToText(data, ph, landTypeMap);}
@@ -905,14 +953,20 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       if (aliasMap[ph]) {
         const realFieldName = aliasMap[ph];
         const value = data[realFieldName];
-        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
+        const fieldInfo = phMapping[ph] || phMapping[realFieldName];
+        const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
+        
+        if (value !== undefined && typeof value === 'object' && value !== null && isHTSDCustomField) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';
         }
       } else {
         const value = data[ph];
-        if (value !== undefined && typeof value === 'object' && value !== null && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
+        const fieldInfo = phMapping[ph];
+        const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
+        
+        if (value !== undefined && typeof value === 'object' && value !== null && isHTSDCustomField) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';
@@ -949,7 +1003,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
     });
     
-    processHTSDFields(data);
+    processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);
     processSLFields(data);
     processCurrencyFields(data, options.phMapping);
@@ -957,9 +1011,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processMSTFields(data);
     processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
-    processAreaFields(data, options.phMapping);
+    processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
-    processHTSDFields(fullData);
+    processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     processSLFields(fullData);
     processCurrencyFields(fullData, options.phMapping);
@@ -967,10 +1021,21 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processMSTFields(fullData);
     processPriceLandFields(fullData, options.phMapping);
     processLandTypeSizeFields(fullData, options.phMapping);
-    processAreaFields(fullData, options.phMapping);
+    processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);
     
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
+    Object.keys(processedData).forEach(key => {
+      const fieldInfo = options.phMapping ? options.phMapping[key] : null;
+      const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
+      
+      if (isHTSDCustomField && typeof processedData[key] === 'object' && processedData[key] !== null) {
+        const value = processedData[key].value;
+        const printMode = processedData[key].printMode;
+        processedData[key] = processHTSDValue(value, printMode);
+      }
+    });
+    
     const filteredData = { ...processedData };
     if (baseConfig && baseConfig.fieldSchemas) {
       Object.keys(baseConfig.fieldSchemas).forEach(schemaName => {

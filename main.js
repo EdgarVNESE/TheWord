@@ -30,13 +30,11 @@ function decryptData(encryptedData) {
 
 function decodePathIfNeeded(inputPath) {
   try {
-    // Check if path contains URL-encoded characters (%)
     if (inputPath && inputPath.includes('%')) {
       return decodeURIComponent(inputPath);
     }
     return inputPath;
   } catch (error) {
-    // If decoding fails, return original path
     return inputPath;
   }
 }
@@ -692,7 +690,11 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     global.lastOutputFolder = outputFolder;
     const outputFileName = fileName; 
     const outputPath = path.join(outputFolder, outputFileName);
-    const generateOptions = options ? {phMapping: options.phMapping || {}, visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()} : {};
+    const generateOptions = options ? {
+      phMapping: options.phMapping || {}, 
+      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set(),
+      enabledGroups: options.enabledGroups ? new Set(options.enabledGroups) : new Set()
+    } : {};
     await generateDocx(filePath, formData, outputPath, generateOptions);
     if (!fs.existsSync(outputPath)) {throw new Error('Tạo văn bản thất bại');}
     return {
@@ -1008,7 +1010,11 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const randomId = Math.random().toString(36).substring(2, 8);
     const previewFileName = `preview_${timestamp}_${randomId}_${fileName}`;
     const previewPath = path.join(os.tmpdir(), previewFileName);
-    const generateOptions = options ? {phMapping: options.phMapping || {}, visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set()} : {};
+    const generateOptions = options ? {
+      phMapping: options.phMapping || {}, 
+      visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set(),
+      enabledGroups: options.enabledGroups ? new Set(options.enabledGroups) : new Set()
+    } : {};
     await generateDocx(filePath, formData, previewPath, generateOptions);
     if (!fs.existsSync(previewPath)) {throw new Error('Tạo preview thất bại');}
     

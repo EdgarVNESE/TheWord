@@ -145,9 +145,9 @@
       }
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
       const groupCategories = {
-        'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB'],
+        'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB','BC'],
         'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
-        'Thừa kế': ['NM', 'NTK', 'MP'],
+        'Thừa kế': ['NM', 'TKTI','NTK', 'TCTK', 'MP'],
         'Thông tin đất đai': ['CSPL', 'LAND', 'ASSET', 'CTI'],
         'Khác': ['PAGE']
       };

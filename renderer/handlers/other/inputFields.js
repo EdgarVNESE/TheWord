@@ -259,7 +259,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
         style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
         title="Click để chọn từ bảng giá đất"
       >
-        <span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>
+        <span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>
       </div>
       ${wrapperEnd}
     `;
@@ -271,10 +271,10 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <div 
         id="${safeId}_display" 
         class="price-land-display-container" 
-        style="min-height: 28px; padding: 4px 6px; border: 2px solid var(--border-primary); border-radius: 4px; background: var(--bg-tertiary); display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; width: fit-content; max-width: 100%;"
+        style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
         title="Giá trị tự động từ bảng giá đất"
       >
-        <span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.85em;">Chưa có giá</span>
+        <span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Chưa có giá</span>
       </div>
       ${wrapperEnd}
     `;

@@ -5,7 +5,7 @@
       "filename": "Hợp đồng tặng cho.docx",
       "name": "Hợp đồng tặng cho",
       "description": "",
-      "groups": ["BCN","BNCN","CSPL","LAND", "CTI","PAGE", "ASSET"],
+      "groups": ["BCN","BNCN","CSPL","LAND","CTI","PAGE","ASSET"],
       "placeholders": {
         "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
@@ -30,6 +30,18 @@
         "CTI": ["CONTRACT","CONTRACT2","CONTRACT3"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
         "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "hd-t-c-c",
+      "filename": "HD Đặt cọc.docx",
+      "name": "HD Đặt cọc",
+      "description": "",
+      "groups": ["BC","BA","BB"],
+      "placeholders": {
+        "BC": ["MEN5"],
+        "BA": ["MEN1","MEN2"],
+        "BB": ["MEN3","MEN4"]
       }
     }
   ]

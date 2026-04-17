@@ -20,11 +20,12 @@
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","CTI"],
+      "groups": ["TTHN","CSPL","LAND","ASSET","CTI"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
         "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
+        "ASSET": ["ASSET","ASSET2"],
         "CTI": ["CONTRACT"]
       }
     }

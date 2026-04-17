@@ -11,6 +11,8 @@ function validateForm() {
   const htsdErrors = validateHTSDFields(formData);
   errors.push(...htsdErrors);
   
+  console.log('[validateForm] Total errors:', errors.length, errors);
+  
   if (errors.length > 0) {
     displayValidationErrors(errors);
     return false;
@@ -20,8 +22,21 @@ function validateForm() {
 
 function validateHTSDFields(formData) {
   const errors = [];
+  const enabledGroups = window.enabledGroups || new Set();
+  const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
+  
   Object.keys(formData).forEach(key => {
-    if ((key === 'HTSD_dat' || key.match(/^HTSD_dat\d*$/))) {
+    if ((key === 'HTSD_dat' || key.match(/^HTSD_dat[A-Z]*\d*$/))) {
+      const fieldElement = document.querySelector(`[data-field-name="${key}"]`);
+      if (!fieldElement) {
+        return;
+      }
+      
+      const fieldInfo = phMapping[key];
+      if (fieldInfo && fieldInfo.group && !enabledGroups.has(fieldInfo.group)) {
+        return;
+      }
+      
       if (typeof formData[key] === 'object' && formData[key] !== null) {
         const htsdData = formData[key];
         if (htsdData.printMode === 'both') {
@@ -49,10 +64,14 @@ function validateHTSDFields(formData) {
 function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups) {
   const errors = [];
   const visibleSubgroups = window.visibleSubgroups || new Set();
+  const enabledGroups = window.enabledGroups || new Set();
   const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allPlaceholders = new Set(Object.keys(phMapping));
+  
   for (const mapping of fieldMappings) {
     if (!templateGroups.includes(mapping.group)) {continue;}
+    if (!enabledGroups.has(mapping.group)) {continue;}
+    
     const schema = fieldSchemas[mapping.schema];
     if (!schema || !schema.fields) {continue;}
     for (let i = 0; i < mapping.subgroups.length; i++) {
@@ -60,6 +79,9 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
       const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
       const subgroupLabel = typeof subgroup === 'string' ? subgroup : subgroup.label;
       if (!visibleSubgroups.has(subgroupId)) {continue;}
+      const subgroupElement = document.querySelector(`[data-subgroup-id="${subgroupId}"]`);
+      if (!subgroupElement) {continue;}
+    
       const suffix = mapping.suffixes ? mapping.suffixes[i] : '';
       for (const field of schema.fields) {
         if (field.hidden === true || field.hidden === "true") continue;
@@ -139,7 +161,7 @@ function highlightErrorFields(errors) {
   
   errors.forEach(error => {
     const fieldName = error.field;
-    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {
+    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat[A-Z]*\d*$/)) {
       const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
       if (htsdContainer) {highlightHTSDField(htsdContainer);}
       return;
@@ -250,7 +272,7 @@ function scrollToFirstError(errors) {
   if (errors.length === 0) return;
   const firstError = errors[0];
   const fieldName = firstError.field;
-  if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {
+  if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat[A-Z]*\d*$/)) {
     const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
     if (htsdContainer) {
       const section = htsdContainer.closest('.form-section');

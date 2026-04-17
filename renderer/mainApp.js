@@ -288,6 +288,7 @@ class MainApp {
           window.currentTemplate = { config: filteredConfig, selectedFile: matchedTemplate, fileName: fileName, folderPath: folderPath};
           window.visibleSubgroups = new Set();
           window.defaultVisibleSubgroups = new Set();
+          window.enabledGroups = null;
           if (window.renderGenericForm) {
             await window.renderGenericForm(placeholders, filteredConfig, folderPath);
           } else {
@@ -540,8 +541,9 @@ class MainApp {
       if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
+        const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
         this.hideLoading();
-        await window.previewHandler.showPreview(selectedTemplate.path, this.selectedFile, formData, { phMapping, visibleSubgroups });
+        await window.previewHandler.showPreview(selectedTemplate.path, this.selectedFile, formData, { phMapping, visibleSubgroups, enabledGroups });
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
         this.showSuccess('Văn bản đã được tạo thành công! (Demo)');
@@ -574,15 +576,8 @@ class MainApp {
         const ph = el.getAttribute('data-ph');
         if (ph) {
           data[ph] = el.value.trim();
-          // Debug land_price_ref fields
-          if (el.getAttribute('data-type') === 'land_price_ref') {
-            console.log(`[Collect Form Data] ${ph}:`, el.value);
-            console.log(`[Collect Form Data] ${ph} type:`, typeof el.value);
-            console.log(`[Collect Form Data] ${ph} starts with [:`, el.value.startsWith('['));
-          }
         }
       });
-      console.log('[Collect Form Data] All data:', data);
       return data;
     } catch (error) {
       return {};

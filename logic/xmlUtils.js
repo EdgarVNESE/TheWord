@@ -33,7 +33,23 @@ const xmlUtils = {
     },
     checkRemovalPolicy: function(subgroupsInParagraph, placeholders, options, data) {
          if (!options || !options.phMapping || !options.visibleSubgroups || subgroupsInParagraph.size === 0) {return false;} 
+         
+         const enabledGroups = options.enabledGroups || new Set();
+         
          const shouldRemove = Array.from(subgroupsInParagraph).every(subgroupId => {
+             let belongsToDisabledGroup = false;
+             if (enabledGroups.size > 0) {
+                 const subgroupGroup = Object.keys(options.phMapping).find(ph => {
+                     const phDef = options.phMapping[ph];
+                     return phDef && phDef.subgroup === subgroupId;
+                 });
+                 
+                 if (subgroupGroup) {
+                     const groupKey = options.phMapping[subgroupGroup].group;
+                     belongsToDisabledGroup = !enabledGroups.has(groupKey);
+                 }
+             }
+             
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
                  let phDef = options.phMapping[ph];
@@ -51,7 +67,7 @@ const xmlUtils = {
                  const isEmpty = !value || value.toString().trim() === '';
                  return isEmpty;
              });
-             return !isVisible && allEmpty;
+             return ((!isVisible && allEmpty) || belongsToDisabledGroup);
          });
          return shouldRemove;
     },

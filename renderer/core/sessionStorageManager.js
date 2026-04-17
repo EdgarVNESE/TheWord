@@ -83,7 +83,7 @@
     
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
-        const isHTSD = key.match(/^HTSD_dat\d*$/);
+        const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
         const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
@@ -109,7 +109,7 @@
     
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
-      const isHTSD = key.match(/^HTSD_dat\d*$/);
+      const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
       const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
       if (isHTSD || isLandType || isSV) {
@@ -208,7 +208,7 @@
     const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
     if (!baseGroupType.startsWith('INFO')) {return false;}
     const hasRealData = Object.keys(targetData).some(key => {
-      if (key === 'HTSD_dat' || (key.startsWith('HTSD_dat') && /^\d+$/.test(key.replace('HTSD_dat', '')))) return false;
+      if (key === 'HTSD_dat' || (key.startsWith('HTSD_dat') && /^[A-Z]*\d*$/.test(key.replace('HTSD_dat', '')))) return false;
       if (key === 'Ngay_Full') {
         const value = targetData[key];
         const currentYear = new Date().getFullYear();
@@ -565,7 +565,7 @@
         if (processedGroups.has(groupKey)) continue;
         const newData = dataGroups[groupKey];
         const hasRealData = Object.keys(newData).some(key => {
-          if (key === 'HTSD_dat' || key.startsWith('HTSD_dat') && /^\d+$/.test(key.replace('HTSD_dat', ''))) return false;
+          if (key === 'HTSD_dat' || key.startsWith('HTSD_dat') && /^[A-Z]*\d*$/.test(key.replace('HTSD_dat', ''))) return false;
           if (key === 'Ngay_Full') {
             const value = newData[key];
             const currentYear = new Date().getFullYear();

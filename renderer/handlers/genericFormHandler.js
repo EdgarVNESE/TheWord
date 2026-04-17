@@ -229,31 +229,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   } else {}
   
-  const taskbarHtml = `
-    <div class="form-taskbar">
-      ${groupOrder.map((groupKey, index) => {
-        if (!grouped[groupKey]) return '';
-        return `<button class="taskbar-btn ${index === 0 ? 'active' : ''}" data-section="${groupKey}">
-          ${groupLabels[groupKey] || groupKey}
-        </button>`;
-      }).join('')}
-    </div>
-  `;
-  area.insertAdjacentHTML('beforeend', taskbarHtml);
-  const footerActions = window.stateManager.querySelector('.footer-actions');
-  const groupSources = {};
-  if (config.fieldMappings) {
-    config.fieldMappings.forEach(mapping => {if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}});
-  }
-
-  for (let index = 0; index < groupOrder.length; index++) {
-    const groupKey = groupOrder[index];
-    if (!grouped[groupKey]) continue;
-    const sectionDiv = document.createElement("div");
-    sectionDiv.className = `form-section ${index === 0 ? 'active' : ''}`;
-    sectionDiv.id = `section-${groupKey}`;
-    const groupDiv = document.createElement("div");
-    groupDiv.className = "form-group";
+  const availableGroupsWithSubgroups = {};
+  groupOrder.forEach(groupKey => {
+    if (!grouped[groupKey]) return;
+    
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
     const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
@@ -278,6 +257,68 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
       return hasPlaceholder;
     }) : [];
+    
+    if (availableSubgroups.length > 0) {
+      availableGroupsWithSubgroups[groupKey] = availableSubgroups;
+    }
+  });
+
+  if (!window.enabledGroups || window.enabledGroups === null) {window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
+  const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey));
+  const taskbarHtml = `
+    <div class="form-taskbar">
+      ${visibleGroups.map((groupKey, index) => {
+        return `<button class="taskbar-btn ${index === 0 ? 'active' : ''}" data-section="${groupKey}" title="Double-click để ẩn group này">
+          ${groupLabels[groupKey] || groupKey}
+        </button>`;
+      }).join('')}
+    </div>
+  `;
+  
+  area.insertAdjacentHTML('beforeend', taskbarHtml);
+  const footerActions = window.stateManager.querySelector('.footer-actions');
+  const groupSources = {};
+  if (config.fieldMappings) {
+    config.fieldMappings.forEach(mapping => {if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}});
+  }
+
+  for (let index = 0; index < groupOrder.length; index++) {
+    const groupKey = groupOrder[index];
+    if (!grouped[groupKey]) continue;
+    
+    const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+    const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
+      const subId = typeof sg === 'string' ? sg : sg.id;
+      const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
+      const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
+      const hasPlaceholder = Object.keys(phMapping).some(ph => {
+        const phDef = phMapping[ph];
+        if (!phDef) return false;
+        if (phDef.group !== groupKey) return false;
+        if (suffix && suffix !== '') {
+          const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
+          if (match) {
+            const phSuffix = match[2];
+            if (phSuffix === String(suffix) && phDef.subgroup === subId) {return true;}
+          }
+          return false;
+        } else {
+          const hasNumericSuffix = /\d+$/.test(ph);
+          if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
+          return false;
+        }
+      });
+      return hasPlaceholder;
+    }) : [];
+    
+    if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) {continue;}
+    
+    const visibleGroupIndex = visibleGroups.indexOf(groupKey);
+    const sectionDiv = document.createElement("div");
+    sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
+    sectionDiv.id = `section-${groupKey}`;
+    const groupDiv = document.createElement("div");
+    groupDiv.className = "form-group";
     
     const hiddenSubgroups = availableSubgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
@@ -401,6 +442,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
                 setupReuseDataListeners();
                 setupInlineAddButtonListeners();
                 if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
+                setupLandTypeSync();
               }, 50);
               setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
             }
@@ -453,6 +495,24 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
       });
       setupReuseDataListeners();
+    });
+
+    btn.addEventListener('dblclick', async () => {
+      const groupKey = btn.dataset.section;
+      const groupLabel = btn.textContent.trim();
+      
+      const confirmed = await new Promise((resolve) => {
+        showConfirm(
+          `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`,
+          () => resolve(true),
+          () => resolve(false)
+        );
+      });
+      
+      if (confirmed) {
+        window.enabledGroups.delete(groupKey);
+        await renderGenericForm(placeholders, config, folderPath);
+      }
     });
   });
 
@@ -843,6 +903,7 @@ function setupInlineAddButtonListeners() {
                 setupReuseDataListeners();
                 setupInlineAddButtonListeners();
                 if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
+                setupLandTypeSync();
               }, 50);
               setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
             }
@@ -932,16 +993,13 @@ function collectGenericFormData() {
 
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
-      console.log('[Collect] Processing tag-input:', ph, 'hidden value:', el.value);
       
       if (value && value.trim() !== '') {
-        console.log('[Collect] Using hidden input value directly');
         data[ph] = value;
       } else {
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');
-          console.log('[Collect] Found', tags.length, 'tags in DOM');
           
           if (tags.length > 0) {
             const tagValues = [];
@@ -1064,7 +1122,7 @@ function collectGenericFormData() {
       }
     }
     
-    if (ph && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat\d*$/))) {
+    if (ph && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat[A-Z]*\d*$/))) {
       if (data[ph] && typeof data[ph] === 'object' && data[ph].printMode) { 
         return;
       }
@@ -1097,6 +1155,11 @@ function collectGenericFormData() {
         if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {data.MDSD_dat_D = sourceData.MDSD_dat_D;}
         if (sourceData.MDSD_dat_S && !data.MDSD_dat_S) {data.MDSD_dat_S = sourceData.MDSD_dat_S;}
         if (sourceData.MDSD_dat && !data.MDSD_dat) {data.MDSD_dat = sourceData.MDSD_dat;}
+        Object.keys(sourceData).forEach(key => {
+          if (key.match(/^HTSD_dat[A-Z]*\d*$/) && !data[key]) {
+            data[key] = sourceData[key];
+          }
+        });
       }
     });
   }

@@ -84,7 +84,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
       return;
     }
     
-    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat\d*$/)) {return;}
+    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat[A-Z]*\d*$/)) {return;}
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}
@@ -142,13 +142,15 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
     
-    if (groupData.THSD_dat !== undefined) {
-      const thsdPh = targetSuffix ? `THSD_dat${targetSuffix}` : 'THSD_dat';
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (thsdInput) {
-        thsdInput.value = groupData.THSD_dat || '';
+    Object.keys(groupData).forEach(key => {
+      if (key.match(/^THSD_dat[A-Z]*$/)) {
+        const thsdPh = targetSuffix ? `${key}${targetSuffix}` : key;
+        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+        if (thsdInput) {
+          thsdInput.value = groupData[key] || '';
+        }
       }
-    }
+    });
     
     if (groupData.VTTD_NN !== undefined) {
       const vttdPh = targetSuffix ? `VTTD_NN${targetSuffix}` : 'VTTD_NN';

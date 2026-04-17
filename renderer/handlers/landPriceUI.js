@@ -11,7 +11,6 @@ class LandPriceUI {
     this.loadXLSX();
   }
 
-  // Helper function để tạo text mô tả từ land price data
   getLandPriceDescription(lp) {
     const parts = [];
     if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
@@ -20,7 +19,6 @@ class LandPriceUI {
     
     if (parts.length > 0) return parts.join(' ');
     
-    // Nếu không có thông tin chi tiết, kiểm tra loại đất
     const landType = lp.landType || '';
     const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
     return isRiceLand ? 'Đất NN' : landType;
@@ -1024,19 +1022,19 @@ class LandPriceUI {
       const displayContainer = document.getElementById(`${inputId}_display`);
       if (displayContainer) {
         if (landPrices.length === 0) {
-          displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+          displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
         } else {
           const chipsHtml = landPrices.map((lp) => {
             const text = window.landPriceUI.getLandPriceDescription(lp);
             const pos = lp.position || 1;
             
             return `
-              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
                 <span style="font-weight: 600;">VT${pos}:</span>
                 <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
                 <button 
                   onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${pos})" 
-                  style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                  style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
                   title="Xóa vị trí này"
                 >×</button>
               </div>
@@ -1066,8 +1064,6 @@ class LandPriceUI {
 }
 
 if (typeof window !== 'undefined') {window.landPriceUI = new LandPriceUI();}
-
-// Global helper function để tạo text mô tả từ land price data
 window.getLandPriceDescription = function(lp) {
   const parts = [];
   if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
@@ -1076,7 +1072,6 @@ window.getLandPriceDescription = function(lp) {
   
   if (parts.length > 0) return parts.join(' ');
   
-  // Nếu không có thông tin chi tiết, kiểm tra loại đất
   const landType = lp.landType || '';
   const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
   return isRiceLand ? 'Đất NN' : landType;

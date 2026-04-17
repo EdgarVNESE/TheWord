@@ -152,19 +152,42 @@ function setupStandaloneLandTypeToTHSD() {
   });
   
   const allLoaiDatFInputs = document.querySelectorAll('input[data-type="land_type_size"]');
+  console.log(`[setupStandaloneLandTypeToTHSD] Found ${allLoaiDatFInputs.length} land_type_size fields:`, Array.from(allLoaiDatFInputs).map(el => el.getAttribute('data-ph')));
   
   allLoaiDatFInputs.forEach(loaiDatSInput => {
     const sizePh = loaiDatSInput.getAttribute('data-ph');
-    const suffix = sizePh.replace('MDSD_dat_S', '');
-    const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    
+    if (loaiDatSInput.dataset.thsdSetup === 'true') {return;}
+    let suffix = '';
+    let thsdPh = 'THSD_dat';
+    let detailPh = 'MDSD_dat_D';
+    let basicPh = 'MDSD_dat';
+    
+    if (sizePh.startsWith('MDSD_dat_S')) {
+      suffix = sizePh.replace('MDSD_dat_S', '');
+      thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+      detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+      basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    } else if (sizePh.match(/^MDSD_dat_([A-Z]+)(\d*)$/)) {
+      const match = sizePh.match(/^MDSD_dat_([A-Z]+)(\d*)$/);
+      if (match) {
+        const letterSuffix = match[1];
+        const numberSuffix = match[2];
+        thsdPh = `THSD_dat${letterSuffix}${numberSuffix}`;
+        detailPh = `MDSD_dat_D_${letterSuffix}${numberSuffix}`;
+        basicPh = `MDSD_dat_${letterSuffix}${numberSuffix}`;
+      }
+    }
+    
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
-    if (loaiDatDInput) return;
+    if (loaiDatDInput) {return;}
     const loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
     const syncToTHSD = (event) => {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (!thsdInput) return;
+      if (!thsdInput) {
+        console.warn(`[setupStandaloneLandTypeToTHSD] Không tìm thấy field THSD: ${thsdPh} cho field MDSD: ${sizePh}`);
+        return;
+      }
       if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
       let landCodes = [];
 
@@ -203,6 +226,8 @@ function setupStandaloneLandTypeToTHSD() {
       loaiDatInput.addEventListener('input', syncToTHSD);
       loaiDatInput.addEventListener('change', syncToTHSD);
     }
+
+    loaiDatSInput.dataset.thsdSetup = 'true';
   });
   
   const allLoaiDatInputs = document.querySelectorAll('input[data-type="land_type"]');

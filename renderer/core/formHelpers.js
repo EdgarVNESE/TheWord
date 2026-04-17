@@ -777,68 +777,94 @@ function setupHTSDInput(fieldWrapper, inputId) {
 }
 
 function fillHTSDField(groupData, targetSuffix) {
-  let htsdData = groupData['HTSD_dat'];
-  if (!htsdData) return;
-  let value, printMode;
-  if (typeof htsdData === 'object' && htsdData !== null) {
-    value = htsdData.value;
-    printMode = htsdData.printMode;
-  } else if (typeof htsdData === 'string') {
-    value = htsdData;
-    printMode = null;
-  } else {return;}
+  const htsdFields = Object.keys(groupData).filter(key => key.match(/^HTSD_dat[A-Z]*\d*$/));
+  
+  htsdFields.forEach(sourceFieldName => {
+    let htsdData = groupData[sourceFieldName];
+    if (!htsdData) return;
+    
+    let value, printMode;
+    if (typeof htsdData === 'object' && htsdData !== null) {
+      value = htsdData.value;
+      printMode = htsdData.printMode;
+    } else if (typeof htsdData === 'string') {
+      value = htsdData;
+      printMode = null;
+    } else {return;}
 
-  if (!value) return;
-  const fieldName = targetSuffix ? `HTSD_dat${targetSuffix}` : 'HTSD_dat';
-  const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
-  if (!htsdContainer) return;
-  const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');
-  const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
-  const loai1Content = htsdContainer.querySelector('.htsd-loai1-content');
-  const loai2Content = htsdContainer.querySelector('.htsd-loai2-content');
-  const selectInput = htsdContainer.querySelector('.htsd-select');
-  const commonInput = htsdContainer.querySelector('input[data-htsd-type="common"]');
-  const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
+    if (!value) return;
+    
+    let fieldName;
+    const match = sourceFieldName.match(/^(HTSD_dat[A-Z]*)(\d*)$/);
+    if (match) {
+      const baseName = match[1];
+      const existingSuffix = match[2];
+      
+      if (targetSuffix && !existingSuffix) {
+        fieldName = `${baseName}${targetSuffix}`;
+      } else {
+        fieldName = sourceFieldName;
+      }
+    } else {
+      fieldName = sourceFieldName;
+    }
+    
+    const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
+    if (!htsdContainer) return;
+    
+    const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');
+    const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
+    const loai1Content = htsdContainer.querySelector('.htsd-loai1-content');
+    const loai2Content = htsdContainer.querySelector('.htsd-loai2-content');
+    const selectInput = htsdContainer.querySelector('.htsd-select');
+    const commonInput = htsdContainer.querySelector('input[data-htsd-type="common"]');
+    const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
 
-  if (!selectInput || !commonInput || !privateInput) return;
-  const parts = value.split('|');
-  const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
-  const numbers = parts.filter(p => !isNaN(parseFloat(p)));
-  if (textPart) {
-    selectInput.value = textPart;
-    selectInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  if (numbers[0]) {
-    commonInput.value = numbers[0];
-    commonInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  if (numbers[1]) {
-    privateInput.value = numbers[1];
-    privateInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  const hiddenInput = htsdContainer.querySelector('input[type="hidden"]');
-  if (hiddenInput) hiddenInput.value = value;
-  const toggleMap = {
-    'loai1': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, false],
-    'loai2': [loai2Toggle, loai2Content, true, loai1Toggle, loai1Content, false],
-    'both': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, true]
-  };
-  if (printMode && toggleMap[printMode]) {
-    const [t1, c1, s1, t2, c2, s2] = toggleMap[printMode];
-    t1?.classList.toggle('active', s1);
-    c1?.classList.toggle('hidden', !s1);
-    t2?.classList.toggle('active', s2);
-    c2?.classList.toggle('hidden', !s2);
-  } else {
+    if (!selectInput || !commonInput || !privateInput) return;
+    
+    const parts = value.split('|');
+    const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
+    const numbers = parts.filter(p => !isNaN(parseFloat(p)));
+    
     if (textPart) {
-      loai1Toggle?.classList.add('active');
-      loai1Content?.classList.remove('hidden');
+      selectInput.value = textPart;
+      selectInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    if (numbers.length > 0) {
-      loai2Toggle?.classList.add('active');
-      loai2Content?.classList.remove('hidden');
+    if (numbers[0]) {
+      commonInput.value = numbers[0];
+      commonInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
-  }
+    if (numbers[1]) {
+      privateInput.value = numbers[1];
+      privateInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    const hiddenInput = htsdContainer.querySelector('input[type="hidden"]');
+    if (hiddenInput) hiddenInput.value = value;
+    
+    const toggleMap = {
+      'loai1': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, false],
+      'loai2': [loai2Toggle, loai2Content, true, loai1Toggle, loai1Content, false],
+      'both': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, true]
+    };
+    
+    if (printMode && toggleMap[printMode]) {
+      const [t1, c1, s1, t2, c2, s2] = toggleMap[printMode];
+      t1?.classList.toggle('active', s1);
+      c1?.classList.toggle('hidden', !s1);
+      t2?.classList.toggle('active', s2);
+      c2?.classList.toggle('hidden', !s2);
+    } else {
+      if (textPart) {
+        loai1Toggle?.classList.add('active');
+        loai1Content?.classList.remove('hidden');
+      }
+      if (numbers.length > 0) {
+        loai2Toggle?.classList.add('active');
+        loai2Content?.classList.remove('hidden');
+      }
+    }
+  });
 }
 
 function setupFlatpickr(selector, config = {}) {
@@ -1783,7 +1809,7 @@ function setupLandPriceRefInput(input, inputId) {
     try {
       const landPrices = JSON.parse(input.dataset.landPriceData || '[]');
       if (!landPrices || landPrices.length === 0) {
-        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
         return;
       }
       const chipsHtml = landPrices.map((lp) => {
@@ -1791,12 +1817,12 @@ function setupLandPriceRefInput(input, inputId) {
         const position = lp.position || 1;
         
         return `
-          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button 
               onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
-              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
               title="Xóa vị trí này"
             >×</button>
           </div>
@@ -1805,7 +1831,7 @@ function setupLandPriceRefInput(input, inputId) {
       displayContainer.innerHTML = chipsHtml;
     } catch (e) {
       console.error('Error updating display:', e);
-      displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+      displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
     }
   };
   
@@ -1946,18 +1972,18 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
     const displayContainer = document.getElementById(`${inputId}_display`);
     if (displayContainer) {
       if (landPrices.length === 0) {
-        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
       } else {
         const chipsHtml = landPrices.map((lp) => {
           const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const pos = lp.position || 1;
           return `
-            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
               <button 
                 onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${pos})" 
-                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
                 title="Xóa vị trí này"
               >×</button>
             </div>
@@ -2052,12 +2078,12 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
         const position = lp.position || 1;
         
         return `
-          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--accent-blue); color: white; border-radius: 16px; font-size: 0.85em; max-width: 100%;">
+          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button 
               onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
-              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
               title="Xóa vị trí này"
             >×</button>
           </div>
@@ -2096,7 +2122,7 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
                 const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
                 
                 return `
-                  <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--accent-green); color: white; border-radius: 10px; font-size: 0.8em; white-space: nowrap; width: fit-content;">
+                  <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
                     <span style="font-weight: 600;">VT${position}:</span>
                     <span style="font-weight: 500;">${formattedPrice}</span>
                   </div>
@@ -2611,7 +2637,7 @@ function setupPriceLandAutoUpdate() {
         const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
         
         return `
-          <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--accent-green); color: white; border-radius: 10px; font-size: 0.8em; white-space: nowrap; width: fit-content;">
+          <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="font-weight: 500;">${formattedPrice}</span>
           </div>
@@ -2623,7 +2649,7 @@ function setupPriceLandAutoUpdate() {
     } catch (e) {
       console.error('Error updating price_land field:', e);
       landPriceRefInput.value = '';
-      displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
+      displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Chưa có giá</span>';
     }
   }
   

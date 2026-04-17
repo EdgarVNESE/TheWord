@@ -50,6 +50,21 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "n-xin-chuy-n-mdsd",
+      "filename": "Đơn xin chuyển MDSD.docx",
+      "name": "Đơn xin chuyển MDSD",
+      "description": "",
+      "groups": ["TTHN","CG","CSPL","LAND","ASSET","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "CG": ["MEN11"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }
