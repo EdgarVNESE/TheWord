@@ -1646,6 +1646,16 @@ function reSetupAllInputs() {
   setupAddressSelects();
   setupTabNavigation();
   
+  // Setup multi-date fields
+  document.querySelectorAll('input[data-type="multi-date"]').forEach(hiddenInput => {
+    const inputId = hiddenInput.id;
+    const containerId = `${inputId}_container`;
+    const ph = hiddenInput.getAttribute('data-ph');
+    if (window.setupMultiDateField) {
+      window.setupMultiDateField(containerId, inputId, ph);
+    }
+  });
+  
   if (typeof window.setupAddressCopyPaste === 'function') {window.setupAddressCopyPaste();}
   document.querySelectorAll('input.number-only').forEach(input => {setupNumberOnlyInput(input);});
   document.querySelectorAll('input[data-ph*="CCCD"]').forEach(input => {
@@ -2720,3 +2730,97 @@ if (document.readyState === 'loading') {
 }
 
 window.setupPriceLandAutoUpdate = setupPriceLandAutoUpdate; 
+
+
+// Multi-date field handler
+function setupMultiDateField(containerId, hiddenInputId, ph) {
+  const container = document.getElementById(containerId);
+  const hiddenInput = document.getElementById(hiddenInputId);
+  const chipsContainer = document.getElementById(`${hiddenInputId}_chips`);
+  const dateInput = document.getElementById(`${hiddenInputId}_input`);
+  const addBtn = document.getElementById(`${hiddenInputId}_addBtn`);
+  
+  if (!container || !hiddenInput || !chipsContainer || !dateInput || !addBtn) return;
+  
+  let dates = [];
+  
+  // Load existing dates from hidden input
+  if (hiddenInput.value) {
+    try {
+      dates = JSON.parse(hiddenInput.value);
+      renderChips();
+    } catch (e) {
+      dates = [];
+    }
+  }
+  
+  function renderChips() {
+    chipsContainer.innerHTML = '';
+    dates.forEach((date, index) => {
+      const chip = document.createElement('div');
+      chip.className = 'multi-date-chip';
+      chip.innerHTML = `
+        <span>${date}</span>
+        <span class="multi-date-chip-remove" data-index="${index}">×</span>
+      `;
+      chipsContainer.appendChild(chip);
+    });
+    
+    // Update hidden input
+    hiddenInput.value = JSON.stringify(dates);
+    
+    // Add remove listeners
+    chipsContainer.querySelectorAll('.multi-date-chip-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const index = parseInt(btn.dataset.index);
+        dates.splice(index, 1);
+        renderChips();
+      });
+    });
+  }
+  
+  function addDate() {
+    const dateValue = dateInput.value.trim();
+    if (!dateValue) return;
+    
+    // Check if date already exists
+    if (dates.includes(dateValue)) {
+      if (window.showWarning) {
+        window.showWarning('Ngày này đã được thêm');
+      }
+      return;
+    }
+    
+    dates.push(dateValue);
+    renderChips();
+    dateInput.value = '';
+    
+    // Trigger flatpickr clear if exists
+    if (dateInput._flatpickr) {
+      dateInput._flatpickr.clear();
+    }
+  }
+  
+  // Add button click
+  addBtn.addEventListener('click', addDate);
+  
+  // Enter key on date input
+  dateInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addDate();
+    }
+  });
+  
+  // Enable/disable add button based on input
+  dateInput.addEventListener('input', () => {
+    addBtn.disabled = !dateInput.value.trim();
+  });
+  
+  // Initial button state
+  addBtn.disabled = true;
+}
+
+if (typeof window !== 'undefined') {
+  window.setupMultiDateField = setupMultiDateField;
+}

@@ -41,6 +41,20 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <input type="text" id="${safeId}" data-ph="${ph}" class="date-picker input-field" placeholder="dd/mm/yyyy" spellcheck="false" />
       ${wrapperEnd}
     `;
+  } else if (type === "multi-date") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="multi-date" />
+      <div class="multi-date-container" id="${safeId}_container">
+        <div class="multi-date-chips" id="${safeId}_chips"></div>
+        <div class="multi-date-input-wrapper">
+          <input type="text" id="${safeId}_input" class="date-picker input-field" placeholder="Chọn ngày để thêm..." spellcheck="false" />
+          <button type="button" class="multi-date-add-btn" id="${safeId}_addBtn" title="Thêm ngày">+</button>
+        </div>
+      </div>
+      ${wrapperEnd}
+    `;
   } else if (type === "datetime") {
     inputHtml = `
       ${wrapperStart}

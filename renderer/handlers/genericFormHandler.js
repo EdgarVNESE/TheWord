@@ -497,22 +497,132 @@ async function renderGenericForm(placeholders, config, folderPath) {
       setupReuseDataListeners();
     });
 
+    // Debounce để tránh spam double-click
+    let hideGroupTimeout;
     btn.addEventListener('dblclick', async () => {
-      const groupKey = btn.dataset.section;
-      const groupLabel = btn.textContent.trim();
-      
-      const confirmed = await new Promise((resolve) => {
-        showConfirm(
-          `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`,
-          () => resolve(true),
-          () => resolve(false)
-        );
-      });
-      
-      if (confirmed) {
-        window.enabledGroups.delete(groupKey);
-        await renderGenericForm(placeholders, config, folderPath);
-      }
+      clearTimeout(hideGroupTimeout);
+      hideGroupTimeout = setTimeout(async () => {
+        const groupKey = btn.dataset.section;
+        const groupLabel = btn.textContent.trim();
+        
+        const confirmed = await new Promise((resolve) => {
+          showConfirm(
+            `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`,
+            () => resolve(true),
+            () => resolve(false)
+          );
+        });
+        
+        if (confirmed) {
+          // Save current form data before re-rendering (only visible fields for performance)
+          const currentFormData = {};
+          const visibleInputs = document.querySelectorAll('.form-section.active [data-ph]');
+          visibleInputs.forEach(el => {
+            const ph = el.getAttribute('data-ph');
+            if (!ph) return;
+            
+            const fieldType = el.getAttribute('data-type');
+            
+            // Skip complex fields during save (will be handled separately)
+            if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
+                fieldType === 'land_type_size' || fieldType === 'land_type' || 
+                fieldType === 'land_price_ref') {
+              return;
+            }
+            
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+              currentFormData[ph] = el.value;
+            } else if (el.tagName === 'SELECT') {
+              currentFormData[ph] = el.value;
+            }
+          });
+          
+          // Also collect complex fields data
+          const complexFieldsData = window.collectGenericFormData ? window.collectGenericFormData() : {};
+          
+          window.enabledGroups.delete(groupKey);
+          await renderGenericForm(placeholders, config, folderPath);
+          
+          // Restore form data after re-rendering with requestAnimationFrame for better performance
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (Object.keys(currentFormData).length > 0) {
+                // Batch DOM updates
+                const updates = [];
+                
+                Object.keys(currentFormData).forEach(ph => {
+                  const element = document.querySelector(`[data-ph="${ph}"]`);
+                  if (!element) return;
+                  
+                  const fieldType = element.getAttribute('data-type');
+                  const value = currentFormData[ph];
+                  
+                  if (!value) return; // Skip empty values
+                  
+                  // Handle multi-date fields
+                  if (fieldType === 'multi-date') {
+                    updates.push(() => {
+                      element.value = value;
+                      const containerId = `${element.id}_container`;
+                      if (window.setupMultiDateField) {
+                        window.setupMultiDateField(containerId, element.id, ph);
+                      }
+                    });
+                    return;
+                  }
+                  
+                  // Handle address fields
+                  if (ph.includes('Address') && typeof value === 'string') {
+                    updates.push(() => {
+                      if (window.DataFiller && window.DataFiller.fillAddressField) {
+                        window.DataFiller.fillAddressField(ph, value);
+                      }
+                    });
+                    return;
+                  }
+                  
+                  // Handle regular fields
+                  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
+                    updates.push(() => {
+                      element.value = value;
+                      
+                      // Trigger flatpickr update for date fields
+                      if (element._flatpickr && value) {
+                        const dateMatch = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                        if (dateMatch) {
+                          const [, day, month, year] = dateMatch;
+                          const date = new Date(year, parseInt(month) - 1, day);
+                          element._flatpickr.setDate(date, false);
+                        }
+                      }
+                      
+                      // Trigger events
+                      element.dispatchEvent(new Event('input', { bubbles: true }));
+                      element.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                  }
+                });
+                
+                // Execute all updates in batch
+                updates.forEach(update => update());
+                
+                // Restore complex fields after basic restore (with delay)
+                setTimeout(() => {
+                  if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
+                    window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
+                  }
+                  if (window.fillHTSDField) {
+                    window.fillHTSDField(complexFieldsData, '');
+                  }
+                  if (window.fillLandPriceRefFields) {
+                    window.fillLandPriceRefFields(complexFieldsData, '');
+                  }
+                }, 50);
+              }
+            }, 100);
+          });
+        }
+      }, 200); // 200ms debounce
     });
   });
 
@@ -1082,6 +1192,21 @@ function collectGenericFormData() {
 
     if (el.classList.contains('date-picker') && window.formatInputValue) {value = window.formatInputValue(value, ph, { type: 'date' });}
     if (el.classList.contains('datetime-picker')) {value = el.value.trim();}
+    if (el.getAttribute('data-type') === 'multi-date' && ph) {
+      // Multi-date field - keep JSON array for session storage, will be formatted for Word export later
+      try {
+        const dates = JSON.parse(value || '[]');
+        if (dates.length > 0) {
+          // Store as JSON string for session storage (can be parsed back)
+          // Will be converted to comma-separated in generate.js for Word
+          value = JSON.stringify(dates);
+        } else {
+          value = '';
+        }
+      } catch (e) {
+        value = '';
+      }
+    }
     if (el.getAttribute('data-type') === 'htsd_custom' && ph) {
       const htsdContainer = el.closest('[data-field-type="htsd_custom"]');
       

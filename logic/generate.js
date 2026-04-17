@@ -817,6 +817,21 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
       if (isHTSDCustomField && typeof data[k] === 'object') return;
       
+      // Handle multi-date fields - convert JSON array to comma-separated string
+      const isMultiDateField = fieldInfo && fieldInfo.type === 'multi-date';
+      if (isMultiDateField && typeof data[k] === 'string' && data[k].startsWith('[')) {
+        try {
+          const dates = JSON.parse(data[k]);
+          if (Array.isArray(dates) && dates.length > 0) {
+            data[k] = dates.join(', ');
+          } else {
+            data[k] = '';
+          }
+        } catch (e) {
+          // If parse fails, keep original value
+        }
+      }
+      
       if (typeof data[k] === 'string') {
         const datetimeMatch = data[k].match(/^(\d{1,2}):(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         if (datetimeMatch) {

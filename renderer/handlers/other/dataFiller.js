@@ -45,6 +45,16 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
     if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {
       return;
     }
+    
+    // Clear multi-date fields
+    if (fieldType === 'multi-date') {
+      field.value = '[]'; // Reset to empty array
+      const chipsContainer = document.getElementById(`${field.id}_chips`);
+      if (chipsContainer) {
+        chipsContainer.innerHTML = '';
+      }
+      return;
+    }
   
     if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
       field.value = '';
@@ -118,6 +128,41 @@ function fillFormWithMenData(groupData, targetSuffix) {
           element._flatpickr.destroy();
           delete element._flatpickr;
         }
+      }
+      
+      // Handle multi-date fields
+      if (fieldType === 'multi-date') {
+        // Value might be comma-separated string or JSON array
+        let dates = [];
+        if (typeof cleanValue === 'string') {
+          if (cleanValue.startsWith('[')) {
+            // Already JSON array
+            try {
+              dates = JSON.parse(cleanValue);
+            } catch (e) {
+              dates = cleanValue.split(',').map(d => d.trim()).filter(Boolean);
+            }
+          } else {
+            // Comma-separated string
+            dates = cleanValue.split(',').map(d => d.trim()).filter(Boolean);
+          }
+        } else if (Array.isArray(cleanValue)) {
+          dates = cleanValue;
+        }
+        
+        // Update hidden input with JSON array
+        element.value = JSON.stringify(dates);
+        
+        // Re-render chips
+        const containerId = `${element.id}_container`;
+        const ph = element.getAttribute('data-ph');
+        if (window.setupMultiDateField) {
+          // Force re-setup to render chips
+          setTimeout(() => {
+            window.setupMultiDateField(containerId, element.id, ph);
+          }, 50);
+        }
+        return; // Skip normal event dispatching
       }
       
       if (fieldType === 'select-or-textarea') {
