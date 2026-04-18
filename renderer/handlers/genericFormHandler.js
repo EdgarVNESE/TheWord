@@ -6,9 +6,7 @@ function sortGenericFields(...args){return window.SubgroupRenderer?.sortGenericF
 function renderGenericInputField(...args){return window.InputFields?.renderGenericInputField?.(...args);}
 function renderDropdownOptions(...args){return window.InputFields?.renderDropdownOptions?.(...args);}
 function fillFormWithMenData(...args){return window.DataFiller?.fillFormWithMenData?.(...args);}
-
 let idToPhGeneric = {};
-
 function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
   const subgroupToGroup = {};
@@ -16,10 +14,8 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
     const groupPlaceholders = templatePlaceholders[groupKey] || [];
     groupPlaceholders.forEach(subgroupId => {subgroupToGroup[subgroupId] = groupKey;});
   });
-  
   const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders);
   const correctedMapping = {};
-  
   Object.keys(originalMapping).forEach(placeholder => {
     const def = originalMapping[placeholder];
     const subgroupId = def.subgroup;
@@ -31,11 +27,9 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   });
   return correctedMapping;
 }
-
 async function renderGenericForm(placeholders, config, folderPath) {
   try {
     if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
-    
     const expandedPlaceholders = [];
     const nameTToRemove = new Set();
     const gtToRemove = new Set();
@@ -44,7 +38,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     if (!match) return ph;
     const baseName = match[1];
     const suffix = match[2] || '';
-    
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
@@ -57,13 +50,11 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
     return ph;
   });
-  
   resolvedPlaceholders.forEach(ph => {
     const nameTMatch = ph.match(/^NameT(\d+)$/);
     if (nameTMatch) {
       const number = nameTMatch[1];
       const namePlaceholder = `Name${number}`;
-      
       if (resolvedPlaceholders.includes(namePlaceholder)) {
         nameTToRemove.add(ph);
       } else {
@@ -74,7 +65,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       }
     }
   });
-  
   resolvedPlaceholders.forEach(ph => {
     const gtMatch = ph.match(/^gt(\d*)$/);
     if (gtMatch) {
@@ -83,7 +73,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!expandedPlaceholders.includes(GTKey)) {expandedPlaceholders.push(GTKey);}
     }
   });
-  
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
   baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
@@ -105,7 +94,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       }
     }
   });
-  
   dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
   const validPlaceholders = allPlaceholders.filter(ph => {
@@ -124,7 +112,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       }
       return false;
     }
-    
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
@@ -134,7 +121,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
     return false;
   });
-  
   const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => {
     const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return placeholder;
@@ -152,7 +138,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
     return placeholder;
   }))];
-  
   window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
   const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
   const groupLabels = window.getGroupLabels(config);
@@ -167,7 +152,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     if (!grouped[groupKey][subKey]) grouped[groupKey][subKey] = [];
     grouped[groupKey][subKey].push({ ph, def });
   });
-  
   const skipLandFields = getLandFieldsToSkip(normalizedExpandedPlaceholders);
   window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
   window.stateManager.resetReuse();
@@ -178,7 +162,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
   window.stateManager.invalidateDOMCache();
   idToPhGeneric = {};
   window.idToPhGeneric = idToPhGeneric;
-
   if (!config || !config.groups) {return;}
   const groupOrder = config.groups.sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
   if (!window.defaultVisibleSubgroups) {window.defaultVisibleSubgroups = new Set();}
@@ -228,11 +211,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
     }
   } else {}
-  
   const availableGroupsWithSubgroups = {};
   groupOrder.forEach(groupKey => {
     if (!grouped[groupKey]) return;
-    
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
     const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
@@ -257,12 +238,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
       return hasPlaceholder;
     }) : [];
-    
     if (availableSubgroups.length > 0) {
       availableGroupsWithSubgroups[groupKey] = availableSubgroups;
     }
   });
-
   if (!window.enabledGroups || window.enabledGroups === null) {window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
   const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey));
   const taskbarHtml = `
@@ -274,18 +253,15 @@ async function renderGenericForm(placeholders, config, folderPath) {
       }).join('')}
     </div>
   `;
-  
   area.insertAdjacentHTML('beforeend', taskbarHtml);
   const footerActions = window.stateManager.querySelector('.footer-actions');
   const groupSources = {};
   if (config.fieldMappings) {
     config.fieldMappings.forEach(mapping => {if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}});
   }
-
   for (let index = 0; index < groupOrder.length; index++) {
     const groupKey = groupOrder[index];
     if (!grouped[groupKey]) continue;
-    
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
     const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
@@ -310,21 +286,17 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
       return hasPlaceholder;
     }) : [];
-    
     if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) {continue;}
-    
     const visibleGroupIndex = visibleGroups.indexOf(groupKey);
     const sectionDiv = document.createElement("div");
     sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
     sectionDiv.id = `section-${groupKey}`;
     const groupDiv = document.createElement("div");
     groupDiv.className = "form-group";
-    
     const hiddenSubgroups = availableSubgroups.filter(sg => {
       const subId = typeof sg === 'string' ? sg : sg.id;
       return !window.visibleSubgroups.has(subId);
     });
-
     if (groupSources[groupKey] === "localStorage") {
       let suffix = '';
       if (config.fieldMappings) {
@@ -366,7 +338,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     sectionDiv.appendChild(groupDiv);
     area.appendChild(sectionDiv);
   } 
-
   const addButtons = window.stateManager.querySelectorAll('.add-subgroup-btn');
   addButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
@@ -403,12 +374,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
           });
           return hasPlaceholder;
         });
-        
         const nextHidden = availableSubgroups.find(sg => {
           const subId = typeof sg === 'string' ? sg : sg.id;
           return !window.visibleSubgroups.has(subId);
         });
-        
         if (nextHidden) {
           const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
           window.visibleSubgroups.add(subgroupId);
@@ -453,7 +422,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
-
   setupInlineAddButtonListeners();
   const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
   removeButtons.forEach(btn => {
@@ -481,7 +449,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
-
   window.stateManager.querySelectorAll('.taskbar-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const targetSection = btn.dataset.section;
@@ -496,15 +463,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
       });
       setupReuseDataListeners();
     });
-
-    // Debounce để tránh spam double-click
     let hideGroupTimeout;
     btn.addEventListener('dblclick', async () => {
       clearTimeout(hideGroupTimeout);
       hideGroupTimeout = setTimeout(async () => {
         const groupKey = btn.dataset.section;
         const groupLabel = btn.textContent.trim();
-        
         const confirmed = await new Promise((resolve) => {
           showConfirm(
             `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`,
@@ -512,54 +476,37 @@ async function renderGenericForm(placeholders, config, folderPath) {
             () => resolve(false)
           );
         });
-        
         if (confirmed) {
-          // Save current form data before re-rendering (only visible fields for performance)
           const currentFormData = {};
           const visibleInputs = document.querySelectorAll('.form-section.active [data-ph]');
           visibleInputs.forEach(el => {
             const ph = el.getAttribute('data-ph');
             if (!ph) return;
-            
             const fieldType = el.getAttribute('data-type');
-            
-            // Skip complex fields during save (will be handled separately)
             if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
                 fieldType === 'land_type_size' || fieldType === 'land_type' || 
                 fieldType === 'land_price_ref') {
               return;
             }
-            
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
               currentFormData[ph] = el.value;
             } else if (el.tagName === 'SELECT') {
               currentFormData[ph] = el.value;
             }
           });
-          
-          // Also collect complex fields data
           const complexFieldsData = window.collectGenericFormData ? window.collectGenericFormData() : {};
-          
           window.enabledGroups.delete(groupKey);
           await renderGenericForm(placeholders, config, folderPath);
-          
-          // Restore form data after re-rendering with requestAnimationFrame for better performance
           requestAnimationFrame(() => {
             setTimeout(() => {
               if (Object.keys(currentFormData).length > 0) {
-                // Batch DOM updates
                 const updates = [];
-                
                 Object.keys(currentFormData).forEach(ph => {
                   const element = document.querySelector(`[data-ph="${ph}"]`);
                   if (!element) return;
-                  
                   const fieldType = element.getAttribute('data-type');
                   const value = currentFormData[ph];
-                  
-                  if (!value) return; // Skip empty values
-                  
-                  // Handle multi-date fields
+                  if (!value) return; 
                   if (fieldType === 'multi-date') {
                     updates.push(() => {
                       element.value = value;
@@ -570,8 +517,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
                     });
                     return;
                   }
-                  
-                  // Handle address fields
                   if (ph.includes('Address') && typeof value === 'string') {
                     updates.push(() => {
                       if (window.DataFiller && window.DataFiller.fillAddressField) {
@@ -580,13 +525,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
                     });
                     return;
                   }
-                  
-                  // Handle regular fields
                   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
                     updates.push(() => {
                       element.value = value;
-                      
-                      // Trigger flatpickr update for date fields
                       if (element._flatpickr && value) {
                         const dateMatch = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
                         if (dateMatch) {
@@ -595,18 +536,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
                           element._flatpickr.setDate(date, false);
                         }
                       }
-                      
-                      // Trigger events
                       element.dispatchEvent(new Event('input', { bubbles: true }));
                       element.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                   }
                 });
-                
-                // Execute all updates in batch
                 updates.forEach(update => update());
-                
-                // Restore complex fields after basic restore (with delay)
                 setTimeout(() => {
                   if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
                     window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
@@ -622,10 +557,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
             }, 100);
           });
         }
-      }, 200); // 200ms debounce
+      }, 200); 
     });
   });
-
   requestAnimationFrame(() => {
     setTimeout(() => {
       if (typeof window.setupFormEventListeners === 'function') {window.setupFormEventListeners();}
@@ -655,54 +589,40 @@ async function renderGenericForm(placeholders, config, folderPath) {
     throw error;
   }
 }
-
 function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
-  
   allPlaceholders.forEach(ph => {
-    // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
     const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
     if (numericMatch && numericMatch[2]) {
       suffixes.add(numericMatch[2]);
     }
-    
-    // Pattern 2a: MDSD_dat_M2 (letter + number, basic field)
     const letterNumberBasicMatch = ph.match(/^MDSD_dat_([A-Z])(\d+)$/);
     if (letterNumberBasicMatch) {
       const letter = letterNumberBasicMatch[1];
       const number = letterNumberBasicMatch[2];
       suffixes.add(`_${letter}${number}`);
     }
-    
-    // Pattern 2b: MDSD_dat_M_S2, MDSD_dat_M_D2 (letter + _S/_D + number)
     const letterNumberSizeDetailMatch = ph.match(/^MDSD_dat_([A-Z])_([SD])(\d+)$/);
     if (letterNumberSizeDetailMatch) {
       const letter = letterNumberSizeDetailMatch[1];
       const number = letterNumberSizeDetailMatch[3];
       suffixes.add(`_${letter}${number}`);
     }
-    
-    // Pattern 3a: MDSD_dat_M (letter suffix only, basic field)
     const letterOnlyBasicMatch = ph.match(/^MDSD_dat_([A-Z])$/);
     if (letterOnlyBasicMatch) {
       const letter = letterOnlyBasicMatch[1];
       suffixes.add(`_${letter}`);
     }
-    
-    // Pattern 3b: MDSD_dat_M_S, MDSD_dat_M_D (letter + _S/_D)
     const letterOnlySizeDetailMatch = ph.match(/^MDSD_dat_([A-Z])_([SD])$/);
     if (letterOnlySizeDetailMatch) {
       const letter = letterOnlySizeDetailMatch[1];
       suffixes.add(`_${letter}`);
     }
   });
-  
   suffixes.forEach(suffix => {
     let loaiDatKey, loaiDatSKey, loaiDatDKey;
-    
     if (suffix.startsWith('_')) {
-      // Letter suffix: _M, _C, _M2, _C2, etc.
       const match = suffix.match(/^_([A-Z])(\d*)$/);
       if (match) {
         const letter = match[1];
@@ -711,25 +631,18 @@ function getLandFieldsToSkip(allPlaceholders) {
         loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
         loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
       } else {
-        // Fallback for unexpected patterns
         loaiDatKey = `MDSD_dat${suffix}`;
         loaiDatSKey = `MDSD_dat${suffix}_S`;
         loaiDatDKey = `MDSD_dat${suffix}_D`;
       }
     } else {
-      // Numeric or empty suffix
       loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
       loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
       loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     }
-    
     const hasLoaiDatD = allPlaceholders.some(ph => ph === loaiDatDKey);
     const hasLoaiDatS = allPlaceholders.some(ph => ph === loaiDatSKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
-    
-    // Priority: Detail > Size > Basic
-    // If Detail exists, hide Size and Basic
-    // If Size exists (but no Detail), hide Basic
     if (hasLoaiDatD) {
       if (hasLoaiDatS) {
         skipFields.add(loaiDatSKey);
@@ -743,15 +656,12 @@ function getLandFieldsToSkip(allPlaceholders) {
       }
     }
   });
-  
   return skipFields;
 }
-
 function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   const personId = clickedButton.getAttribute('data-person-id');
   const previewDiv = document.getElementById(`preview-${groupKey}`);
   const previewContent = document.getElementById(`preview-content-${groupKey}`);
-  
   allButtons.forEach(btn => {
     btn.classList.remove('active');
     btn.style.fontWeight = 'normal';
@@ -764,14 +674,12 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   clickedButton.style.borderColor = '#4CAF50';
   clickedButton.style.background = '#4CAF50';
   clickedButton.style.color = 'white';
-  
   window.stateManager.addReusedGroup(`localStorage:${groupKey}`);
   const person = window.getPersonById ? window.getPersonById(personId) : null;
   if (!person) {
     if (previewDiv) previewDiv.style.display = 'none';
     return;
   }
-  
   let html = `<p style="margin-bottom: 10px; font-size: 16px;"><strong>📋 ${person.name}</strong></p>`;
   html += '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">';
   Object.keys(person.data).forEach(key => {
@@ -781,25 +689,21 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
       html += `<div class="person-data-field"><strong>${label}:</strong> ${value}</div>`;
     }
   });
-  
   html += '</div>';
   if (previewContent) previewContent.innerHTML = html;
   if (previewDiv) previewDiv.style.display = 'block';
 }
-
 function setupPersonButtonListeners(groupKey) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
   buttons.forEach(button => {button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});});
 }
-
 async function refreshPersonButtons(groupKey) {
   if (typeof window.savedPeopleCache !== 'undefined') {window.savedPeopleCache = null;}
   const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
-  
   buttonsContainer.innerHTML = savedPeople.map(person => `
     <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
       ${person.name}
@@ -807,16 +711,13 @@ async function refreshPersonButtons(groupKey) {
   `).join('');
   setupPersonButtonListeners(groupKey);
 }
-
 function setupPersonSelectionListeners(groupSources, grouped) {
   Object.keys(groupSources).forEach(groupKey => {
     if (groupSources[groupKey] !== "localStorage") return;
     setupPersonButtonListeners(groupKey);
   });
 }
-
 if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPersonButtons;}
-
 function setupReuseDataListeners() {
   if (window._reuseDataClickHandler) {document.removeEventListener('click', window._reuseDataClickHandler);}
   const activeSection = document.querySelector('.form-section.active');
@@ -838,7 +739,6 @@ function setupReuseDataListeners() {
     trigger._clickHandler = handler;
     trigger.addEventListener('click', handler);
   });
-  
   window._reuseDataClickHandler = (e) => {
     if (!e.target.closest('.custom-reuse-dropdown')) {
       document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => {menu.style.display = 'none';});
@@ -889,7 +789,6 @@ function setupReuseDataListeners() {
     option._clickHandler = handler;
     option.addEventListener('click', handler);
   });
-
   const deleteButtons = activeSection.querySelectorAll('.delete-reuse-btn');
   deleteButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
@@ -907,71 +806,62 @@ function setupReuseDataListeners() {
         );
       });
       if (!confirmed) return;
-      
-      const currentFormData = collectGenericFormData();
-      const savedReusedGroups = new Set(window.stateManager.getReusedGroups());
-      const savedReusedGroupSources = new Map(window.stateManager.getReusedGroupSources());
       if (window.sessionStorageManager && window.profileManager) {
         const allData = window.sessionStorageManager.getAllSessionData();
         if (allData && allData[groupKey]) {
           delete allData[groupKey];
           const selectedProfileId = window.profileManager.getSelectedProfileId();
-          if (selectedProfileId) {window.profileManager.saveToProfile(selectedProfileId, allData);}
+          if (selectedProfileId.commune && selectedProfileId.profile) {
+            window.profileManager.saveToProfile(selectedProfileId.commune, selectedProfileId.profile, allData);
+          }
         }
       }
-      
-      const renderParams = window.stateManager.getRenderParams();
-      if (renderParams) {
-        const { placeholders, config, folderPath } = renderParams;
-        await renderGenericForm(placeholders, config, folderPath);
-        savedReusedGroups.forEach(groupKey => {window.stateManager.addReusedGroup(groupKey);});
-        savedReusedGroupSources.forEach((sourceInfo, groupKey) => {window.stateManager.setReusedGroupSource(groupKey, sourceInfo);});
-        setTimeout(() => {
-          Object.keys(currentFormData).forEach(ph => {
-            const value = currentFormData[ph];
-            if (ph.includes('Address') && typeof value === 'string' && value.trim()) {
-              if (window.DataFiller && window.DataFiller.fillAddressField) {window.DataFiller.fillAddressField(ph, value);}
-              return;
+      const activeSection = document.querySelector('.form-section.active');
+      if (activeSection) {
+        const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
+        allDropdowns.forEach(menu => {
+          const targetGroup = menu.getAttribute('data-target-group');
+          const targetSubgroup = menu.getAttribute('data-target-subgroup');
+          const targetSuffix = menu.getAttribute('data-target-suffix');
+          if (targetGroup && targetSubgroup) {
+            const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
+            const renderParams = window.stateManager.getRenderParams();
+            const config = renderParams ? renderParams.config : null;
+            if (!config) return;
+            let filteredGroups = [];
+            if (targetSubgroup.startsWith('MEN')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
+            } else if (targetSubgroup.startsWith('LEGAL')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
+            } else if (targetSubgroup.startsWith('INFO')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
+            } else if (targetSubgroup.startsWith('CONTRACT')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('CONTRACT'));
+            } else if (targetSubgroup.startsWith('ASSET')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('ASSET'));
+            } else if (targetSubgroup.startsWith('HOME')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
             }
-            const input = document.querySelector(`[data-ph="${ph}"]`);
-            if (input) {
-              const fieldType = input.getAttribute('data-type');
-              if (fieldType === 'land_type_size' || fieldType === 'land_type_detail') {
-                if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
-                  const tempData = {};
-                  const baseFieldName = ph.replace(/\d+$/, '');
-                  const suffix = ph.replace(baseFieldName, '');
-                  tempData[baseFieldName] = value;
-                  window.LandTypeHandlers.fillLandTypeFields(tempData, suffix);
-                }
-                return;
-              }
-              
-              if (typeof value === 'object' && value.value !== undefined) {
-                input.value = value.value;
-                if (value.printMode) {
-                  const htsdContainer = input.closest('[data-field-type="htsd_custom"]');
-                  if (htsdContainer) {
-                    const loai1Btn = htsdContainer.querySelector('.htsd-toggle-loai1');
-                    const loai2Btn = htsdContainer.querySelector('.htsd-toggle-loai2');
-                    if (loai1Btn) loai1Btn.classList.remove('active');
-                    if (loai2Btn) loai2Btn.classList.remove('active');
-                    if (value.printMode === 'loai1' && loai1Btn) {
-                      loai1Btn.classList.add('active');
-                    } else if (value.printMode === 'loai2' && loai2Btn) {
-                      loai2Btn.classList.add('active');
-                    } else if (value.printMode === 'both') {
-                      if (loai1Btn) loai1Btn.classList.add('active');
-                      if (loai2Btn) loai2Btn.classList.add('active');
-                    }
-                  }
-                }
-              } else {input.value = value;}
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-              input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-          });
-        }, 200);
+            let optionsHtml = `
+              <div class="reuse-option" data-value="">
+                <span>-- Nhập mới --</span>
+              </div>
+            `;
+            filteredGroups.forEach(group => {
+              const displayName = group.displayName || group.groupKey;
+              const actualFileName = group.fileName || '';
+              const actualSourceGroupKey = group.groupKey;
+              optionsHtml += `
+                <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
+                  <span>${displayName}</span>
+                  <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+                </div>
+              `;
+            });
+            menu.innerHTML = optionsHtml;
+          }
+        });
+        setupReuseDataListeners();
       }
       showSuccess('Đã xóa dữ liệu');
     };
@@ -979,13 +869,11 @@ function setupReuseDataListeners() {
     btn.addEventListener('click', handler);
   });
 }
-
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   inlineAddButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    
     const handler = async () => {
       const groupKey = btn.dataset.group;
       const currentSubgroup = btn.dataset.subgroup;
@@ -995,7 +883,6 @@ function setupInlineAddButtonListeners() {
       const { config } = renderParams;
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-      
       if (groupMapping && groupMapping.subgroups) {
         const availableSubgroups = groupMapping.subgroups.filter(sg => {
           const subId = typeof sg === 'string' ? sg : sg.id;
@@ -1023,12 +910,10 @@ function setupInlineAddButtonListeners() {
           });
           return hasPlaceholder;
         });
-        
         const nextHidden = availableSubgroups.find(sg => {
           const subId = typeof sg === 'string' ? sg : sg.id;
           return !window.visibleSubgroups.has(subId);
         });
-        
         if (nextHidden) {
           const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
           window.visibleSubgroups.add(subgroupId);
@@ -1091,11 +976,9 @@ function setupInlineAddButtonListeners() {
     btn.addEventListener('click', handler);
   });
 }
-
 function collectGenericFormData() {
   const data = {};
   const localStoragePersonIds = {};
-  
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
     const groupKey = buttonContainer.getAttribute('data-group');
     const suffix = buttonContainer.getAttribute('data-suffix');
@@ -1123,17 +1006,24 @@ function collectGenericFormData() {
       }
     }
   });
-  
   document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
-    
     const fieldType = el.getAttribute('data-type');
     if (fieldType === 'land_price_ref') {
-      if (el.tagName === 'INPUT' && el.type === 'hidden') {data[ph] = el.value.trim();}
+      const value = el.value.trim();
+      if (value) {
+        data[ph] = value;
+      }
       return;
     }
-    
+    if (fieldType === 'price_land') {
+      const value = el.value.trim();
+      if (value) {
+        data[ph] = value;
+      }
+      return;
+    }
     let value = el.value.trim();
     const moneyMatch = ph.match(/^Money(\d*)$/);
     if (moneyMatch && value) {
@@ -1145,7 +1035,6 @@ function collectGenericFormData() {
         }
       }
     }
-
     const nameMatch = ph.match(/^Name(\d+)$/);
     if (nameMatch && value) {
       const number = nameMatch[1];
@@ -1157,7 +1046,6 @@ function collectGenericFormData() {
         if (nameTField) {nameTField.value = nameT;}
       }
     }
-
     const sMatch = ph.match(/^S(\d*)$/);
     if (sMatch && value) {
       const rawArea = value.replace(/,/g, '');
@@ -1166,44 +1054,36 @@ function collectGenericFormData() {
         value = rawArea;
       }
     }
-
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
-      
       if (value && value.trim() !== '') {
         data[ph] = value;
       } else {
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');
-          
           if (tags.length > 0) {
             const tagValues = [];
             const containerType = landTypeSizeContainer.getAttribute('data-type');
-            
             tags.forEach(tagEl => {
               const codeSpan = tagEl.querySelector('.tag-code');
               const locationSpan = tagEl.querySelector('.tag-location');
               const areaSpan = tagEl.querySelector('.tag-area');
-              
               if (codeSpan) {
                 const code = codeSpan.textContent.trim();
                 if (code) {
                   if (containerType === 'land_type_detail') {
                     let location = '';
                     let area = '';
-                    
                     if (locationSpan) {
                       const locationText = locationSpan.textContent.trim();
                       location = locationText.replace(/^-\s*/, '').trim();
                     }
-                    
                     if (areaSpan) {
                       const areaText = areaSpan.textContent.trim();
                       const areaMatch = areaText.match(/(\d+(?:\.\d+)?)/);
                       area = areaMatch ? areaMatch[1] : '';
                     }
-                    
                     tagValues.push(`${code}|${location}|${area}`);
                   } else {
                     let area = '';
@@ -1225,56 +1105,16 @@ function collectGenericFormData() {
       }
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        // Match both numeric and letter suffix patterns
-        const loaiDatSMatch = ph.match(/^MDSD_dat(?:_([A-Z]))?_S(\d*)$/);
-        if (loaiDatSMatch) {
-          value = pairs.join(';');
-          const letter = loaiDatSMatch[1];
-          const number = loaiDatSMatch[2];
-          let loaiDatKey;
-          
-          if (letter) {
-            // Pattern: MDSD_dat_M_S -> MDSD_dat_M
-            loaiDatKey = number ? `MDSD_dat_${letter}${number}` : `MDSD_dat_${letter}`;
-          } else {
-            // Pattern: MDSD_dat_S2 -> MDSD_dat2
-            loaiDatKey = number ? `MDSD_dat${number}` : 'MDSD_dat';
-          }
-          
-          if (!data[loaiDatKey]) {
-            const codes = pairs.map(pair => {
-              const match = pair.match(/^([A-Z]+)/);
-              return match ? match[1] : '';
-            }).filter(Boolean);
-            if (codes.length > 0) {
-              data[loaiDatKey] = codes.join('+');
-            }
-          }
-        } else {
-          const pairsWithArea = pairs.filter(p => /\d/.test(p));
-          if (pairsWithArea.length === 0 && pairs.length > 0) {
-            value = pairs.join('; ');
-          } else {
-            const formatted = pairsWithArea.map(pair => {
-              const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
-              if (pipeMatch) {return `code: ${pipeMatch[1]}; area: ${pipeMatch[2]}`;}
-              return pair;
-            }).join('; ');
-            value = formatted || pairs.join('; '); 
-          }
-        }
+        data[ph] = pairs.join(';');
+        return;
       }
     }
-
     if (el.classList.contains('date-picker') && window.formatInputValue) {value = window.formatInputValue(value, ph, { type: 'date' });}
     if (el.classList.contains('datetime-picker')) {value = el.value.trim();}
     if (el.getAttribute('data-type') === 'multi-date' && ph) {
-      // Multi-date field - keep JSON array for session storage, will be formatted for Word export later
       try {
         const dates = JSON.parse(value || '[]');
         if (dates.length > 0) {
-          // Store as JSON string for session storage (can be parsed back)
-          // Will be converted to comma-separated in generate.js for Word
           value = JSON.stringify(dates);
         } else {
           value = '';
@@ -1285,7 +1125,6 @@ function collectGenericFormData() {
     }
     if (el.getAttribute('data-type') === 'htsd_custom' && ph) {
       const htsdContainer = el.closest('[data-field-type="htsd_custom"]');
-      
       if (htsdContainer) {
         const loai1Active = htsdContainer.querySelector('.htsd-toggle-loai1')?.classList.contains('active') || false;
         const loai2Active = htsdContainer.querySelector('.htsd-toggle-loai2')?.classList.contains('active') || false;
@@ -1297,7 +1136,6 @@ function collectGenericFormData() {
         return;
       }
     }
-    
     if (ph.includes('CCCD') && value) {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
       if (window.REGEX.CCCD_PATTERN.test(digits)) {value = window.formatCCCD ? window.formatCCCD(digits) : digits;}
@@ -1310,7 +1148,6 @@ function collectGenericFormData() {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
       value = digits;
     }
-    
     if ((ph.includes('GT') || ph.includes('GT')) && value) {
       const sexPh = ph.replace('GT', 'Sex').replace('GT', 'Sex');
       const gtPh = ph.replace('GT', 'gt').replace('GT', 'gt');
@@ -1322,13 +1159,11 @@ function collectGenericFormData() {
         data[gtPh] = 'bà';
       }
     }
-    
     if (ph && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat[A-Z]*\d*$/))) {
       if (data[ph] && typeof data[ph] === 'object' && data[ph].printMode) { 
         return;
       }
     }
-    
     if (value !== '') {data[ph] = value;}
   });
   document.querySelectorAll('.address-group').forEach(addressGroup => {
@@ -1347,7 +1182,6 @@ function collectGenericFormData() {
     if (provinceInput && provinceInput.value.trim()) parts.push(provinceInput.value.trim());
     data[ph] = parts.join(', ');
   });
-  
   const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
   if (reusedGroupSources && reusedGroupSources.size > 0) {
     reusedGroupSources.forEach((sourceInfo) => {
@@ -1364,22 +1198,213 @@ function collectGenericFormData() {
       }
     });
   }
-  generateAllLandTypeFormats(data);
-  
+  const landTypeFields = {};
+  Object.keys(data).forEach(key => {
+    if (!key.startsWith('MDSD_dat')) {
+      return;
+    }
+    const letterVariantMatch = key.match(/^MDSD_dat_([A-Z])_([SD])(\d*)$/);
+    if (letterVariantMatch) {
+      const letter = letterVariantMatch[1]; 
+      const variant = letterVariantMatch[2]; 
+      const suffix = letterVariantMatch[3] || ''; 
+      const base = `MDSD_dat_${letter}`; 
+      const fullBase = `${base}${suffix}`; 
+      if (!landTypeFields[fullBase]) {
+        landTypeFields[fullBase] = {
+          base: null,
+          S: null,
+          D: null,
+          suffix: suffix,
+          pattern: 'letter'
+        };
+      }
+      if (variant === 'S') {
+        landTypeFields[fullBase].S = data[key];
+      } else if (variant === 'D') {
+        landTypeFields[fullBase].D = data[key];
+      }
+      return;
+    }
+    const letterNumberMatch = key.match(/^MDSD_dat_([A-Z])(\d+)$/);
+    if (letterNumberMatch) {
+      const letter = letterNumberMatch[1]; 
+      const suffix = letterNumberMatch[2]; 
+      if (letter === 'S' || letter === 'D') {
+      } else {
+        const base = `MDSD_dat_${letter}`; 
+        const fullBase = `${base}${suffix}`; 
+        if (!landTypeFields[fullBase]) {
+          landTypeFields[fullBase] = {
+            base: data[key],
+            S: null,
+            D: null,
+            suffix: suffix,
+            pattern: 'letter'
+          };
+        } else {
+          landTypeFields[fullBase].base = data[key];
+        }
+        return;
+      }
+    }
+    const letterMatch = key.match(/^MDSD_dat_([A-Z])$/);
+    if (letterMatch) {
+      const letter = letterMatch[1]; 
+      if (letter === 'S' || letter === 'D') {
+      } else {
+        const base = `MDSD_dat_${letter}`; 
+        if (!landTypeFields[base]) {
+          landTypeFields[base] = {
+            base: data[key],
+            S: null,
+            D: null,
+            suffix: '',
+            pattern: 'letter'
+          };
+        } else {
+          landTypeFields[base].base = data[key];
+        }
+        return;
+      }
+    }
+    const variantNumberMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
+    if (variantNumberMatch) {
+      const variant = variantNumberMatch[1]; 
+      const suffix = variantNumberMatch[2]; 
+      const fullBase = `MDSD_dat${suffix}`; 
+      if (!landTypeFields[fullBase]) {
+        landTypeFields[fullBase] = {
+          base: null,
+          S: null,
+          D: null,
+          suffix: suffix,
+          pattern: 'numeric'
+        };
+      }
+      if (variant === 'S') {
+        landTypeFields[fullBase].S = data[key];
+      } else if (variant === 'D') {
+        landTypeFields[fullBase].D = data[key];
+      }
+      return;
+    }
+    const variantMatch = key.match(/^MDSD_dat_([SD])$/);
+    if (variantMatch) {
+      const variant = variantMatch[1]; 
+      if (!landTypeFields['MDSD_dat']) {
+        landTypeFields['MDSD_dat'] = {
+          base: null,
+          S: null,
+          D: null,
+          suffix: '',
+          pattern: 'numeric'
+        };
+      }
+      if (variant === 'S') {
+        landTypeFields['MDSD_dat'].S = data[key];
+      } else if (variant === 'D') {
+        landTypeFields['MDSD_dat'].D = data[key];
+      }
+      return;
+    }
+    const numberMatch = key.match(/^MDSD_dat(\d+)$/);
+    if (numberMatch) {
+      const suffix = numberMatch[1]; 
+      const fullBase = `MDSD_dat${suffix}`; 
+      if (!landTypeFields[fullBase]) {
+        landTypeFields[fullBase] = {
+          base: data[key],
+          S: null,
+          D: null,
+          suffix: suffix,
+          pattern: 'numeric'
+        };
+      } else {
+        landTypeFields[fullBase].base = data[key];
+      }
+      return;
+    }
+    if (key === 'MDSD_dat') {
+      if (!landTypeFields['MDSD_dat']) {
+        landTypeFields['MDSD_dat'] = {
+          base: data[key],
+          S: null,
+          D: null,
+          suffix: '',
+          pattern: 'numeric'
+        };
+      } else {
+        landTypeFields['MDSD_dat'].base = data[key];
+      }
+    }
+  });
+  Object.keys(landTypeFields).forEach(fullBase => {
+    const field = landTypeFields[fullBase];
+    const suffix = field.suffix;
+    const pattern = field.pattern;
+    let baseKey, sKey, dKey;
+    if (pattern === 'letter') {
+      const baseWithoutSuffix = fullBase.replace(/\d+$/, ''); 
+      if (suffix) {
+        baseKey = fullBase; 
+        sKey = `${baseWithoutSuffix}_S${suffix}`; 
+        dKey = `${baseWithoutSuffix}_D${suffix}`; 
+      } else {
+        baseKey = fullBase; 
+        sKey = `${fullBase}_S`; 
+        dKey = `${fullBase}_D`; 
+      }
+    } else {
+      baseKey = fullBase;
+      sKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+      dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    }
+    const hasBase = field.base !== null;
+    const hasS = field.S !== null;
+    const hasD = field.D !== null;
+    const count = (hasBase ? 1 : 0) + (hasS ? 1 : 0) + (hasD ? 1 : 0);
+    if (count === 3) {
+      return;
+    }
+    if (field.S && !field.base) {
+      if (!data[baseKey]) {
+        data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
+      }
+      if (!field.D && !data[dKey]) {
+        data[dKey] = window.LandTypeHandlers?.convertLoaiDatStoD?.(field.S) || field.S;
+      }
+    } else if (field.D && !field.base) {
+      if (!data[baseKey]) {
+        data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) || field.D.split(';').map(p => p.split('|')[0]).join(';');
+      }
+      if (!field.S && !data[sKey]) {
+        data[sKey] = window.LandTypeHandlers?.convertLoaiDatDtoS?.(field.D) || field.D;
+      }
+    } else if (field.base && !field.S) {
+      if (!data[sKey]) {
+        data[sKey] = window.LandTypeHandlers?.convertLoaiDatBasicToS?.(field.base) || field.base;
+      }
+      if (!field.D && !data[dKey]) {
+        data[dKey] = window.LandTypeHandlers?.convertLoaiDatBasicToD?.(field.base) || field.base;
+      }
+    }
+    if (!field.base && field.S && field.D && !data[baseKey]) {
+      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
+    }
+  });
   const ndbdToHdbdMap = {
     "Nhận chuyển nhượng quyền sử dụng đất": "Hợp đồng chuyển nhượng quyền sử dụng đất",
     "Nhận tặng cho quyền sử dụng đất": "Hợp đồng tặng cho quyền sử dụng đất",
     "Nhận thừa kế quyền sử dụng đất": "Hợp đồng thừa kế quyền sử dụng đất",
     "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất": "Giấy chứng nhận quyền sử dụng đất"
   };
-  
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
   const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
   let diaChiPart = diaChi || '............';
   if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
   let ngayPart = '';
-  
   if (ngayStr) {
     const dateParts = ngayStr.split('/');
     if (dateParts.length === 3) {
@@ -1395,7 +1420,6 @@ function collectGenericFormData() {
     const currentYear = new Date().getFullYear();
     ngayPart = `ngày......tháng.....năm ${currentYear}`;
   }
-  
   data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
@@ -1408,11 +1432,9 @@ function collectGenericFormData() {
       }
     }
   });
-  
   Object.keys(data).forEach(key => {
     const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
     const fieldDef = phMapping[key];
-    
     if (fieldDef && (fieldDef.type === 'compass' || fieldDef.type === 'currency')) {
       const value = data[key];
       if (value) {
@@ -1435,15 +1457,12 @@ function collectGenericFormData() {
     }
   });
   window._localStoragePersonIds = localStoragePersonIds;
-  
   return data;
 }
-
 if (typeof window !== 'undefined') {
   window.renderGenericForm = renderGenericForm;
   window.collectGenericFormData = collectGenericFormData;
   window.idToPhGeneric = idToPhGeneric;
   window.renderDropdownOptions = renderDropdownOptions;
 }
-
 if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

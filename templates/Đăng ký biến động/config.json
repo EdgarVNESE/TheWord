@@ -24,7 +24,7 @@
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
         "CSPL": ["LEGAL"],
-        "LAND": ["INFO"],
+        "LAND": ["INFO","INFO2"],
         "ASSET": ["ASSET","ASSET2"],
         "CTI": ["CONTRACT"]
       }

@@ -11,8 +11,6 @@ function validateForm() {
   const htsdErrors = validateHTSDFields(formData);
   errors.push(...htsdErrors);
   
-  console.log('[validateForm] Total errors:', errors.length, errors);
-  
   if (errors.length > 0) {
     displayValidationErrors(errors);
     return false;

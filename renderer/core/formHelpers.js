@@ -1025,7 +1025,14 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       dropdown.querySelectorAll('.village-item').forEach((el, idx) => {
         const nameSpan = el.querySelector('.village-name');
         const deleteBtn = el.querySelector('.village-delete-btn');
+        
+        // Set flag on mousedown to prevent blur from saving wrong value
+        nameSpan.onmousedown = () => {
+          villageInput._selectedFromDropdown = true;
+        };
+        
         nameSpan.onclick = () => onSelect(items[idx]);
+        
         deleteBtn.onclick = async (e) => {
           e.stopPropagation();
           const villageName = deleteBtn.getAttribute('data-village');

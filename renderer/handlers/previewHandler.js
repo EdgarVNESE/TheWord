@@ -234,13 +234,6 @@ class PreviewHandler {
               const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
               const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
               
-              // Debug: Check land_price_ref fields
-              Object.keys(formData).forEach(key => {
-                if (key.includes('DDKV') || key.includes('VTTD')) {
-                  console.log(`[Preview Handler] ${key}:`, formData[key]);
-                }
-              });
-              
               visibleSubgroups.forEach(subgroupId => {
                 if (subgroupId.startsWith('HOME')) return;
                 if (localStorageSubgroups.has(subgroupId.toLowerCase())) return;

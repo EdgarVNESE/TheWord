@@ -42,7 +42,37 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       if (/\d+$/.test(placeholder)) {return;}
     }
     
-    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {
+    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {
+      return;
+    }
+    
+    // Clear land_price_ref fields
+    if (fieldType === 'land_price_ref') {
+      field.value = '';
+      // Clear display container
+      const displayContainer = document.getElementById(`${field.id}_display`);
+      if (displayContainer) {
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+      }
+      // Clear dataset
+      if (field.dataset.landPriceData) {
+        field.dataset.landPriceData = JSON.stringify([]);
+      }
+      // Trigger change event to update display
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    
+    // Clear price_land fields
+    if (fieldType === 'price_land') {
+      field.value = '';
+      // Clear display container
+      const displayContainer = document.getElementById(`${field.id}_display`);
+      if (displayContainer) {
+        displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
+      }
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
     
@@ -85,6 +115,36 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
+  
+  // Explicitly clear land_price_ref fields if they don't exist in groupData
+  // This ensures they don't retain old values when reusing data
+  const landPriceRefFields = ['DDKV_ont_odt', 'VTTD_NN'];
+  const priceLandFields = ['Gia1m2_ont_odt', 'Gia1m2_NN'];
+  
+  landPriceRefFields.forEach(fieldName => {
+    if (groupData[fieldName] === undefined || groupData[fieldName] === null || groupData[fieldName] === '') {
+      const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
+      const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
+      if (fieldInput) {
+        fieldInput.value = '';
+        // Trigger change event to update display
+        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  });
+  
+  priceLandFields.forEach(fieldName => {
+    if (groupData[fieldName] === undefined || groupData[fieldName] === null || groupData[fieldName] === '') {
+      const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
+      const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
+      if (fieldInput) {
+        fieldInput.value = '';
+        fieldInput.dispatchEvent(new Event('input', { bubbles: true }));
+        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  });
+  
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
@@ -97,7 +157,23 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat[A-Z]*\d*$/)) {return;}
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
-    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type' || fieldType === 'land_price_ref') {return;}
+    
+    // Skip land_price_ref fields - they will be filled by fillLandPriceRefFields()
+    if (fieldType === 'land_price_ref') {
+      return;
+    }
+    
+    // Handle price_land fields separately
+    if (fieldType === 'price_land') {
+      if (fieldInput) {
+        fieldInput.value = value || '';
+        fieldInput.dispatchEvent(new Event('input', { bubbles: true }));
+        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return;
+    }
+    
+    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {return;}
     const element = document.querySelector(`[data-ph="${placeholder}"]`);
     
     if (element) {
@@ -185,7 +261,37 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);}
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
-    if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
+    
+    // Fill land_price_ref fields using the dedicated function
+    // This will handle both filling and clearing based on groupData
+    if (window.fillLandPriceRefFields) {
+      window.fillLandPriceRefFields(groupData, targetSuffix);
+    }
+    
+    // Also explicitly clear land_price_ref fields if they don't exist in groupData
+    // This ensures proper clearing when switching between data
+    const landPriceRefFields = ['DDKV_ont_odt', 'VTTD_NN'];
+    landPriceRefFields.forEach(fieldName => {
+      if (!groupData[fieldName] || groupData[fieldName] === '' || groupData[fieldName] === null) {
+        const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
+        const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"][data-type="land_price_ref"]`);
+        if (hiddenInput) {
+          const inputId = hiddenInput.id;
+          const displayContainer = document.getElementById(`${inputId}_display`);
+          
+          // Clear hidden input
+          hiddenInput.value = '';
+          if (hiddenInput.dataset.landPriceData) {
+            hiddenInput.dataset.landPriceData = JSON.stringify([]);
+          }
+          
+          // Clear display
+          if (displayContainer) {
+            displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+          }
+        }
+      }
+    });
     
     // Fill THSD_dat fields AFTER land type fields to prevent overwriting
     setTimeout(() => {
@@ -200,12 +306,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
           }
         }
       });
-      
-      if (groupData.VTTD_NN !== undefined) {
-        const vttdPh = targetSuffix ? `VTTD_NN${targetSuffix}` : 'VTTD_NN';
-        const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
-        if (vttdInput) {vttdInput.value = groupData.VTTD_NN || '';}
-      }
     }, 100);
     
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
