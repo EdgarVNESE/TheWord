@@ -1327,7 +1327,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
             const location = parts[1] ? parts[1].trim() : '';
             const area = parts[2] ? parts[2].trim() : '';
             if (!code) return '';
-            const locationPart = location ? `       ${location}` : '';
+            const locationPart = location ? `       Vị trí ${location}` : '';
             const areaPart = area ? `                     Diện tích: ${area}m²` : '';
             return `\t+ Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}.`;
           }
@@ -1398,3 +1398,183 @@ function cleanDoubleCommasInXml(xml) {
 }
 
 module.exports = { generateDocx, applyDotPlaceholder };
+
+
+// Export function to process form data for Excel export
+function processFormDataForExport(data, phMapping = {}) {
+  const processedData = { ...data };
+  
+  // Load land types map
+  const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
+  let landTypeMap = {};
+  try {
+    landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
+  } catch (e) {}
+  
+  // Load land prices data
+  const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
+  let landPricesData = [];
+  try {
+    landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+  } catch (e) {}
+  
+  // Process land price ref fields
+  Object.keys(processedData).forEach(key => {
+    const value = processedData[key];
+    
+    if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
+      let dataArray = [];
+      if (value.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed.length > 0) {
+            if (typeof parsed[0] === 'string') {
+              dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
+            } else if (parsed[0].id) {
+              dataArray = parsed;
+            }
+          }
+        } catch (e) {
+          dataArray = [];
+        }
+      } else if (value.startsWith('lp_')) {
+        dataArray = [{ id: value, position: 1 }];
+      }
+      
+      const landPrices = dataArray.map(item => {
+        const lp = landPricesData.find(lp => lp.id === item.id);
+        return lp ? { ...lp, position: item.position } : null;
+      }).filter(Boolean);
+      
+      if (landPrices.length > 0) {
+        const formatted = landPrices.map((landPrice) => {
+          const parts = [];
+          if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+            parts.push(`đoạn từ ${landPrice.roadFrom}`);
+          }
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+            parts.push(`đến ${landPrice.roadTo}`);
+          }
+          
+          let text;
+          if (parts.length > 0) {
+            text = parts.join(' ');
+          } else {
+            const landType = landPrice.landType || '';
+            const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+            text = isRiceLand ? 'Đất NN' : landType;
+          }
+          
+          const position = landPrice.position || 1;
+          return `Vị trí ${position}: ${text}`;
+        }).join('; ');
+        processedData[key] = formatted;
+      }
+    }
+  });
+  
+  // Find all MDSD_dat variants and their suffixes
+  const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
+  const suffixes = new Set(['']);
+  loaiDatKeys.forEach(k => {
+    // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
+    const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
+    if (numericMatch && numericMatch[1]) {
+      suffixes.add(numericMatch[1]);
+    }
+    
+    // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+    const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2] || '';
+      suffixes.add(`_${letter}${number}`);
+    }
+  });
+  
+  // Process each suffix
+  suffixes.forEach(suffix => {
+    generateLandTypeFormatsForSuffix(processedData, suffix);
+    processLoaiDatFieldsForExcel(processedData, suffix, landTypeMap);
+  });
+  
+  return processedData;
+}
+
+// Process loai dat fields for Excel (different format than Word)
+function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
+  let loaiDatKey, loaiDatSKey, loaiDatDKey;
+  
+  // Handle different suffix patterns
+  if (suffix.startsWith('_')) {
+    // Letter suffix: _M, _C, _M2, _C2, etc.
+    const match = suffix.match(/^_([A-Z])(\d*)$/);
+    if (match) {
+      const letter = match[1];
+      const number = match[2];
+      loaiDatKey = `MDSD_dat_${letter}${number}`;
+      loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
+      loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
+    } else {
+      // Fallback for unexpected patterns
+      loaiDatKey = `MDSD_dat${suffix}`;
+      loaiDatSKey = `MDSD_dat${suffix}_S`;
+      loaiDatDKey = `MDSD_dat${suffix}_D`;
+    }
+  } else {
+    // Numeric or empty suffix
+    loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  }
+  
+  // Process MDSD_dat_S (size format)
+  if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
+    try {
+      const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
+      const formattedPairs = pairs.map(pair => {
+        const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+        if (pipeMatch) {
+          const code = pipeMatch[1].toUpperCase();
+          const area = pipeMatch[2];
+          const landTypeName = landTypeMap[code] || code;
+          return `${area}m²: ${landTypeName}`;
+        }
+        return pair;
+      });
+      data[loaiDatSKey] = formattedPairs.join('; ');
+    } catch (e) {}
+  }
+  
+  // Process MDSD_dat_D (detail format)
+  if (data[loaiDatDKey] && typeof data[loaiDatDKey] === 'string' && data[loaiDatDKey].trim()) {
+    try {
+      const entries = data[loaiDatDKey].split(';').map(e => e.trim()).filter(Boolean);
+      if (entries.length > 0) {
+        const formattedEntries = entries.map((entry, index) => {
+          const parts = entry.split('|');
+          if (parts.length >= 1) {
+            const code = parts[0] ? parts[0].trim() : '';
+            const location = parts[1] ? parts[1].trim() : '';
+            const area = parts[2] ? parts[2].trim() : '';
+            if (!code) return '';
+            const locationPart = location ? ` Vị trí ${location}` : '';
+            const areaPart = area ? ` Diện tích: ${area}m²` : '';
+            return `Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}`;
+          }
+          return '';
+        }).filter(Boolean);
+        data[loaiDatDKey] = formattedEntries.join('; ');
+      } else {
+        data[loaiDatDKey] = '';
+      }
+    } catch (e) {
+      data[loaiDatDKey] = '';
+    }
+  } else if (data[loaiDatDKey] !== undefined) {
+    data[loaiDatDKey] = '';
+  }
+}
+
+module.exports = { processFormDataForExport };

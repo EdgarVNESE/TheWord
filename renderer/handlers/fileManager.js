@@ -1308,7 +1308,7 @@
                   const groupTypeMatch = baseGroupType.match(/^([A-Z]+)/);
                   const groupType = groupTypeMatch ? groupTypeMatch[1] : null;
                   
-                  if (groupType === 'MEN' || groupType === 'INFO') {
+                  if (groupType === 'MEN' || groupType === 'INFO' || groupType === 'LEGAL' || groupType === 'ASSET' || groupType === 'CONTRACT') {
                     if (targetSuffix) {
                       flattenedData[`${fieldName}${targetSuffix}`] = dataToFlatten[fieldName];
                       if (fieldName.endsWith('TXT')) {
@@ -1452,6 +1452,19 @@
               }
             });
           }
+          if (window.baseConfig.fieldMappings.PageInfo) {
+            window.baseConfig.fieldMappings.PageInfo.forEach(mappingDef => {
+              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
+                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
+                if (hasApplicableGroup) {
+                  mappingDef.subgroups.forEach(sg => {
+                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
+                    localStorageSubgroups.add(subgroupId);
+                  });
+                }
+              }
+            });
+          }
         }
 
         const processedPlaceholders = [];
@@ -1523,7 +1536,6 @@
           if (seenPlaceholders.has(actualFieldName)) {return;}
           seenPlaceholders.add(actualFieldName);
           const info = placeholderInfo[actualFieldName] || placeholderInfo[ph];
-          if (info && info.schema === 'PageInfo') {return;}
           let label = ph;
           let schema = 'Unknown';
           if (ph.endsWith('TXT') || ph.toLowerCase().endsWith('txt')) {
@@ -1572,7 +1584,7 @@
             const baseInfo = placeholderInfo[realBaseName];
             if (baseInfo) {
               schema = baseInfo.schema;
-              if (baseInfo.schema === 'LandInfo' && baseMatch) {
+              if ((baseInfo.schema === 'LandInfo' || baseInfo.schema === 'LegalInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') && baseMatch) {
                 label = `${baseInfo.label} ${baseMatch[2]}`;
               } else {
                 label = baseInfo.label;
@@ -1583,7 +1595,7 @@
               const fallbackInfo = placeholderInfo[baseWithoutSuffix];
               if (fallbackInfo) {
                 schema = fallbackInfo.schema;
-                if (fallbackInfo.schema === 'LandInfo' && suffixMatch) {
+                if ((fallbackInfo.schema === 'LandInfo' || fallbackInfo.schema === 'LegalInfo' || fallbackInfo.schema === 'AssetInfo' || fallbackInfo.schema === 'ContractInfo' || fallbackInfo.schema === 'PageInfo') && suffixMatch) {
                   label = `${fallbackInfo.label} ${suffixMatch[1]}`;
                 } else {
                   label = fallbackInfo.label;
@@ -1617,7 +1629,7 @@
                 label = `Họ và tên ${number}`;
               } else {
                 if (baseInfo) {
-                  if (baseInfo.schema === 'LandInfo') {
+                  if (baseInfo.schema === 'LandInfo' || baseInfo.schema === 'LegalInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') {
                     label = `${baseInfo.label} ${number}`;
                   } else {
                     label = baseInfo.label;
@@ -1640,21 +1652,59 @@
 
         const loaiDatGroups = {};
         placeholdersWithLabels.forEach(p => {
-          const match = p.name.match(/^(MDSD_dat(?:_D|_S)?)(\d*)$/);
+          const match = p.name.match(/^MDSD_dat(?:_([A-Z]))?(?:_([SD]))?(\d*)$/);
           if (match) {
-            const variant = match[1];
-            const suffix = match[2];
-            const key = `MDSD_dat${suffix}`;
-            if (!loaiDatGroups[key]) {loaiDatGroups[key] = [];}
-            loaiDatGroups[key].push({ placeholder: p, variant });
+            const letter = match[1] || '';
+            const sizeDetail = match[2] || '';
+            const numSuffix = match[3] || '';
+            
+            const baseKey = `MDSD_dat${letter ? `_${letter}` : ''}${numSuffix}`;
+            const variantType = sizeDetail ? `_${sizeDetail}` : '';
+            const fullVariant = `MDSD_dat${letter ? `_${letter}` : ''}${variantType}`;
+            
+            if (!loaiDatGroups[baseKey]) {loaiDatGroups[baseKey] = [];}
+            loaiDatGroups[baseKey].push({ placeholder: p, variant: fullVariant });
           }
         });
         
         const toRemove = new Set();
         Object.values(loaiDatGroups).forEach(group => {
           if (group.length > 1) {
-            const priority = { 'MDSD_dat_D': 3, 'MDSD_dat_S': 2, 'MDSD_dat': 1 };
-            group.sort((a, b) => (priority[b.variant] || 0) - (priority[a.variant] || 0));
+            const priority = { 
+              'MDSD_dat_D': 3, 'MDSD_dat_S': 2, 'MDSD_dat': 1,
+              'MDSD_dat_M_D': 3, 'MDSD_dat_M_S': 2, 'MDSD_dat_M': 1,
+              'MDSD_dat_A_D': 3, 'MDSD_dat_A_S': 2, 'MDSD_dat_A': 1,
+              'MDSD_dat_B_D': 3, 'MDSD_dat_B_S': 2, 'MDSD_dat_B': 1,
+              'MDSD_dat_C_D': 3, 'MDSD_dat_C_S': 2, 'MDSD_dat_C': 1,
+              'MDSD_dat_D_D': 3, 'MDSD_dat_D_S': 2, 'MDSD_dat_D': 1,
+              'MDSD_dat_E_D': 3, 'MDSD_dat_E_S': 2, 'MDSD_dat_E': 1,
+              'MDSD_dat_F_D': 3, 'MDSD_dat_F_S': 2, 'MDSD_dat_F': 1,
+              'MDSD_dat_G_D': 3, 'MDSD_dat_G_S': 2, 'MDSD_dat_G': 1,
+              'MDSD_dat_H_D': 3, 'MDSD_dat_H_S': 2, 'MDSD_dat_H': 1,
+              'MDSD_dat_I_D': 3, 'MDSD_dat_I_S': 2, 'MDSD_dat_I': 1,
+              'MDSD_dat_J_D': 3, 'MDSD_dat_J_S': 2, 'MDSD_dat_J': 1,
+              'MDSD_dat_K_D': 3, 'MDSD_dat_K_S': 2, 'MDSD_dat_K': 1,
+              'MDSD_dat_L_D': 3, 'MDSD_dat_L_S': 2, 'MDSD_dat_L': 1,
+              'MDSD_dat_N_D': 3, 'MDSD_dat_N_S': 2, 'MDSD_dat_N': 1,
+              'MDSD_dat_O_D': 3, 'MDSD_dat_O_S': 2, 'MDSD_dat_O': 1,
+              'MDSD_dat_P_D': 3, 'MDSD_dat_P_S': 2, 'MDSD_dat_P': 1,
+              'MDSD_dat_Q_D': 3, 'MDSD_dat_Q_S': 2, 'MDSD_dat_Q': 1,
+              'MDSD_dat_R_D': 3, 'MDSD_dat_R_S': 2, 'MDSD_dat_R': 1,
+              'MDSD_dat_T_D': 3, 'MDSD_dat_T_S': 2, 'MDSD_dat_T': 1,
+              'MDSD_dat_U_D': 3, 'MDSD_dat_U_S': 2, 'MDSD_dat_U': 1,
+              'MDSD_dat_V_D': 3, 'MDSD_dat_V_S': 2, 'MDSD_dat_V': 1,
+              'MDSD_dat_W_D': 3, 'MDSD_dat_W_S': 2, 'MDSD_dat_W': 1,
+              'MDSD_dat_X_D': 3, 'MDSD_dat_X_S': 2, 'MDSD_dat_X': 1,
+              'MDSD_dat_Y_D': 3, 'MDSD_dat_Y_S': 2, 'MDSD_dat_Y': 1,
+              'MDSD_dat_Z_D': 3, 'MDSD_dat_Z_S': 2, 'MDSD_dat_Z': 1
+            };
+            
+            group.sort((a, b) => {
+              const priorityA = priority[a.variant] || 0;
+              const priorityB = priority[b.variant] || 0;
+              return priorityB - priorityA;
+            });
+            
             for (let i = 1; i < group.length; i++) {
               toRemove.add(group[i].placeholder.name);
             }
@@ -1673,18 +1723,40 @@
         
         placeholdersWithData.sort((a, b) => {
           const schemaOrder = { 'PersonalInfo': 1, 'LegalInfo': 2,'LandInfo': 3, 'AssetInfo': 4, 'ContractInfo': 5,'PageInfo': 6, 'Unknown': 999 };
-          const orderA = schemaOrder[a.schema] || 999;
-          const orderB = schemaOrder[b.schema] || 999;
-          if (orderA !== orderB) {return orderA - orderB;}
+          
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);
             if (!match) {return 0;}
             return parseInt(match[1]);
           };
           const getBaseName = (name) => {return name.replace(/\d+$/, '');};
+          
           const suffixA = getNumericSuffix(a.name);
           const suffixB = getNumericSuffix(b.name);
+          
+          if (a.schema === 'PersonalInfo' && b.schema !== 'PersonalInfo') {
+            return -1;
+          }
+          if (a.schema !== 'PersonalInfo' && b.schema === 'PersonalInfo') {
+            return 1;
+          }
+          
+          if (a.schema === 'PersonalInfo' && b.schema === 'PersonalInfo') {
+            if (suffixA !== suffixB) {return suffixA - suffixB;}
+            const baseA = getBaseName(a.name);
+            const baseB = getBaseName(b.name);
+            const fieldOrderA = fieldOrder[baseA] || 999;
+            const fieldOrderB = fieldOrder[baseB] || 999;
+            if (fieldOrderA !== fieldOrderB) {return fieldOrderA - fieldOrderB;}
+            return baseA.localeCompare(baseB);
+          }
+          
           if (suffixA !== suffixB) {return suffixA - suffixB;}
+          
+          const orderA = schemaOrder[a.schema] || 999;
+          const orderB = schemaOrder[b.schema] || 999;
+          if (orderA !== orderB) {return orderA - orderB;}
+          
           const baseA = getBaseName(a.name);
           const baseB = getBaseName(b.name);
           const fieldOrderA = fieldOrder[baseA] || 999;

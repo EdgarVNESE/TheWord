@@ -1373,7 +1373,7 @@ function setupLandTypeDetailInput(container, inputId) {
       codeSpan.textContent = tag.code;
       const locationSpan = document.createElement('span');
       locationSpan.className = 'tag-location';
-      locationSpan.textContent = tag.location ? ` - ${tag.location}` : '';
+      locationSpan.textContent = tag.location ? ` - Vị trí ${tag.location}` : '';
       const areaSpan = document.createElement('span');
       areaSpan.className = 'tag-area';
       areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';

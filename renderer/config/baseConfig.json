@@ -71,7 +71,9 @@
         {"name":"TDCSPL","order":5,"label":"Thay đổi cơ sở pháp lý","type":"multi-date"},
         {"name":"Tluc_so","label":"Số trích lục","type":"text","order":6,"required":false},
         {"name":"Cquan_capTL","label":"Cơ quan cấp trích lục","type":"select-or-textarea","order":7,"required":false,"options":[]},
-        {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":8,"required":false}
+        {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":8,"required":false},
+        {"name":"B_goc","label":"Bản gốc ","type":"number","order":9,"required":false},
+        {"name":"B_sao","label":"Bản sao","type":"number","order":9,"required":false}
       ]
     },
     "LandInfo": {
@@ -165,8 +167,6 @@
         {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":7,"required":false,"readonly":true},
         {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":8,"required":false},
         {"name":"So_tienTU","label":"Số tiền tạm ứng","type":"currency","order":8,"required":false},
-        {"name":"B_goc","label":"Bản gốc ","type":"number","order":9,"required":false},
-        {"name":"B_sao","label":"Bản sao","type":"number","order":9,"required":false},
         {"name":"Resp","order":10,"label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":true,"aliases":"TNT"},
         {"name":"Money","order":10,"label":"Giá chuyển nhượng","type":"currency","placeholder":"Số tiền","required":true,"aliases":"So_tien"},
         {"name":"AddressTBT","order":11,"label":"Địa chỉ thông báo thuế","type":"address-select","aliases":"Dchi_TBT"}
@@ -343,8 +343,13 @@
       {
         "applicableGroups": ["PAGE"],
         "subgroups": [
-          {"id":"HOME","label":"Thông tin cơ quan QLNN","visible":true}
-        ]
+          {"id":"HOME","label":"Thông tin cơ quan QLNN","visible":true},
+          {"id":"HOME2","label":"Thông tin cơ quan QLNN 2","visible":false},
+          {"id":"HOME3","label":"Thông tin cơ quan QLNN 3","visible":false},
+          {"id":"HOME4","label":"Thông tin cơ quan QLNN 4","visible":false},
+          {"id":"HOME5","label":"Thông tin cơ quan QLNN 5","visible":false}
+        ],
+        "suffixes": ["","2","3","4","5"]
       }
     ]
   }
