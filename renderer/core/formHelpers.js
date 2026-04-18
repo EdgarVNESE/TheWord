@@ -1025,14 +1025,8 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       dropdown.querySelectorAll('.village-item').forEach((el, idx) => {
         const nameSpan = el.querySelector('.village-name');
         const deleteBtn = el.querySelector('.village-delete-btn');
-        
-        // Set flag on mousedown to prevent blur from saving wrong value
-        nameSpan.onmousedown = () => {
-          villageInput._selectedFromDropdown = true;
-        };
-        
+        nameSpan.onmousedown = () => {villageInput._selectedFromDropdown = true;};
         nameSpan.onclick = () => onSelect(items[idx]);
-        
         deleteBtn.onclick = async (e) => {
           e.stopPropagation();
           const villageName = deleteBtn.getAttribute('data-village');
@@ -1653,14 +1647,11 @@ function reSetupAllInputs() {
   setupAddressSelects();
   setupTabNavigation();
   
-  // Setup multi-date fields
   document.querySelectorAll('input[data-type="multi-date"]').forEach(hiddenInput => {
     const inputId = hiddenInput.id;
     const containerId = `${inputId}_container`;
     const ph = hiddenInput.getAttribute('data-ph');
-    if (window.setupMultiDateField) {
-      window.setupMultiDateField(containerId, inputId, ph);
-    }
+    if (window.setupMultiDateField) {window.setupMultiDateField(containerId, inputId, ph);}
   });
   
   if (typeof window.setupAddressCopyPaste === 'function') {window.setupAddressCopyPaste();}
@@ -2646,7 +2637,6 @@ function setupPriceLandAutoUpdate() {
       });
       
       landPriceRefInput.value = priceTexts.join('|');
-      
       const chipsHtml = landPrices.map(lp => {
         const position = lp.position || 1;
         const priceField = `vt${position}`;
@@ -2660,7 +2650,6 @@ function setupPriceLandAutoUpdate() {
           </div>
         `;
       }).join('');
-      
       displayContainer.innerHTML = chipsHtml;
       landPriceRefInput.dispatchEvent(new Event('input', { bubbles: true }));
     } catch (e) {
@@ -2699,7 +2688,6 @@ function setupPriceLandAutoUpdate() {
   document.addEventListener('change', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-type')) return;
-    
     const dataType = target.getAttribute('data-type');
     if (dataType === 'land_price_ref') {
       const ph = target.getAttribute('data-ph');
@@ -2723,7 +2711,6 @@ function setupPriceLandAutoUpdate() {
       }
     });
   }
-  
   window.addEventListener('form-rendered', recalculateAllPriceLand);
   window.addEventListener('subgroup-added', recalculateAllPriceLand);
   window.addEventListener('data-filled', recalculateAllPriceLand);
@@ -2737,9 +2724,6 @@ if (document.readyState === 'loading') {
 }
 
 window.setupPriceLandAutoUpdate = setupPriceLandAutoUpdate; 
-
-
-// Multi-date field handler
 function setupMultiDateField(containerId, hiddenInputId, ph) {
   const container = document.getElementById(containerId);
   const hiddenInput = document.getElementById(hiddenInputId);
@@ -2748,10 +2732,7 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
   const addBtn = document.getElementById(`${hiddenInputId}_addBtn`);
   
   if (!container || !hiddenInput || !chipsContainer || !dateInput || !addBtn) return;
-  
   let dates = [];
-  
-  // Load existing dates from hidden input
   if (hiddenInput.value) {
     try {
       dates = JSON.parse(hiddenInput.value);
@@ -2773,10 +2754,7 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
       chipsContainer.appendChild(chip);
     });
     
-    // Update hidden input
     hiddenInput.value = JSON.stringify(dates);
-    
-    // Add remove listeners
     chipsContainer.querySelectorAll('.multi-date-chip-remove').forEach(btn => {
       btn.addEventListener('click', () => {
         const index = parseInt(btn.dataset.index);
@@ -2789,8 +2767,6 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
   function addDate() {
     const dateValue = dateInput.value.trim();
     if (!dateValue) return;
-    
-    // Check if date already exists
     if (dates.includes(dateValue)) {
       if (window.showWarning) {
         window.showWarning('Ngày này đã được thêm');
@@ -2801,17 +2777,10 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
     dates.push(dateValue);
     renderChips();
     dateInput.value = '';
-    
-    // Trigger flatpickr clear if exists
-    if (dateInput._flatpickr) {
-      dateInput._flatpickr.clear();
-    }
+    if (dateInput._flatpickr) {dateInput._flatpickr.clear();}
   }
   
-  // Add button click
   addBtn.addEventListener('click', addDate);
-  
-  // Enter key on date input
   dateInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -2819,12 +2788,9 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
     }
   });
   
-  // Enable/disable add button based on input
   dateInput.addEventListener('input', () => {
     addBtn.disabled = !dateInput.value.trim();
   });
-  
-  // Initial button state
   addBtn.disabled = true;
 }
 

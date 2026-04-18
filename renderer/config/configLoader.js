@@ -19,12 +19,9 @@ async function loadBaseConfig() {
 
 async function loadFolderConfig(folderPath, forceReload = false) {
   try {
-    // Decode URL-encoded path to handle Unicode characters (Vietnamese)
     const decodedFolderPath = decodeURIComponent(folderPath);
-    
     if (forceReload && configCache[decodedFolderPath]) {delete configCache[decodedFolderPath];}
     if (configCache[decodedFolderPath]) {return configCache[decodedFolderPath];}
-    
     const configPath = path.join(decodedFolderPath, 'config.json');
     const configExists = await ipcRenderer.invoke('check-file-exists', configPath);
     if (!configExists) {return null;}

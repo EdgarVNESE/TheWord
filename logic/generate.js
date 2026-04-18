@@ -816,8 +816,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       const fieldInfo = options.phMapping ? options.phMapping[k] : null;
       const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
       if (isHTSDCustomField && typeof data[k] === 'object') return;
-      
-      // Handle multi-date fields - convert JSON array to comma-separated string
       const isMultiDateField = fieldInfo && fieldInfo.type === 'multi-date';
       if (isMultiDateField && typeof data[k] === 'string' && data[k].startsWith('[')) {
         try {
@@ -827,9 +825,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           } else {
             data[k] = '';
           }
-        } catch (e) {
-          // If parse fails, keep original value
-        }
+        } catch (e) {}
       }
       
       if (typeof data[k] === 'string') {
@@ -856,13 +852,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
     const suffixes = new Set(['']);
     loaiDatKeys.forEach(k => {
-      // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
       const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
-      if (numericMatch && numericMatch[1]) {
-        suffixes.add(numericMatch[1]);
-      }
-      
-      // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+      if (numericMatch && numericMatch[1]) {suffixes.add(numericMatch[1]);}
       const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
       if (letterMatch) {
         const letter = letterMatch[1];
@@ -943,9 +934,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     suffixes.forEach(suffix => {
-      // First, generate all land type formats from available data
       generateLandTypeFormatsForSuffix(data, suffix);
-      // Then process the formatting
       processLoaiDatFields(data, suffix, landTypeMap);
       processTDCSPLField(data, suffix);
     });
@@ -1129,10 +1118,7 @@ function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
 
 function generateLandTypeFormatsForSuffix(data, suffix) {
   let loaiDatKey, loaiDatSKey, loaiDatDKey;
-  
-  // Handle different suffix patterns
   if (suffix.startsWith('_')) {
-    // Letter suffix: _M, _C, _M2, _C2, etc.
     const match = suffix.match(/^_([A-Z])(\d*)$/);
     if (match) {
       const letter = match[1];
@@ -1141,13 +1127,11 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
       loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
       loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
     } else {
-      // Fallback for unexpected patterns
       loaiDatKey = `MDSD_dat${suffix}`;
       loaiDatSKey = `MDSD_dat${suffix}_S`;
       loaiDatDKey = `MDSD_dat${suffix}_D`;
     }
   } else {
-    // Numeric or empty suffix
     loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
@@ -1164,18 +1148,14 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   const loaiDat = data[loaiDatKey];
   const loaiDatS = data[loaiDatSKey];
   const loaiDatD = data[loaiDatDKey];
-  
-  // Check which field has the most detailed information
   const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
     const parts = e.split('|');
     return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
   });
   
   const hasDetailInS = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
-  
   let sourceValue = null;
   let sourceType = null;
-  
   if (hasDetailInD) {
     sourceValue = loaiDatD;
     sourceType = 'D';
@@ -1192,10 +1172,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     sourceValue = loaiDat;
     sourceType = 'basic';
   }
-  
   if (!sourceValue) return;
-  
-  // Generate missing fields based on the source
   if (!loaiDat || !loaiDat.trim()) {
     if (sourceType === 'D') {
       data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
@@ -1278,10 +1255,7 @@ function convertLoaiDatBasicToS(loaiDat) {
 
 function processLoaiDatFields(data, suffix, landTypeMap) {
   let loaiDatKey, loaiDatSKey, loaiDatDKey;
-  
-  // Handle different suffix patterns
   if (suffix.startsWith('_')) {
-    // Letter suffix: _M, _C, _M2, _C2, etc.
     const match = suffix.match(/^_([A-Z])(\d*)$/);
     if (match) {
       const letter = match[1];
@@ -1290,13 +1264,11 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
       loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
       loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
     } else {
-      // Fallback for unexpected patterns
       loaiDatKey = `MDSD_dat${suffix}`;
       loaiDatSKey = `MDSD_dat${suffix}_S`;
       loaiDatDKey = `MDSD_dat${suffix}_D`;
     }
   } else {
-    // Numeric or empty suffix
     loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
@@ -1397,31 +1369,23 @@ function cleanDoubleCommasInXml(xml) {
   });
 }
 
-module.exports = { generateDocx, applyDotPlaceholder };
+module.exports = { generateDocx, applyDotPlaceholder, processFormDataForExport };
 
-
-// Export function to process form data for Excel export
 function processFormDataForExport(data, phMapping = {}) {
   const processedData = { ...data };
-  
-  // Load land types map
   const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
   let landTypeMap = {};
   try {
     landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
   } catch (e) {}
-  
-  // Load land prices data
   const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
   let landPricesData = [];
   try {
     landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
   } catch (e) {}
   
-  // Process land price ref fields
   Object.keys(processedData).forEach(key => {
     const value = processedData[key];
-    
     if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
       let dataArray = [];
       if (value.startsWith('[')) {
@@ -1440,12 +1404,10 @@ function processFormDataForExport(data, phMapping = {}) {
       } else if (value.startsWith('lp_')) {
         dataArray = [{ id: value, position: 1 }];
       }
-      
       const landPrices = dataArray.map(item => {
         const lp = landPricesData.find(lp => lp.id === item.id);
         return lp ? { ...lp, position: item.position } : null;
       }).filter(Boolean);
-      
       if (landPrices.length > 0) {
         const formatted = landPrices.map((landPrice) => {
           const parts = [];
@@ -1456,7 +1418,6 @@ function processFormDataForExport(data, phMapping = {}) {
           if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
             parts.push(`đến ${landPrice.roadTo}`);
           }
-          
           let text;
           if (parts.length > 0) {
             text = parts.join(' ');
@@ -1465,7 +1426,6 @@ function processFormDataForExport(data, phMapping = {}) {
             const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
             text = isRiceLand ? 'Đất NN' : landType;
           }
-          
           const position = landPrice.position || 1;
           return `Vị trí ${position}: ${text}`;
         }).join('; ');
@@ -1474,17 +1434,11 @@ function processFormDataForExport(data, phMapping = {}) {
     }
   });
   
-  // Find all MDSD_dat variants and their suffixes
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = new Set(['']);
   loaiDatKeys.forEach(k => {
-    // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
     const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
-    if (numericMatch && numericMatch[1]) {
-      suffixes.add(numericMatch[1]);
-    }
-    
-    // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+    if (numericMatch && numericMatch[1]) {suffixes.add(numericMatch[1]);}
     const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
     if (letterMatch) {
       const letter = letterMatch[1];
@@ -1492,23 +1446,16 @@ function processFormDataForExport(data, phMapping = {}) {
       suffixes.add(`_${letter}${number}`);
     }
   });
-  
-  // Process each suffix
   suffixes.forEach(suffix => {
     generateLandTypeFormatsForSuffix(processedData, suffix);
     processLoaiDatFieldsForExcel(processedData, suffix, landTypeMap);
   });
-  
   return processedData;
 }
 
-// Process loai dat fields for Excel (different format than Word)
 function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
   let loaiDatKey, loaiDatSKey, loaiDatDKey;
-  
-  // Handle different suffix patterns
   if (suffix.startsWith('_')) {
-    // Letter suffix: _M, _C, _M2, _C2, etc.
     const match = suffix.match(/^_([A-Z])(\d*)$/);
     if (match) {
       const letter = match[1];
@@ -1517,19 +1464,16 @@ function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
       loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
       loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
     } else {
-      // Fallback for unexpected patterns
       loaiDatKey = `MDSD_dat${suffix}`;
       loaiDatSKey = `MDSD_dat${suffix}_S`;
       loaiDatDKey = `MDSD_dat${suffix}_D`;
     }
   } else {
-    // Numeric or empty suffix
     loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
     loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
   }
   
-  // Process MDSD_dat_S (size format)
   if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {
       const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
@@ -1547,7 +1491,6 @@ function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
     } catch (e) {}
   }
   
-  // Process MDSD_dat_D (detail format)
   if (data[loaiDatDKey] && typeof data[loaiDatDKey] === 'string' && data[loaiDatDKey].trim()) {
     try {
       const entries = data[loaiDatDKey].split(';').map(e => e.trim()).filter(Boolean);
@@ -1576,5 +1519,3 @@ function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
     data[loaiDatDKey] = '';
   }
 }
-
-module.exports = { processFormDataForExport };
