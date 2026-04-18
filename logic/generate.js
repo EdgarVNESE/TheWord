@@ -853,11 +853,22 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
     } catch (e) {}
     
-    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(_[SD])?(\d*)$/));
+    const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
     const suffixes = new Set(['']);
     loaiDatKeys.forEach(k => {
-      const match = k.match(/^MDSD_dat(_[SD])?(\d+)$/);
-      if (match && match[2]) suffixes.add(match[2]);
+      // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
+      const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
+      if (numericMatch && numericMatch[1]) {
+        suffixes.add(numericMatch[1]);
+      }
+      
+      // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+      const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
+      if (letterMatch) {
+        const letter = letterMatch[1];
+        const number = letterMatch[2] || '';
+        suffixes.add(`_${letter}${number}`);
+      }
     });
     
     const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
@@ -932,6 +943,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     suffixes.forEach(suffix => {
+      // First, generate all land type formats from available data
+      generateLandTypeFormatsForSuffix(data, suffix);
+      // Then process the formatting
       processLoaiDatFields(data, suffix, landTypeMap);
       processTDCSPLField(data, suffix);
     });
@@ -1113,10 +1127,180 @@ function applyDotPlaceholder(data, phMapping, visibleSubgroups) {
   return processedData;
 }
 
+function generateLandTypeFormatsForSuffix(data, suffix) {
+  let loaiDatKey, loaiDatSKey, loaiDatDKey;
+  
+  // Handle different suffix patterns
+  if (suffix.startsWith('_')) {
+    // Letter suffix: _M, _C, _M2, _C2, etc.
+    const match = suffix.match(/^_([A-Z])(\d*)$/);
+    if (match) {
+      const letter = match[1];
+      const number = match[2];
+      loaiDatKey = `MDSD_dat_${letter}${number}`;
+      loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
+      loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
+    } else {
+      // Fallback for unexpected patterns
+      loaiDatKey = `MDSD_dat${suffix}`;
+      loaiDatSKey = `MDSD_dat${suffix}_S`;
+      loaiDatDKey = `MDSD_dat${suffix}_D`;
+    }
+  } else {
+    // Numeric or empty suffix
+    loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  }
+  
+  const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
+  const hasLoaiDatS = data.hasOwnProperty(loaiDatSKey);
+  const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
+  
+  if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) {
+    return;
+  }
+  
+  const loaiDat = data[loaiDatKey];
+  const loaiDatS = data[loaiDatSKey];
+  const loaiDatD = data[loaiDatDKey];
+  
+  // Check which field has the most detailed information
+  const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
+    const parts = e.split('|');
+    return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
+  });
+  
+  const hasDetailInS = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
+  
+  let sourceValue = null;
+  let sourceType = null;
+  
+  if (hasDetailInD) {
+    sourceValue = loaiDatD;
+    sourceType = 'D';
+  } else if (hasDetailInS) {
+    sourceValue = loaiDatS;
+    sourceType = 'S';
+  } else if (loaiDatD && loaiDatD.trim()) {
+    sourceValue = loaiDatD;
+    sourceType = 'D';
+  } else if (loaiDatS && loaiDatS.trim()) {
+    sourceValue = loaiDatS;
+    sourceType = 'S';
+  } else if (loaiDat && loaiDat.trim()) {
+    sourceValue = loaiDat;
+    sourceType = 'basic';
+  }
+  
+  if (!sourceValue) return;
+  
+  // Generate missing fields based on the source
+  if (!loaiDat || !loaiDat.trim()) {
+    if (sourceType === 'D') {
+      data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
+    } else if (sourceType === 'S') {
+      data[loaiDatKey] = convertLoaiDatStoBasic(sourceValue);
+    }
+  }
+  
+  if (!loaiDatS || !loaiDatS.trim()) {
+    if (sourceType === 'D') {
+      data[loaiDatSKey] = convertLoaiDatDtoS(sourceValue);
+    } else if (sourceType === 'basic') {
+      data[loaiDatSKey] = convertLoaiDatBasicToS(sourceValue);
+    }
+  }
+  
+  if (!loaiDatD || !loaiDatD.trim()) {
+    if (sourceType === 'S') {
+      data[loaiDatDKey] = convertLoaiDatStoD(sourceValue);
+    } else if (sourceType === 'basic') {
+      data[loaiDatDKey] = convertLoaiDatBasicToD(sourceValue);
+    }
+  }
+}
+
+function convertLoaiDatDtoS(loaiDatD) {
+  const entries = loaiDatD.split(';').map(e => e.trim()).filter(Boolean);
+  return entries.map(entry => {
+    const parts = entry.split('|');
+    const code = parts[0] ? parts[0].trim() : '';
+    const area = parts[2] ? parts[2].trim() : '';
+    return area ? `${code}|${area}` : code;
+  }).filter(Boolean).join(';');
+}
+
+function convertLoaiDatDtoBasic(loaiDatD) {
+  const entries = loaiDatD.split(';').map(e => e.trim()).filter(Boolean);
+  const codes = entries.map(entry => {
+    const parts = entry.split('|');
+    return parts[0] ? parts[0].trim() : '';
+  }).filter(Boolean);
+  return codes.join('+');
+}
+
+function convertLoaiDatStoD(loaiDatS) {
+  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
+  return entries.map(entry => {
+    const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+    if (pipeMatch) {
+      return `${pipeMatch[1]}||${pipeMatch[2]}`;
+    }
+    const codeMatch = entry.match(/^([A-Z]+)$/i);
+    if (codeMatch) {
+      return `${codeMatch[1]}||`;
+    }
+    return `${entry}||`;
+  }).join(';');
+}
+
+function convertLoaiDatStoBasic(loaiDatS) {
+  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
+  const codes = entries.map(entry => {
+    const pipeMatch = entry.match(/^([A-Z]+)\|/i);
+    if (pipeMatch) return pipeMatch[1];
+    const codeMatch = entry.match(/^([A-Z]+)$/i);
+    return codeMatch ? codeMatch[1] : '';
+  }).filter(Boolean);
+  return codes.join('+');
+}
+
+function convertLoaiDatBasicToD(loaiDat) {
+  const codes = loaiDat.split('+').map(c => c.trim()).filter(Boolean);
+  return codes.map(code => `${code}||`).join(';');
+}
+
+function convertLoaiDatBasicToS(loaiDat) {
+  const codes = loaiDat.split('+').map(c => c.trim()).filter(Boolean);
+  return codes.join(';');
+}
+
 function processLoaiDatFields(data, suffix, landTypeMap) {
-  const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-  const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-  const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  let loaiDatKey, loaiDatSKey, loaiDatDKey;
+  
+  // Handle different suffix patterns
+  if (suffix.startsWith('_')) {
+    // Letter suffix: _M, _C, _M2, _C2, etc.
+    const match = suffix.match(/^_([A-Z])(\d*)$/);
+    if (match) {
+      const letter = match[1];
+      const number = match[2];
+      loaiDatKey = `MDSD_dat_${letter}${number}`;
+      loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
+      loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
+    } else {
+      // Fallback for unexpected patterns
+      loaiDatKey = `MDSD_dat${suffix}`;
+      loaiDatSKey = `MDSD_dat${suffix}_S`;
+      loaiDatDKey = `MDSD_dat${suffix}_D`;
+    }
+  } else {
+    // Numeric or empty suffix
+    loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  }
   
   if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {

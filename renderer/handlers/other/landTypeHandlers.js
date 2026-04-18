@@ -11,10 +11,29 @@ function setupLandTypeSync() {
   
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
-    const suffix = detailPh.replace('MDSD_dat_D', '');
-    const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-    const basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    let suffix = '';
+    let sizePh = '';
+    let basicPh = '';
+    let thsdPh = '';
+    
+    // Handle different suffix patterns
+    // Pattern 1: MDSD_dat_{LETTER}_D{NUMBER} (e.g., MDSD_dat_M_D, MDSD_dat_M_D2)
+    const letterMatch = detailPh.match(/^MDSD_dat_([A-Z])_D(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2];
+      suffix = `_${letter}${number}`;
+      sizePh = `MDSD_dat${suffix}_S`;
+      basicPh = `MDSD_dat${suffix}`;
+      thsdPh = `THSD_dat${letter}${number}`; // THSD_datM or THSD_datM2
+    } 
+    // Pattern 2: MDSD_dat_D2, MDSD_dat_D3, etc. (numeric suffix)
+    else if (detailPh.startsWith('MDSD_dat_D')) {
+      suffix = detailPh.replace('MDSD_dat_D', '');
+      sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+      basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+      thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    }
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
@@ -87,6 +106,10 @@ function setupLandTypeSync() {
     const syncToTHSD = (event) => {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (!thsdInput) return;
+      // Don't overwrite if manually filled from saved data
+      if (thsdInput.getAttribute('data-manual-filled') === 'true') {
+        return;
+      }
       if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
       let landCodes = [];
       if (loaiDatDInput && loaiDatDInput.value) {
@@ -131,14 +154,38 @@ function setupLandTypeSync() {
     loaiDatDInput.addEventListener('input', syncToTHSD);
     loaiDatDInput.addEventListener('change', syncToTHSD);
     
+    // Clear manual-filled flag when user manually changes land type
+    loaiDatDInput.addEventListener('input', () => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (thsdInput) {
+        thsdInput.removeAttribute('data-manual-filled');
+      }
+    });
+    
     if (loaiDatSInput) {
       loaiDatSInput.addEventListener('input', syncToTHSD);
       loaiDatSInput.addEventListener('change', syncToTHSD);
+      
+      // Clear manual-filled flag when user manually changes land type
+      loaiDatSInput.addEventListener('input', () => {
+        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+        if (thsdInput) {
+          thsdInput.removeAttribute('data-manual-filled');
+        }
+      });
     }
     
     if (loaiDatInput) {
       loaiDatInput.addEventListener('input', syncToTHSD);
       loaiDatInput.addEventListener('change', syncToTHSD);
+      
+      // Clear manual-filled flag when user manually changes land type
+      loaiDatInput.addEventListener('input', () => {
+        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+        if (thsdInput) {
+          thsdInput.removeAttribute('data-manual-filled');
+        }
+      });
     }
   });
   setupStandaloneLandTypeToTHSD();
@@ -152,7 +199,6 @@ function setupStandaloneLandTypeToTHSD() {
   });
   
   const allLoaiDatFInputs = document.querySelectorAll('input[data-type="land_type_size"]');
-  console.log(`[setupStandaloneLandTypeToTHSD] Found ${allLoaiDatFInputs.length} land_type_size fields:`, Array.from(allLoaiDatFInputs).map(el => el.getAttribute('data-ph')));
   
   allLoaiDatFInputs.forEach(loaiDatSInput => {
     const sizePh = loaiDatSInput.getAttribute('data-ph');
@@ -163,12 +209,26 @@ function setupStandaloneLandTypeToTHSD() {
     let detailPh = 'MDSD_dat_D';
     let basicPh = 'MDSD_dat';
     
-    if (sizePh.startsWith('MDSD_dat_S')) {
+    // Handle different suffix patterns
+    // Pattern 1: MDSD_dat_{LETTER}_S{NUMBER} (e.g., MDSD_dat_M_S, MDSD_dat_M_S2)
+    const letterMatch = sizePh.match(/^MDSD_dat_([A-Z])_S(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2];
+      suffix = `_${letter}${number}`;
+      thsdPh = `THSD_dat${letter}${number}`; // THSD_datM or THSD_datM2
+      detailPh = `MDSD_dat${suffix}_D`;
+      basicPh = `MDSD_dat${suffix}`;
+    }
+    // Pattern 2: MDSD_dat_S2, MDSD_dat_S3, etc. (numeric suffix)
+    else if (sizePh.startsWith('MDSD_dat_S')) {
       suffix = sizePh.replace('MDSD_dat_S', '');
       thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
       detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
       basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    } else if (sizePh.match(/^MDSD_dat_([A-Z]+)(\d*)$/)) {
+    } 
+    // Pattern 3: MDSD_dat_{LETTER}{NUMBER} (legacy pattern)
+    else if (sizePh.match(/^MDSD_dat_([A-Z]+)(\d*)$/)) {
       const match = sizePh.match(/^MDSD_dat_([A-Z]+)(\d*)$/);
       if (match) {
         const letterSuffix = match[1];
@@ -185,7 +245,10 @@ function setupStandaloneLandTypeToTHSD() {
     const syncToTHSD = (event) => {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (!thsdInput) {
-        console.warn(`[setupStandaloneLandTypeToTHSD] Không tìm thấy field THSD: ${thsdPh} cho field MDSD: ${sizePh}`);
+        return;
+      }
+      // Don't overwrite if manually filled from saved data
+      if (thsdInput.getAttribute('data-manual-filled') === 'true') {
         return;
       }
       if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
@@ -222,9 +285,26 @@ function setupStandaloneLandTypeToTHSD() {
     };
     loaiDatSInput.addEventListener('input', syncToTHSD);
     loaiDatSInput.addEventListener('change', syncToTHSD);
+    
+    // Clear manual-filled flag when user manually changes land type
+    loaiDatSInput.addEventListener('input', () => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (thsdInput) {
+        thsdInput.removeAttribute('data-manual-filled');
+      }
+    });
+    
     if (loaiDatInput) {
       loaiDatInput.addEventListener('input', syncToTHSD);
       loaiDatInput.addEventListener('change', syncToTHSD);
+      
+      // Clear manual-filled flag when user manually changes land type
+      loaiDatInput.addEventListener('input', () => {
+        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+        if (thsdInput) {
+          thsdInput.removeAttribute('data-manual-filled');
+        }
+      });
     }
 
     loaiDatSInput.dataset.thsdSetup = 'true';
@@ -233,10 +313,30 @@ function setupStandaloneLandTypeToTHSD() {
   const allLoaiDatInputs = document.querySelectorAll('input[data-type="land_type"]');
   allLoaiDatInputs.forEach(loaiDatInput => {
     const basicPh = loaiDatInput.getAttribute('data-ph');
-    const suffix = basicPh.replace('MDSD_dat', '');
-    const detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    const sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-    const thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    let suffix = '';
+    let detailPh = 'MDSD_dat_D';
+    let sizePh = 'MDSD_dat_S';
+    let thsdPh = 'THSD_dat';
+    
+    // Handle different suffix patterns
+    // Pattern 1: MDSD_dat_{LETTER}{NUMBER} (e.g., MDSD_dat_M, MDSD_dat_M2)
+    const letterMatch = basicPh.match(/^MDSD_dat_([A-Z])(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2];
+      suffix = `_${letter}${number}`;
+      detailPh = `MDSD_dat${suffix}_D`;
+      sizePh = `MDSD_dat${suffix}_S`;
+      thsdPh = `THSD_dat${letter}${number}`; // THSD_datM or THSD_datM2
+    } 
+    // Pattern 2: MDSD_dat2, MDSD_dat3, etc. (numeric suffix)
+    else if (basicPh.startsWith('MDSD_dat')) {
+      suffix = basicPh.replace('MDSD_dat', '');
+      detailPh = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+      sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+      thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    }
+    
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
     if (loaiDatDInput || loaiDatSInput) return;
@@ -244,6 +344,10 @@ function setupStandaloneLandTypeToTHSD() {
     const syncToTHSD = (event) => {
       const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
       if (!thsdInput) return;
+      // Don't overwrite if manually filled from saved data
+      if (thsdInput.getAttribute('data-manual-filled') === 'true') {
+        return;
+      }
       
       let landCodes = [];
       
@@ -272,6 +376,14 @@ function setupStandaloneLandTypeToTHSD() {
     
     loaiDatInput.addEventListener('input', syncToTHSD);
     loaiDatInput.addEventListener('change', syncToTHSD);
+    
+    // Clear manual-filled flag when user manually changes land type
+    loaiDatInput.addEventListener('input', () => {
+      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+      if (thsdInput) {
+        thsdInput.removeAttribute('data-manual-filled');
+      }
+    });
 
     if (loaiDatInput.value && loaiDatInput.value.trim()) {
       syncToTHSD();
@@ -479,9 +591,23 @@ function fillLandTypeSizeField(placeholder, valueString) {
 }
 
 function generateLandTypeFormatsForSuffix(data, suffix) {
-  const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-  const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-  const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  let loaiDatKey, loaiDatSKey, loaiDatDKey;
+  
+  // Handle different suffix patterns
+  if (suffix.startsWith('_')) {
+    // Pattern: _M, _C, _E, etc. (letter suffix)
+    // MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D
+    loaiDatKey = `MDSD_dat${suffix}`;
+    loaiDatSKey = `MDSD_dat${suffix}_S`;
+    loaiDatDKey = `MDSD_dat${suffix}_D`;
+  } else {
+    // Pattern: '', '2', '3', etc. (numeric or empty suffix)
+    // MDSD_dat, MDSD_dat_S, MDSD_dat_D
+    loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+    loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+  }
+  
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
   const hasLoaiDatF = data.hasOwnProperty(loaiDatSKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
@@ -545,8 +671,19 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
 function generateAllLandTypeFormats(data) {
   const suffixes = new Set(['']); 
   Object.keys(data).forEach(key => {
-    const match = key.match(/^MDSD_dat(_[SD])?(\d+)$/);
-    if (match && match[2]) {suffixes.add(match[2]);}
+    // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
+    const numericMatch = key.match(/^MDSD_dat(_[SD])?(\d+)$/);
+    if (numericMatch && numericMatch[2]) {
+      suffixes.add(numericMatch[2]);
+    }
+    
+    // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+    const letterMatch = key.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2] || '';
+      suffixes.add(`_${letter}${number}`);
+    }
   });
   suffixes.forEach(suffix => {generateLandTypeFormatsForSuffix(data, suffix);});
 }

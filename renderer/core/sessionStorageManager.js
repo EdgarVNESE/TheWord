@@ -84,7 +84,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
-        const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
+        const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isLandType || isSV) continue;
       }
@@ -110,7 +110,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
       const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
-      const isLandType = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
+      const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
       if (isHTSD || isLandType || isSV) {
         hasSpecialFieldChange = true;
@@ -244,14 +244,36 @@
     if (!window.LandTypeHandlers || !targetGroup) return;
     const suffixes = new Set();
     Object.keys(targetGroup).forEach((key) => {
-      const match = key.match(/^(MDSD_dat)(_[SD])?(\d*)$/);
-      if (match) {suffixes.add(match[3] || "");}
+      // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
+      const numericMatch = key.match(/^MDSD_dat(_[SD])?(\d+)$/);
+      if (numericMatch && numericMatch[2]) {
+        suffixes.add(numericMatch[2]);
+      }
+      
+      // Pattern 2: MDSD_dat_M, MDSD_dat_M_S, MDSD_dat_M_D (letter suffix)
+      const letterMatch = key.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
+      if (letterMatch) {
+        const letter = letterMatch[1];
+        const number = letterMatch[2] || '';
+        suffixes.add(`_${letter}${number}`);
+      }
     });
     
     suffixes.forEach((suffix) => {
-      const loaiDatKey = suffix ? `MDSD_dat${suffix}` : "MDSD_dat";
-      const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : "MDSD_dat_S";
-      const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : "MDSD_dat_D";
+      let loaiDatKey, loaiDatSKey, loaiDatDKey;
+      
+      if (suffix.startsWith('_')) {
+        // Letter suffix: _M, _C, etc.
+        loaiDatKey = `MDSD_dat${suffix}`;
+        loaiDatSKey = `MDSD_dat${suffix}_S`;
+        loaiDatDKey = `MDSD_dat${suffix}_D`;
+      } else {
+        // Numeric or empty suffix
+        loaiDatKey = suffix ? `MDSD_dat${suffix}` : "MDSD_dat";
+        loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : "MDSD_dat_S";
+        loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : "MDSD_dat_D";
+      }
+      
       const loaiDat = targetGroup[loaiDatKey];
       const loaiDatS = targetGroup[loaiDatSKey];
       const loaiDatD = targetGroup[loaiDatDKey];

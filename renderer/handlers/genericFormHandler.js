@@ -659,25 +659,91 @@ async function renderGenericForm(placeholders, config, folderPath) {
 function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
+  
   allPlaceholders.forEach(ph => {
-    const match = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
-    if (match && match[2]) {suffixes.add(match[2]);}
+    // Pattern 1: MDSD_dat2, MDSD_dat_S2, MDSD_dat_D2 (numeric suffix)
+    const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
+    if (numericMatch && numericMatch[2]) {
+      suffixes.add(numericMatch[2]);
+    }
+    
+    // Pattern 2a: MDSD_dat_M2 (letter + number, basic field)
+    const letterNumberBasicMatch = ph.match(/^MDSD_dat_([A-Z])(\d+)$/);
+    if (letterNumberBasicMatch) {
+      const letter = letterNumberBasicMatch[1];
+      const number = letterNumberBasicMatch[2];
+      suffixes.add(`_${letter}${number}`);
+    }
+    
+    // Pattern 2b: MDSD_dat_M_S2, MDSD_dat_M_D2 (letter + _S/_D + number)
+    const letterNumberSizeDetailMatch = ph.match(/^MDSD_dat_([A-Z])_([SD])(\d+)$/);
+    if (letterNumberSizeDetailMatch) {
+      const letter = letterNumberSizeDetailMatch[1];
+      const number = letterNumberSizeDetailMatch[3];
+      suffixes.add(`_${letter}${number}`);
+    }
+    
+    // Pattern 3a: MDSD_dat_M (letter suffix only, basic field)
+    const letterOnlyBasicMatch = ph.match(/^MDSD_dat_([A-Z])$/);
+    if (letterOnlyBasicMatch) {
+      const letter = letterOnlyBasicMatch[1];
+      suffixes.add(`_${letter}`);
+    }
+    
+    // Pattern 3b: MDSD_dat_M_S, MDSD_dat_M_D (letter + _S/_D)
+    const letterOnlySizeDetailMatch = ph.match(/^MDSD_dat_([A-Z])_([SD])$/);
+    if (letterOnlySizeDetailMatch) {
+      const letter = letterOnlySizeDetailMatch[1];
+      suffixes.add(`_${letter}`);
+    }
   });
   
   suffixes.forEach(suffix => {
-    const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-    const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-    const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    let loaiDatKey, loaiDatSKey, loaiDatDKey;
+    
+    if (suffix.startsWith('_')) {
+      // Letter suffix: _M, _C, _M2, _C2, etc.
+      const match = suffix.match(/^_([A-Z])(\d*)$/);
+      if (match) {
+        const letter = match[1];
+        const number = match[2];
+        loaiDatKey = `MDSD_dat_${letter}${number}`;
+        loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
+        loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
+      } else {
+        // Fallback for unexpected patterns
+        loaiDatKey = `MDSD_dat${suffix}`;
+        loaiDatSKey = `MDSD_dat${suffix}_S`;
+        loaiDatDKey = `MDSD_dat${suffix}_D`;
+      }
+    } else {
+      // Numeric or empty suffix
+      loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+      loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+      loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    }
+    
     const hasLoaiDatD = allPlaceholders.some(ph => ph === loaiDatDKey);
     const hasLoaiDatS = allPlaceholders.some(ph => ph === loaiDatSKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
+    
+    // Priority: Detail > Size > Basic
+    // If Detail exists, hide Size and Basic
+    // If Size exists (but no Detail), hide Basic
     if (hasLoaiDatD) {
-      if (hasLoaiDatS) skipFields.add(loaiDatSKey);
-      if (hasLoaiDat) skipFields.add(loaiDatKey);
+      if (hasLoaiDatS) {
+        skipFields.add(loaiDatSKey);
+      }
+      if (hasLoaiDat) {
+        skipFields.add(loaiDatKey);
+      }
     } else if (hasLoaiDatS) {
-      if (hasLoaiDat) skipFields.add(loaiDatKey);
+      if (hasLoaiDat) {
+        skipFields.add(loaiDatKey);
+      }
     }
   });
+  
   return skipFields;
 }
 
@@ -1159,11 +1225,21 @@ function collectGenericFormData() {
       }
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        const loaiDatSMatch = ph.match(/^MDSD_dat_S(\d*)$/);
+        // Match both numeric and letter suffix patterns
+        const loaiDatSMatch = ph.match(/^MDSD_dat(?:_([A-Z]))?_S(\d*)$/);
         if (loaiDatSMatch) {
           value = pairs.join(';');
-          const suffix = loaiDatSMatch[1];
-          const loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+          const letter = loaiDatSMatch[1];
+          const number = loaiDatSMatch[2];
+          let loaiDatKey;
+          
+          if (letter) {
+            // Pattern: MDSD_dat_M_S -> MDSD_dat_M
+            loaiDatKey = number ? `MDSD_dat_${letter}${number}` : `MDSD_dat_${letter}`;
+          } else {
+            // Pattern: MDSD_dat_S2 -> MDSD_dat2
+            loaiDatKey = number ? `MDSD_dat${number}` : 'MDSD_dat';
+          }
           
           if (!data[loaiDatKey]) {
             const codes = pairs.map(pair => {

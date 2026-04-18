@@ -1,20 +1,6 @@
 {
   "templates": [
     {
-      "id": "hd-pc-ts",
-      "filename": "Phân chia tài sản.docx",
-      "name": "Hợp đồng phân chia tài sản thừa kế",
-      "description": "Phân chia tài sản thừa kế",
-      "groups": ["NTK","NM","MP","LAND","PAGE"],
-      "placeholders": {
-        "NTK": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6"],
-        "NM": ["MEN11"],
-        "MP": ["MEN12","MEN13"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "vb-t-ch-i-nh-n-di-s-n",
       "filename": "VB từ chối nhận Di sản.docx",
       "name": "VB từ chối nhận Di sản",
@@ -42,6 +28,46 @@
         "MP": ["MEN12","MEN13"],
         "CSPL": ["LEGAL"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "vb-thoa-thuan-ts-rieng",
+      "filename": "VB thoa thuan TS rieng.docx",
+      "name": "VB thoa thuan TS rieng",
+      "description": "",
+      "groups": ["TTHN","CSPL","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "vb-xac-lap-ts-chung-vk-ck",
+      "filename": "VB xac lap TS chung Vk+Ck.docx",
+      "name": "VB xac lap TS chung Vk+Ck",
+      "description": "",
+      "groups": ["TTHN","CSPL","LAND","ASSET","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "vb-p-chia-ts-chung-vk-ck",
+      "filename": "VB P-chia TS chung Vk+Ck.docx",
+      "name": "VB P-chia TS chung Vk+Ck",
+      "description": "",
+      "groups": ["TTHN","CSPL","LAND","PAGE"],
+      "placeholders": {
+        "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL","LEGAL2"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4"],
         "PAGE": ["HOME"]
       }
     }

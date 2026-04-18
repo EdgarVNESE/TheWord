@@ -187,21 +187,26 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
     
-    Object.keys(groupData).forEach(key => {
-      if (key.match(/^THSD_dat[A-Z]*$/)) {
-        const thsdPh = targetSuffix ? `${key}${targetSuffix}` : key;
-        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-        if (thsdInput) {
-          thsdInput.value = groupData[key] || '';
+    // Fill THSD_dat fields AFTER land type fields to prevent overwriting
+    setTimeout(() => {
+      Object.keys(groupData).forEach(key => {
+        if (key.match(/^THSD_dat[A-Z]*$/)) {
+          const thsdPh = targetSuffix ? `${key}${targetSuffix}` : key;
+          const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+          if (thsdInput && groupData[key]) {
+            thsdInput.value = groupData[key];
+            // Mark as manually filled to prevent auto-sync from overwriting
+            thsdInput.setAttribute('data-manual-filled', 'true');
+          }
         }
+      });
+      
+      if (groupData.VTTD_NN !== undefined) {
+        const vttdPh = targetSuffix ? `VTTD_NN${targetSuffix}` : 'VTTD_NN';
+        const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
+        if (vttdInput) {vttdInput.value = groupData.VTTD_NN || '';}
       }
-    });
-    
-    if (groupData.VTTD_NN !== undefined) {
-      const vttdPh = targetSuffix ? `VTTD_NN${targetSuffix}` : 'VTTD_NN';
-      const vttdInput = document.querySelector(`[data-ph="${vttdPh}"]`);
-      if (vttdInput) {vttdInput.value = groupData.VTTD_NN || '';}
-    }
+    }, 100);
     
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
     window.dispatchEvent(new Event('data-filled'));
