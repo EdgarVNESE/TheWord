@@ -5,9 +5,10 @@
       "filename": "QD CMD.docx",
       "name": "QD CMD",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","CSPL"],
       "placeholders": {
         "TTHN": ["MEN1"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }

@@ -5,10 +5,11 @@
       "filename": "Giấy ủy quyền.docx",
       "name": "Giấy ủy quyền",
       "description": "Giấy ủy quyền",
-      "groups": ["BUQ","BNUQ","LAND","PAGE"],
+      "groups": ["BUQ","BNUQ","LAND","PAGE","CSPL"],
       "placeholders": {
         "BUQ": ["MEN1","MEN2"],
         "BNUQ": ["MEN11"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -18,10 +19,11 @@
       "filename": "Ủy quyền chung 2 bìa.docx",
       "name": "Ủy quyền chung 2 bìa",
       "description": "",
-      "groups": ["BUQ","LAND","BNUQ","PAGE"],
+      "groups": ["BUQ","LAND","BNUQ","PAGE","CSPL"],
       "placeholders": {
         "BUQ": ["MEN1","MEN2"],
         "LAND": ["INFO","INFO2"],
+        "CSPL": ["LEGAL"],
         "BNUQ": ["MEN11"],
         "PAGE": ["HOME"]
       }

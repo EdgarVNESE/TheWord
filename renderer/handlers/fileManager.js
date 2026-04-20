@@ -1713,7 +1713,18 @@
         
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
+          // Skip TT and LB fields
           if (placeholder.name === 'TT' || placeholder.name === 'LB') {return false;}
+          
+          // Skip TXT and VND fields for Excel export
+          const match = placeholder.name.match(/^([A-Za-z_]+?)(\d*)$/);
+          if (match) {
+            const baseName = match[1];
+            if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
+              return false;
+            }
+          }
+          
           const hasData = filteredProfiles.some(profile => {
             const value = profile.data[placeholder.name];
             return value !== null && value !== undefined && value !== '' && !(typeof value === 'string' && value.trim() === '');

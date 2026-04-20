@@ -37,6 +37,36 @@ function processTXTPlaceholders(placeholders, config) {
   return baseFieldsToAdd;
 }
 
+function processVNDPlaceholders(placeholders, config) {
+  const vndPlaceholders = placeholders.filter(p => p.endsWith('VND'));
+  const baseFieldsToAdd = [];
+  
+  vndPlaceholders.forEach(vndPh => {
+    const baseWithSuffix = vndPh.slice(0, -3);
+    const match = baseWithSuffix.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (!match) return;
+    const baseFieldName = match[1];
+    const suffix = match[2] || ''; 
+    let realFieldName = baseFieldName;
+    if (config && config.fieldSchemas) {
+      for (const schema of Object.values(config.fieldSchemas)) {
+        if (!schema.fields) continue;
+        for (const field of schema.fields) {
+          if (field.aliases === baseFieldName) {
+            realFieldName = field.name;
+            break;
+          }
+        }
+        if (realFieldName !== baseFieldName) break;
+      }
+    }
+    
+    const fieldWithSuffix = realFieldName + suffix;
+    if (!placeholders.includes(fieldWithSuffix) && !baseFieldsToAdd.includes(fieldWithSuffix)) {baseFieldsToAdd.push(fieldWithSuffix);}
+  });
+  return baseFieldsToAdd;
+}
+
 function expandLandType(raw) {
   if (!raw) return "";
   return raw.split("+").map((s) => s.trim()).filter(Boolean)
@@ -247,3 +277,4 @@ window.numberToVietnameseWords = numberToVietnameseWords;
 window.numberToAreaWords = numberToAreaWords;
 window.toTitleCase = toTitleCase;
 window.processTXTPlaceholders = processTXTPlaceholders;
+window.processVNDPlaceholders = processVNDPlaceholders;

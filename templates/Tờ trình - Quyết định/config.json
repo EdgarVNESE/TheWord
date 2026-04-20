@@ -64,9 +64,11 @@
       "filename": "Phiếu chuyển TTNV tài chính.docx",
       "name": "Phiếu chuyển TTNV tài chính",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","ASSET","CSPL"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
+        "ASSET": ["ASSET"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }

@@ -17,10 +17,11 @@
       "filename": "Phiếu yêu cầu Đo Đạc.docx",
       "name": "Phiếu yêu cầu Đo Đạc",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","CTI"],
       "placeholders": {
         "TTHN": ["MEN1"],
         "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
       }
     },

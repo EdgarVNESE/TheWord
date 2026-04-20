@@ -9,7 +9,7 @@
       "placeholders": {
         "NT": ["MEN1"],
         "CG": ["MEN2"],
-        "CTI":["CONTRACT"],
+        "CTI": ["CONTRACT"],
         "ASSET": ["ASSET"],
         "LAND": ["INFO"]
       }
@@ -19,9 +19,10 @@
       "filename": "Phù lục khai thuế cá nhân.docx",
       "name": "Phù lục khai thuế cá nhân",
       "description": "Phù lục khai thuế cá nhân",
-      "groups": ["LAND"],
+      "groups": ["LAND","ASSET"],
       "placeholders": {
-        "LAND": ["INFO"]
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"]
       }
     },
     {
@@ -29,10 +30,11 @@
       "filename": "Thuế_CN_PNN.docx",
       "name": "Thuế_CN_PNN",
       "description": "",
-      "groups": ["NT","NTT","LAND","PAGE"],
+      "groups": ["NT","NTT","LAND","PAGE","CSPL"],
       "placeholders": {
         "NT": ["MEN1"],
         "NTT": ["MEN2"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -42,10 +44,12 @@
       "filename": "Thuế_KT_PNN.docx",
       "name": "Thuế_KT_PNN",
       "description": "",
-      "groups": ["NT","LAND","PAGE"],
+      "groups": ["NT","LAND","PAGE","CSPL","CTI"],
       "placeholders": {
         "NT": ["MEN1"],
         "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "CSPL": ["LEGAL"],
         "PAGE": ["HOME"]
       }
     },
@@ -65,9 +69,13 @@
       "filename": "LPTB-TNCNT-Mẫu 01.docx",
       "name": "LPTB-TNCNT-Mẫu 01",
       "description": "",
-      "groups": ["NTT"],
+      "groups": ["BA","BB","CSPL","LAND","CTI"],
       "placeholders": {
-        "NTT": ["MEN1"]
+        "BA": ["MEN1"],
+        "BB": ["MEN11"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"]
       }
     }
   ]

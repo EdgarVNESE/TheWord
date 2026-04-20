@@ -933,7 +933,32 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }).filter(Boolean);
         
         if (landPrices.length > 0) {
-          const formatted = landPrices.map((landPrice) => {
+          // Format WITHOUT price (for base field like VTTD_NN)
+          const formattedWithoutPrice = landPrices.map((landPrice) => {
+            const parts = [];
+            if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
+            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+              parts.push(`đoạn từ ${landPrice.roadFrom}`);
+            }
+            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+              parts.push(`đến ${landPrice.roadTo}`);
+            }
+            
+            let text;
+            if (parts.length > 0) {
+              text = parts.join(' ');
+            } else {
+              const landType = landPrice.landType || '';
+              const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+              text = isRiceLand ? 'Đất NN' : landType;
+            }
+            
+            const position = landPrice.position || 1;
+            return `${text}: Vị trí ${position}`;
+          }).join('; ');
+          
+          // Format WITH price (for VND field like VTTD_NNVND)
+          const formattedWithPrice = landPrices.map((landPrice) => {
             const parts = [];
             if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
             if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
@@ -960,12 +985,18 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             if (price > 0) {
               const priceInVND = price * 1000;
               const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-              result += `, Giá đất: ${formattedPrice} đồng/m²; `;
+              result += `, Giá đất: ${formattedPrice} đồng/m²`;
             }
             
             return result;
-          }).join('');
-          data[key] = formatted;
+          }).join('; ');
+          
+          // Set base field (without price)
+          data[key] = formattedWithoutPrice;
+          
+          // Set VND field (with price)
+          const vndKey = `${key}VND`;
+          data[vndKey] = formattedWithPrice;
         }
       }
     });
@@ -1609,8 +1640,10 @@ function processFormDataForExport(data, phMapping = {}) {
         const lp = landPricesData.find(lp => lp.id === item.id);
         return lp ? { ...lp, position: item.position } : null;
       }).filter(Boolean);
+      
       if (landPrices.length > 0) {
-        const formatted = landPrices.map((landPrice) => {
+        // Format WITHOUT price (for base field like VTTD_NN)
+        const formattedWithoutPrice = landPrices.map((landPrice) => {
           const parts = [];
           if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
           if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
@@ -1619,6 +1652,7 @@ function processFormDataForExport(data, phMapping = {}) {
           if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
             parts.push(`đến ${landPrice.roadTo}`);
           }
+          
           let text;
           if (parts.length > 0) {
             text = parts.join(' ');
@@ -1627,10 +1661,51 @@ function processFormDataForExport(data, phMapping = {}) {
             const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
             text = isRiceLand ? 'Đất NN' : landType;
           }
+          
           const position = landPrice.position || 1;
-          return `Vị trí ${position}: ${text}`;
+          return `${text}: Vị trí ${position}`;
         }).join('; ');
-        processedData[key] = formatted;
+        
+        // Format WITH price (for VND field like VTTD_NNVND)
+        const formattedWithPrice = landPrices.map((landPrice) => {
+          const parts = [];
+          if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
+            parts.push(`đoạn từ ${landPrice.roadFrom}`);
+          }
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
+            parts.push(`đến ${landPrice.roadTo}`);
+          }
+          
+          let text;
+          if (parts.length > 0) {
+            text = parts.join(' ');
+          } else {
+            const landType = landPrice.landType || '';
+            const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+            text = isRiceLand ? 'Đất NN' : landType;
+          }
+          
+          const position = landPrice.position || 1;
+          const priceField = `vt${position}`;
+          const price = landPrice[priceField] || 0;
+          
+          let result = `${text}: Vị trí ${position}`;
+          if (price > 0) {
+            const priceInVND = price * 1000;
+            const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            result += `, Giá đất: ${formattedPrice} đồng/m²`;
+          }
+          
+          return result;
+        }).join('; ');
+        
+        // Set base field (without price)
+        processedData[key] = formattedWithoutPrice;
+        
+        // Set VND field (with price)
+        const vndKey = `${key}VND`;
+        processedData[vndKey] = formattedWithPrice;
       }
     }
   });

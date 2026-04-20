@@ -55,6 +55,7 @@
         {"name":"Ngay_capTu","order":13,"label":"Ngày cấp giấy tử","type":"date","required":false},
         {"name":"MST","order":13,"label":"Mã số thuế","type":"number","required":false},
         {"name":"STK","label":"Số tài khoản","type":"textarea","order":13,"required":false,"placeholder":"Nhập STK ngân hàng"},
+        {"name":"Ndung_cket","label":"Nội dung cam kết","type":"number","order":13,"required":false},
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCDS","type":"select-or-textarea","order":14,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCDS","type":"date","order":15,"required":false},
         {"name":"Address","order":20,"label":"Thường trú tại","type":"address-select","required":true,"aliases":"Noi_tt"}
@@ -74,9 +75,12 @@
         {"name":"Tluc_so","label":"Số trích lục","type":"text","order":6,"required":false},
         {"name":"Cquan_capTL","label":"Cơ quan cấp trích lục","type":"select-or-textarea","order":7,"required":false,"options":[]},
         {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":8,"required":false},
-        {"name":"B_Goc","label":"Bản gốc ","type":"number","order":9,"required":false},
-        {"name":"B_Sao","label":"Bản sao","type":"number","order":9,"required":false},
-        {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"textarea","order":10,"required":false}
+        {"name":"Cnhat_CG_Gthong","label":"Cập nhật chỉ giới giao thông","type":"select-or-textarea","order":9,"required":false,"options":["theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;"]},
+        {"name":"Tdoi_DV_Hchinh","label":"Thay đổi đơn vị hành chính","type":"select-or-textarea","order":10,"required":false,"options":["theo Nghị quyết số 1660/NQ-UBTVQH15 của Uỷ ban Thường vụ Quốc hội."]},
+        {"name":"B_Goc","label":"Bản gốc ","type":"number","order":11,"required":false},
+        {"name":"B_Sao","label":"Bản sao","type":"number","order":12,"required":false},
+        {"name":"Trang_bs","label":"Trang bổ sung","type":"number","order":13,"required":false},
+        {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"textarea","order":20,"required":false}
       ]
     },
     "LandInfo": {
@@ -94,8 +98,6 @@
         {"name":"S_c","label":"Diện tích chung","type":"compass","order":3,"required":false,"aliases":"DTich_c"},
         {"name":"S_r","label":"Diện tích riêng","type":"compass","order":3,"required":false,"aliases":"DTich_r"},
         {"name":"S_td","label":"Diện tích nộp thuế đất","type":"compass","order":3,"required":false,"aliases":"DTich_td"},
-        {"name":"S_m","label":"Diện tích sau CN","type":"compass","order":3,"required":false,"aliases":"DTich_datM"},
-        {"name":"S_tt","label":"Diện tích sau tách thửa","type":"compass","order":3,"required":false,"aliases":"DTich_tt"},
         {"name":"MDSD_dat","order":4,"label":"Mục đích sử dụng đất","type":"land_type","placeholder":"VD: XXX+XXX","required":true},
         {"name":"MDSD_dat_S","order":4,"label":"Mục đích sử dụng đất","type":"land_type_size","required":true},
         {"name":"MDSD_dat_D","order":4,"label":"Mục đích sử dụng đất chi tiết","type":"land_type_detail","required":true},
@@ -128,11 +130,13 @@
       "applicableTo": ["ASSET"],
       "fields": [
         {"name":"MDSD_nha","order":1,"label":"Loại CTXD trên đất","type":"select-or-textarea","required":false,"options":[]},
-        {"name":"DTich_xd","order":2,"label":"Diện tích CTXD","type":"compass","required":true},
-        {"name":"Loai_ctrong","order":3,"label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":true,"aliases":"CT"},
-        {"name":"S_PNN","order":3,"label":"Diện tích đất PNN","type":"compass","required":true,"aliases":"DTich_datPNN"},
-        {"name":"S_NN","order":3,"label":"Diện tích đất NN","type":"compass","required":true,"aliases":"DTich_datNN"},
-        {"name":"Mdo_ctrong","order":4,"label":"Mật độ cây trồng(cây/ha)","type":"number","placeholder":"VD: 200","required":true},
+        {"name":"DTich_xd","order":2,"label":"Diện tích CTXD","type":"compass","required":false},
+        {"name":"Loai_ctrong","order":3,"label":"Cây trồng","type":"text","placeholder":"VD: Nhãn","required":false},
+        {"name":"S_m","label":"Diện tích sau CN","type":"compass","order":3,"required":false,"aliases":"DTich_datM"},
+        {"name":"S_tt","label":"Diện tích sau tách thửa","type":"compass","order":3,"required":false,"aliases":"DTich_tt"},
+        {"name":"S_PNN","order":3,"label":"Diện tích đất PNN","type":"compass","required":false,"aliases":"DTich_datPNN"},
+        {"name":"S_NN","order":3,"label":"Diện tích đất NN","type":"compass","required":false,"aliases":"DTich_datNN"},
+        {"name":"Mdo_ctrong","order":4,"label":"Mật độ cây trồng(cây/ha)","type":"number","placeholder":"VD: 200","required":false},
         {"name":"Sum_A","order":4,"label":"Tổng số loại cây A","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_B","order":4,"label":"Tổng số loại cây B","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
         {"name":"Sum_C","order":4,"label":"Tổng số loại cây C","type":"text","required":false,"placeholder":"VD: 150 cây","dotPlaceholder":"........................"},
@@ -199,7 +203,7 @@
         {"name":"NamePG","order":7,"label":"Họ và tên","type":"text","placeholder":"Người tiếp nhận hồ sơ","dotPlaceholder":"..............................................","aliases":"TenPG"},
         {"name":"Noi_XN","order":8,"label":"Nơi xác nhận","type":"select-or-textarea","dotPlaceholder":".......................................................................................................................","options":["Trung tâm hành chính công xã Ea Knốp, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Păl, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Ô, tỉnh Đắk Lắk","Trung tâm hành chính công xã Cư Yang, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Knốp,tỉnh Đắk Lắk"]},
         {"name":"Chuc_Vu","order":8,"label":"Chức vụ","type":"select-or-textarea","dotPlaceholder":".........................................................................","options":["Giám đốc Trung tâm hành chính công xã Ea Knốp","Giám đốc Trung tâm hành chính công xã Ea Kar","Giám đốc Trung tâm hành chính công xã Ea Păl","Giám đốc Trung tâm hành chính công xã Ea Ô","Giám đốc Trung tâm hành chính công xã Cư Yang","Phó Giám đốc Trung tâm hành chính công xã Ea Knốp","Phó Giám đốc Trung tâm hành chính công xã Ea Kar","Phó Giám đốc Trung tâm hành chính công xã Ea Păl","Phó Giám đốc Trung tâm hành chính công xã Ea Ô","Phó Giám đốc Trung tâm hành chính công xã Cư Yang"]},
-        {"name":"NDBD","order":9,"label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":true},
+        {"name":"NDBD","order":9,"label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":false,"aliases":"Ndung_Bdong"},
         {"name":"HDBD","order":9,"label":"Hợp đồng","type":"text","hidden":true,"required":false},
         {"name":"YCSP","label":"Yêu cầu sản phẩm","type":"select-or-textarea","order":9,"required":false,"options":["Trích đo chỉnh lý thửa đất, Trích lục bản đồ","Trích lục bản đồ địa chính","Trích lục thửa đất"]},
         {"name":"MDSD","label":"Mục đích sử dụng","type":"select-or-textarea","order":9,"required":false,"options":["Cấp lại, cấp đổi giấy chứng nhận QSDĐ, quyền sử hữu tài sản gắn liền với đất","Đăng ký cấp giấy CNQSD đất, QSH tài sản gắn liền với đất"]},
@@ -280,7 +284,7 @@
       {
         "applicableGroups": ["LAND"],
         "subgroups": [
-          {"id":"INFO","label":"Thửa đất 1","visible":false},
+          {"id":"INFO","label":"Thửa đất","visible":false},
           {"id":"INFO2","label":"Thửa đất 2","visible":false},
           {"id":"INFO3","label":"Thửa đất 3","visible":false},
           {"id":"INFO4","label":"Thửa đất 4","visible":false},
@@ -354,13 +358,8 @@
       {
         "applicableGroups": ["PAGE"],
         "subgroups": [
-          {"id":"HOME","label":"Thông tin cơ quan QLNN","visible":true},
-          {"id":"HOME2","label":"Thông tin cơ quan QLNN 2","visible":false},
-          {"id":"HOME3","label":"Thông tin cơ quan QLNN 3","visible":false},
-          {"id":"HOME4","label":"Thông tin cơ quan QLNN 4","visible":false},
-          {"id":"HOME5","label":"Thông tin cơ quan QLNN 5","visible":false}
-        ],
-        "suffixes": ["","2","3","4","5"]
+          {"id":"HOME","label":"Thông tin cơ quan QLNN","visible":true}
+        ]
       }
     ]
   }

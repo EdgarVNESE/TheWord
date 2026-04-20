@@ -50,10 +50,11 @@
       "filename": "Đơn trình bày nguồn gốc - NCN.docx",
       "name": "Đơn trình bày nguồn gốc - NCN",
       "description": "",
-      "groups": ["LAND","BA","BB","PAGE"],
+      "groups": ["LAND","BA","BB","PAGE","CSPL"],
       "placeholders": {
         "LAND": ["INFO"],
         "BA": ["MEN1","MEN2"],
+        "CSPL": ["LEGAL"],
         "BB": ["MEN3"],
         "PAGE": ["HOME"]
       }

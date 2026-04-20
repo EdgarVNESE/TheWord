@@ -76,6 +76,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
   baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
+  const baseFieldsFromVND = window.processVNDPlaceholders(expandedPlaceholders, config);
+  baseFieldsFromVND.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
   const dependentFields = [];
   expandedPlaceholders.forEach(ph => {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
@@ -311,7 +313,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             <div class="person-buttons" id="person-buttons-${groupKey}" data-group="${groupKey}" data-suffix="${suffix}">
               ${savedPeople.map(person => `
                 <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
-                  ${person.name}
+                  ${person.data.Name}
                 </button>
               `).join('')}
             </div>
@@ -680,7 +682,7 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
     if (previewDiv) previewDiv.style.display = 'none';
     return;
   }
-  let html = `<p style="margin-bottom: 10px; font-size: 16px;"><strong>📋 ${person.name}</strong></p>`;
+  let html = `<p style="margin-bottom: 10px; font-size: 16px;"><strong></strong></p>`;
   html += '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">';
   Object.keys(person.data).forEach(key => {
     const value = person.data[key];
@@ -762,6 +764,86 @@ function setupReuseDataListeners() {
       menu.style.display = 'none';
       if (!value) {
         window.stateManager.setFormDataReused(false);
+        // Clear form fields for this subgroup when selecting "Nhập mới"
+        if (targetSubgroup) {
+          const subgroupContainer = document.querySelector(`.form-subgroup[data-subgroup-id="${targetSubgroup}"]`);
+          if (subgroupContainer) {
+            const fields = subgroupContainer.querySelectorAll('[data-ph]');
+            fields.forEach(field => {
+              const fieldType = field.getAttribute('data-type');
+              
+              // Skip certain field types that shouldn't be cleared
+              if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
+                  fieldType === 'land_type_size' || fieldType === 'land_type') {
+                return;
+              }
+              
+              // Clear land_price_ref fields
+              if (fieldType === 'land_price_ref') {
+                field.value = '';
+                const displayContainer = document.getElementById(`${field.id}_display`);
+                if (displayContainer) {
+                  displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+                }
+                if (field.dataset.landPriceData) {
+                  field.dataset.landPriceData = JSON.stringify([]);
+                }
+                return;
+              }
+              
+              // Clear price_land fields
+              if (fieldType === 'price_land') {
+                field.value = '';
+                const displayContainer = document.getElementById(`${field.id}_display`);
+                if (displayContainer) {
+                  displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
+                }
+                return;
+              }
+              
+              // Clear multi-date fields
+              if (fieldType === 'multi-date') {
+                field.value = '[]';
+                const chipsContainer = document.getElementById(`${field.id}_chips`);
+                if (chipsContainer) {
+                  chipsContainer.innerHTML = '';
+                }
+                return;
+              }
+              
+              // Clear regular fields
+              if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
+                field.value = '';
+                if (field._flatpickr) {
+                  field._flatpickr.clear();
+                }
+              } else if (field.tagName === 'SELECT') {
+                field.selectedIndex = 0;
+              }
+            });
+            
+            // Clear address groups
+            const addressGroups = subgroupContainer.querySelectorAll('.address-group');
+            addressGroups.forEach(group => {
+              const inputs = group.querySelectorAll('input');
+              inputs.forEach(input => {
+                input.value = '';
+                input.disabled = input.getAttribute('data-level') !== 'province';
+                if (input._addressSetup) {
+                  input._addressSetup.selectedProvince = null;
+                  input._addressSetup.selectedWard = null;
+                }
+              });
+            });
+            
+            // Clear person buttons
+            const personButtons = subgroupContainer.querySelectorAll('.person-buttons');
+            personButtons.forEach(buttonContainer => {
+              const buttons = buttonContainer.querySelectorAll('.person-btn');
+              buttons.forEach(btn => btn.classList.remove('active'));
+            });
+          }
+        }
         return;
       }
       const [fileName, sourceGroupKey] = value.split('|');
