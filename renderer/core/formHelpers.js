@@ -1739,6 +1739,10 @@ function reSetupAllInputs() {
       if (inputId) setupHTSDInput(fieldWrapper, inputId);
     }
   });
+  
+  if (typeof window.setupAutoCalculation === 'function') {
+    window.setupAutoCalculation();
+  }
 }
 
 function cleanupAllEventListeners() {
@@ -2221,15 +2225,8 @@ function showConfirmModal(message, callback) {
   const yesBtn = document.getElementById('confirmYesBtn');
   const noBtn = document.getElementById('confirmNoBtn');
   yesBtn.focus();
-  const handleYes = () => {
-    modal.remove();
-    callback(true);
-  };
-  
-  const handleNo = () => {
-    modal.remove();
-    callback(false);
-  };
+  const handleYes = () => {modal.remove(); callback(true);};
+  const handleNo = () => {modal.remove(); callback(false);};
   
   yesBtn.addEventListener('click', handleYes);
   noBtn.addEventListener('click', handleNo);
@@ -2252,7 +2249,6 @@ let addressCopyPasteInitialized = false;
 function setupAddressCopyPaste() {
   if (addressCopyPasteInitialized) return;
   addressCopyPasteInitialized = true;
-  
   document.addEventListener('click', (e) => {
     if (e.target.classList.contains('copy-address-btn') || e.target.closest('.copy-address-btn')) {
       const btn = e.target.classList.contains('copy-address-btn') ? e.target : e.target.closest('.copy-address-btn');
@@ -2484,13 +2480,31 @@ function setupMeasurementPriceAutoUpdate() {
     const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
     const thueKey = suffix ? `Thue${suffix}` : 'Thue';
     const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
+    const thueVndKey = suffix ? `ThueVND${suffix}` : 'ThueVND';
+    
     const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
     const thueInput = document.querySelector(`[data-ph="${thueKey}"]`);
     const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
+    const thueVndInput = document.querySelector(`[data-ph="${thueVndKey}"]`);
+    
     if (!ctdvInput || !gtttInput) return;
+    
     const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
     const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
-    const gtttValue = ctdvValue + (ctdvValue * thueValue);
+    const thueVndValue = ctdvValue * thueValue;
+    const gtttValue = ctdvValue + thueVndValue;
+  
+    if (thueVndInput && thueVndValue > 0) {
+      thueVndInput.value = thueVndValue.toString();
+      const blurEvent = new Event('blur', { bubbles: true });
+      thueVndInput.dispatchEvent(blurEvent);
+      
+      const thueVndTxtKey = suffix ? `ThueVNDTXT${suffix}` : 'ThueVNDTXT';
+      const thueVndTxtInput = document.querySelector(`[data-ph="${thueVndTxtKey}"]`);
+      if (thueVndTxtInput && window.numberToVietnameseWords) {
+        thueVndTxtInput.value = window.numberToVietnameseWords(thueVndValue.toString());
+      }
+    }
     
     if (gtttInput) {
       gtttInput.value = gtttValue.toString();
@@ -2796,4 +2810,60 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
 
 if (typeof window !== 'undefined') {
   window.setupMultiDateField = setupMultiDateField;
+}
+
+
+function setupAutoCalculation() {
+  document.querySelectorAll('input[data-ph^="Slan_Bthuong"], input[data-ph^="Stien_Dcoc"]').forEach(input => {
+    const ph = input.getAttribute('data-ph');
+    if (input._autoCalcListener) {
+      input.removeEventListener('input', input._autoCalcListener);
+      input.removeEventListener('change', input._autoCalcListener);
+    }
+    
+    const calculateStienBthuong = () => {
+      let suffix = '';
+      if (ph.startsWith('Slan_Bthuong')) {
+        suffix = ph.replace('Slan_Bthuong', '');
+      } else if (ph.startsWith('Stien_Dcoc')) {
+        suffix = ph.replace('Stien_Dcoc', '');
+      }
+      
+      const slanInput = document.querySelector(`[data-ph="Slan_Bthuong${suffix}"]`);
+      const stienDcocInput = document.querySelector(`[data-ph="Stien_Dcoc${suffix}"]`);
+      const stienBthuongInput = document.querySelector(`[data-ph="Stien_Bthuong${suffix}"]`);
+      if (!slanInput || !stienDcocInput || !stienBthuongInput) return;
+      const slanValue = slanInput.value || '0';
+      const stienDcocValue = stienDcocInput.value || '0';
+      const slan = parseFloat(slanValue.replace(/,/g, '')) || 0;
+      const stienDcoc = parseFloat(stienDcocValue.replace(/,/g, '')) || 0;
+      const result = slan * stienDcoc;
+    
+      if (result > 0) {
+        const formatted = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        stienBthuongInput.value = formatted;
+        const stienBthuongTxtInput = document.querySelector(`[data-ph="Stien_Bthuong${suffix}TXT"]`);
+        if (stienBthuongTxtInput && window.numberToVietnameseWords) {
+          stienBthuongTxtInput.value = window.numberToVietnameseWords(result);
+        }
+        
+        stienBthuongInput.dispatchEvent(new Event('input', { bubbles: true }));
+        stienBthuongInput.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        stienBthuongInput.value = '';
+        const stienBthuongTxtInput = document.querySelector(`[data-ph="Stien_Bthuong${suffix}TXT"]`);
+        if (stienBthuongTxtInput) {
+          stienBthuongTxtInput.value = '';
+        }
+      }
+    };
+  
+    input._autoCalcListener = calculateStienBthuong;
+    input.addEventListener('input', calculateStienBthuong);
+    input.addEventListener('change', calculateStienBthuong);
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.setupAutoCalculation = setupAutoCalculation;
 }

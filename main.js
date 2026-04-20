@@ -30,9 +30,7 @@ function decryptData(encryptedData) {
 
 function decodePathIfNeeded(inputPath) {
   try {
-    if (inputPath && inputPath.includes('%')) {
-      return decodeURIComponent(inputPath);
-    }
+    if (inputPath && inputPath.includes('%')) {return decodeURIComponent(inputPath);}
     return inputPath;
   } catch (error) {
     return inputPath;
@@ -97,11 +95,9 @@ function getBaseConfigPath() {
 function ensureBaseConfig() {
   const baseConfigPath = getBaseConfigPath();
   const baseConfigDir = path.dirname(baseConfigPath);
-  
   if (!fs.existsSync(baseConfigDir)) {fs.mkdirSync(baseConfigDir, { recursive: true });}
   if (!fs.existsSync(baseConfigPath)) {
     let sourceConfigPath;
-    
     if (app.isPackaged) {
       sourceConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'baseConfig.json');
       if (!fs.existsSync(sourceConfigPath)) {
@@ -110,7 +106,6 @@ function ensureBaseConfig() {
     } else {
       sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
     }
-    
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
     } else {}
@@ -214,8 +209,7 @@ function deepMergeConfig(oldObj, newObj) {
       result[key] = JSON.parse(JSON.stringify(newObj[key]));
     } else if (Array.isArray(newObj[key]) && Array.isArray(result[key])) {
       result[key] = mergeArrays(result[key], newObj[key]);
-    } else if (typeof newObj[key] === 'object' && newObj[key] !== null &&
-               typeof result[key] === 'object' && result[key] !== null &&
+    } else if (typeof newObj[key] === 'object' && newObj[key] !== null && typeof result[key] === 'object' && result[key] !== null &&
                !Array.isArray(newObj[key])) {
       result[key] = deepMergeConfig(result[key], newObj[key]);
     }
@@ -234,9 +228,7 @@ function mergeArrays(oldArr, newArr) {
         if (newItem) {return deepMergeConfig(oldItem, newItem);}
         return oldItem;
       });
-      for (const newItem of newArr) {
-        if (!oldMap.has(newItem[idKey])) {result.push(newItem);}
-      }
+      for (const newItem of newArr) {if (!oldMap.has(newItem[idKey])) {result.push(newItem);}}
       return result;
     }
   }
@@ -356,18 +348,14 @@ function cleanupTempFiles() {
         try {
           const filePath = path.join(tempDir, file);
           const stats = fs.statSync(filePath);
-          if (now - stats.mtimeMs > maxAge) {
-            fs.unlinkSync(filePath);
-          }
+          if (now - stats.mtimeMs > maxAge) {fs.unlinkSync(filePath);}
         } catch (err) {}
       }
       if (file.endsWith('.tmp.json')) {
         try {
           const filePath = path.join(tempDir, file);
           const stats = fs.statSync(filePath);
-          if (now - stats.mtimeMs > maxAge) {
-            fs.unlinkSync(filePath);
-          }
+          if (now - stats.mtimeMs > maxAge) {fs.unlinkSync(filePath);}
         } catch (err) {}
       }
     }
@@ -377,7 +365,7 @@ function cleanupTempFiles() {
 let mainWindow = null;
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1000,
+    width: 1100,
     height: 900,
     icon: path.join(__dirname, 'icon.ico'),
     autoHideMenuBar: true,
@@ -424,13 +412,11 @@ ipcMain.handle("measurement-price-read", async () => {
     const filePath = getMeasurementPriceStoragePath();
     const fileDir = path.dirname(filePath);
     if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
-    
     if (!fs.existsSync(filePath)) {
       const defaultData = { areas: [] };
       fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf-8');
       return defaultData;
     }
-    
     const fileContent = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(fileContent);
   } catch (error) {
@@ -457,11 +443,7 @@ ipcMain.handle("address-read", async () => {
     const filePath = getAddressStoragePath();
     const fileDir = path.dirname(filePath);
     if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
-    
-    if (!fs.existsSync(filePath)) {
-      ensureAddressStorage();
-    }
-    
+    if (!fs.existsSync(filePath)) {ensureAddressStorage();}
     const fileContent = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(fileContent);
   } catch (error) {
@@ -475,16 +457,13 @@ ipcMain.handle("address-write", async (event, data) => {
     const filePath = getAddressStoragePath();
     const fileDir = path.dirname(filePath);
     if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
-    
     const formattedData = data.map(province => {
       const wards = province.wards.map(ward => {
         const villages = ward.villages.length === 0 ? '[]' : JSON.stringify(ward.villages);
         return `{"name": ${JSON.stringify(ward.name)}, "villages": ${villages}}`;
       }).join(',\n      ');
-      
       return `  {\n    "name": ${JSON.stringify(province.name)},\n    "wards": [\n      ${wards}\n    ]\n  }`;
     }).join(',\n');
-    
     const jsonString = `[\n${formattedData}\n]`;
     fs.writeFileSync(filePath, jsonString, 'utf8');
     return { success: true };
@@ -503,17 +482,9 @@ ipcMain.handle("save-excel-dialog", async (event, defaultFileName) => {
         { name: 'All Files', extensions: ['*'] }
       ]
     });
-    
-    return {
-      filePath: result.filePath,
-      canceled: result.canceled
-    };
+    return {filePath: result.filePath, canceled: result.canceled};
     } catch (error) {
-      return {
-        filePath: null,
-        canceled: true,
-        error: error.message
-      };
+      return {filePath: null, canceled: true, error: error.message};
     }
 });
 
@@ -653,7 +624,6 @@ ipcMain.handle("get-file-placeholders", async (event, folderPath, fileName) => {
     return [];
   }
 });
-
 
 ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   try {

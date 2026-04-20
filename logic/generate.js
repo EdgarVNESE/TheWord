@@ -843,6 +843,43 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
     });
     
+    const noiCapKeys = Object.keys(data).filter(k => k.match(/^Noi_cap(\d*)$/));
+    noiCapKeys.forEach(noiCapKey => {
+      const suffix = noiCapKey.replace('Noi_cap', '');
+      const ccKey = `CC${suffix}`;
+      const noiCapValue = data[noiCapKey];
+      
+      if (noiCapValue && typeof noiCapValue === 'string') {
+        const noiCapLower = noiCapValue.toLowerCase().trim();
+        if (noiCapLower.includes('cục cảnh sát') || noiCapLower.includes('cục cảnh sát qlhc về ttxh')) {
+          data[ccKey] = 'CCCD số';
+        } else if (noiCapLower.includes('bộ công an')) {
+          data[ccKey] = 'Căn cước số';
+        } else {
+          data[ccKey] = 'CCCD số';
+        }
+      } else {
+        data[ccKey] = 'CCCD số';
+      }
+    });
+    
+    const ctdvKeys = Object.keys(data).filter(k => k.match(/^CTDV(\d*)$/));
+    ctdvKeys.forEach(ctdvKey => {
+      const suffix = ctdvKey.replace('CTDV', '');
+      const thueKey = `Thue${suffix}`;
+      const thueVndKey = `ThueVND${suffix}`;
+      
+      const ctdvValue = parseFloat(String(data[ctdvKey] || '0').replace(/,/g, '')) || 0;
+      const thueValue = parseFloat(String(data[thueKey] || '0').replace(/,/g, '')) || 0;
+      
+      if (ctdvValue > 0 && thueValue > 0) {
+        const thueVndValue = ctdvValue * (thueValue / 100);
+        data[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      } else {
+        data[thueVndKey] = '';
+      }
+    });
+    
     const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
     let landTypeMap = {};
     try {
@@ -939,7 +976,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       processTDCSPLField(data, suffix);
     });
     
-    const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
+    const tongStSlFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
     const tongStKeys = Object.keys(data).filter(k => k.match(/^Tong_st\d*$/));
     
     tongStKeys.forEach(tongStKey => {
@@ -947,7 +984,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       let total = 0;
       let hasAnyValue = false;
       
-      slFields.forEach(field => {
+      tongStSlFields.forEach(field => {
         const fieldKey = `${field}${suffix}`;
         if (data[fieldKey]) {
           const value = parseFloat(String(data[fieldKey]).replace(/,/g, '.')) || 0;
@@ -1023,6 +1060,41 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);
+    const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
+    const processedSlSuffixes = new Set();
+    
+    slFieldNames.forEach(field => {
+      Object.keys(data).forEach(key => {
+        const match = key.match(new RegExp(`^${field}(\\d*)$`));
+        if (match) {
+          const suffix = match[1];
+          const slKey = `${field}${suffix}`;
+          
+          if (!processedSlSuffixes.has(slKey)) {
+            processedSlSuffixes.add(slKey);
+            
+            const slValue = data[slKey];
+            const slVndKey = `${field}VND${suffix}`;
+            const slSumKey = `${field}SUM${suffix}`;
+            const slVndValue = data[slVndKey];
+            
+            if (slValue && slVndValue) {
+              const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
+              const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
+              
+              const result = sl * slVnd;
+              
+              if (result > 0) {
+                data[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+              } else {
+                data[slSumKey] = '';
+              }
+            }
+          }
+        }
+      });
+    });
+    
     processSLFields(data);
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
@@ -1031,8 +1103,64 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
+    
+    Object.keys(data).forEach(key => {
+      if (!fullData[key]) {fullData[key] = data[key];}
+    });
+    
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
+    
+    const ctdvKeysForFullData = Object.keys(fullData).filter(k => k.match(/^CTDV(\d*)$/));
+    ctdvKeysForFullData.forEach(ctdvKey => {
+      const suffix = ctdvKey.replace('CTDV', '');
+      const thueKey = `Thue${suffix}`;
+      const thueVndKey = `ThueVND${suffix}`;
+      const ctdvValue = parseFloat(String(fullData[ctdvKey] || '0').replace(/,/g, '')) || 0;
+      const thueValue = parseFloat(String(fullData[thueKey] || '0').replace(/,/g, '')) || 0;
+      
+      if (ctdvValue > 0 && thueValue > 0) {
+        const thueVndValue = ctdvValue * (thueValue / 100);
+        fullData[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      } else {
+        fullData[thueVndKey] = '';
+      }
+    });
+
+    const slFieldNamesForFullData = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
+    const processedSlSuffixesForFullData = new Set();
+    slFieldNamesForFullData.forEach(field => {
+      Object.keys(fullData).forEach(key => {
+        const match = key.match(new RegExp(`^${field}(\\d*)$`));
+        if (match) {
+          const suffix = match[1];
+          const slKey = `${field}${suffix}`;
+          
+          if (!processedSlSuffixesForFullData.has(slKey)) {
+            processedSlSuffixesForFullData.add(slKey);
+            
+            const slValue = fullData[slKey];
+            const slVndKey = `${field}VND${suffix}`;
+            const slSumKey = `${field}SUM${suffix}`;
+            const slVndValue = fullData[slVndKey];
+            
+            if (slValue && slVndValue) {
+              const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
+              const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
+              
+              const result = sl * slVnd;
+              
+              if (result > 0) {
+                fullData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+              } else {
+                fullData[slSumKey] = '';
+              }
+            }
+          }
+        }
+      });
+    });
+    
     processSLFields(fullData);
     processCurrencyFields(fullData, options.phMapping);
     sanitizeDataStrings(fullData);
@@ -1383,6 +1511,79 @@ function processFormDataForExport(data, phMapping = {}) {
   try {
     landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
   } catch (e) {}
+  
+  const noiCapKeys = Object.keys(processedData).filter(k => k.match(/^Noi_cap(\d*)$/));
+  noiCapKeys.forEach(noiCapKey => {
+    const suffix = noiCapKey.replace('Noi_cap', '');
+    const ccKey = `CC${suffix}`;
+    const noiCapValue = processedData[noiCapKey];
+    
+    if (noiCapValue && typeof noiCapValue === 'string') {
+      const noiCapLower = noiCapValue.toLowerCase().trim();
+      if (noiCapLower.includes('cục cảnh sát') || noiCapLower.includes('cục cảnh sát qlhc về ttxh')) {
+        processedData[ccKey] = 'CCCD số';
+      } else if (noiCapLower.includes('bộ công an')) {
+        processedData[ccKey] = 'Căn cước số';
+      } else {
+        processedData[ccKey] = 'CCCD số';
+      }
+    } else {
+      processedData[ccKey] = 'CCCD số';
+    }
+  });
+  
+  const ctdvKeysForExcel = Object.keys(processedData).filter(k => k.match(/^CTDV(\d*)$/));
+  ctdvKeysForExcel.forEach(ctdvKey => {
+    const suffix = ctdvKey.replace('CTDV', '');
+    const thueKey = `Thue${suffix}`;
+    const thueVndKey = `ThueVND${suffix}`;
+    
+    const ctdvValue = parseFloat(String(processedData[ctdvKey] || '0').replace(/,/g, '')) || 0;
+    const thueValue = parseFloat(String(processedData[thueKey] || '0').replace(/,/g, '')) || 0;
+    
+    if (ctdvValue > 0 && thueValue > 0) {
+      const thueVndValue = ctdvValue * (thueValue / 100);
+      processedData[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    } else {
+      processedData[thueVndKey] = '';
+    }
+  });
+  
+  processMeasurementPriceFields(processedData);
+  const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
+  const processedSlSuffixes = new Set();
+  
+  slFieldNames.forEach(field => {
+    Object.keys(processedData).forEach(key => {
+      const match = key.match(new RegExp(`^${field}(\\d*)$`));
+      if (match) {
+        const suffix = match[1];
+        const slKey = `${field}${suffix}`;
+        
+        if (!processedSlSuffixes.has(slKey)) {
+          processedSlSuffixes.add(slKey);
+          
+          const slValue = processedData[slKey];
+          const slVndKey = `${field}VND${suffix}`;
+          const slSumKey = `${field}SUM${suffix}`;
+          const slVndValue = processedData[slVndKey];
+          
+          if (slValue && slVndValue) {
+            const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
+            const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
+            
+            const result = sl * slVnd;
+            
+            if (result > 0) {
+              processedData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            } else {
+              processedData[slSumKey] = '';
+            }
+          }
+        }
+      }
+    });
+  });
   
   Object.keys(processedData).forEach(key => {
     const value = processedData[key];

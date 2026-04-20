@@ -89,13 +89,12 @@
       "filename": "Đơn đăng ký- Trọn bộ R.docx",
       "name": "Đơn đăng ký- Trọn bộ R",
       "description": "",
-      "groups": ["BA","BB","LAND","CTI","PAGE","CSPL"],
+      "groups": ["TTHN","CSPL","LAND","ASSET","PAGE"],
       "placeholders": {
-        "BA": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
-        "BB": ["MEN11"],
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11"],
         "CSPL": ["LEGAL"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
-        "CTI": ["CONTRACT"],
+        "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
       }
     }

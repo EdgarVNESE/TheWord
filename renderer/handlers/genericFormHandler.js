@@ -1164,6 +1164,13 @@ function collectGenericFormData() {
         return;
       }
     }
+    const phMatch = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+    if (phMatch) {
+      const baseName = phMatch[1];
+      if (baseName.endsWith('SUM') || baseName === 'ThueVND') {
+        return;
+      }
+    }
     if (value !== '') {data[ph] = value;}
   });
   document.querySelectorAll('.address-group').forEach(addressGroup => {
@@ -1421,6 +1428,23 @@ function collectGenericFormData() {
     ngayPart = `ngày......tháng.....năm ${currentYear}`;
   }
   data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
+  
+  if (ngayStr) {
+    const dateParts = ngayStr.split('/');
+    if (dateParts.length === 3) {
+      const day = dateParts[0];
+      const month = dateParts[1];
+      const year = dateParts[2];
+      data.Ngay = `Ngày ${day} tháng ${month} năm ${year}`;
+    } else {
+      const currentYear = new Date().getFullYear();
+      data.Ngay = `Ngày.....tháng.......năm ${currentYear}`;
+    }
+  } else {
+    const currentYear = new Date().getFullYear();
+    data.Ngay = `Ngày.....tháng.......năm ${currentYear}`;
+  }
+  
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
       const suffix = key.replace('GT', '');

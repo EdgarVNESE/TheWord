@@ -12,16 +12,6 @@
       }
     },
     {
-      "id": "tl-h-p-ng",
-      "filename": "TL Hợp Đồng.docx",
-      "name": "TL Hợp Đồng",
-      "description": "",
-      "groups": ["LAND"],
-      "placeholders": {
-        "LAND": ["INFO"]
-      }
-    },
-    {
       "id": "h-d-ch-v-o-c",
       "filename": "HĐ Dịch Vụ -đo đạc.docx",
       "name": "HĐ Dịch Vụ -đo đạc",
@@ -36,9 +26,9 @@
       "filename": "HĐ thuê phương tiện.docx",
       "name": "HĐ thuê phương tiện",
       "description": "",
-      "groups": ["TTHN","PAGE"],
+      "groups": ["BA","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1"],
+        "BA": ["MEN1"],
         "PAGE": ["HOME"]
       }
     },
@@ -47,11 +37,25 @@
       "filename": "Giấy biên nhận.docx",
       "name": "Giấy biên nhận",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","CSPL","LAND","CTI","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "tl-h-p-ng",
+      "filename": "TL Hợp Đồng.docx",
+      "name": "TL Hợp Đồng",
+      "description": "",
+      "groups": ["LAND","CTI","TTHN"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTHN": ["MEN1"]
       }
     }
   ]

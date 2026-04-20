@@ -1,47 +1,52 @@
 {
   "templates": [
     {
-      "id": "h-p-ng-t-ng-cho",
-      "filename": "Hợp đồng tặng cho.docx",
-      "name": "Hợp đồng tặng cho",
-      "description": "",
-      "groups": ["BCN","BNCN","CSPL","LAND","CTI","PAGE","ASSET"],
-      "placeholders": {
-        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
-        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
-        "CSPL": ["LEGAL","LEGAL2","LEGAL3"],
-        "LAND": ["INFO","INFO2","INFO3"],
-        "ASSET": ["ASSET","ASSET2","ASSET3"],
-        "CTI": ["CONTRACT","CONTRACT2","CONTRACT3"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "h-chuy-n-nh-ng",
+      "id": "h-chuy-n-nh-ng-1",
       "filename": "HĐ chuyển nhượng.docx",
       "name": "HĐ chuyển nhượng",
       "description": "",
-      "groups": ["BCN","BNCN","CSPL","LAND","CTI","PAGE","ASSET"],
+      "groups": ["BCN","BNCN","CSPL","LAND","ASSET","CTI","PAGE"],
       "placeholders": {
         "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
         "CSPL": ["LEGAL","LEGAL2","LEGAL3"],
         "LAND": ["INFO","INFO2","INFO3"],
-        "CTI": ["CONTRACT","CONTRACT2","CONTRACT3"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
       }
     },
     {
-      "id": "hd-t-c-c",
+      "id": "hd-t-c-c-1",
       "filename": "HD Đặt cọc.docx",
       "name": "HD Đặt cọc",
       "description": "",
-      "groups": ["BC","BA","BB"],
+      "groups": ["BA","BB","BC","CSPL","LAND","ASSET","CTI","PAGE"],
       "placeholders": {
-        "BC": ["MEN5"],
         "BA": ["MEN1","MEN2"],
-        "BB": ["MEN3","MEN4"]
+        "BB": ["MEN3","MEN4"],
+        "BC": ["MEN5"],
+        "CSPL": ["LEGAL"],
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"]
+      }
+    },
+    {
+      "id": "h-p-ng-t-ng-cho-1",
+      "filename": "Hợp đồng tặng cho.docx",
+      "name": "Hợp đồng tặng cho",
+      "description": "",
+      "groups": ["BCN","BNCN","CSPL","LAND","ASSET","CTI","PAGE"],
+      "placeholders": {
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "CSPL": ["LEGAL","LEGAL2","LEGAL3"],
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"]
       }
     }
   ]
