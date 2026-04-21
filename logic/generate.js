@@ -182,11 +182,12 @@ function processSLFields(dataObj) {
     const value = dataObj[key];
     const txtKey = `${baseName}${suffix}TXT`;
     
+    // Only create TXT field when base field has a value
     if (value && value.toString().trim()) {
       dataObj[txtKey] = 'Đạt yêu cầu';
-    } else {
-      dataObj[txtKey] = '';
     }
+    // Don't create TXT field with empty string when base field is empty
+    // This allows line removal logic to work correctly
   });
 }
 
@@ -209,7 +210,8 @@ function processCurrencyFields(dataObj, phMapping = {}) {
         const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
         const suffix = match ? match[2] : '';
         const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-        if (!dataObj[aliasTextKey] || dataObj[aliasTextKey] === '') {
+        // Only create alias TXT field if the original TXT field exists
+        if (dataObj[txtKey] !== undefined && (!dataObj[aliasTextKey] || dataObj[aliasTextKey] === '')) {
           dataObj[aliasTextKey] = dataObj[txtKey];
         }
       }
@@ -557,6 +559,8 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 function processDuplicateAddresses(data, phMapping = {}) {
   const addressByGroup = new Map();
 
+  // Group addresses by their group and MEN number
+  // Key insight: Noi_tt1 and Address1 are the SAME field, not different addresses
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Address|Noi_tt)(\d+)$/);
     if (match) {
@@ -564,58 +568,69 @@ function processDuplicateAddresses(data, phMapping = {}) {
       const number = parseInt(match[2]);
       const address = data[key] && data[key].trim() ? data[key].trim() : null;
 
+      // Skip if no address value
+      if (!address) return;
+
       let groupKey = 'default';
       let phDef = phMapping[key];
 
+      // For Noi_tt, try to find group from corresponding Address field
       if (!phDef && fieldName === 'Noi_tt') {
         const addressKey = `Address${number}`;
         phDef = phMapping[addressKey];
       }
 
-      if (phDef && phDef.group) {groupKey = phDef.group;}
-      const addressItem = {number: number, address: address, key: key, fieldName: fieldName, group: groupKey};
-      if (!addressByGroup.has(groupKey)) {addressByGroup.set(groupKey, []);}
-      addressByGroup.get(groupKey).push(addressItem);
+      if (phDef && phDef.group) {
+        groupKey = phDef.group;
+      }
+
+      // Create unique key by group + MEN number (not by field name)
+      // This way Noi_tt1 and Address1 are treated as the same entry
+      const uniqueKey = `${groupKey}_${number}`;
+      
+      if (!addressByGroup.has(uniqueKey)) {
+        addressByGroup.set(uniqueKey, {
+          number: number,
+          address: address,
+          group: groupKey,
+          keys: []
+        });
+      }
+      
+      // Store all field names (Noi_tt1, Address1) for this MEN number
+      addressByGroup.get(uniqueKey).keys.push(key);
     }
   });
 
-  addressByGroup.forEach((addresses, groupKey) => {
+  // Group by actual group (BCN, BNCN, etc.)
+  const groupedByGroup = new Map();
+  addressByGroup.forEach((item, uniqueKey) => {
+    if (!groupedByGroup.has(item.group)) {
+      groupedByGroup.set(item.group, []);
+    }
+    groupedByGroup.get(item.group).push(item);
+  });
+
+
+  groupedByGroup.forEach((addresses, groupKey) => {
     if (addresses.length <= 1) return;
     addresses.sort((a, b) => a.number - b.number);
-    const addressesWithValue = addresses.filter(addr => addr.address);
-
-    if (addressesWithValue.length <= 1) return;
-    if (addressesWithValue.length === 2 && addressesWithValue[0].address === addressesWithValue[1].address) {
-      data[addressesWithValue[0].key] = '';
+    if (addresses.length === 2 && addresses[0].address === addresses[1].address) {
+      addresses[0].keys.forEach(key => {data[key] = '';});
       return;
     }
-    
-    if (addressesWithValue.length >= 3) {
-      const consecutiveGroups = [];
-      let currentGroup = [addressesWithValue[1]];
-      
-      for (let i = 2; i < addressesWithValue.length; i++) {
-        const current = addressesWithValue[i];
-        const previous = addressesWithValue[i - 1];
+
+    if (addresses.length >= 3) {
+      for (let i = 2; i < addresses.length; i++) {
+        const current = addresses[i];
+        const previous = addresses[i - 1];
         
         if (current.address === previous.address) {
-          currentGroup.push(current);
-        } else {
-          consecutiveGroups.push(currentGroup);
-          currentGroup = [current];
-        }
-      }
-      consecutiveGroups.push(currentGroup);
-      consecutiveGroups.forEach(group => {
-        if (group.length >= 2) {
-          const lastMEN = group[group.length - 1];
-          group.forEach(addr => {
-            if (addr.number !== lastMEN.number) {
-              data[addr.key] = '';
-            }
+          previous.keys.forEach(key => {
+            data[key] = '';
           });
         }
-      });
+      }
     }
   });
 }

@@ -52,22 +52,56 @@ const xmlUtils = {
              
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
+                 // Special handling for TXT/VND fields - check base field first
+                 if (ph.endsWith('TXT') || ph.endsWith('VND')) {
+                     const basePh = ph.slice(0, -3);
+                     let basePhDef = options.phMapping[basePh];
+                     
+                     // If base field not found directly, try resolving through aliasMap
+                     if (!basePhDef && options.aliasMap && options.aliasMap[basePh]) {
+                         const resolvedBase = options.aliasMap[basePh];
+                         basePhDef = options.phMapping[resolvedBase];
+                     }
+                     
+                     if (basePhDef) {
+                         return basePhDef.subgroup === subgroupId;
+                     }
+                 }
+                 
+                 // Normal field handling
                  let phDef = options.phMapping[ph];
                  if (!phDef && options.aliasMap && options.aliasMap[ph]) {
                      const resolvedPh = options.aliasMap[ph];
                      phDef = options.phMapping[resolvedPh];
                  }
+                 
                  return phDef && phDef.subgroup === subgroupId;
              });
 
-             if (subgroupPhs.length === 0) {return false;}
+             // If subgroup has no placeholders in this line, skip it (don't consider for removal)
+             if (subgroupPhs.length === 0) {
+                 return true; // Don't block removal
+             }
              const allEmpty = subgroupPhs.every(ph => {
                  const actualPh = (options.aliasMap && options.aliasMap[ph]) || ph;
-                 const value = data[actualPh];
+                 
+                 // For TXT fields, check the base field instead
+                 let checkPh = actualPh;
+                 if (actualPh.endsWith('TXT')) {
+                     checkPh = actualPh.slice(0, -3); // Remove 'TXT' suffix
+                 }
+                 // For VND fields, check the base field instead
+                 else if (actualPh.endsWith('VND')) {
+                     checkPh = actualPh.slice(0, -3); // Remove 'VND' suffix
+                 }
+                 
+                 const value = data[checkPh];
                  const isEmpty = !value || value.toString().trim() === '';
                  return isEmpty;
              });
-             return ((!isVisible && allEmpty) || belongsToDisabledGroup);
+             
+             const willRemove = ((!isVisible && allEmpty) || belongsToDisabledGroup);
+             return willRemove;
          });
          return shouldRemove;
     },

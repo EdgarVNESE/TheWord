@@ -16,17 +16,19 @@
       }
     },
     {
-      "id": "test3",
-      "filename": "Test3.docx",
-      "name": "Test3",
+      "id": "c-ng-h-a-x-h-i-ch-ngh-a-vi-t-nam",
+      "filename": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM.docx",
+      "name": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","ASSET","CTI"],
+      "groups": ["BCN","BNCN","CSPL","LAND","ASSET","CTI","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
-        "LAND": ["INFO","INFO2"],
-        "ASSET": ["ASSET","ASSET2"],
-        "CTI": ["CONTRACT"]
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "CSPL": ["LEGAL","LEGAL2","LEGAL3"],
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"]
       }
     }
   ]
