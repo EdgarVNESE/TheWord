@@ -182,12 +182,9 @@ function processSLFields(dataObj) {
     const value = dataObj[key];
     const txtKey = `${baseName}${suffix}TXT`;
     
-    // Only create TXT field when base field has a value
     if (value && value.toString().trim()) {
       dataObj[txtKey] = 'Đạt yêu cầu';
     }
-    // Don't create TXT field with empty string when base field is empty
-    // This allows line removal logic to work correctly
   });
 }
 
@@ -210,7 +207,6 @@ function processCurrencyFields(dataObj, phMapping = {}) {
         const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
         const suffix = match ? match[2] : '';
         const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-        // Only create alias TXT field if the original TXT field exists
         if (dataObj[txtKey] !== undefined && (!dataObj[aliasTextKey] || dataObj[aliasTextKey] === '')) {
           dataObj[aliasTextKey] = dataObj[txtKey];
         }
@@ -558,23 +554,16 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   const addressByGroup = new Map();
-
-  // Group addresses by their group and MEN number
-  // Key insight: Noi_tt1 and Address1 are the SAME field, not different addresses
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Address|Noi_tt)(\d+)$/);
     if (match) {
       const fieldName = match[1];
       const number = parseInt(match[2]);
       const address = data[key] && data[key].trim() ? data[key].trim() : null;
-
-      // Skip if no address value
       if (!address) return;
 
       let groupKey = 'default';
       let phDef = phMapping[key];
-
-      // For Noi_tt, try to find group from corresponding Address field
       if (!phDef && fieldName === 'Noi_tt') {
         const addressKey = `Address${number}`;
         phDef = phMapping[addressKey];
@@ -584,10 +573,7 @@ function processDuplicateAddresses(data, phMapping = {}) {
         groupKey = phDef.group;
       }
 
-      // Create unique key by group + MEN number (not by field name)
-      // This way Noi_tt1 and Address1 are treated as the same entry
-      const uniqueKey = `${groupKey}_${number}`;
-      
+      const uniqueKey = `${groupKey}_${number}`; 
       if (!addressByGroup.has(uniqueKey)) {
         addressByGroup.set(uniqueKey, {
           number: number,
@@ -596,13 +582,10 @@ function processDuplicateAddresses(data, phMapping = {}) {
           keys: []
         });
       }
-      
-      // Store all field names (Noi_tt1, Address1) for this MEN number
       addressByGroup.get(uniqueKey).keys.push(key);
     }
   });
 
-  // Group by actual group (BCN, BNCN, etc.)
   const groupedByGroup = new Map();
   addressByGroup.forEach((item, uniqueKey) => {
     if (!groupedByGroup.has(item.group)) {
@@ -624,7 +607,6 @@ function processDuplicateAddresses(data, phMapping = {}) {
       for (let i = 2; i < addresses.length; i++) {
         const current = addresses[i];
         const previous = addresses[i - 1];
-        
         if (current.address === previous.address) {
           previous.keys.forEach(key => {
             data[key] = '';
@@ -948,7 +930,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }).filter(Boolean);
         
         if (landPrices.length > 0) {
-          // Format WITHOUT price (for base field like VTTD_NN)
           const formattedWithoutPrice = landPrices.map((landPrice) => {
             const parts = [];
             if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
@@ -972,7 +953,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             return `${text}: Vị trí ${position}`;
           }).join('; ');
           
-          // Format WITH price (for VND field like VTTD_NNVND)
           const formattedWithPrice = landPrices.map((landPrice) => {
             const parts = [];
             if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
@@ -1006,10 +986,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             return result;
           }).join('; ');
           
-          // Set base field (without price)
           data[key] = formattedWithoutPrice;
-          
-          // Set VND field (with price)
           const vndKey = `${key}VND`;
           data[vndKey] = formattedWithPrice;
         }
@@ -1657,7 +1634,6 @@ function processFormDataForExport(data, phMapping = {}) {
       }).filter(Boolean);
       
       if (landPrices.length > 0) {
-        // Format WITHOUT price (for base field like VTTD_NN)
         const formattedWithoutPrice = landPrices.map((landPrice) => {
           const parts = [];
           if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
@@ -1681,7 +1657,6 @@ function processFormDataForExport(data, phMapping = {}) {
           return `${text}: Vị trí ${position}`;
         }).join('; ');
         
-        // Format WITH price (for VND field like VTTD_NNVND)
         const formattedWithPrice = landPrices.map((landPrice) => {
           const parts = [];
           if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
@@ -1711,14 +1686,9 @@ function processFormDataForExport(data, phMapping = {}) {
             const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
             result += `, Giá đất: ${formattedPrice} đồng/m²`;
           }
-          
           return result;
         }).join('; ');
-        
-        // Set base field (without price)
         processedData[key] = formattedWithoutPrice;
-        
-        // Set VND field (with price)
         const vndKey = `${key}VND`;
         processedData[vndKey] = formattedWithPrice;
       }

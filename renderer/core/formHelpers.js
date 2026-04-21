@@ -1824,7 +1824,7 @@ function setupLandPriceRefInput(input, inputId) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
         return;
       }
-      const chipsHtml = landPrices.map((lp) => {
+      const chipsHtml = landPrices.map((lp, index) => {
         const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
         
@@ -1833,7 +1833,7 @@ function setupLandPriceRefInput(input, inputId) {
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button 
-              onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
+              onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${index})" 
               style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
               title="Xóa vị trí này"
             >×</button>
@@ -1842,7 +1842,6 @@ function setupLandPriceRefInput(input, inputId) {
       }).join('');
       displayContainer.innerHTML = chipsHtml;
     } catch (e) {
-      console.error('Error updating display:', e);
       displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
     }
   };
@@ -1882,21 +1881,9 @@ function setupLandPriceRefInput(input, inputId) {
               } catch (e) {
                 landPrices = [];
               }
-              const existingIndex = landPrices.findIndex(lp => lp.position === position);
-              if (existingIndex !== -1) {
-                showConfirmModal(
-                  `Vị trí ${position} đã tồn tại. Bạn có muốn thay thế không?`,
-                  (confirmed) => {
-                    if (confirmed) {
-                      landPrices[existingIndex] = { ...landPrice, position };
-                      saveLandPriceSelection(input, landPrices, position);
-                    }
-                  }
-                );
-              } else {
-                landPrices.push({ ...landPrice, position });
-                saveLandPriceSelection(input, landPrices, position);
-              }
+              // Simply add without checking for duplicates
+              landPrices.push({ ...landPrice, position });
+              saveLandPriceSelection(input, landPrices, position);
             });
           }
         }
@@ -1972,6 +1959,46 @@ function setupLandPriceRefInput(input, inputId) {
   });
 }
 
+window.removeLandPriceChipByIndex = function(inputId, index) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  try {
+    let landPrices = JSON.parse(input.dataset.landPriceData || '[]');
+    landPrices.splice(index, 1);
+    input.dataset.landPriceData = JSON.stringify(landPrices);
+    const dataToSave = landPrices.map(lp => ({ id: lp.id, position: lp.position }));
+    input.value = JSON.stringify(dataToSave);
+    const displayContainer = document.getElementById(`${inputId}_display`);
+    if (displayContainer) {
+      if (landPrices.length === 0) {
+        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
+      } else {
+        const chipsHtml = landPrices.map((lp, idx) => {
+          const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
+          const pos = lp.position || 1;
+          return `
+            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+              <span style="font-weight: 600;">VT${pos}:</span>
+              <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+              <button 
+                onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
+                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                title="Xóa"
+              >×</button>
+            </div>
+          `;
+        }).join('');
+        displayContainer.innerHTML = chipsHtml;
+      }
+    }
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (window.landPriceUI && window.landPriceUI.updateSelectedItemsList) {window.landPriceUI.updateSelectedItemsList();}
+  } catch (e) {
+    console.error('Error removing chip:', e);
+  }
+};
+
+// Keep old function for backward compatibility
 window.removeLandPriceChipByPosition = function(inputId, position) {
   const input = document.getElementById(inputId);
   if (!input) return;
@@ -1986,7 +2013,7 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
       if (landPrices.length === 0) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
       } else {
-        const chipsHtml = landPrices.map((lp) => {
+        const chipsHtml = landPrices.map((lp, idx) => {
           const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const pos = lp.position || 1;
           return `
@@ -1994,9 +2021,9 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
               <button 
-                onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${pos})" 
+                onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
                 style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
-                title="Xóa vị trí này"
+                title="Xóa"
               >×</button>
             </div>
           `;
@@ -2180,6 +2207,7 @@ function showPositionInputModal(callback) {
   const okBtn = document.getElementById('positionOkBtn');
   const cancelBtn = document.getElementById('positionCancelBtn');
   input.focus();
+  
   const handleOk = () => {
     const value = parseInt(input.value);
     if (isNaN(value) || value < 1) {
@@ -2190,6 +2218,7 @@ function showPositionInputModal(callback) {
     modal.remove();
     callback(value);
   };
+  
   const handleCancel = () => {modal.remove();};
   okBtn.addEventListener('click', handleOk);
   cancelBtn.addEventListener('click', handleCancel);

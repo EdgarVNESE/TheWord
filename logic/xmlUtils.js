@@ -78,21 +78,16 @@ const xmlUtils = {
                  return phDef && phDef.subgroup === subgroupId;
              });
 
-             // If subgroup has no placeholders in this line, skip it (don't consider for removal)
-             if (subgroupPhs.length === 0) {
-                 return true; // Don't block removal
-             }
+             if (subgroupPhs.length === 0) {return true;}
              const allEmpty = subgroupPhs.every(ph => {
                  const actualPh = (options.aliasMap && options.aliasMap[ph]) || ph;
-                 
-                 // For TXT fields, check the base field instead
+                
                  let checkPh = actualPh;
                  if (actualPh.endsWith('TXT')) {
-                     checkPh = actualPh.slice(0, -3); // Remove 'TXT' suffix
+                     checkPh = actualPh.slice(0, -3);
                  }
-                 // For VND fields, check the base field instead
                  else if (actualPh.endsWith('VND')) {
-                     checkPh = actualPh.slice(0, -3); // Remove 'VND' suffix
+                     checkPh = actualPh.slice(0, -3);
                  }
                  
                  const value = data[checkPh];
