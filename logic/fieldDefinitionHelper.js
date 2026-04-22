@@ -1,6 +1,5 @@
 function createFieldDefinition(placeholder, config) {
   const baseName = placeholder.replace(/\d+$/, '');
-  
   const fieldDef = {
     name: baseName,
     label: config.label,

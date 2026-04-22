@@ -27,6 +27,19 @@
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"]
       }
+    },
+    {
+      "id": "test2",
+      "filename": "Test2.docx",
+      "name": "Test2",
+      "description": "",
+      "groups": ["BCN","BNCN","CSPL","PAGE"],
+      "placeholders": {
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "CSPL": ["LEGAL"],
+        "PAGE": ["HOME"]
+      }
     }
   ]
 }

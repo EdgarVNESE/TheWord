@@ -104,11 +104,9 @@ function processAreaFields(dataObj, phMapping = {}, aliasMap = {}) {
 function processHTSDValue(value, printMode) {
   if (printMode && typeof printMode === 'string') {printMode = printMode.trim().toLowerCase();}
   if (!value) return '';
-  
   const parts = value.split('|');
   const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
   const numbers = parts.filter(p => !isNaN(parseFloat(p)));
-  
   if (printMode === 'loai2') {
     if (numbers.length > 0) {
       const areaText = [];
@@ -153,10 +151,8 @@ function processHTSDFields(dataObj, phMapping = {}) {
   Object.keys(dataObj).forEach(key => {
     const fieldInfo = phMapping[key];
     const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
-    
     if (!isHTSDCustomField) return;
     if (typeof dataObj[key] !== 'object' && typeof dataObj[key] !== 'string') {return;}
-    
     let value, printMode;
     if (typeof dataObj[key] === 'object' && dataObj[key] !== null) {
       value = dataObj[key].value;
@@ -164,16 +160,13 @@ function processHTSDFields(dataObj, phMapping = {}) {
     } else if (typeof dataObj[key] === 'string') {
       value = dataObj[key];
     }
-    
     const result = processHTSDValue(value, printMode);
     dataObj[key] = result;
   });
 }
 
-
 function processSLFields(dataObj) {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-  
   Object.keys(dataObj).forEach(key => {
     const match = key.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
     if (!match) return;
@@ -181,10 +174,7 @@ function processSLFields(dataObj) {
     const suffix = match[2] || '';
     const value = dataObj[key];
     const txtKey = `${baseName}${suffix}TXT`;
-    
-    if (value && value.toString().trim()) {
-      dataObj[txtKey] = 'Đạt yêu cầu';
-    }
+    if (value && value.toString().trim()) {dataObj[txtKey] = 'Đạt yêu cầu';}
   });
 }
 
@@ -193,10 +183,8 @@ function processCurrencyFields(dataObj, phMapping = {}) {
     const fieldDef = phMapping[ph];
     if (fieldDef && fieldDef.type === 'currency' && dataObj[ph]) {
       const txtKey = `${ph}TXT`;
-      
       if (!dataObj[txtKey] || dataObj[txtKey] === '') {
         const rawValue = typeof dataObj[ph] === 'string' ? dataObj[ph].replace(/,/g, '') : dataObj[ph];
-        
         const numValue = Number(rawValue);
         if (!isNaN(numValue) && numValue > 0) {
           dataObj[txtKey] = numberToVietnameseWords(numValue);
@@ -228,22 +216,20 @@ function processMeasurementPriceFields(dataObj) {
 
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
-    const match = key.match(/^(AddressD|Diachidat)(\d+)$/);
+    const match = key.match(/^(AddressD|Dchi_dat)(\d+)$/);
     if (match && match[2]) suffixes.add(match[2]);
   });
 
   suffixes.forEach(suffix => {
     const addressKey = `AddressD${suffix}`;
-    const addressAltKey = `Diachidat${suffix}`;
+    const addressAltKey = `Dchi_dat${suffix}`;
     const addressD = dataObj[addressKey] || dataObj[addressAltKey];
     if (!addressD) return;
     const wardMatch = addressD.match(/(xã|phường)\s+([^,]+)/i);
     const wardName = wardMatch ? wardMatch[0].trim() : addressD;
     const areaInfo = priceData.areas.find(area => wardName && wardName.includes(area.name));
-
     if (!areaInfo) return;
     dataObj[`HSKV${suffix}`] = areaInfo.HSKV;
-
     const priceRanges = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
     let totalValue = 0;
     let totalQuantity = 0;
@@ -252,14 +238,12 @@ function processMeasurementPriceFields(dataObj) {
       const quantityKey = `${rangeId}${suffix}`;
       const quantity = parseInt(dataObj[quantityKey] || 0);
       const unitPrice = areaInfo.prices[rangeId] || 0;
-      
       dataObj[`${rangeId}VND${suffix}`] = formatCurrency(unitPrice);
       if (quantity > 0) {
         totalValue += quantity * unitPrice;
         totalQuantity += quantity;
       }
     });
-
     dataObj[`Tong_st${suffix}`] = totalQuantity;
     dataObj[`Tong_stTXT${suffix}`] = totalQuantity.toString();
   });
@@ -295,22 +279,18 @@ function processPriceLandFields(dataObj, phMapping = {}) {
     if (isPriceLandField && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (!value) return;
-    
       const parts = value.split('|').map(p => p.trim()).filter(Boolean);
       const formattedParts = parts.map(part => {
         const match = part.match(/^VT(\d+):(.+)$/);
         if (!match) return part;
-        
         const position = match[1];
         const priceStr = match[2].replace(/\./g, '');
         const priceInThousands = parseFloat(priceStr);
-        
         if (isNaN(priceInThousands)) return part;
         const priceInVND = priceInThousands * 1000;
         const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         return `Vị trí ${position}: ${formattedPrice} đồng/m²`;
       });
-      
       dataObj[key] = formattedParts.join('; ');
     }
   });
@@ -323,7 +303,6 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
     if (isLandTypeSizeField && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (!value) return;
-      
       try {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
         const formattedPairsWithCode = pairs.map(pair => {
@@ -336,7 +315,6 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
             }
             return pair;
           }
-          
           const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
           if (pipeMatch) {
             const code = pipeMatch[1].toUpperCase();
@@ -358,7 +336,6 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
             }
             return pair;
           }
-          
           const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
           if (pipeMatch) {
             const code = pipeMatch[1].toUpperCase();
@@ -386,23 +363,19 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
     } else if (error.properties.id === 'multi_error' && error.properties.errors) {
       errorsArray = error.properties.errors;
     }
-    
     if (errorsArray.length > 0) {
       const scopeParserErrors = errorsArray.filter(e => {
         const explanation = (e.explanation || '').toLowerCase();
         const message = (e.message || '').toLowerCase();
         const id = (e.properties?.id || '').toLowerCase();
-        
         return explanation.includes('scope parser') || 
                explanation.includes('compilation failed') ||
                explanation.includes('failed to compile') ||
-               message.includes('scope parser') ||
-               id.includes('scopeparser');
+               message.includes('scope parser') || id.includes('scopeparser');
       });
       
       if (scopeParserErrors.length > 0) {
         const invalidTags = [];
-        
         scopeParserErrors.forEach(e => {
           if (e.properties && e.properties.xtag) {
             invalidTags.push(e.properties.xtag.trim());
@@ -412,7 +385,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
                         explanation.match(/tag\s+'([^']+)'/i) ||
                         explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) ||
                         explanation.match(/\{\{([^}]+)\}\}/);
-            
             if (match && match[1]) {
               invalidTags.push(match[1].trim());
             }
@@ -429,13 +401,11 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
             else if (hasSpecialChar) issue = ' (có ký tự đặc biệt)';
             return `• {{${tag}}}${issue}`;
           }).join('\n');
-          
           throw new Error(
             `Lỗi placeholder không hợp lệ trong file ${path.basename(templatePath)}:\n\n` +
             `Phát hiện lỗi ở:\n${tagList}`
           );
         }
-        
         throw new Error(
           `Lỗi placeholder không hợp lệ trong file ${path.basename(templatePath)}:\n\n` +
           `Phát hiện ${scopeParserErrors.length} placeholder có vấn đề\n\n` +
@@ -451,7 +421,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
       
       if (unclosedTagErrors.length > 0) {
         const unclosedTags = [];
-        
         unclosedTagErrors.forEach(e => {
           if (e.properties && e.properties.xtag) {
             unclosedTags.push(e.properties.xtag.trim());
@@ -469,13 +438,11 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
             const cleanTag = tag.replace(/[;,.\-\s]+$/, '');
             return `• {{${cleanTag}}} (thiếu dấu })`;
           }).join('\n');
-          
           throw new Error(
             `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
             `Phát hiện lỗi ở:\n${tagList}`
           );
         }
-        
         throw new Error(
           `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
           `Phát hiện ${unclosedTagErrors.length} placeholder thiếu dấu đóng }}`
@@ -522,7 +489,6 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
 
 function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options, markerPrefix) {
   const regex = new RegExp(`<${tagPattern}\\b([^>]*)>([\\s\\S]*?)<\\/${tagPattern.split('\\b')[0]}>`, 'g');
-  
   return xmlString.replace(regex, (match, attrs, content) => {
     const cleanText = content.replace(/<[^>]*>/g, "");
     const placeholdersFound = templatePhs.filter(ph => {
@@ -530,9 +496,7 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
       const phRegex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
       return phRegex.test(cleanText);
     });
-    
     if (placeholdersFound.length === 0) return match;
-    
     const subgroupsFound = [];
     if (options && options.phMapping) {
       placeholdersFound.forEach(ph => {
@@ -544,7 +508,6 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
         if (phDef && phDef.subgroup) {subgroupsFound.push(phDef.subgroup);}
       });
     }
-    
     const marker = `<!--${markerPrefix}:${placeholdersFound.join(',')}:${subgroupsFound.join(',')}-->`;
     const tagName = tagPattern.split('\\b')[0];
     if (markerPrefix === 'TNG_TB') {return `${marker}<${tagName}${attrs}>${content}</${tagName}>`;}
@@ -561,26 +524,16 @@ function processDuplicateAddresses(data, phMapping = {}) {
       const number = parseInt(match[2]);
       const address = data[key] && data[key].trim() ? data[key].trim() : null;
       if (!address) return;
-
       let groupKey = 'default';
       let phDef = phMapping[key];
       if (!phDef && fieldName === 'Noi_tt') {
         const addressKey = `Address${number}`;
         phDef = phMapping[addressKey];
       }
-
-      if (phDef && phDef.group) {
-        groupKey = phDef.group;
-      }
-
+      if (phDef && phDef.group) {groupKey = phDef.group;}
       const uniqueKey = `${groupKey}_${number}`; 
       if (!addressByGroup.has(uniqueKey)) {
-        addressByGroup.set(uniqueKey, {
-          number: number,
-          address: address,
-          group: groupKey,
-          keys: []
-        });
+        addressByGroup.set(uniqueKey, { number: number, address: address, group: groupKey, keys: []});
       }
       addressByGroup.get(uniqueKey).keys.push(key);
     }
@@ -594,26 +547,55 @@ function processDuplicateAddresses(data, phMapping = {}) {
     groupedByGroup.get(item.group).push(item);
   });
 
-
   groupedByGroup.forEach((addresses, groupKey) => {
     if (addresses.length <= 1) return;
     addresses.sort((a, b) => a.number - b.number);
-    if (addresses.length === 2 && addresses[0].address === addresses[1].address) {
-      addresses[0].keys.forEach(key => {data[key] = '';});
-      return;
+    const duplicateGroups = [];
+    let currentGroup = [addresses[0]];
+    
+    for (let i = 1; i < addresses.length; i++) {
+      if (addresses[i].address === currentGroup[0].address) {
+        currentGroup.push(addresses[i]);
+      } else {
+        if (currentGroup.length > 1) {
+          duplicateGroups.push(currentGroup);
+        }
+        currentGroup = [addresses[i]];
+      }
     }
-
-    if (addresses.length >= 3) {
-      for (let i = 2; i < addresses.length; i++) {
-        const current = addresses[i];
-        const previous = addresses[i - 1];
-        if (current.address === previous.address) {
-          previous.keys.forEach(key => {
+    if (currentGroup.length > 1) {
+      duplicateGroups.push(currentGroup);
+    }
+    
+    duplicateGroups.forEach(group => {
+      if (group.length === 2) {
+        // Case 1: 2 MEN with same address
+        // Do nothing - keep both as is
+        return;
+      } else if (group.length >= 3) {
+        // Case 2: 3+ MEN with same address
+        // Swap first <-> last, keep middle unchanged, then remove middle ones
+        const first = group[0];
+        const last = group[group.length - 1];
+        const firstAddress = first.address;
+        const lastAddress = last.address;
+        
+        // Swap first and last
+        first.keys.forEach(key => {
+          data[key] = lastAddress;
+        });
+        last.keys.forEach(key => {
+          data[key] = firstAddress;
+        });
+        
+        // Remove middle ones (keep first and last)
+        for (let i = 1; i < group.length - 1; i++) {
+          group[i].keys.forEach(key => {
             data[key] = '';
           });
         }
       }
-    }
+    });
   });
 }
 
@@ -637,7 +619,6 @@ function processXmlWithMarkers(xmlString, data, options) {
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
-    
     const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
     if (hasSLPlaceholder) {
       const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
@@ -654,7 +635,6 @@ function processXmlWithMarkers(xmlString, data, options) {
     }
     
     if (shouldRemoveDuplicateAddressLine(placeholders, data)) {return '';}
-    
     const textNodes = [];
     contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {textNodes.push(text); return _;});
     const fullText = textNodes.join('');
@@ -696,10 +676,8 @@ function processXmlWithTableMarkers(xmlString, data, options) {
   return xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
     const markerMatch = trContent.match(/^<!--TNG_TR:([^:]*):([^:]*)-->/);
     if (!markerMatch) return match;
-    
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
-    
     const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
     if (hasSLPlaceholder) {
       const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
@@ -746,7 +724,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const enabledGroups = options.enabledGroups || new Set();
     const phMapping = options.phMapping || {};
-    
     if (enabledGroups.size > 0) {
       const disabledPlaceholders = new Set();
       Object.keys(phMapping).forEach(ph => {
@@ -757,13 +734,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       });
       
       disabledPlaceholders.forEach(ph => {
-        if (data[ph] !== undefined) {
-          delete data[ph];
-        }
+        if (data[ph] !== undefined) {delete data[ph];}
         const txtKey = `${ph}TXT`;
-        if (data[txtKey] !== undefined) {
-          delete data[txtKey];
-        }
+        if (data[txtKey] !== undefined) {delete data[txtKey];}
       });
     }
     
@@ -865,7 +838,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       const suffix = ctdvKey.replace('CTDV', '');
       const thueKey = `Thue${suffix}`;
       const thueVndKey = `ThueVND${suffix}`;
-      
       const ctdvValue = parseFloat(String(data[ctdvKey] || '0').replace(/,/g, '')) || 0;
       const thueValue = parseFloat(String(data[thueKey] || '0').replace(/,/g, '')) || 0;
       
@@ -1017,7 +989,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           }
         }
       });
-      
       if (hasAnyValue && total > 0) {data[tongStKey] = total.toString();}
     });
     
@@ -1092,10 +1063,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         if (match) {
           const suffix = match[1];
           const slKey = `${field}${suffix}`;
-          
           if (!processedSlSuffixes.has(slKey)) {
             processedSlSuffixes.add(slKey);
-            
             const slValue = data[slKey];
             const slVndKey = `${field}VND${suffix}`;
             const slSumKey = `${field}SUM${suffix}`;
@@ -1104,7 +1073,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             if (slValue && slVndValue) {
               const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
               const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-              
               const result = sl * slVnd;
               
               if (result > 0) {
@@ -1127,9 +1095,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
     
-    Object.keys(data).forEach(key => {
-      if (!fullData[key]) {fullData[key] = data[key];}
-    });
+    Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
     
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
@@ -1170,7 +1136,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             if (slValue && slVndValue) {
               const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
               const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-              
               const result = sl * slVnd;
               
               if (result > 0) {
@@ -1291,11 +1256,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
   const hasLoaiDatS = data.hasOwnProperty(loaiDatSKey);
   const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
-  
-  if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) {
-    return;
-  }
-  
+  if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) {return;}
   const loaiDat = data[loaiDatKey];
   const loaiDatS = data[loaiDatSKey];
   const loaiDatD = data[loaiDatDKey];
@@ -1372,13 +1333,9 @@ function convertLoaiDatStoD(loaiDatS) {
   const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
   return entries.map(entry => {
     const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
-    if (pipeMatch) {
-      return `${pipeMatch[1]}||${pipeMatch[2]}`;
-    }
+    if (pipeMatch) {return `${pipeMatch[1]}||${pipeMatch[2]}`;}
     const codeMatch = entry.match(/^([A-Z]+)$/i);
-    if (codeMatch) {
-      return `${codeMatch[1]}||`;
-    }
+    if (codeMatch) {return `${codeMatch[1]}||`;}
     return `${entry}||`;
   }).join(';');
 }
@@ -1504,9 +1461,7 @@ function cleanDoubleCommasInXml(xml) {
       return _;
     });
     const fullText = textNodes.join('');
-    
     if (!/,\s*,\s*(,\s*)+/.test(fullText) && !fullText.includes(', ,')) {return match;}
-
     let paraModified = false;
     const cleanedPara = paraContent.replace(/<w:t([^>]*)>([^<>&]*)<\/w:t>/g, (textMatch, attrs, textContent) => {
       if (!textContent || textContent.trim().length === 0) return textMatch;
@@ -1560,7 +1515,6 @@ function processFormDataForExport(data, phMapping = {}) {
     const suffix = ctdvKey.replace('CTDV', '');
     const thueKey = `Thue${suffix}`;
     const thueVndKey = `ThueVND${suffix}`;
-    
     const ctdvValue = parseFloat(String(processedData[ctdvKey] || '0').replace(/,/g, '')) || 0;
     const thueValue = parseFloat(String(processedData[thueKey] || '0').replace(/,/g, '')) || 0;
     
@@ -1582,10 +1536,8 @@ function processFormDataForExport(data, phMapping = {}) {
       if (match) {
         const suffix = match[1];
         const slKey = `${field}${suffix}`;
-        
         if (!processedSlSuffixes.has(slKey)) {
           processedSlSuffixes.add(slKey);
-          
           const slValue = processedData[slKey];
           const slVndKey = `${field}VND${suffix}`;
           const slSumKey = `${field}SUM${suffix}`;
@@ -1594,9 +1546,7 @@ function processFormDataForExport(data, phMapping = {}) {
           if (slValue && slVndValue) {
             const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
             const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-            
             const result = sl * slVnd;
-            
             if (result > 0) {
               processedData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
             } else {
@@ -1652,7 +1602,6 @@ function processFormDataForExport(data, phMapping = {}) {
             const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
             text = isRiceLand ? 'Đất NN' : landType;
           }
-          
           const position = landPrice.position || 1;
           return `${text}: Vị trí ${position}`;
         }).join('; ');
@@ -1679,7 +1628,6 @@ function processFormDataForExport(data, phMapping = {}) {
           const position = landPrice.position || 1;
           const priceField = `vt${position}`;
           const price = landPrice[priceField] || 0;
-          
           let result = `${text}: Vị trí ${position}`;
           if (price > 0) {
             const priceInVND = price * 1000;
