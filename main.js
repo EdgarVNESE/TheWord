@@ -372,7 +372,10 @@ function createWindow() {
     frame: true,
     show: false,
     titleBarStyle: 'default',
-    webPreferences: { nodeIntegration: true, contextIsolation: false},
+    webPreferences: { 
+      nodeIntegration: true, 
+      contextIsolation: false
+    },
   });
   mainWindow.once('ready-to-show', () => {mainWindow.show();});
   mainWindow.loadFile("index.html");

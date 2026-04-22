@@ -115,6 +115,13 @@ class MainApp {
         const subgroupId = btn.getAttribute('data-subgroup');
         if (window.openOCRScanner) {window.openOCRScanner(subgroupId);}
       }
+      
+      // Handle history button click
+      if (e.target.closest('.load-history-subgroup-btn')) {
+        if (window.historyLoader) {
+          window.historyLoader.loadHistoryForCurrentFile();
+        }
+      }
     });
     this.setupTemplateListeners();
     

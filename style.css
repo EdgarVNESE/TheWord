@@ -7944,6 +7944,82 @@ body.dark-mode .scan-cccd-subgroup-btn:active {
   box-shadow: 0 2px 6px rgba(74, 144, 226, 0.4);
 }
 
+/* Nút Lịch sử trong subgroup */
+.load-history-subgroup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.load-history-subgroup-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.load-history-subgroup-btn:hover::before {
+  left: 100%;
+}
+
+.load-history-subgroup-btn:hover {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
+}
+
+.load-history-subgroup-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+}
+
+.load-history-subgroup-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+  transition: transform 0.25s ease;
+}
+
+.load-history-subgroup-btn:hover svg {
+  transform: scale(1.1) rotate(-15deg);
+}
+
+.load-history-subgroup-btn span {
+  letter-spacing: 0.3px;
+}
+
+/* Dark mode styles for history button */
+body.dark-mode .load-history-subgroup-btn {
+  background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
+  box-shadow: 0 2px 8px rgba(167, 139, 250, 0.3);
+}
+
+body.dark-mode .load-history-subgroup-btn:hover {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  box-shadow: 0 6px 16px rgba(167, 139, 250, 0.5);
+}
+
+body.dark-mode .load-history-subgroup-btn:active {
+  box-shadow: 0 2px 6px rgba(167, 139, 250, 0.4);
+}
+
 .panel-status {
   display: flex;
   align-items: center;

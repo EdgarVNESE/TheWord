@@ -1,3 +1,31 @@
+// Helper function to check if current file has history
+function checkFileHasHistory() {
+  try {
+    // Get current profile info
+    const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+    if (!currentProfile) return false;
+    
+    const { commune, profile } = currentProfile;
+    
+    // Get current file name
+    const currentFileName = window.mainAppInstance?.selectedFile;
+    if (!currentFileName) return false;
+    
+    // Get metadata
+    const metadata = window.profileManager?.getProfileMetadata?.() || {};
+    const profileMeta = metadata[commune]?.[profile];
+    
+    if (!profileMeta || !profileMeta.wordFiles) return false;
+    
+    // Check if current file has history
+    const fileHistory = profileMeta.wordFiles[currentFileName];
+    return fileHistory && Object.keys(fileHistory).length > 0;
+  } catch (error) {
+    console.error('[History Button] Error checking file history:', error);
+    return false;
+  }
+}
+
 function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels) {
   const subgroupDiv = document.createElement("div");
   subgroupDiv.className = "form-subgroup";
@@ -75,6 +103,22 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1] : 
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1].id) === subKey;
   
+  // Check if this is the first visible subgroup in the first group
+  // History button should only appear once per file, on the very first subgroup
+  const isFirstVisibleSubgroup = currentVisibleSubgroups.length > 0 && 
+    (typeof currentVisibleSubgroups[0] === 'string' ? 
+     currentVisibleSubgroups[0] : 
+     currentVisibleSubgroups[0].id) === subKey;
+  
+  // Check if this is the first group in the file
+  const allGroups = config.groups || [];
+  const firstGroupId = allGroups.length > 0 ? 
+    (typeof allGroups[0] === 'string' ? allGroups[0] : allGroups[0].id) : null;
+  const isFirstGroup = firstGroupId === groupKey;
+  
+  // Check if current file has history
+  const hasFileHistory = checkFileHasHistory();
+  
   const shouldShowAddButton = hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
   
   let buttonLabel = subgroupLabels[subKey] || subKey;
@@ -82,6 +126,17 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     buttonLabel = buttonLabel.replace(/\s*\d+$/, '').trim();
     if (!buttonLabel) {buttonLabel = subgroupLabels[subKey] || subKey;}
   }
+  
+  // History button - only show on first visible subgroup of first group, and only if file has history
+  const historyButtonHtml = (isFirstVisibleSubgroup && isFirstGroup && hasFileHistory) ? `
+    <button class="load-history-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Load dữ liệu từ lịch sử xuất Word">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+      <span>Lịch sử</span>
+    </button>
+  ` : '';
   
   const addButtonHtml = shouldShowAddButton ? `
     <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}" title="Thêm ${buttonLabel} mới">
@@ -93,6 +148,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
       <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
       <div style="display: flex; gap: 8px;">
+        ${historyButtonHtml}
         ${ocrButtonHtml}
         ${addButtonHtml}
         ${deleteButtonHtml}

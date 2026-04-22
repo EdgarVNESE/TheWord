@@ -7,12 +7,8 @@
       this.historyList = null;
     }
 
-    init() {
-      const loadHistoryBtn = document.getElementById('loadHistoryBtn');
-      if (loadHistoryBtn) {
-        loadHistoryBtn.addEventListener('click', () => this.loadHistoryForCurrentFile());
-      }
-    }
+    // No need for init() anymore since button is now in subgroups
+    // Event listener is handled in mainApp.js
 
     loadHistoryForCurrentFile() {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
@@ -60,8 +56,6 @@
       if (!groupMappings) return;
 
       try {
-        console.log('[DEBUG] groupMappings:', groupMappings);
-        
         const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
         if (!currentProfile) {
           if (window.showError) {
@@ -71,13 +65,10 @@
         }
 
         const { commune, profile } = currentProfile;
-        console.log('[DEBUG] commune:', commune, 'profile:', profile);
         
         // Get all profile data
         const allProfiles = window.profileManager?.getAllProfiles?.() || {};
         const profileData = allProfiles[commune]?.[profile];
-        
-        console.log('[DEBUG] profileData keys:', profileData ? Object.keys(profileData) : 'null');
         
         if (!profileData) {
           if (window.showError) {
@@ -86,41 +77,45 @@
           return;
         }
 
-        // Get active section
-        const activeSection = document.querySelector('.form-section.active');
-        if (!activeSection) {
-          console.warn('[WARN] No active section found');
-          if (window.showError) {
-            window.showError('Không tìm thấy form đang hoạt động');
-          }
-          return;
-        }
-
-        // Get the current config to map subgroups to their parent groups
-        console.log('[DEBUG] mainAppInstance:', window.mainAppInstance);
-        console.log('[DEBUG] currentConfig:', window.mainAppInstance?.currentConfig);
+        // Get placeholders config from multiple possible sources
+        let placeholdersConfig = null;
         
-        const currentConfig = window.mainAppInstance?.currentConfig;
-        if (!currentConfig || !currentConfig.placeholders) {
-          console.warn('[WARN] No config found, trying alternative methods');
+        // Try 1: From window.currentTemplate.selectedFile
+        if (window.currentTemplate?.selectedFile?.placeholders) {
+          placeholdersConfig = window.currentTemplate.selectedFile.placeholders;
+        }
+        
+        // Try 2: From window.mainAppInstance.currentConfig
+        else if (window.mainAppInstance?.currentConfig) {
+          const config = window.mainAppInstance.currentConfig;
+          const currentFileName = window.mainAppInstance.selectedFile;
           
-          // Try to get config from window.currentTemplate
-          const altConfig = window.currentTemplate;
-          console.log('[DEBUG] Alternative config from window.currentTemplate:', altConfig);
-          
-          if (!altConfig || !altConfig.placeholders) {
-            if (window.showError) {
-              window.showError('Không tìm thấy cấu hình form');
-            }
-            return;
+          // Find template in config
+          const template = config.templates?.find(t => t.filename === currentFileName);
+          if (template?.placeholders) {
+            placeholdersConfig = template.placeholders;
           }
+          // Try building from groups
+          else if (template?.groups) {
+            placeholdersConfig = {};
+            template.groups.forEach(group => {
+              if (group.id && group.subgroups) {
+                placeholdersConfig[group.id] = group.subgroups;
+              }
+            });
+          }
+        }
+        
+        if (!placeholdersConfig || Object.keys(placeholdersConfig).length === 0) {
+          console.error('[ERROR] Could not find placeholders config');
           
-          // Use alternative config
-          this.processGroupMappings(groupMappings, profileData, altConfig, fileName);
+          if (window.showError) {
+            window.showError('Không tìm thấy cấu hình placeholders của file.\n\nVui lòng đảm bảo file đã được chọn và load đúng cách.');
+          }
           return;
         }
 
-        this.processGroupMappings(groupMappings, profileData, currentConfig, fileName);
+        this.processGroupMappings(groupMappings, profileData, placeholdersConfig, fileName);
       } catch (error) {
         console.error('Error loading history data:', error);
         if (window.showError) {
@@ -129,12 +124,71 @@
       }
     }
 
-    async processGroupMappings(groupMappings, profileData, currentConfig, fileName) {
+    async processGroupMappings(groupMappings, profileData, placeholdersConfig, fileName) {
       try {
+        // Validate inputs
+        if (!groupMappings || typeof groupMappings !== 'object') {
+          console.error('[ERROR] Invalid groupMappings:', groupMappings);
+          if (window.showError) {
+            window.showError('Dữ liệu lịch sử không hợp lệ');
+          }
+          return;
+        }
 
-        // Build a map of subgroup -> parent group
+        if (!placeholdersConfig || typeof placeholdersConfig !== 'object') {
+          console.error('[ERROR] Invalid placeholdersConfig:', placeholdersConfig);
+          if (window.showError) {
+            window.showError('Cấu hình placeholders không hợp lệ');
+          }
+          return;
+        }
+
+        console.log('[DEBUG] Processing groupMappings:', groupMappings);
+        console.log('[DEBUG] Using placeholdersConfig:', placeholdersConfig);
+
+        // Show loading overlay on the data panel only
+        const dataPanel = document.querySelector('.data-panel');
+        if (!dataPanel) {
+          console.error('[ERROR] Data panel not found');
+          return;
+        }
+        
+        const loadingOverlay = document.createElement('div');
+        loadingOverlay.className = 'history-loading-overlay';
+        loadingOverlay.style.cssText = `
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(255, 255, 255, 0.95);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          backdrop-filter: blur(3px);
+        `;
+        loadingOverlay.innerHTML = `
+          <div style="text-align: center;">
+            <div class="loading-spinner" style="margin: 0 auto 20px;"></div>
+            <p style="font-size: 16px; color: #333; margin: 0;">Đang tải dữ liệu từ lịch sử...</p>
+            <p style="font-size: 14px; color: #666; margin: 10px 0 0;">Vui lòng đợi</p>
+          </div>
+        `;
+        
+        // Make sure data-panel has position relative
+        const originalPosition = dataPanel.style.position;
+        if (!originalPosition || originalPosition === 'static') {
+          dataPanel.style.position = 'relative';
+        }
+        
+        dataPanel.appendChild(loadingOverlay);
+
+        // Build a map of subgroup -> parent group (tab)
         const subgroupToGroupMap = {};
-        for (const [groupKey, subgroups] of Object.entries(currentConfig.placeholders)) {
+        
+        for (const [groupKey, subgroups] of Object.entries(placeholdersConfig)) {
           if (Array.isArray(subgroups)) {
             subgroups.forEach(subgroup => {
               subgroupToGroupMap[subgroup] = groupKey;
@@ -142,33 +196,28 @@
           }
         }
         
-        console.log('[DEBUG] Subgroup to group map:', subgroupToGroupMap);
+        let successCount = 0;
+        let failCount = 0;
         
         // For each group in groupMappings, trigger the reuse dropdown
         for (const [groupKey, groupId] of Object.entries(groupMappings)) {
-          console.log(`[DEBUG] Loading group: ${groupKey} → ${groupId}`);
-          
           const groupData = profileData[groupId];
           if (!groupData) {
-            console.warn(`[WARN] Group data not found for: ${groupId}`);
+            failCount++;
             continue;
           }
-          
-          console.log(`[DEBUG] Group data keys:`, Object.keys(groupData));
           
           // Find which parent group (tab) this subgroup belongs to
           const parentGroup = subgroupToGroupMap[groupKey];
           if (!parentGroup) {
-            console.warn(`[WARN] No parent group found for subgroup: ${groupKey}`);
+            failCount++;
             continue;
           }
-          
-          console.log(`[DEBUG] Parent group for ${groupKey}: ${parentGroup}`);
           
           // Switch to the correct tab
           const targetBtn = document.querySelector(`.taskbar-btn[data-section="${parentGroup}"]`);
           if (!targetBtn) {
-            console.warn(`[WARN] No tab button found for group: ${parentGroup}`);
+            failCount++;
             continue;
           }
           
@@ -181,7 +230,7 @@
           // Now get the active section
           const activeSection = document.querySelector('.form-section.active');
           if (!activeSection) {
-            console.warn('[WARN] No active section found after tab switch');
+            failCount++;
             continue;
           }
           
@@ -199,12 +248,59 @@
             }
           }
           
+          // If dropdown not found, try to create the dynamic subgroup first
           if (!targetDropdown) {
-            console.log(`[DEBUG] No reuse dropdown found for subgroup: ${groupKey}`);
-            continue;
+            // The "Thêm" button (add-subgroup-btn-inline) is only visible on the last visible subgroup
+            // We need to click it to reveal the next subgroup
+            let subgroupCreated = false;
+            let maxAttempts = 10; // Prevent infinite loop
+            let attempts = 0;
+            
+            // Keep clicking "Thêm" buttons until we find our target subgroup
+            while (!subgroupCreated && attempts < maxAttempts) {
+              attempts++;
+              
+              // Find all visible add buttons for this parent group
+              const currentAddButtons = document.querySelectorAll('.add-subgroup-btn-inline');
+              let foundButton = false;
+              
+              for (const addBtn of currentAddButtons) {
+                const btnGroup = addBtn.getAttribute('data-group');
+                
+                // Check if this button is for our parent group and is visible
+                if (btnGroup === parentGroup && addBtn.offsetParent !== null) {
+                  addBtn.click();
+                  foundButton = true;
+                  
+                  // Wait for the new subgroup to be created
+                  await new Promise(resolve => setTimeout(resolve, 150));
+                  
+                  // Check if our target subgroup now exists
+                  const newDropdowns = document.querySelectorAll('.reuse-dropdown-menu');
+                  for (const dropdown of newDropdowns) {
+                    const targetSubgroup = dropdown.getAttribute('data-target-subgroup');
+                    if (targetSubgroup === groupKey) {
+                      targetDropdown = dropdown;
+                      subgroupCreated = true;
+                      break;
+                    }
+                  }
+                  
+                  if (subgroupCreated) break;
+                }
+              }
+              
+              // If no button found or we've checked all, stop trying
+              if (!foundButton) {
+                break;
+              }
+            }
+            
+            if (!subgroupCreated) {
+              failCount++;
+              continue;
+            }
           }
-          
-          console.log(`[DEBUG] Found dropdown for ${groupKey}`);
           
           // Find the option with matching groupId
           const options = targetDropdown.querySelectorAll('.reuse-option');
@@ -220,18 +316,19 @@
           }
           
           if (!targetOption) {
-            console.log(`[DEBUG] No option found for groupId: ${groupId}`);
+            failCount++;
             continue;
           }
           
-          console.log(`[DEBUG] Found option for ${groupId}, triggering click`);
-          
           // Programmatically click the option to trigger the existing reuse logic
           targetOption.click();
+          successCount++;
           
           // Wait a bit before processing next group
           await new Promise(resolve => setTimeout(resolve, 50));
         }
+
+        console.log(`[DEBUG] Load complete: ${successCount} success, ${failCount} failed`);
 
         // Re-setup all inputs to restore displays
         if (window.reSetupAllInputs && typeof window.reSetupAllInputs === 'function') {
@@ -240,11 +337,32 @@
           }, 100);
         }
         
+        // Remove loading overlay
+        setTimeout(() => {
+          if (loadingOverlay && loadingOverlay.parentNode) {
+            loadingOverlay.remove();
+          }
+        }, 200);
+        
         if (window.showSuccess) {
-          window.showSuccess(`Đã load dữ liệu từ: ${fileName}`);
+          if (successCount > 0) {
+            const message = failCount > 0 
+              ? `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}\n\n(${failCount} nhóm không thể load)`
+              : `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}`;
+            window.showSuccess(message);
+          } else {
+            window.showWarning(`Không thể load dữ liệu từ: ${fileName}\n\nVui lòng kiểm tra lại.`);
+          }
         }
       } catch (error) {
-        console.error('Error loading history data:', error);
+        console.error('Error in processGroupMappings:', error);
+        
+        // Remove loading overlay on error
+        const loadingOverlay = document.querySelector('.history-loading-overlay');
+        if (loadingOverlay) {
+          loadingOverlay.remove();
+        }
+        
         if (window.showError) {
           window.showError('Không thể load dữ liệu từ lịch sử');
         }
@@ -256,11 +374,9 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       window.historyLoader = new HistoryLoader();
-      window.historyLoader.init();
     });
   } else {
     window.historyLoader = new HistoryLoader();
-    window.historyLoader.init();
   }
 
 })();
