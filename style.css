@@ -14988,3 +14988,111 @@ body.dark-mode .mp-area-name {
     min-width: 1200px;
   }
 }
+
+/* Load History Button */
+.load-history-btn {
+  padding: 12px 24px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+  background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+  color: white;
+}
+
+.load-history-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s;
+}
+
+.load-history-btn:hover:not(:disabled)::before {
+  left: 100%;
+}
+
+.load-history-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.5);
+}
+
+.load-history-btn:active:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+}
+
+.load-history-btn:disabled {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.load-history-btn:disabled::before {
+  display: none;
+}
+
+body.dark-mode .load-history-btn {
+  background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.4);
+}
+
+body.dark-mode .load-history-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
+  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.6);
+}
+
+body.dark-mode .load-history-btn:disabled {
+  background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+  color: #6b7280;
+}
+
+.load-history-btn:hover:not(:disabled) .btn-icon {
+  transform: rotate(360deg);
+  transition: transform 0.6s ease;
+}
+
+.load-history-btn:disabled .btn-icon {
+  opacity: 0.5;
+}
+
+/* History Modal */
+.history-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.history-item:hover {
+  background: var(--accent-blue);
+  color: white;
+  transform: translateX(4px);
+}
+
+.history-item-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.history-item-date {
+  font-size: 0.85em;
+  opacity: 0.7;
+}

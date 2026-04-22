@@ -1282,7 +1282,6 @@
                 }
                 
                 const baseGroupType = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                if (baseGroupType.startsWith('HOME')) {return;}
                 let targetSuffix = null;
                 let isInMapping = false;
                 for (const [mappedGroup, sourceGroup] of Object.entries(wordFileMappings)) {

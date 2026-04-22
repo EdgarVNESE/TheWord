@@ -90,7 +90,16 @@ class PreviewHandler {
       options: this.currentData.options
     };
 
-    try {
+    await this.executeExport(exportData);
+  }
+
+  async exportDirectly(folderPath, fileName, formData, options) {
+    // Export directly without preview modal
+    const exportData = { folderPath, fileName, formData, options };
+    await this.executeExport(exportData);
+  }
+
+  async executeExport(exportData) {    try {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
@@ -280,12 +289,11 @@ class PreviewHandler {
                     const fullNameLower = cleanPh.toLowerCase();
                     if (localStorageSubgroups.has(fullNameLower)) {return;}
                     if (personalInfoFields.has(baseName)) {
-                      const groupPrefix = suffix ? `MEN${suffix}` : 'MEN1';
+                      const groupPrefix = suffix ? `MEN${suffix}` : 'MEN';
                       if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (landInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `INFO${suffix}` : 'INFO';
-                      
                       if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (assetInfoFields.has(baseName)) {
@@ -313,10 +321,20 @@ class PreviewHandler {
               const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
               const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
               
+              console.log('[DEBUG] visibleSubgroups:', Array.from(visibleSubgroups));
+              console.log('[DEBUG] usedGroupPrefixes:', Array.from(usedGroupPrefixes));
+              
               visibleSubgroups.forEach(subgroupId => {
-                if (subgroupId.startsWith('HOME')) return;
-                if (localStorageSubgroups.has(subgroupId.toLowerCase())) return;
-                if (!usedGroupPrefixes.has(subgroupId)) return;
+                console.log('[DEBUG] Processing subgroup:', subgroupId);
+                
+                if (localStorageSubgroups.has(subgroupId.toLowerCase())) {
+                  console.log('[DEBUG] Skipping localStorage subgroup:', subgroupId);
+                  return;
+                }
+                if (!usedGroupPrefixes.has(subgroupId)) {
+                  console.log('[DEBUG] Skipping unused subgroup:', subgroupId);
+                  return;
+                }
                 
                 let matchedGroupKey = null;
                 
@@ -368,9 +386,14 @@ class PreviewHandler {
                 }
                 
                 if (matchedGroupKey) {
+                  console.log('[DEBUG] Adding to groupMappings:', subgroupId, '→', matchedGroupKey);
                   groupMappings[subgroupId] = matchedGroupKey;
+                } else {
+                  console.log('[DEBUG] No matchedGroupKey found for:', subgroupId);
                 }
               });
+
+              console.log('[DEBUG] Final groupMappings:', groupMappings);
 
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(

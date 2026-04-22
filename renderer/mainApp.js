@@ -585,40 +585,20 @@ class MainApp {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
         const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
-        const result = await window.ipcRenderer.invoke("export-single-document", {
-          folderPath: selectedTemplate.path,
-          fileName: this.selectedFile,
-          formData: formData,
-          options: { phMapping, visibleSubgroups, enabledGroups }
-        });
-
-        this.hideLoading();
         
-        if (result.success) {
-          this.lastExportedPath = result.outputPath;
-          const sessionFormData = this.createSessionFormData(formData);
-          if (window.sessionStorageManager) {
-            window.sessionStorageManager.saveFormData(
-              this.selectedFile,
-              sessionFormData,
-              window.stateManager.getReusedGroups(),
-              window.stateManager.getReusedGroupSources(),
-              this.currentConfig
-            );
-          }
-          
-          if (window.saveStorage && typeof window.saveStorage === 'function') {
-            await window.saveStorage();
-          }
-          
-          if (window.restoreLandPriceDisplays && typeof window.restoreLandPriceDisplays === 'function') {
-            window.restoreLandPriceDisplays();
-          }
-          
-          this.showSuccess();
+        // Use previewHandler to export (so it tracks wordFiles properly)
+        if (window.previewHandler) {
+          await window.previewHandler.exportDirectly(
+            selectedTemplate.path,
+            this.selectedFile,
+            formData,
+            { phMapping, visibleSubgroups, enabledGroups }
+          );
         } else {
-          throw new Error(result.error || 'Không thể xuất văn bản');
+          throw new Error('Preview handler not available');
         }
+        
+        this.hideLoading();
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
         this.showSuccess('Văn bản đã được tạo thành công! (Demo)');
@@ -895,8 +875,10 @@ class MainApp {
   updateExportButton() {
     const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
+    const loadHistoryBtn = window.stateManager.getElement('loadHistoryBtn');
     if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
   }
 
   showFormLoading() {

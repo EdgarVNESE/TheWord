@@ -113,7 +113,9 @@
       if (wordFileName && metadata[commune][profileName]) {
         if (!metadata[commune][profileName].wordFiles) {metadata[commune][profileName].wordFiles = {};}
         if (!metadata[commune][profileName].wordFiles[wordFileName]) {metadata[commune][profileName].wordFiles[wordFileName] = {};}
-        if (groupMappings) {metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;}
+        if (groupMappings) {
+          metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;
+        }
       }
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
