@@ -650,16 +650,24 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     const filePath = path.join(fullFolderPath, fileName);
     if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
     const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-    const result = await dialog.showOpenDialog({
-      title: 'Chọn thư mục lưu văn bản',
-      defaultPath: defaultFolder,
-      properties: ['openDirectory', 'createDirectory']
+    
+    // Use showSaveDialog instead of showOpenDialog to allow file name customization
+    const result = await dialog.showSaveDialog({
+      title: 'Lưu văn bản',
+      defaultPath: path.join(defaultFolder, fileName),
+      filters: [
+        { name: 'Word Documents', extensions: ['docx'] },
+        { name: 'All Files', extensions: ['*'] }
+      ],
+      properties: ['createDirectory']
     });
-    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {throw new Error('Người dùng đã hủy chọn thư mục');}
-    const outputFolder = result.filePaths[0];
+    
+    if (result.canceled || !result.filePath) {throw new Error('Người dùng đã hủy lưu văn bản');}
+    
+    const outputPath = result.filePath;
+    const outputFolder = path.dirname(outputPath);
     global.lastOutputFolder = outputFolder;
-    const outputFileName = fileName; 
-    const outputPath = path.join(outputFolder, outputFileName);
+    
     const generateOptions = options ? {
       phMapping: options.phMapping || {}, 
       visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set(),

@@ -105,7 +105,9 @@ class MainApp {
   }
 
   setupEventListeners() {
+    const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
+    if (checkBtn) {checkBtn.addEventListener('click', () => this.handleCheck());}
     if (exportBtn) {exportBtn.addEventListener('click', () => this.handleExport());}
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
@@ -524,7 +526,7 @@ class MainApp {
     }
   }
 
-  async handleExport() {
+  async handleCheck() {
     if (!this.selectedFolder || !this.selectedFile) {
       this.showError('Vui lòng chọn folder và file trước');
       return;
@@ -563,6 +565,96 @@ class MainApp {
     } finally {
       this.hideLoading();
     }
+  }
+
+  async handleExport() {
+    if (!this.selectedFolder || !this.selectedFile) {
+      this.showError('Vui lòng chọn folder và file trước');
+      return;
+    }
+    if (window.validateForm && typeof window.validateForm === 'function') {
+      const isValid = window.validateForm();
+      if (!isValid) {return;}
+    }
+    try {
+      this.showLoading();
+      const formData = this.collectFormData();
+      const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
+      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
+      if (window.ipcRenderer) {
+        const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
+        const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
+        const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
+        
+        // Export directly without preview
+        const result = await window.ipcRenderer.invoke("export-single-document", {
+          folderPath: selectedTemplate.path,
+          fileName: this.selectedFile,
+          formData: formData,
+          options: { phMapping, visibleSubgroups, enabledGroups }
+        });
+
+        this.hideLoading();
+        
+        if (result.success) {
+          // Save the exported path for "Open Folder" button
+          this.lastExportedPath = result.outputPath;
+          
+          // Save session data
+          const sessionFormData = this.createSessionFormData(formData);
+          if (window.sessionStorageManager) {
+            window.sessionStorageManager.saveFormData(
+              this.selectedFile,
+              sessionFormData,
+              window.stateManager.getReusedGroups(),
+              window.stateManager.getReusedGroupSources(),
+              this.currentConfig
+            );
+          }
+          
+          if (window.saveStorage && typeof window.saveStorage === 'function') {
+            await window.saveStorage();
+          }
+          
+          // Show success modal with "Open Folder" button
+          this.showSuccess();
+        } else {
+          throw new Error(result.error || 'Không thể xuất văn bản');
+        }
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        this.showSuccess('Văn bản đã được tạo thành công! (Demo)');
+      }
+    } catch (error) {
+      let errorMessage = error.message;
+      if (errorMessage.includes('EBUSY') || errorMessage.includes('resource busy or locked')) {
+        errorMessage = 'File đang được mở bởi chương trình khác. Vui lòng đóng file và thử lại.';
+      } else if (errorMessage.includes('ENOENT')) {
+        errorMessage = 'Không tìm thấy file hoặc thư mục.';
+      } else if (errorMessage.includes('EACCES') || errorMessage.includes('permission denied')) {
+        errorMessage = 'Không có quyền truy cập file. Vui lòng kiểm tra quyền.';
+      } else if (errorMessage.includes('EPERM')) {
+        errorMessage = 'Thao tác không được phép. Vui lòng chạy với quyền Administrator.';
+      }
+      this.showError('Không thể tạo văn bản: ' + errorMessage);
+    } finally {
+      this.hideLoading();
+    }
+  }
+
+  createSessionFormData(formData) {
+    // Helper function to create session form data (same as in previewHandler)
+    const sessionFormData = {};
+    Object.keys(formData).forEach(key => {
+      if (key.endsWith('TXT') || key.endsWith('VND')) {
+        return;
+      }
+      if (key === 'ThueVND' || key === 'SLXSUM') {
+        return;
+      }
+      sessionFormData[key] = formData[key];
+    });
+    return sessionFormData;
   }
 
   collectFormData() {
@@ -804,7 +896,9 @@ class MainApp {
   }
 
   updateExportButton() {
+    const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
+    if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
   }
 

@@ -12,18 +12,36 @@
         document.body.appendChild(this.container);
       }
     }
-    show(message, type = 'info', duration = 1500) {
+    show(message, type = 'info', duration = 1500, action = null) {
       const notification = document.createElement('div');
       notification.className = `notification notification-${type}`;
       const icon = this.getIcon(type);
+      
+      let actionButton = '';
+      if (action && action.label && action.callback) {
+        actionButton = `<button class="notification-action-btn" data-action="true">${this.escapeHtml(action.label)}</button>`;
+      }
+      
       const content = `
         <div class="notification-icon">${icon}</div>
         <div class="notification-content">
           <div class="notification-message">${this.escapeHtml(message)}</div>
+          ${actionButton}
         </div>
         <button class="notification-close" onclick="this.parentElement.remove()">×</button>
       `;
       notification.innerHTML = content;
+      
+      if (action && action.callback) {
+        const actionBtn = notification.querySelector('[data-action="true"]');
+        if (actionBtn) {
+          actionBtn.onclick = (e) => {
+            e.stopPropagation();
+            action.callback();
+          };
+        }
+      }
+      
       this.container.appendChild(notification);
       setTimeout(() => notification.classList.add('show'), 10);
       if (duration > 0) {

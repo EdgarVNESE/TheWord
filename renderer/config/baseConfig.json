@@ -149,7 +149,7 @@
         {"name":"TT_CMD","label":"Thông tin chuyển mục đích","type":"select-or-textarea","order":5,"required":false,"options":["Thuê đất","Chuyển mục đích sử dung đất"]},
         {"name":"Exp","order":6,"label":"Năm chăm sóc/năm kinh doanh","type":"textarea","required":false,"aliases":"Kinh_nghiem"},
         {"name":"THSD_datM","label":"Thời hạn sử dụng mới","type":"textarea","order":6,"required":false},
-        {"name":"TTGLVD","label":"Thông tin tài sản gắn liền với đất","type":"textarea","order":11,"required":false,"dotPlaceholder":"........................"}
+        {"name":"TSGLVD","label":"Thông tin tài sản gắn liền với đất","type":"textarea","order":11,"required":false,"dotPlaceholder":"........................"}
       ]
     },
     "ContractInfo": {
