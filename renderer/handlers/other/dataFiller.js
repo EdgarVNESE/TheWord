@@ -104,32 +104,6 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
-  const landPriceRefFields = ['DDKV_ont_odt', 'VTTD_NN'];
-  const priceLandFields = ['Gia1m2_ont_odt', 'Gia1m2_NN'];
-  
-  landPriceRefFields.forEach(fieldName => {
-    if (groupData[fieldName] === undefined || groupData[fieldName] === null || groupData[fieldName] === '') {
-      const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
-      const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
-      if (fieldInput) {
-        fieldInput.value = '';
-        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    }
-  });
-  
-  priceLandFields.forEach(fieldName => {
-    if (groupData[fieldName] === undefined || groupData[fieldName] === null || groupData[fieldName] === '') {
-      const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
-      const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
-      if (fieldInput) {
-        fieldInput.value = '';
-        fieldInput.dispatchEvent(new Event('input', { bubbles: true }));
-        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    }
-  });
-  
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
@@ -233,27 +207,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
     if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
-    const landPriceRefFields = ['DDKV_ont_odt', 'VTTD_NN'];
-    landPriceRefFields.forEach(fieldName => {
-      if (!groupData[fieldName] || groupData[fieldName] === '' || groupData[fieldName] === null) {
-        const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
-        const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"][data-type="land_price_ref"]`);
-        if (hiddenInput) {
-          const inputId = hiddenInput.id;
-          const displayContainer = document.getElementById(`${inputId}_display`);
-          
-          hiddenInput.value = '';
-          if (hiddenInput.dataset.landPriceData) {
-            hiddenInput.dataset.landPriceData = JSON.stringify([]);
-          }
-          
-          if (displayContainer) {
-            displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
-          }
-        }
-      }
-    });
-    
+
     setTimeout(() => {
       Object.keys(groupData).forEach(key => {
         if (key.match(/^THSD_dat[A-Z]*$/)) {

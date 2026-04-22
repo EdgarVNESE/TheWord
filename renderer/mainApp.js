@@ -585,8 +585,6 @@ class MainApp {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
         const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
-        
-        // Export directly without preview
         const result = await window.ipcRenderer.invoke("export-single-document", {
           folderPath: selectedTemplate.path,
           fileName: this.selectedFile,
@@ -597,10 +595,7 @@ class MainApp {
         this.hideLoading();
         
         if (result.success) {
-          // Save the exported path for "Open Folder" button
           this.lastExportedPath = result.outputPath;
-          
-          // Save session data
           const sessionFormData = this.createSessionFormData(formData);
           if (window.sessionStorageManager) {
             window.sessionStorageManager.saveFormData(
@@ -616,7 +611,10 @@ class MainApp {
             await window.saveStorage();
           }
           
-          // Show success modal with "Open Folder" button
+          if (window.restoreLandPriceDisplays && typeof window.restoreLandPriceDisplays === 'function') {
+            window.restoreLandPriceDisplays();
+          }
+          
           this.showSuccess();
         } else {
           throw new Error(result.error || 'Không thể xuất văn bản');
@@ -643,7 +641,6 @@ class MainApp {
   }
 
   createSessionFormData(formData) {
-    // Helper function to create session form data (same as in previewHandler)
     const sessionFormData = {};
     Object.keys(formData).forEach(key => {
       if (key.endsWith('TXT') || key.endsWith('VND')) {

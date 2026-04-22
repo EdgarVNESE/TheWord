@@ -764,21 +764,17 @@ function setupReuseDataListeners() {
       menu.style.display = 'none';
       if (!value) {
         window.stateManager.setFormDataReused(false);
-        // Clear form fields for this subgroup when selecting "Nhập mới"
         if (targetSubgroup) {
           const subgroupContainer = document.querySelector(`.form-subgroup[data-subgroup-id="${targetSubgroup}"]`);
           if (subgroupContainer) {
             const fields = subgroupContainer.querySelectorAll('[data-ph]');
             fields.forEach(field => {
               const fieldType = field.getAttribute('data-type');
-              
-              // Skip certain field types that shouldn't be cleared
               if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
                   fieldType === 'land_type_size' || fieldType === 'land_type') {
                 return;
               }
-              
-              // Clear land_price_ref fields
+
               if (fieldType === 'land_price_ref') {
                 field.value = '';
                 const displayContainer = document.getElementById(`${field.id}_display`);
@@ -791,7 +787,6 @@ function setupReuseDataListeners() {
                 return;
               }
               
-              // Clear price_land fields
               if (fieldType === 'price_land') {
                 field.value = '';
                 const displayContainer = document.getElementById(`${field.id}_display`);
@@ -801,7 +796,6 @@ function setupReuseDataListeners() {
                 return;
               }
               
-              // Clear multi-date fields
               if (fieldType === 'multi-date') {
                 field.value = '[]';
                 const chipsContainer = document.getElementById(`${field.id}_chips`);
@@ -811,7 +805,6 @@ function setupReuseDataListeners() {
                 return;
               }
               
-              // Clear regular fields
               if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
                 field.value = '';
                 if (field._flatpickr) {
@@ -822,7 +815,6 @@ function setupReuseDataListeners() {
               }
             });
             
-            // Clear address groups
             const addressGroups = subgroupContainer.querySelectorAll('.address-group');
             addressGroups.forEach(group => {
               const inputs = group.querySelectorAll('input');
@@ -836,7 +828,6 @@ function setupReuseDataListeners() {
               });
             });
             
-            // Clear person buttons
             const personButtons = subgroupContainer.querySelectorAll('.person-buttons');
             personButtons.forEach(buttonContainer => {
               const buttons = buttonContainer.querySelectorAll('.person-btn');
@@ -1093,20 +1084,20 @@ function collectGenericFormData() {
     if (!ph) return;
     const fieldType = el.getAttribute('data-type');
     if (fieldType === 'land_price_ref') {
-      const value = el.value.trim();
+      const value = (el.value || '').trim();
       if (value) {
         data[ph] = value;
       }
       return;
     }
     if (fieldType === 'price_land') {
-      const value = el.value.trim();
+      const value = (el.value || '').trim();
       if (value) {
         data[ph] = value;
       }
       return;
     }
-    let value = el.value.trim();
+    let value = (el.value || '').trim();
     const moneyMatch = ph.match(/^Money(\d*)$/);
     if (moneyMatch && value) {
       const rawMoney = window.REGEX_HELPERS.removeNonDigits(value);
