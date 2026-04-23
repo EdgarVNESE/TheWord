@@ -871,75 +871,79 @@ function setupReuseDataListeners() {
       e.preventDefault();
       const fileName = btn.getAttribute('data-file-name');
       const groupKey = btn.getAttribute('data-group-key');
+      
+      // Lấy thông tin để hiển thị trong confirm dialog
+      const groupData = window.sessionStorageManager?.getMenGroupData?.(fileName, groupKey);
+      let displayName = groupKey;
+      if (groupData) {
+        if (groupData.Name) {
+          displayName = `${groupData.Name} (${groupKey})`;
+        } else if (groupData.GCN_so) {
+          displayName = `${groupData.GCN_so} (${groupKey})`;
+        } else if (groupData.TDS || groupData.TBD) {
+          displayName = `Thửa ${groupData.TDS || groupData.TBD} (${groupKey})`;
+        }
+      }
+      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
-          'Xóa dữ liệu này khỏi danh sách tái sử dụng?',
+          `Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`,
           () => resolve(true),
           () => resolve(false)
         );
       });
       if (!confirmed) return;
-      if (window.sessionStorageManager && window.profileManager) {
-        const allData = window.sessionStorageManager.getAllSessionData();
-        if (allData && allData[groupKey]) {
-          delete allData[groupKey];
-          const selectedProfileId = window.profileManager.getSelectedProfileId();
-          if (selectedProfileId.commune && selectedProfileId.profile) {
-            window.profileManager.saveToProfile(selectedProfileId.commune, selectedProfileId.profile, allData);
+      
+      // Xóa từ SQLite và memory
+      if (window.profileManager) {
+        const selectedProfileId = window.profileManager.getSelectedProfileId();
+        if (selectedProfileId.commune && selectedProfileId.profile) {
+          try {
+            // Xóa từ SQLite qua profileManager
+            const result = await window.profileManager.deleteDataGroup(
+              selectedProfileId.commune,
+              selectedProfileId.profile,
+              groupKey
+            );
+            
+            if (result.success) {
+              showSuccess(`Đã xóa ${displayName}`);
+              
+              // Refresh tất cả dropdown menus
+              const activeSection = document.querySelector('.form-section.active');
+              if (activeSection) {
+                const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
+                allDropdowns.forEach(menu => {
+                  const targetGroup = menu.getAttribute('data-target-group');
+                  const targetSubgroup = menu.getAttribute('data-target-subgroup');
+                  const targetSuffix = menu.getAttribute('data-target-suffix');
+                  if (targetGroup && targetSubgroup) {
+                    const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
+                    const filteredGroups = availableGroups.filter(g => {
+                      const baseType = g.menKey.replace(/_\d{8}_\d{6,9}$/, '');
+                      return baseType === targetGroup;
+                    });
+                    menu.innerHTML = window.SubgroupRenderer.renderReuseDataDropdown(
+                      filteredGroups,
+                      targetGroup,
+                      targetSubgroup,
+                      targetSuffix
+                    );
+                  }
+                });
+                
+                // Re-attach event listeners
+                setupReuseDataListeners();
+              }
+            } else {
+              showError(`Không thể xóa: ${result.error || 'Lỗi không xác định'}`);
+            }
+          } catch (error) {
+            console.error('Error deleting data group:', error);
+            showError('Lỗi khi xóa dữ liệu');
           }
         }
       }
-      const activeSection = document.querySelector('.form-section.active');
-      if (activeSection) {
-        const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
-        allDropdowns.forEach(menu => {
-          const targetGroup = menu.getAttribute('data-target-group');
-          const targetSubgroup = menu.getAttribute('data-target-subgroup');
-          const targetSuffix = menu.getAttribute('data-target-suffix');
-          if (targetGroup && targetSubgroup) {
-            const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
-            const renderParams = window.stateManager.getRenderParams();
-            const config = renderParams ? renderParams.config : null;
-            if (!config) return;
-            let filteredGroups = [];
-            if (targetSubgroup.startsWith('MEN')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
-            } else if (targetSubgroup.startsWith('LEGAL')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
-            } else if (targetSubgroup.startsWith('INFO')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
-            } else if (targetSubgroup.startsWith('CONTRACT')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('CONTRACT'));
-            } else if (targetSubgroup.startsWith('ASSET')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('ASSET'));
-            } else if (targetSubgroup.startsWith('HOME')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
-            }
-            let optionsHtml = `
-              <div class="reuse-option" data-value="">
-                <span>-- Nhập mới --</span>
-              </div>
-            `;
-            filteredGroups.forEach(group => {
-              const displayName = group.displayName || group.groupKey;
-              const actualFileName = group.fileName || '';
-              const actualSourceGroupKey = group.groupKey;
-              optionsHtml += `
-                <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
-                  <span>${displayName}</span>
-                  <div class="reuse-option-actions">
-                    <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
-                    <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
-                  </div>
-                </div>
-              `;
-            });
-            menu.innerHTML = optionsHtml;
-          }
-        });
-        setupReuseDataListeners();
-      }
-      showSuccess('Đã xóa dữ liệu');
     };
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
@@ -1499,28 +1503,36 @@ function collectGenericFormData() {
     "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất": "Giấy chứng nhận quyền sử dụng đất"
   };
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
+  
+  // Chỉ tạo Ngay_Full và Ngay nếu có dữ liệu thực sự
   const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
   const ngayStr = data.Ngay ? data.Ngay.trim() : '';
-  let diaChiPart = diaChi || '............';
-  if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
-  let ngayPart = '';
-  if (ngayStr) {
-    const dateParts = ngayStr.split('/');
-    if (dateParts.length === 3) {
-      const day = dateParts[0];
-      const month = dateParts[1];
-      const year = dateParts[2];
-      ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
+  
+  // Chỉ tạo Ngay_Full nếu có ít nhất một trong hai: Dia_Chi hoặc Ngay
+  if (diaChi || ngayStr) {
+    let diaChiPart = diaChi || '............';
+    if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
+    
+    let ngayPart = '';
+    if (ngayStr) {
+      const dateParts = ngayStr.split('/');
+      if (dateParts.length === 3) {
+        const day = dateParts[0];
+        const month = dateParts[1];
+        const year = dateParts[2];
+        ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
+      } else {
+        const currentYear = new Date().getFullYear();
+        ngayPart = `ngày......tháng.....năm ${currentYear}`;
+      }
     } else {
       const currentYear = new Date().getFullYear();
       ngayPart = `ngày......tháng.....năm ${currentYear}`;
     }
-  } else {
-    const currentYear = new Date().getFullYear();
-    ngayPart = `ngày......tháng.....năm ${currentYear}`;
+    data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
   }
-  data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
   
+  // Chỉ tạo Ngay nếu có ngayStr
   if (ngayStr) {
     const dateParts = ngayStr.split('/');
     if (dateParts.length === 3) {
@@ -1532,9 +1544,6 @@ function collectGenericFormData() {
       const currentYear = new Date().getFullYear();
       data.Ngay = `Ngày.....tháng.......năm ${currentYear}`;
     }
-  } else {
-    const currentYear = new Date().getFullYear();
-    data.Ngay = `Ngày.....tháng.......năm ${currentYear}`;
   }
   
   Object.keys(data).forEach(key => {

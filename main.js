@@ -7,8 +7,13 @@ const mammoth = require("mammoth");
 const { generateDocx } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
 const { createFieldDefinition } = require("./logic/fieldDefinitionHelper");
+const StorageAdapter = require("./logic/storageAdapter");
+const SearchAPI = require("./logic/searchAPI");
 const ENCRYPTION_KEY = 'TheWord2026SecretKey!@#$%^&*()NG';
 const ENCRYPTION_IV_LENGTH = 16;
+
+let storageAdapter = null;
+let searchAPI = null;
 
 function encryptData(data) {
   const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
@@ -509,6 +514,7 @@ app.whenReady().then(() => {
   ensureAddressStorage();
   ensureBaseConfig();
   cleanupTempFiles();
+  initializeStorage();
   createWindow();
 });
 
@@ -516,7 +522,12 @@ app.on('before-quit', async (event) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('app-before-quit');
     event.preventDefault();
-    setTimeout(() => {app.exit(0);}, 500);
+    setTimeout(() => {
+      if (storageAdapter) {
+        storageAdapter.close();
+      }
+      app.exit(0);
+    }, 500);
   }
 });
 
@@ -653,8 +664,6 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     const filePath = path.join(fullFolderPath, fileName);
     if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
     const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-    
-    // Use showSaveDialog instead of showOpenDialog to allow file name customization
     const result = await dialog.showSaveDialog({
       title: 'Lưu văn bản',
       defaultPath: path.join(defaultFolder, fileName),
@@ -868,52 +877,284 @@ function getStorageFilePath() {
       throw error;
     }
   }
-  return path.join(storageDir, 'session_storage.json');
+  return path.join(storageDir, 'storage.db');
+}
+
+function initializeStorage() {
+  const dbPath = getStorageFilePath();
+  storageAdapter = new StorageAdapter(dbPath);
+  
+  if (storageAdapter.db) {
+    searchAPI = new SearchAPI(storageAdapter.db);
+    console.log('✅ Search API initialized');
+  }
+  
+  console.log('✅ Storage initialized with SQLite');
 }
 
 ipcMain.handle("storage-read", async (event, storageType) => {
   try {
-    const filePath = getStorageFilePath();
-    if (!fs.existsSync(filePath)) {return { success: true, data: {} };}
-    const fileContent = fs.readFileSync(filePath, 'utf8');
-    const data = JSON.parse(fileContent);
-    return { success: true, data: data };
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    return await storageAdapter.read();
   } catch (error) {
+    console.error('❌ Error in storage-read:', error);
     return { success: false, error: error.message, data: {} };
   }
 });
 
 ipcMain.handle("storage-write", async (event, storageType, data) => {
   try {
-    const filePath = getStorageFilePath();
-    const jsonString = JSON.stringify(data, null, 2);
-    const tempPath = filePath + '.tmp';
-    fs.writeFileSync(tempPath, jsonString, 'utf8');
-    if (!fs.existsSync(tempPath)) {throw new Error('Failed to write temp file');}
-    fs.renameSync(tempPath, filePath);
-    if (!fs.existsSync(filePath)) {throw new Error('Failed to rename temp file to final file');}
-    return { success: true };
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    return await storageAdapter.write(data);
   } catch (error) {
+    console.error('❌ Error in storage-write:', error);
     return { success: false, error: error.message };
   }
 });
 
+ipcMain.handle("storage-backup", async (event) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const { filePath: savePath } = await dialog.showSaveDialog({
+      title: 'Backup Database',
+      defaultPath: `theword_backup_${new Date().toISOString().split('T')[0]}.db`,
+      filters: [{ name: 'SQLite Database', extensions: ['db'] }]
+    });
+    
+    if (!savePath) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
+    return await storageAdapter.backup(savePath);
+  } catch (error) {
+    console.error('❌ Error in storage-backup:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.deleteDataGroup(commune, profile, groupKey);
+    
+    if (result.success) {
+      console.log(`✅ Deleted data group: ${commune}/${profile}/${groupKey}`);
+    } else {
+      console.error(`❌ Failed to delete data group: ${result.error}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in delete-data-group handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("delete-profile", async (event, commune, profile) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.deleteProfile(commune, profile);
+    
+    if (result.success) {
+      console.log(`✅ Deleted profile: ${commune}/${profile}`);
+    } else {
+      console.error(`❌ Failed to delete profile: ${result.error}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in delete-profile handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("rename-profile", async (event, commune, oldProfileName, newProfileName) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.renameProfile(commune, oldProfileName, newProfileName);
+    
+    if (result.success) {
+      console.log(`✅ Renamed profile: ${commune}/${oldProfileName} → ${newProfileName}`);
+    } else {
+      console.error(`❌ Failed to rename profile: ${result.error}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in rename-profile handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune, newProfileName = null) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.moveProfile(fromCommune, profileName, toCommune, newProfileName);
+    
+    if (result.success) {
+      const finalName = newProfileName || profileName;
+      console.log(`✅ Moved profile: ${fromCommune}/${profileName} → ${toCommune}/${finalName}`);
+    } else {
+      console.error(`❌ Failed to move profile: ${result.error}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in move-profile handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-all-profiles", async () => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const profiles = await storageAdapter.getAllProfilesStructured();
+    return { success: true, data: profiles };
+  } catch (error) {
+    console.error('❌ Error in get-all-profiles:', error);
+    return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("get-profile-data", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const data = await storageAdapter.getProfileData(commune, profileName);
+    return { success: true, data };
+  } catch (error) {
+    console.error('❌ Error in get-profile-data:', error);
+    return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("get-all-communes", async () => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const communes = await storageAdapter.getAllCommunes();
+    return { success: true, data: communes };
+  } catch (error) {
+    console.error('❌ Error in get-all-communes:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("get-commune-profiles", async (event, commune) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const profiles = await storageAdapter.getCommuneProfiles(commune);
+    return { success: true, data: profiles };
+  } catch (error) {
+    console.error('❌ Error in get-commune-profiles:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("get-profile-metadata-all", async () => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const metadata = await storageAdapter.getAllProfileMetadata();
+    return { success: true, data: metadata };
+  } catch (error) {
+    console.error('❌ Error in get-profile-metadata-all:', error);
+    return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("create-profile", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.createProfile(commune, profileName);
+    
+    if (result.success) {
+      console.log(`✅ Created profile: ${commune}/${profileName}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in create-profile:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("profile-exists", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const exists = await storageAdapter.profileExists(commune, profileName);
+    return { success: true, exists };
+  } catch (error) {
+    console.error('❌ Error in profile-exists:', error);
+    return { success: false, error: error.message, exists: false };
+  }
+});
+
+
 ipcMain.handle("storage-export", async (event, storageType) => {
   try {
-    const filePath = getStorageFilePath();
-    if (!fs.existsSync(filePath)) {return { success: false, error: 'File not found' };}
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: `Export ${storageType} storage`,
       defaultPath: `theword_${storageType}_${Date.now()}.twdata`,
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
-    if (!savePath) {return { success: false, error: 'Cancelled' };}
-    const rawData = fs.readFileSync(filePath, 'utf8');
-    const jsonData = JSON.parse(rawData);
-    const encryptedData = encryptData(jsonData);
+    
+    if (!savePath) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
+    const result = await storageAdapter.read();
+    if (!result.success) {
+      return { success: false, error: result.error };
+    }
+    
+    const encryptedData = encryptData(result.data);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
+    
     return { success: true, exportPath: savePath };
   } catch (error) {
+    console.error('❌ Error in storage-export:', error);
     return { success: false, error: error.message };
   }
 });
@@ -942,15 +1183,127 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
-    if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
+    
+    if (!filePaths || filePaths.length === 0) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
     const data = decryptData(encryptedContent);
-    const filePath = getStorageFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
-    return { success: true };
+  
+    if (!storageAdapter) {initializeStorage();}
+    
+    return await storageAdapter.write(data);
   } catch (error) {
-    if (error.message.includes('decipher') || error.message.includes('decrypt')) {return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };}
+    console.error('❌ Error in storage-import:', error);
+    if (error.message.includes('decipher') || error.message.includes('decrypt')) {
+      return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };
+    }
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-profiles", async (event, query, options) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.searchProfiles(query, options);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in search-profiles:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-people", async (event, query, options) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.searchPeople(query, options);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in search-people:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-by-cccd", async (event, cccd) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.searchByCCCD(cccd);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in search-by-cccd:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-by-address", async (event, query, options) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.searchByAddress(query, options);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in search-by-address:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.searchByDateRange(startDate, endDate, options);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in search-by-date-range:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("advanced-search", async (event, criteria) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.advancedSearch(criteria);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in advanced-search:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-recent-profiles", async (event, limit, commune) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.getRecentProfiles(limit, commune);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in get-recent-profiles:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-stats-by-commune", async (event) => {
+  try {
+    if (!searchAPI) {
+      return { success: false, error: 'Search API not initialized' };
+    }
+    const results = searchAPI.getStatsByCommune();
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('❌ Error in get-stats-by-commune:', error);
     return { success: false, error: error.message };
   }
 });

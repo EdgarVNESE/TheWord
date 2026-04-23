@@ -760,6 +760,12 @@
         const selectedId = window.profileManager.getSelectedProfileId();
         if (selectedId.commune && selectedId.profile) {
           window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
+          
+          // Update lastUsed khi save data
+          if (window.profileManager.updateLastUsed) {
+            window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
+          }
+          
           return true;
         }
       }

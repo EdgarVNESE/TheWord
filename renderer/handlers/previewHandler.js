@@ -403,6 +403,11 @@ class PreviewHandler {
                   groupMappings
                 );
               }
+              
+              // ✅ Update lastUsed CHỈ cho profile hiện tại đang xuất Word
+              if (window.profileManager.updateLastUsed) {
+                window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
+              }
             }
           }
         }

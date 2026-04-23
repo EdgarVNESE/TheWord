@@ -6,6 +6,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
     <title>Phần mềm tích hợp hồ sơ địa chính</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="renderer/styles/profileSearch.css">
     <link rel="stylesheet" href="node_modules/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="node_modules/flatpickr/dist/plugins/monthSelect/style.css">
 </head>
@@ -247,8 +248,18 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
+            // Đợi storage được init xong
+            await new Promise((resolve) => {
+                if (window.fileStorage?.session?.initialized) {
+                    resolve();
+                } else {
+                    window.addEventListener('storage-ready', resolve, { once: true });
+                    // Timeout fallback sau 5 giây
+                    setTimeout(resolve, 5000);
+                }
+            });
+            
             if (window.loadBaseConfig) { await window.loadBaseConfig();}
-            if (window.fileStorage?.session) {await window.fileStorage.session.init();}
             if (window.updateProfileIndicator) { window.updateProfileIndicator();}
             if (window.MainApp) {
                 const app = new window.MainApp();

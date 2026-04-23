@@ -1,0 +1,386 @@
+const Database = require('better-sqlite3');
+const path = require('path');
+const fs = require('fs');
+const { app } = require('electron');
+
+class TheWordDatabase {
+    constructor(dbPath = null) {
+        if (!dbPath) {
+            const userDataPath = app.getPath('userData');
+            dbPath = path.join(userDataPath, 'storage.db');
+        }
+        
+        this.dbPath = dbPath;
+        this.db = null;
+        this.initialize();
+    }
+
+    initialize() {
+        try {
+            const dir = path.dirname(this.dbPath);
+            if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
+            this.db = new Database(this.dbPath);
+            this.db.pragma('journal_mode = WAL');
+            this.db.pragma('foreign_keys = ON');
+            this.createTables();
+            console.log(`✅ Database initialized at: ${this.dbPath}`);
+        } catch (error) {
+            console.error('❌ Error initializing database:', error);
+            throw error;
+        }
+    }
+
+    createTables() {
+        const schema = `
+            -- Bảng communes (Xã/Phường)
+            CREATE TABLE IF NOT EXISTS communes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
+            );
+
+            -- Bảng profiles (Hồ sơ)
+            CREATE TABLE IF NOT EXISTS profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                commune_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                last_used INTEGER NOT NULL,
+                FOREIGN KEY (commune_id) REFERENCES communes(id) ON DELETE CASCADE,
+                UNIQUE(commune_id, name)
+            );
+
+            -- Bảng data_groups (Nhóm dữ liệu: MEN1, LEGAL, INFO, etc.)
+            CREATE TABLE IF NOT EXISTS data_groups (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                profile_id INTEGER NOT NULL,
+                group_key TEXT NOT NULL,
+                group_type TEXT NOT NULL,
+                data TEXT NOT NULL,
+                created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+                updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+                UNIQUE(profile_id, group_key)
+            );
+
+            -- Bảng word_files_mapping (Mapping giữa Word files và data groups)
+            CREATE TABLE IF NOT EXISTS word_files_mapping (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                profile_id INTEGER NOT NULL,
+                word_file TEXT NOT NULL,
+                placeholder TEXT NOT NULL,
+                group_key TEXT NOT NULL,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+                UNIQUE(profile_id, word_file, placeholder)
+            );
+
+            -- Indexes để tăng tốc query
+            CREATE INDEX IF NOT EXISTS idx_profiles_commune ON profiles(commune_id);
+            CREATE INDEX IF NOT EXISTS idx_profiles_last_used ON profiles(last_used DESC);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_profile ON data_groups(profile_id);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_type ON data_groups(group_type);
+            CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
+        `;
+
+        this.db.exec(schema);
+    }
+
+    getOrCreateCommune(communeName) {
+        const select = this.db.prepare('SELECT id FROM communes WHERE name = ?');
+        let commune = select.get(communeName);
+        
+        if (!commune) {
+            const insert = this.db.prepare('INSERT INTO communes (name) VALUES (?)');
+            const result = insert.run(communeName);
+            commune = { id: result.lastInsertRowid };
+        }
+        
+        return commune;
+    }
+
+    getAllCommunes() {
+        const stmt = this.db.prepare('SELECT * FROM communes ORDER BY name');
+        return stmt.all();
+    }
+
+    createProfile(communeName, profileName, createdAt = Date.now(), lastUsed = Date.now()) {
+        const commune = this.getOrCreateCommune(communeName);
+        
+        const stmt = this.db.prepare(`
+            INSERT INTO profiles (commune_id, name, created_at, last_used)
+            VALUES (?, ?, ?, ?)
+        `);
+        
+        const result = stmt.run(commune.id, profileName, createdAt, lastUsed);
+        return result.lastInsertRowid;
+    }
+
+    getProfilesByCommune(communeName) {
+        const stmt = this.db.prepare(`
+            SELECT p.* FROM profiles p
+            JOIN communes c ON p.commune_id = c.id
+            WHERE c.name = ?
+            ORDER BY p.last_used DESC
+        `);
+        return stmt.all(communeName);
+    }
+
+    getProfile(communeName, profileName) {
+        const stmt = this.db.prepare(`
+            SELECT p.* FROM profiles p
+            JOIN communes c ON p.commune_id = c.id
+            WHERE c.name = ? AND p.name = ?
+        `);
+        return stmt.get(communeName, profileName);
+    }
+
+    updateProfileLastUsed(profileId, lastUsed = Date.now()) {
+        const stmt = this.db.prepare('UPDATE profiles SET last_used = ? WHERE id = ?');
+        stmt.run(lastUsed, profileId);
+    }
+
+    deleteProfile(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (profile) {
+            const stmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
+            stmt.run(profile.id);
+            return true;
+        }
+        return false;
+    }
+
+    renameProfile(communeName, oldProfileName, newProfileName) {
+        const profile = this.getProfile(communeName, oldProfileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);
+        }
+
+        const existingProfile = this.getProfile(communeName, newProfileName);
+        if (existingProfile) {
+            throw new Error(`Profile already exists: ${communeName} / ${newProfileName}`);
+        }
+
+        const stmt = this.db.prepare('UPDATE profiles SET name = ? WHERE id = ?');
+        const result = stmt.run(newProfileName, profile.id);
+        
+        if (result.changes > 0) {
+            console.log(`✅ Renamed profile: ${communeName}/${oldProfileName} → ${newProfileName}`);
+            return true;
+        }
+        
+        return false;
+    }
+
+    moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
+        const profile = this.getProfile(fromCommune, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);
+        }
+
+        const targetCommune = this.getOrCreateCommune(toCommune);
+        const finalProfileName = newProfileName || profileName;
+        const existingProfile = this.getProfile(toCommune, finalProfileName);
+        if (existingProfile) {
+            throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);
+        }
+
+        const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
+        const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
+        
+        if (result.changes > 0) {
+            console.log(`✅ Moved profile: ${fromCommune}/${profileName} → ${toCommune}/${finalProfileName}`);
+            return true;
+        }
+        
+        return false;
+    }
+
+    saveDataGroup(communeName, profileName, groupKey, groupType, data) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
+
+        const dataJson = typeof data === 'string' ? data : JSON.stringify(data);
+        const now = Date.now();
+
+        const stmt = this.db.prepare(`
+            INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(profile_id, group_key) 
+            DO UPDATE SET data = ?, group_type = ?, updated_at = ?
+        `);
+
+        stmt.run(profile.id, groupKey, groupType, dataJson, now, now, dataJson, groupType, now);
+        this.updateProfileLastUsed(profile.id);
+    }
+
+    deleteDataGroup(communeName, profileName, groupKey) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
+
+        const stmt = this.db.prepare(`
+            DELETE FROM data_groups 
+            WHERE profile_id = ? AND group_key = ?
+        `);
+
+        const result = stmt.run(profile.id, groupKey);
+        
+        if (result.changes > 0) {
+            this.updateProfileLastUsed(profile.id);
+            console.log(`✅ Deleted data group: ${groupKey} from ${communeName}/${profileName}`);
+            return true;
+        }
+        
+        console.warn(`⚠️ Data group not found: ${groupKey}`);
+        return false;
+    }
+
+    getDataGroup(communeName, profileName, groupKey) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return null;
+
+        const stmt = this.db.prepare(`
+            SELECT * FROM data_groups 
+            WHERE profile_id = ? AND group_key = ?
+        `);
+        
+        const result = stmt.get(profile.id, groupKey);
+        if (result) {
+            result.data = JSON.parse(result.data);
+        }
+        return result;
+    }
+
+    getAllDataGroups(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return [];
+
+        const stmt = this.db.prepare(`
+            SELECT * FROM data_groups 
+            WHERE profile_id = ?
+            ORDER BY group_key
+        `);
+        
+        const results = stmt.all(profile.id);
+        return results.map(row => ({
+            ...row,
+            data: JSON.parse(row.data)
+        }));
+    }
+
+    deleteDataGroup(communeName, profileName, groupKey) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return false;
+
+        const stmt = this.db.prepare('DELETE FROM data_groups WHERE profile_id = ? AND group_key = ?');
+        const result = stmt.run(profile.id, groupKey);
+        return result.changes > 0;
+    }
+
+    saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
+
+        const stmt = this.db.prepare(`
+            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(profile_id, word_file, placeholder)
+            DO UPDATE SET group_key = ?
+        `);
+
+        stmt.run(profile.id, wordFile, placeholder, groupKey, groupKey);
+    }
+
+    getWordFileMappings(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return {};
+
+        const stmt = this.db.prepare(`
+            SELECT word_file, placeholder, group_key
+            FROM word_files_mapping
+            WHERE profile_id = ?
+        `);
+        
+        const results = stmt.all(profile.id);
+        const mappings = {};
+        results.forEach(row => {
+            if (!mappings[row.word_file]) {
+                mappings[row.word_file] = {};
+            }
+            mappings[row.word_file][row.placeholder] = row.group_key;
+        });
+        
+        return mappings;
+    }
+
+    clearWordFileMappings(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return false;
+
+        const stmt = this.db.prepare('DELETE FROM word_files_mapping WHERE profile_id = ?');
+        stmt.run(profile.id);
+        return true;
+    }
+
+    exportToJSON() {
+        const communes = this.getAllCommunes();
+        const result = {
+            theword_profiles: {},
+            theword_profiles_metadata: {}
+        };
+
+        communes.forEach(commune => {
+            const profiles = this.getProfilesByCommune(commune.name);
+            
+            result.theword_profiles[commune.name] = {};
+            result.theword_profiles_metadata[commune.name] = {};
+
+            profiles.forEach(profile => {
+                const dataGroups = this.getAllDataGroups(commune.name, profile.name);
+                const profileData = {};
+                dataGroups.forEach(group => {
+                    profileData[group.group_key] = group.data;
+                });
+
+                result.theword_profiles[commune.name][profile.name] = profileData;
+                const wordFiles = this.getWordFileMappings(commune.name, profile.name);
+                result.theword_profiles_metadata[commune.name][profile.name] = {
+                    createdAt: profile.created_at,
+                    lastUsed: profile.last_used,
+                    wordFiles: wordFiles
+                };
+            });
+        });
+        return result;
+    }
+
+    backup(backupPath) {
+        if (!backupPath) {
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            backupPath = this.dbPath.replace('.db', `_backup_${timestamp}.db`);
+        }
+
+        this.db.backup(backupPath);
+        console.log(`✅ Database backed up to: ${backupPath}`);
+        return backupPath;
+    }
+
+    close() {
+        if (this.db) {
+            this.db.close();
+            console.log('✅ Database closed');
+        }
+    }
+
+    transaction(callback) {
+        const txn = this.db.transaction(callback);
+        return txn;
+    }
+}
+
+module.exports = TheWordDatabase;

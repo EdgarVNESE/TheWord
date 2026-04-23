@@ -12,14 +12,18 @@
       this.profiles = {};
       this.selectedProfileId = null;
       this.searchQuery = "";
+      this.searchType = "profiles"; // profiles, people, cccd, address
       this.selectedYear = "";
       this.communePages = {};
       this.expandedCommunes = new Set();
       this.showAll = false;
       this.itemsPerPage = 20;
+      this.searchResults = null; // Kết quả từ Search API
+      this.isAdvancedSearch = false;
     }
 
     async onInit() {
+      await window.profileManager.ensureCache(); // Ensure cache loaded
       this.loadProfiles();
       this.renderProfileList();
     }
@@ -65,15 +69,65 @@
       return `
         <div class="profile-manager-content">
           <div class="profile-manager-header">
-            <button id="createProfileBtn" class="btn btn-primary">➕</button>
+            <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">➕</button>
             <div class="profile-search-box">
-              <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ..." />
+              <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ, người, CCCD..." />
+              <button id="advancedSearchBtn" class="btn btn-icon" title="Tìm kiếm nâng cao">⚙️</button>
             </div>
             <div class="profile-filter-box">
+              <select id="searchTypeSelect">
+                <option value="profiles">📋 Hồ sơ</option>
+                <option value="people">👤 Người</option>
+                <option value="cccd">🆔 CCCD</option>
+                <option value="address">📍 Địa chỉ</option>
+              </select>
               <select id="yearFilterSelect"><option value="">📅 Tất cả năm</option></select>
             </div>
             <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
+            <button id="statsBtn" class="btn btn-info" title="Thống kê">📊</button>
           </div>
+          
+          <!-- Advanced Search Panel (Hidden by default) -->
+          <div id="advancedSearchPanel" class="advanced-search-panel" style="display: none;">
+            <div class="advanced-search-content">
+              <h4>🔍 Tìm kiếm nâng cao</h4>
+              <div class="advanced-search-grid">
+                <div class="form-group">
+                  <label>Tên hồ sơ:</label>
+                  <input type="text" id="advProfileName" placeholder="Nhập tên hồ sơ..." />
+                </div>
+                <div class="form-group">
+                  <label>Xã/Phường:</label>
+                  <input type="text" id="advCommune" placeholder="Nhập tên xã..." />
+                </div>
+                <div class="form-group">
+                  <label>Tên người:</label>
+                  <input type="text" id="advPersonName" placeholder="Nhập tên người..." />
+                </div>
+                <div class="form-group">
+                  <label>CCCD:</label>
+                  <input type="text" id="advCCCD" placeholder="Nhập số CCCD..." />
+                </div>
+                <div class="form-group">
+                  <label>Địa chỉ:</label>
+                  <input type="text" id="advAddress" placeholder="Nhập địa chỉ..." />
+                </div>
+                <div class="form-group">
+                  <label>Từ ngày:</label>
+                  <input type="date" id="advDateFrom" />
+                </div>
+                <div class="form-group">
+                  <label>Đến ngày:</label>
+                  <input type="date" id="advDateTo" />
+                </div>
+              </div>
+              <div class="advanced-search-actions">
+                <button id="clearAdvSearchBtn" class="btn btn-secondary">🗑️ Xóa</button>
+                <button id="executeAdvSearchBtn" class="btn btn-primary">🔍 Tìm kiếm</button>
+              </div>
+            </div>
+          </div>
+          
           <div id="profileListContainer" class="profile-list-container">
             <!-- Danh sách hồ sơ sẽ được hiển thị tại đây -->
           </div>
@@ -84,13 +138,38 @@
     setupCustomEventListeners() {
       const createBtn = this.querySelector("#createProfileBtn");
       if (createBtn) {this.addEventListener(createBtn, "click", () => this.handleCreateProfile());}
+      
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {this.addEventListener(toggleBtn, "click", () => this.handleToggleShowAll());}
+      
+      const statsBtn = this.querySelector("#statsBtn");
+      if (statsBtn) {this.addEventListener(statsBtn, "click", () => this.showStats());}
+      
+      const advancedSearchBtn = this.querySelector("#advancedSearchBtn");
+      if (advancedSearchBtn) {
+        this.addEventListener(advancedSearchBtn, "click", () => this.toggleAdvancedSearch());
+      }
+      
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
+        let searchTimeout;
         this.addEventListener(searchInput, "input", (e) => {
-          this.handleSearch(e.target.value);
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => {
+            this.handleSearch(e.target.value);
+          }, 300); // Debounce 300ms
           this.communePages = {};
+        });
+      }
+      
+      const searchTypeSelect = this.querySelector("#searchTypeSelect");
+      if (searchTypeSelect) {
+        this.addEventListener(searchTypeSelect, "change", (e) => {
+          this.searchType = e.target.value;
+          const searchInput = this.querySelector("#profileSearchInput");
+          if (searchInput && searchInput.value) {
+            this.handleSearch(searchInput.value);
+          }
         });
       }
 
@@ -100,6 +179,17 @@
           this.handleYearFilter(e.target.value);
           this.communePages = {};
         });
+      }
+      
+      // Advanced search buttons
+      const clearAdvSearchBtn = this.querySelector("#clearAdvSearchBtn");
+      if (clearAdvSearchBtn) {
+        this.addEventListener(clearAdvSearchBtn, "click", () => this.clearAdvancedSearch());
+      }
+      
+      const executeAdvSearchBtn = this.querySelector("#executeAdvSearchBtn");
+      if (executeAdvSearchBtn) {
+        this.addEventListener(executeAdvSearchBtn, "click", () => this.executeAdvancedSearch());
       }
 
       const profileContainer = this.querySelector("#profileListContainer");
@@ -405,7 +495,334 @@
 
     handleSearch(query) {
       this.searchQuery = query.trim();
+      this.isAdvancedSearch = false;
+      this.searchResults = null;
+      
+      // Nếu query rỗng, hiển thị danh sách bình thường
+      if (!this.searchQuery) {
+        this.renderProfileList();
+        return;
+      }
+      
+      // Nếu query ngắn hơn 2 ký tự, search local
+      if (this.searchQuery.length < 2) {
+        this.renderProfileList();
+        return;
+      }
+      
+      // Search với API
+      this.performSearch();
+    }
+    
+    async performSearch() {
+      try {
+        const query = this.searchQuery;
+        let result;
+        
+        switch (this.searchType) {
+          case 'people':
+            result = await window.ipcRenderer.invoke('search-people', query, {
+              limit: 100
+            });
+            break;
+          case 'cccd':
+            result = await window.ipcRenderer.invoke('search-by-cccd', query);
+            break;
+          case 'address':
+            result = await window.ipcRenderer.invoke('search-by-address', query, {
+              limit: 100
+            });
+            break;
+          case 'profiles':
+          default:
+            result = await window.ipcRenderer.invoke('search-profiles', query, {
+              limit: 100
+            });
+            break;
+        }
+        
+        if (result.success) {
+          this.searchResults = result.data;
+          this.renderSearchResults();
+        } else {
+          console.error('Search error:', result.error);
+          this.renderProfileList();
+        }
+      } catch (error) {
+        console.error('Search error:', error);
+        this.renderProfileList();
+      }
+    }
+    
+    toggleAdvancedSearch() {
+      const panel = this.querySelector("#advancedSearchPanel");
+      if (panel) {
+        const isVisible = panel.style.display !== 'none';
+        panel.style.display = isVisible ? 'none' : 'block';
+      }
+    }
+    
+    clearAdvancedSearch() {
+      this.querySelector("#advProfileName").value = '';
+      this.querySelector("#advCommune").value = '';
+      this.querySelector("#advPersonName").value = '';
+      this.querySelector("#advCCCD").value = '';
+      this.querySelector("#advAddress").value = '';
+      this.querySelector("#advDateFrom").value = '';
+      this.querySelector("#advDateTo").value = '';
+      
+      this.isAdvancedSearch = false;
+      this.searchResults = null;
       this.renderProfileList();
+    }
+    
+    async executeAdvancedSearch() {
+      const criteria = {
+        profileName: this.querySelector("#advProfileName").value.trim(),
+        commune: this.querySelector("#advCommune").value.trim(),
+        personName: this.querySelector("#advPersonName").value.trim(),
+        cccd: this.querySelector("#advCCCD").value.trim(),
+        address: this.querySelector("#advAddress").value.trim(),
+        dateFrom: this.querySelector("#advDateFrom").value ? new Date(this.querySelector("#advDateFrom").value).getTime() : null,
+        dateTo: this.querySelector("#advDateTo").value ? new Date(this.querySelector("#advDateTo").value).getTime() : null,
+        limit: 100
+      };
+      
+      // Check if at least one criteria is provided
+      const hasAnyCriteria = Object.values(criteria).some(v => v !== null && v !== '');
+      if (!hasAnyCriteria) {
+        showWarning('Vui lòng nhập ít nhất một tiêu chí tìm kiếm');
+        return;
+      }
+      
+      try {
+        const result = await window.ipcRenderer.invoke('advanced-search', criteria);
+        
+        if (result.success) {
+          this.searchResults = result.data;
+          this.isAdvancedSearch = true;
+          this.renderSearchResults();
+          
+          // Hide advanced search panel
+          const panel = this.querySelector("#advancedSearchPanel");
+          if (panel) {
+            panel.style.display = 'none';
+          }
+        } else {
+          showError('Lỗi tìm kiếm: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Advanced search error:', error);
+        showError('Lỗi khi thực hiện tìm kiếm');
+      }
+    }
+    
+    renderSearchResults() {
+      const container = document.getElementById("profileListContainer");
+      if (!container) return;
+      
+      if (!this.searchResults || this.searchResults.length === 0) {
+        container.innerHTML = `
+          <div class="profile-empty-state">
+            <div class="profile-empty-state-icon">🔍</div>
+            <p>Không tìm thấy kết quả nào</p>
+            <button class="btn btn-secondary" onclick="window.profileManagerUI.clearSearch()">Xóa tìm kiếm</button>
+          </div>
+        `;
+        return;
+      }
+      
+      const metadata = window.profileManager.getProfileMetadata();
+      const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+      
+      let html = `
+        <div class="search-results-header">
+          <h4>🔍 Kết quả tìm kiếm: ${this.searchResults.length} hồ sơ</h4>
+          <button class="btn btn-secondary btn-sm" onclick="window.profileManagerUI.clearSearch()">✕ Xóa tìm kiếm</button>
+        </div>
+      `;
+      
+      // Group by commune
+      const groupedByCommune = {};
+      this.searchResults.forEach(result => {
+        const commune = result.commune_name || result.commune;
+        const profileName = result.profile_name || result.name;
+        
+        if (!groupedByCommune[commune]) {
+          groupedByCommune[commune] = [];
+        }
+        groupedByCommune[commune].push({
+          commune,
+          profile: profileName,
+          ...result
+        });
+      });
+      
+      Object.keys(groupedByCommune).forEach(commune => {
+        const profiles = groupedByCommune[commune];
+        
+        html += `
+          <div class="commune-group">
+            <div class="commune-header">
+              <div class="commune-header-left">
+                <h4>🏘️ ${commune}</h4>
+              </div>
+              <div class="commune-actions">
+                <span class="commune-count">${profiles.length} hồ sơ</span>
+              </div>
+            </div>
+            <div class="commune-profiles expanded">
+        `;
+        
+        profiles.forEach(profile => {
+          const isSelected = currentProfile && currentProfile.commune === profile.commune && currentProfile.profile === profile.profile;
+          const profileMeta = metadata[profile.commune]?.[profile.profile];
+          const lastUsed = profile.last_used || profileMeta?.lastUsed;
+          const createdAt = profile.created_at || profileMeta?.createdAt;
+          const lastUsedText = lastUsed ? this.formatLastUsed(lastUsed) : 'Chưa sử dụng';
+          const createdText = createdAt ? this.formatCreatedDate(createdAt) : '';
+          const dataCount = profile.data_count || 0;
+
+          html += `
+            <div class="profile-item-card ${isSelected ? "selected" : ""}">
+              <div class="profile-item-header">
+                <div class="profile-item-icon">📋</div>
+                <div class="profile-item-info">
+                  <div class="profile-item-name" data-commune="${profile.commune}" data-profile-name="${profile.profile}">${profile.profile}</div>
+                  <div class="profile-item-desc">${lastUsedText} ${dataCount > 0 ? `• ${dataCount} nhóm dữ liệu` : ''}</div>
+                  ${createdText ? `<div class="profile-item-created">${createdText}</div>` : ''}
+                </div>
+              </div>
+              <div class="profile-item-actions">
+                ${
+                  isSelected
+                    ? '<span class="profile-item-badge">Đã chọn</span>'
+                    : `<button class="profile-item-btn profile-select-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chọn hồ sơ">✓ Chọn</button>`
+                }
+                <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Đổi xã">Xã</button>
+                <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xuất hồ sơ">📤</button>
+                <button class="profile-item-btn profile-delete-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>🗑️</button>
+              </div>
+            </div>
+          `;
+        });
+        
+        html += `
+            </div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+    }
+    
+    clearSearch() {
+      this.searchQuery = '';
+      this.searchResults = null;
+      this.isAdvancedSearch = false;
+      
+      const searchInput = this.querySelector("#profileSearchInput");
+      if (searchInput) {
+        searchInput.value = '';
+      }
+      
+      this.clearAdvancedSearch();
+      this.renderProfileList();
+    }
+    
+    async showStats() {
+      try {
+        const result = await window.ipcRenderer.invoke('get-stats-by-commune');
+        
+        if (!result.success) {
+          showError('Không thể lấy thống kê');
+          return;
+        }
+        
+        const stats = result.data;
+        
+        let html = `
+          <div class="stats-modal-overlay" id="statsModalOverlay">
+            <div class="stats-modal">
+              <div class="stats-modal-header">
+                <h3>📊 Thống kê hồ sơ</h3>
+                <button class="stats-modal-close" id="closeStatsModal">&times;</button>
+              </div>
+              <div class="stats-modal-body">
+                <div class="stats-grid">
+        `;
+        
+        let totalProfiles = 0;
+        let totalDataGroups = 0;
+        
+        stats.forEach(stat => {
+          totalProfiles += stat.profile_count;
+          totalDataGroups += stat.data_group_count;
+          
+          const lastActivity = stat.last_activity ? new Date(stat.last_activity).toLocaleDateString('vi-VN') : 'Chưa có';
+          
+          html += `
+            <div class="stat-card">
+              <div class="stat-icon">🏘️</div>
+              <div class="stat-content">
+                <h4>${stat.commune}</h4>
+                <div class="stat-number">${stat.profile_count}</div>
+                <div class="stat-label">Hồ sơ</div>
+                <div class="stat-meta">${stat.data_group_count} nhóm dữ liệu</div>
+                <div class="stat-meta">Hoạt động: ${lastActivity}</div>
+              </div>
+            </div>
+          `;
+        });
+        
+        html += `
+                </div>
+                <div class="stats-summary">
+                  <h4>Tổng quan</h4>
+                  <div class="summary-grid">
+                    <div class="summary-item">
+                      <span class="summary-label">Tổng xã/phường:</span>
+                      <span class="summary-value">${stats.length}</span>
+                    </div>
+                    <div class="summary-item">
+                      <span class="summary-label">Tổng hồ sơ:</span>
+                      <span class="summary-value">${totalProfiles}</span>
+                    </div>
+                    <div class="summary-item">
+                      <span class="summary-label">Tổng nhóm dữ liệu:</span>
+                      <span class="summary-value">${totalDataGroups}</span>
+                    </div>
+                    <div class="summary-item">
+                      <span class="summary-label">Trung bình:</span>
+                      <span class="summary-value">${(totalProfiles / stats.length).toFixed(1)} hồ sơ/xã</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        document.body.insertAdjacentHTML('beforeend', html);
+        
+        const overlay = document.getElementById('statsModalOverlay');
+        const closeBtn = document.getElementById('closeStatsModal');
+        
+        const closeModal = () => {
+          overlay.remove();
+        };
+        
+        closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) {
+            closeModal();
+          }
+        });
+        
+      } catch (error) {
+        console.error('Stats error:', error);
+        showError('Lỗi khi lấy thống kê');
+      }
     }
 
     handleYearFilter(year) {
@@ -670,14 +1087,14 @@
 
       if (!confirmed) return;
       try {
-        const success = window.profileManager.deleteProfile(commune, profileName);
-        if (success) {
+        const result = await window.profileManager.deleteProfile(commune, profileName);
+        if (result.success) {
           this.loadProfiles();
           this.renderProfileList();
           updateProfileIndicator();
           showSuccess(`Đã xóa hồ sơ: ${commune} - ${profileName}`);
         } else {
-          showError("Không thể xóa hồ sơ này");
+          showError(`Không thể xóa hồ sơ: ${result.error || 'Unknown error'}`);
         }
       } catch (error) {
         showError(`Lỗi khi xóa hồ sơ: ${error.message}`);
@@ -751,21 +1168,21 @@
             return;
           }
           try {
-            const allProfiles = window.profileManager.getAllProfiles();
-            const metadata = window.profileManager.getProfileMetadata();
-            allProfiles[commune][newName] = allProfiles[commune][profileName];
-            metadata[commune][newName] = metadata[commune][profileName];
-            delete allProfiles[commune][profileName];
-            delete metadata[commune][profileName];
-            this.updateDataSuggestReferences(commune, profileName, commune, newName);
-            window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
-            window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
-            const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
-            if (currentProfile && currentProfile.commune === commune && currentProfile.profile === profileName) {window.profileManager.selectProfile(commune, newName);}
-            showSuccess(`Đã đổi tên hồ sơ thành "${newName}"`);
-            this.loadProfiles();
-            this.renderProfileList();
-            updateProfileIndicator();
+            // Gọi renameProfile để đổi tên trong cả memory và SQLite
+            const result = await window.profileManager.renameProfile(commune, profileName, newName);
+            
+            if (result.success) {
+              // Cập nhật data suggestion references
+              this.updateDataSuggestReferences(commune, profileName, commune, newName);
+              
+              showSuccess(`Đã đổi tên hồ sơ thành "${newName}"`);
+              this.loadProfiles();
+              this.renderProfileList();
+              updateProfileIndicator();
+            } else {
+              showError(`Không thể đổi tên hồ sơ: ${result.error || 'Unknown error'}`);
+              nameElement.textContent = originalText;
+            }
           } catch (error) {
             showError(`Không thể đổi tên hồ sơ: ${error.message}`);
             nameElement.textContent = originalText;
@@ -873,33 +1290,32 @@
 
     async moveProfileToCommune(fromCommune, profileName, toCommune) {
       try {
+        // Check if profile exists in target commune
         if (window.profileManager.profileExists(toCommune, profileName)) {
           showError(`Hồ sơ "${profileName}" đã tồn tại trong xã "${toCommune}"`);
           return;
         }
-        const allProfiles = window.profileManager.getAllProfiles();
-        const metadata = window.profileManager.getProfileMetadata();
-        if (!allProfiles[toCommune]) allProfiles[toCommune] = {};
-        if (!metadata[toCommune]) metadata[toCommune] = {};
-        allProfiles[toCommune][profileName] = allProfiles[fromCommune][profileName];
-        metadata[toCommune][profileName] = metadata[fromCommune][profileName];
-        delete allProfiles[fromCommune][profileName];
-        delete metadata[fromCommune][profileName];
-        if (Object.keys(allProfiles[fromCommune]).length === 0) {
-          delete allProfiles[fromCommune];
-          delete metadata[fromCommune];
+        
+        // Move profile via SQLite
+        const result = await window.profileManager.moveProfile(fromCommune, profileName, toCommune);
+        
+        if (result.success) {
+          // Update data suggest references
+          this.updateDataSuggestReferences(fromCommune, profileName, toCommune, profileName);
+          
+          // Update current selection if needed
+          const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+          if (currentProfile && currentProfile.commune === fromCommune && currentProfile.profile === profileName) {
+            window.profileManager.selectProfile(toCommune, profileName);
+          }
+          
+          showSuccess(`Đã chuyển hồ sơ "${profileName}" từ "${fromCommune}" sang "${toCommune}"`);
+          this.loadProfiles();
+          this.renderProfileList();
+          updateProfileIndicator();
+        } else {
+          showError(`Không thể chuyển hồ sơ: ${result.error || 'Unknown error'}`);
         }
-        this.updateDataSuggestReferences(fromCommune, profileName, toCommune, profileName);
-        window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
-        window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
-        const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
-        if (currentProfile && currentProfile.commune === fromCommune && currentProfile.profile === profileName) {
-          window.profileManager.selectProfile(toCommune, profileName);
-        }
-        showSuccess(`Đã chuyển hồ sơ "${profileName}" từ "${fromCommune}" sang "${toCommune}"`);
-        this.loadProfiles();
-        this.renderProfileList();
-        updateProfileIndicator();
       } catch (error) {
         showError(`Không thể chuyển hồ sơ: ${error.message}`);
       }
@@ -932,17 +1348,21 @@
       }
     }
 
-    updateDataSuggestReferences(oldCommune, oldProfile, newCommune, newProfile) {
+    async updateDataSuggestReferences(oldCommune, oldProfile, newCommune, newProfile) {
       try {
+        // Update fromProfile references in data groups
         const allProfiles = window.profileManager.getAllProfiles();
         let updated = false;
+        
         for (const commune in allProfiles) {
           for (const profile in allProfiles[commune]) {
             const profileData = allProfiles[commune][profile];
             for (const groupKey in profileData) {
               const groupData = profileData[groupKey];
               if (groupData && typeof groupData === 'object') {
-                if (groupData.fromProfile && groupData.fromProfile.commune === oldCommune && groupData.fromProfile.profile === oldProfile) {
+                if (groupData.fromProfile && 
+                    groupData.fromProfile.commune === oldCommune && 
+                    groupData.fromProfile.profile === oldProfile) {
                   groupData.fromProfile.commune = newCommune;
                   groupData.fromProfile.profile = newProfile;
                   updated = true;
@@ -951,12 +1371,13 @@
             }
           }
         }
+        
         if (updated) {
           window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
-          if (window.profileManager) {window.profileManager.profiles = allProfiles;}
+          window.profileManager.invalidateCache();
         }
       } catch (error) {
-        console.error('Error updating references:', error);
+        console.error('❌ Error updating data suggest references:', error);
       }
     }
   }

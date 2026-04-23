@@ -9,7 +9,10 @@
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
-    "build:installer": "node build-installer.js"
+    "build:installer": "node build-installer.js",
+    "test:db": "node test-sqlite.js",
+    "rebuild": "electron-rebuild",
+    "postinstall": "electron-rebuild"
   },
   "keywords": [
     "word",
@@ -22,6 +25,7 @@
   "dependencies": {
     "@xmldom/xmldom": "^0.8.11",
     "angular-expressions": "^1.5.1",
+    "better-sqlite3": "^12.9.0",
     "docxtemplater": "^3.66.7",
     "exceljs": "^4.4.0",
     "flatpickr": "^4.6.13",
@@ -34,7 +38,8 @@
   },
   "devDependencies": {
     "electron": "^38.2.2",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^24.13.3",
+    "electron-rebuild": "^3.2.9"
   },
   "build": {
     "appId": "com.theword.app",
