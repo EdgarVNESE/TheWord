@@ -340,7 +340,7 @@ function renderDropdownOptions(dropdown, options, filterText) {
       const input = window.stateManager.getElement(dropdown.id.replace('dropdown-', ''));
       if (input) {
         input.value = optEl.getAttribute('data-value');
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        window.OtherHelpers.EventHelpers.dispatchChange(input);
         dropdown.style.display = 'none';
       }
     });

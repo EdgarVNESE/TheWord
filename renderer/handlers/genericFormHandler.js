@@ -33,23 +33,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const expandedPlaceholders = [];
     const nameTToRemove = new Set();
     const gtToRemove = new Set();
-    const resolvedPlaceholders = placeholders.map(ph => {
-    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
-    if (!match) return ph;
-    const baseName = match[1];
-    const suffix = match[2] || '';
-    if (config.fieldSchemas) {
-      for (const schema of Object.values(config.fieldSchemas)) {
-        if (!schema.fields) continue;
-        for (const field of schema.fields) {
-          if (field.aliases === baseName) {
-            return field.name + suffix;
-          }
-        }
-      }
-    }
-    return ph;
-  });
+    const resolvedPlaceholders = placeholders.map(ph => window.PlaceholderHelpers.resolveAlias(ph, config));
   resolvedPlaceholders.forEach(ph => {
     const nameTMatch = ph.match(/^NameT(\d+)$/);
     if (nameTMatch) {
@@ -123,23 +107,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
     return false;
   });
-  const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => {
-    const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
-    if (!match) return placeholder;
-    const baseName = match[1];
-    const suffix = match[2] || '';
-    if (config.fieldSchemas) {
-      for (const schema of Object.values(config.fieldSchemas)) {
-        if (!schema.fields) continue;
-        for (const field of schema.fields) {
-          if (field.aliases === baseName) {
-            return field.name + suffix;
-          }
-        }
-      }
-    }
-    return placeholder;
-  }))];
+  const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => window.PlaceholderHelpers.resolveAlias(placeholder, config)))];
   window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
   const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
   const groupLabels = window.getGroupLabels(config);
@@ -217,29 +185,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   groupOrder.forEach(groupKey => {
     if (!grouped[groupKey]) return;
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-    const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
-      const subId = typeof sg === 'string' ? sg : sg.id;
-      const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
-      const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-      const hasPlaceholder = Object.keys(phMapping).some(ph => {
-        const phDef = phMapping[ph];
-        if (!phDef) return false;
-        if (phDef.group !== groupKey) return false;
-        if (suffix && suffix !== '') {
-          const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
-          if (match) {
-            const phSuffix = match[2];
-            if (phSuffix === String(suffix) && phDef.subgroup === subId) {return true;}
-          }
-          return false;
-        } else {
-          const hasNumericSuffix = /\d+$/.test(ph);
-          if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
-          return false;
-        }
-      });
-      return hasPlaceholder;
-    }) : [];
+    const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
     if (availableSubgroups.length > 0) {
       availableGroupsWithSubgroups[groupKey] = availableSubgroups;
     }
@@ -265,29 +211,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const groupKey = groupOrder[index];
     if (!grouped[groupKey]) continue;
     const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-    const availableSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups.filter(sg => {
-      const subId = typeof sg === 'string' ? sg : sg.id;
-      const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
-      const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-      const hasPlaceholder = Object.keys(phMapping).some(ph => {
-        const phDef = phMapping[ph];
-        if (!phDef) return false;
-        if (phDef.group !== groupKey) return false;
-        if (suffix && suffix !== '') {
-          const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
-          if (match) {
-            const phSuffix = match[2];
-            if (phSuffix === String(suffix) && phDef.subgroup === subId) {return true;}
-          }
-          return false;
-        } else {
-          const hasNumericSuffix = /\d+$/.test(ph);
-          if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
-          return false;
-        }
-      });
-      return hasPlaceholder;
-    }) : [];
+    const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
     if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) {continue;}
     const visibleGroupIndex = visibleGroups.indexOf(groupKey);
     const sectionDiv = document.createElement("div");
@@ -296,7 +220,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const groupDiv = document.createElement("div");
     groupDiv.className = "form-group";
     const hiddenSubgroups = availableSubgroups.filter(sg => {
-      const subId = typeof sg === 'string' ? sg : sg.id;
+      const subId = window.PlaceholderHelpers.getSubgroupId(sg);
       return !window.visibleSubgroups.has(subId);
     });
     if (groupSources[groupKey] === "localStorage") {
@@ -327,7 +251,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       groupDiv.innerHTML += buttonsHtml;
     } else {
       const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
-      const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
+      const subgroupKeys = allSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
       const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
       const groupPlaceholders = templatePlaceholders[groupKey] || [];
       subgroupKeys.forEach(subKey => {
@@ -353,31 +277,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       if (groupMapping && groupMapping.subgroups) {
-        const availableSubgroups = groupMapping.subgroups.filter(sg => {
-          const subId = typeof sg === 'string' ? sg : sg.id;
-          const subIndex = groupMapping.subgroups.findIndex(s => {const sId = typeof s === 'string' ? s : s.id; return sId === subId;});
-          const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-          const hasPlaceholder = Object.keys(phMapping).some(ph => {
-            const phDef = phMapping[ph];
-            if (!phDef) return false;
-            if (phDef.group !== groupKey) return false;
-            if (suffix && suffix !== '') {
-              const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
-              if (match) {
-                const phSuffix = match[2];
-                return phSuffix === String(suffix) && phDef.subgroup === subId;
-              }
-              return false;
-            } else {
-              const hasNumericSuffix = /\d+$/.test(ph);
-              if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
-              return false;
-            }
-          });
-          return hasPlaceholder;
-        });
+        const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
         const nextHidden = availableSubgroups.find(sg => {
-          const subId = typeof sg === 'string' ? sg : sg.id;
+          const subId = window.PlaceholderHelpers.getSubgroupId(sg);
           return !window.visibleSubgroups.has(subId);
         });
         if (nextHidden) {
@@ -389,7 +291,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {
               groupDiv.appendChild(newSubgroupDiv);
-              const remainingHidden = availableSubgroups.filter(sg => {const subId = typeof sg === 'string' ? sg : sg.id; return !window.visibleSubgroups.has(subId);});
+              const remainingHidden = availableSubgroups.filter(sg => {const subId = window.PlaceholderHelpers.getSubgroupId(sg); return !window.visibleSubgroups.has(subId);});
               if (remainingHidden.length === 0) {btn.style.display = 'none';}
               setTimeout(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
@@ -397,13 +299,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   removeBtn.addEventListener('click', async () => {
                     const subgroupIdToRemove = removeBtn.dataset.subgroup;
                     const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
-                    const confirmed = await new Promise((resolve) => {
-                      showConfirm(
-                        `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`,
-                        () => resolve(true),
-                        () => resolve(false)
-                      );
-                    });
+                    const confirmed = await window.FormHelpers.confirmAction(
+                      `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`
+                    );
                     if (!confirmed) return;   
                     window.visibleSubgroups.delete(subgroupIdToRemove);
                     groupDiv.removeChild(newSubgroupDiv);
@@ -434,13 +332,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const subgroupId = btn.dataset.subgroup;
       if (!subgroupId) {return;}
       const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
-      const confirmed = await new Promise((resolve) => {
-        showConfirm(
-          `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu sẽ bị xóa.`,
-          () => resolve(true),
-          () => resolve(false)
-        );
-      });
+      const confirmed = await window.FormHelpers.confirmAction(
+        `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu sẽ bị xóa.`
+      );
       if (!confirmed) return;
       window.visibleSubgroups.delete(subgroupId);
       const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
@@ -471,13 +365,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
       hideGroupTimeout = setTimeout(async () => {
         const groupKey = btn.dataset.section;
         const groupLabel = btn.textContent.trim();
-        const confirmed = await new Promise((resolve) => {
-          showConfirm(
-            `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`,
-            () => resolve(true),
-            () => resolve(false)
-          );
-        });
+        const confirmed = await window.FormHelpers.confirmAction(
+          `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`
+        );
         if (confirmed) {
           const currentFormData = {};
           const visibleInputs = document.querySelectorAll('.form-section.active [data-ph]');
@@ -485,9 +375,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             const ph = el.getAttribute('data-ph');
             if (!ph) return;
             const fieldType = el.getAttribute('data-type');
-            if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
-                fieldType === 'land_type_size' || fieldType === 'land_type' || 
-                fieldType === 'land_price_ref') {
+            if (window.FormHelpers.shouldSkipField(fieldType)) {
               return;
             }
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
@@ -770,8 +658,7 @@ function setupReuseDataListeners() {
             const fields = subgroupContainer.querySelectorAll('[data-ph]');
             fields.forEach(field => {
               const fieldType = field.getAttribute('data-type');
-              if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || 
-                  fieldType === 'land_type_size' || fieldType === 'land_type') {
+              if (window.FormHelpers.shouldSkipField(fieldType) && fieldType !== 'land_price_ref') {
                 return;
               }
 
@@ -885,13 +772,9 @@ function setupReuseDataListeners() {
         }
       }
       
-      const confirmed = await new Promise((resolve) => {
-        showConfirm(
-          `Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`,
-          () => resolve(true),
-          () => resolve(false)
-        );
-      });
+      const confirmed = await window.FormHelpers.confirmAction(
+        `Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`
+      );
       if (!confirmed) return;
       
       // Xóa từ SQLite và memory
@@ -980,38 +863,13 @@ function setupInlineAddButtonListeners() {
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       if (groupMapping && groupMapping.subgroups) {
-        const availableSubgroups = groupMapping.subgroups.filter(sg => {
-          const subId = typeof sg === 'string' ? sg : sg.id;
-          const subIndex = groupMapping.subgroups.findIndex(s => {
-            const sId = typeof s === 'string' ? s : s.id;
-            return sId === subId;
-          });
-          const suffix = groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-          const hasPlaceholder = Object.keys(phMapping).some(ph => {
-            const phDef = phMapping[ph];
-            if (!phDef) return false;
-            if (phDef.group !== groupKey) return false;
-            if (suffix && suffix !== '') {
-              const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
-              if (match) {
-                const phSuffix = match[2];
-                return phSuffix === String(suffix) && phDef.subgroup === subId;
-              }
-              return false;
-            } else {
-              const hasNumericSuffix = /\d+$/.test(ph);
-              if (!hasNumericSuffix && phDef.subgroup === subId) {return true;}
-              return false;
-            }
-          });
-          return hasPlaceholder;
-        });
+        const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
         const nextHidden = availableSubgroups.find(sg => {
-          const subId = typeof sg === 'string' ? sg : sg.id;
+          const subId = window.PlaceholderHelpers.getSubgroupId(sg);
           return !window.visibleSubgroups.has(subId);
         });
         if (nextHidden) {
-          const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
+          const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
           const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
@@ -1026,28 +884,24 @@ function setupInlineAddButtonListeners() {
                   removeBtn.addEventListener('click', async () => {
                     const subgroupIdToRemove = removeBtn.dataset.subgroup;
                     const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
-                    const confirmed = await new Promise((resolve) => {
-                      showConfirm(
-                        `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`,
-                        () => resolve(true),
-                        () => resolve(false)
-                      );
-                    });
+                    const confirmed = await window.FormHelpers.confirmAction(
+                      `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`
+                    );
                     if (!confirmed) return;   
                     window.visibleSubgroups.delete(subgroupIdToRemove);
                     groupDiv.removeChild(newSubgroupDiv);
                     const remainingHidden = availableSubgroups.filter(sg => {
-                      const subId = typeof sg === 'string' ? sg : sg.id;
+                      const subId = window.PlaceholderHelpers.getSubgroupId(sg);
                       return !window.visibleSubgroups.has(subId);
                     });
                     if (remainingHidden.length > 0) {
                       const visibleSubgroupsInGroup = availableSubgroups.filter(sg => {
-                        const subId = typeof sg === 'string' ? sg : sg.id;
+                        const subId = window.PlaceholderHelpers.getSubgroupId(sg);
                         return window.visibleSubgroups.has(subId);
                       });
                       if (visibleSubgroupsInGroup.length > 0) {
                         const lastVisible = visibleSubgroupsInGroup[visibleSubgroupsInGroup.length - 1];
-                        const lastVisibleId = typeof lastVisible === 'string' ? lastVisible : lastVisible.id;
+                        const lastVisibleId = window.PlaceholderHelpers.getSubgroupId(lastVisible);
                         const lastVisibleSubgroup = window.stateManager.querySelector(`[data-subgroup-id="${lastVisibleId}"]`);
                         if (lastVisibleSubgroup) {
                           const addBtn = lastVisibleSubgroup.querySelector('.add-subgroup-btn-inline');
@@ -1245,15 +1099,9 @@ function collectGenericFormData() {
       value = digits;
     }
     if ((ph.includes('GT') || ph.includes('GT')) && value) {
-      const sexPh = ph.replace('GT', 'Sex').replace('GT', 'Sex');
-      const gtPh = ph.replace('GT', 'gt').replace('GT', 'gt');
-      if (value === 'Ông' || value === 'ông') {
-        data[sexPh] = 'Nam';
-        data[gtPh] = 'ông';
-      } else if (value === 'Bà' || value === 'bà') {
-        data[sexPh] = 'Nữ';
-        data[gtPh] = 'bà';
-      }
+      const match = ph.match(/^GT(\d*)$/);
+      const suffix = match ? match[1] : '';
+      window.FormHelpers.processGTField(data, 'GT', value, suffix);
     }
     if (ph && (ph === 'HTSD_dat' || ph.match(/^HTSD_dat[A-Z]*\d*$/))) {
       if (data[ph] && typeof data[ph] === 'object' && data[ph].printMode) { 
@@ -1301,201 +1149,10 @@ function collectGenericFormData() {
       }
     });
   }
-  const landTypeFields = {};
-  Object.keys(data).forEach(key => {
-    if (!key.startsWith('MDSD_dat')) {
-      return;
-    }
-    const letterVariantMatch = key.match(/^MDSD_dat_([A-Z])_([SD])(\d*)$/);
-    if (letterVariantMatch) {
-      const letter = letterVariantMatch[1]; 
-      const variant = letterVariantMatch[2]; 
-      const suffix = letterVariantMatch[3] || ''; 
-      const base = `MDSD_dat_${letter}`; 
-      const fullBase = `${base}${suffix}`; 
-      if (!landTypeFields[fullBase]) {
-        landTypeFields[fullBase] = {
-          base: null,
-          S: null,
-          D: null,
-          suffix: suffix,
-          pattern: 'letter'
-        };
-      }
-      if (variant === 'S') {
-        landTypeFields[fullBase].S = data[key];
-      } else if (variant === 'D') {
-        landTypeFields[fullBase].D = data[key];
-      }
-      return;
-    }
-    const letterNumberMatch = key.match(/^MDSD_dat_([A-Z])(\d+)$/);
-    if (letterNumberMatch) {
-      const letter = letterNumberMatch[1]; 
-      const suffix = letterNumberMatch[2]; 
-      if (letter === 'S' || letter === 'D') {
-      } else {
-        const base = `MDSD_dat_${letter}`; 
-        const fullBase = `${base}${suffix}`; 
-        if (!landTypeFields[fullBase]) {
-          landTypeFields[fullBase] = {
-            base: data[key],
-            S: null,
-            D: null,
-            suffix: suffix,
-            pattern: 'letter'
-          };
-        } else {
-          landTypeFields[fullBase].base = data[key];
-        }
-        return;
-      }
-    }
-    const letterMatch = key.match(/^MDSD_dat_([A-Z])$/);
-    if (letterMatch) {
-      const letter = letterMatch[1]; 
-      if (letter === 'S' || letter === 'D') {
-      } else {
-        const base = `MDSD_dat_${letter}`; 
-        if (!landTypeFields[base]) {
-          landTypeFields[base] = {
-            base: data[key],
-            S: null,
-            D: null,
-            suffix: '',
-            pattern: 'letter'
-          };
-        } else {
-          landTypeFields[base].base = data[key];
-        }
-        return;
-      }
-    }
-    const variantNumberMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
-    if (variantNumberMatch) {
-      const variant = variantNumberMatch[1]; 
-      const suffix = variantNumberMatch[2]; 
-      const fullBase = `MDSD_dat${suffix}`; 
-      if (!landTypeFields[fullBase]) {
-        landTypeFields[fullBase] = {
-          base: null,
-          S: null,
-          D: null,
-          suffix: suffix,
-          pattern: 'numeric'
-        };
-      }
-      if (variant === 'S') {
-        landTypeFields[fullBase].S = data[key];
-      } else if (variant === 'D') {
-        landTypeFields[fullBase].D = data[key];
-      }
-      return;
-    }
-    const variantMatch = key.match(/^MDSD_dat_([SD])$/);
-    if (variantMatch) {
-      const variant = variantMatch[1]; 
-      if (!landTypeFields['MDSD_dat']) {
-        landTypeFields['MDSD_dat'] = {
-          base: null,
-          S: null,
-          D: null,
-          suffix: '',
-          pattern: 'numeric'
-        };
-      }
-      if (variant === 'S') {
-        landTypeFields['MDSD_dat'].S = data[key];
-      } else if (variant === 'D') {
-        landTypeFields['MDSD_dat'].D = data[key];
-      }
-      return;
-    }
-    const numberMatch = key.match(/^MDSD_dat(\d+)$/);
-    if (numberMatch) {
-      const suffix = numberMatch[1]; 
-      const fullBase = `MDSD_dat${suffix}`; 
-      if (!landTypeFields[fullBase]) {
-        landTypeFields[fullBase] = {
-          base: data[key],
-          S: null,
-          D: null,
-          suffix: suffix,
-          pattern: 'numeric'
-        };
-      } else {
-        landTypeFields[fullBase].base = data[key];
-      }
-      return;
-    }
-    if (key === 'MDSD_dat') {
-      if (!landTypeFields['MDSD_dat']) {
-        landTypeFields['MDSD_dat'] = {
-          base: data[key],
-          S: null,
-          D: null,
-          suffix: '',
-          pattern: 'numeric'
-        };
-      } else {
-        landTypeFields['MDSD_dat'].base = data[key];
-      }
-    }
-  });
-  Object.keys(landTypeFields).forEach(fullBase => {
-    const field = landTypeFields[fullBase];
-    const suffix = field.suffix;
-    const pattern = field.pattern;
-    let baseKey, sKey, dKey;
-    if (pattern === 'letter') {
-      const baseWithoutSuffix = fullBase.replace(/\d+$/, ''); 
-      if (suffix) {
-        baseKey = fullBase; 
-        sKey = `${baseWithoutSuffix}_S${suffix}`; 
-        dKey = `${baseWithoutSuffix}_D${suffix}`; 
-      } else {
-        baseKey = fullBase; 
-        sKey = `${fullBase}_S`; 
-        dKey = `${fullBase}_D`; 
-      }
-    } else {
-      baseKey = fullBase;
-      sKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-      dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    }
-    const hasBase = field.base !== null;
-    const hasS = field.S !== null;
-    const hasD = field.D !== null;
-    const count = (hasBase ? 1 : 0) + (hasS ? 1 : 0) + (hasD ? 1 : 0);
-    if (count === 3) {
-      return;
-    }
-    if (field.S && !field.base) {
-      if (!data[baseKey]) {
-        data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
-      }
-      if (!field.D && !data[dKey]) {
-        data[dKey] = window.LandTypeHandlers?.convertLoaiDatStoD?.(field.S) || field.S;
-      }
-    } else if (field.D && !field.base) {
-      if (!data[baseKey]) {
-        data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) || field.D.split(';').map(p => p.split('|')[0]).join(';');
-      }
-      if (!field.S && !data[sKey]) {
-        data[sKey] = window.LandTypeHandlers?.convertLoaiDatDtoS?.(field.D) || field.D;
-      }
-    } else if (field.base && !field.S) {
-      if (!data[sKey]) {
-        data[sKey] = window.LandTypeHandlers?.convertLoaiDatBasicToS?.(field.base) || field.base;
-      }
-      if (!field.D && !data[dKey]) {
-        data[dKey] = window.LandTypeHandlers?.convertLoaiDatBasicToD?.(field.base) || field.base;
-      }
-    }
-    if (!field.base && field.S && field.D && !data[baseKey]) {
-      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
-    }
-  });
+  
+  // Process land type fields (MDSD_dat) - generate missing variants
+  window.LandTypeProcessor.processLandTypeFields(data);
+  
   const ndbdToHdbdMap = {
     "Nhận chuyển nhượng quyền sử dụng đất": "Hợp đồng chuyển nhượng quyền sử dụng đất",
     "Nhận tặng cho quyền sử dụng đất": "Hợp đồng tặng cho quyền sử dụng đất",
@@ -1504,47 +1161,8 @@ function collectGenericFormData() {
   };
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
   
-  // Chỉ tạo Ngay_Full và Ngay nếu có dữ liệu thực sự
-  const diaChi = data.Dia_Chi ? data.Dia_Chi.trim() : '';
-  const ngayStr = data.Ngay ? data.Ngay.trim() : '';
-  
-  // Chỉ tạo Ngay_Full nếu có ít nhất một trong hai: Dia_Chi hoặc Ngay
-  if (diaChi || ngayStr) {
-    let diaChiPart = diaChi || '............';
-    if (diaChi && window.toTitleCase) {diaChiPart = window.toTitleCase(diaChi);}
-    
-    let ngayPart = '';
-    if (ngayStr) {
-      const dateParts = ngayStr.split('/');
-      if (dateParts.length === 3) {
-        const day = dateParts[0];
-        const month = dateParts[1];
-        const year = dateParts[2];
-        ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
-      } else {
-        const currentYear = new Date().getFullYear();
-        ngayPart = `ngày......tháng.....năm ${currentYear}`;
-      }
-    } else {
-      const currentYear = new Date().getFullYear();
-      ngayPart = `ngày......tháng.....năm ${currentYear}`;
-    }
-    data.Ngay_Full = `${diaChiPart}, ${ngayPart}`;
-  }
-  
-  // Chỉ tạo Ngay nếu có ngayStr
-  if (ngayStr) {
-    const dateParts = ngayStr.split('/');
-    if (dateParts.length === 3) {
-      const day = dateParts[0];
-      const month = dateParts[1];
-      const year = dateParts[2];
-      data.Ngay = `Ngày ${day} tháng ${month} năm ${year}`;
-    } else {
-      const currentYear = new Date().getFullYear();
-      data.Ngay = `Ngày.....tháng.......năm ${currentYear}`;
-    }
-  }
+  // ❌ Đã xóa logic tạo Ngay_Full và Ngay
+  // ✅ Các field này sẽ được tạo tự động khi xuất Word trong generate.js
   
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
@@ -1626,13 +1244,9 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
     }
 
     // Confirm transfer
-    const confirmed = await new Promise((resolve) => {
-      showConfirm(
-        `Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`,
-        () => resolve(true),
-        () => resolve(false)
-      );
-    });
+    const confirmed = await window.FormHelpers.confirmAction(
+      `Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`
+    );
 
     if (!confirmed) return;
 

@@ -214,6 +214,13 @@
     <script src="renderer/handlers/other/landTypeHandlers.js"></script>
     <script src="renderer/handlers/other/areaInputHandler.js"></script>
     <script src="renderer/handlers/other/dataFiller.js"></script>
+    
+    <!-- Helper functions for genericFormHandler -->
+    <script src="renderer/helpers/placeholderHelpers.js"></script>
+    <script src="renderer/helpers/formHelpers.js"></script>
+    <script src="renderer/helpers/landTypeProcessor.js"></script>
+    <script src="renderer/helpers/otherHelpers.js"></script>
+    
     <script src="renderer/handlers/genericFormHandler.js"></script>
     <script src="renderer/handlers/templateManager.js"></script>
     <script src="renderer/handlers/keyboardShortcuts.js"></script>
@@ -248,13 +255,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
-            // Đợi storage được init xong
             await new Promise((resolve) => {
                 if (window.fileStorage?.session?.initialized) {
                     resolve();
                 } else {
                     window.addEventListener('storage-ready', resolve, { once: true });
-                    // Timeout fallback sau 5 giây
                     setTimeout(resolve, 5000);
                 }
             });

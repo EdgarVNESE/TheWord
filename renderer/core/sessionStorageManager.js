@@ -84,9 +84,10 @@
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
+        const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);  // ✅ Thêm THSD_dat
         const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
-        if (isHTSD || isLandType || isSV) continue;
+        if (isHTSD || isTHSD || isLandType || isSV) continue;
       }
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
@@ -110,9 +111,10 @@
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
       const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
+      const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
       const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
-      if (isHTSD || isLandType || isSV) {
+      if (isHTSD || isTHSD || isLandType || isSV) {
         hasSpecialFieldChange = true;
       } else {
         hasNormalFieldChange = true;
@@ -483,6 +485,10 @@
       Object.keys(formData).forEach(key => {
         if (key.endsWith('TXT')) return;
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
+        // ❌ KHÔNG lưu Dia_chi, Ngay_Full, Ngay vào SQLite
+        if (key === 'Dia_chi' || key.match(/^Dia_chi\d+$/)) return;
+        if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
+        if (key === 'Ngay' || key.match(/^Ngay\d+$/)) return;
         filteredFormData[key] = formData[key];
       });
       const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];

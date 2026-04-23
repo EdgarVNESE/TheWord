@@ -254,7 +254,72 @@ function formatCurrency(value) {
   return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+function processDiaChiNgayFields(dataObj) {
+  // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay khi xuất Word
+  // ✅ LUÔN tạo giá trị dù Dia_Chi hoặc Ngay trống
+  
+  // Tìm tất cả các suffix có thể có
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const diaChiMatch = key.match(/^Dia_Chi(\d+)$/);
+    if (diaChiMatch) suffixes.add(diaChiMatch[1]);
+    const ngayMatch = key.match(/^Ngay(\d+)$/);
+    if (ngayMatch) suffixes.add(ngayMatch[1]);
+  });
+  
+  suffixes.forEach(suffix => {
+    const diaChiKey = suffix ? `Dia_Chi${suffix}` : 'Dia_Chi';
+    const ngayKey = suffix ? `Ngay${suffix}` : 'Ngay';
+    const ngayFullKey = suffix ? `Ngay_Full${suffix}` : 'Ngay_Full';
+    
+    const diaChi = dataObj[diaChiKey] ? dataObj[diaChiKey].trim() : '';
+    const ngayStr = dataObj[ngayKey] ? dataObj[ngayKey].trim() : '';
+    
+    // ✅ LUÔN tạo Ngay_Full (dù trống)
+    let diaChiPart = diaChi || '............';
+    if (diaChi) {
+      diaChiPart = toTitleCase(diaChi);
+    }
+    
+    let ngayPart = '';
+    if (ngayStr) {
+      const dateParts = ngayStr.split('/');
+      if (dateParts.length === 3) {
+        const day = dateParts[0];
+        const month = dateParts[1];
+        const year = dateParts[2];
+        ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
+      } else {
+        const currentYear = new Date().getFullYear();
+        ngayPart = `ngày......tháng.....năm ${currentYear}`;
+      }
+    } else {
+      const currentYear = new Date().getFullYear();
+      ngayPart = `ngày......tháng.....năm ${currentYear}`;
+    }
+    dataObj[ngayFullKey] = `${diaChiPart}, ${ngayPart}`;
+    
+    // ✅ LUÔN tạo Ngay (dù trống)
+    if (ngayStr) {
+      const dateParts = ngayStr.split('/');
+      if (dateParts.length === 3) {
+        const day = dateParts[0];
+        const month = dateParts[1];
+        const year = dateParts[2];
+        dataObj[ngayKey] = `Ngày ${day} tháng ${month} năm ${year}`;
+      } else {
+        const currentYear = new Date().getFullYear();
+        dataObj[ngayKey] = `Ngày.....tháng.......năm ${currentYear}`;
+      }
+    } else {
+      const currentYear = new Date().getFullYear();
+      dataObj[ngayKey] = `Ngày.....tháng.......năm ${currentYear}`;
+    }
+  });
+}
+
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
+
 function processMSTFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
     if (key.includes('MST') && typeof dataObj[key] === 'string' && dataObj[key].trim()) {
@@ -1090,6 +1155,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
     processMSTFields(data);
+    processDiaChiNgayFields(data); // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay
     processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
@@ -1097,6 +1163,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
     
+    processDiaChiNgayFields(fullData); // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay cho fullData
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     
@@ -1489,6 +1556,17 @@ function processFormDataForExport(data, phMapping = {}) {
   try {
     landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
   } catch (e) {}
+  
+  // ❌ Excel KHÔNG cần Dia_chi, Ngay_Full, Ngay
+  // ✅ Xóa các field này khỏi Excel export
+  delete processedData.Dia_Chi;
+  delete processedData.Ngay;
+  delete processedData.Ngay_Full;
+  Object.keys(processedData).forEach(key => {
+    if (key.match(/^Dia_Chi\d+$/)) delete processedData[key];
+    if (key.match(/^Ngay\d+$/)) delete processedData[key];
+    if (key.match(/^Ngay_Full\d+$/)) delete processedData[key];
+  });
   
   const noiCapKeys = Object.keys(processedData).filter(k => k.match(/^Noi_cap(\d*)$/));
   noiCapKeys.forEach(noiCapKey => {

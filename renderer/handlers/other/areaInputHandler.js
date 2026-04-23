@@ -4,12 +4,12 @@
     if (!container) return;
     const dropdown = container.querySelector('.area-suggestions-dropdown');
     if (!dropdown) return;
-    let selectedIndex = -1;
     let programmaticChange = false;
     const ph = input.getAttribute('data-ph');
-    const match = ph ? ph.match(/^SV(\d*)$/) : null;
-    const suffix = match ? match[1] : '';
+    const suffix = window.OtherHelpers.SuffixHelpers.extractNumericSuffix(ph);
+    
     loadValueFromSession(input);
+    
     input.addEventListener('change', (e) => {
       if (!e.isTrusted) {
         programmaticChange = true;
@@ -22,7 +22,6 @@
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       dropdown.style.display = 'block';
-      selectedIndex = -1;
     });
     
     input.addEventListener('click', (e) => {
@@ -31,13 +30,11 @@
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       dropdown.style.display = 'block';
-      selectedIndex = -1;
     });
     
     document.addEventListener('click', (e) => {
       if (!container.contains(e.target)) {
         dropdown.style.display = 'none';
-        selectedIndex = -1;
       }
     });
     
@@ -49,60 +46,27 @@
         const filtered = suggestions.filter(s => s.value.includes(value));
         renderSuggestions(dropdown, filtered, input);
         dropdown.style.display = 'block';
-        selectedIndex = -1;
       }
     });
     
-    input.addEventListener('keydown', (e) => {
-      if (dropdown.style.display !== 'block') return;
-      const items = dropdown.querySelectorAll('.area-suggestion-item');
-      if (items.length === 0) return;
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        selectedIndex = (selectedIndex + 1) % items.length;
-        updateSelection(items, selectedIndex);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
-        updateSelection(items, selectedIndex);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (selectedIndex >= 0 && selectedIndex < items.length) {
-          const value = items[selectedIndex].getAttribute('data-value');
-          if (value) {
-            input.value = value;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            dropdown.style.display = 'none';
-            selectedIndex = -1;
-          }
-        }
-      } else if (e.key === 'Escape') {
-        dropdown.style.display = 'none';
-        selectedIndex = -1;
-      }
-    });
-    
-    function updateSelection(items, index) {
-      items.forEach((item, i) => {
-        if (i === index) {
-          item.classList.add('selected');
-          item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        } else {
-          item.classList.remove('selected');
-        }
-      });
-    }
+    // Setup keyboard navigation for dropdown using helper
+    window.OtherHelpers.DropdownNavigator.setup(input, dropdown, (value) => {
+      input.value = value;
+      window.OtherHelpers.EventHelpers.dispatchInputChange(input);
+    }, '.area-suggestion-item');
   }
   
   function loadValueFromSession(input) {return;}
+  
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
     const seenAreas = new Set();
-    const loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-    const loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    
+    // Use helper to build placeholder keys
+    const { loaiDatSKey, loaiDatDKey } = window.OtherHelpers.PlaceholderKeyHelpers.buildLandTypeKeys(suffix);
     const loaiDatSInput = document.querySelector(`[data-ph="${loaiDatSKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
+    
     if (loaiDatSInput && loaiDatSInput.value) {
       const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
       entries.forEach(entry => {
@@ -167,13 +131,14 @@
   }
   
   function getSessionDataForCurrentGroup(formData, suffix) {
-    const qshKey = suffix ? `GCN_so${suffix}` : 'GCN_so';
-    const tdsKey = suffix ? `TDS${suffix}` : 'TDS';
-    const tbdKey = suffix ? `TBD${suffix}` : 'TBD';
+    // Use helper to build session keys
+    const { qshKey, tdsKey, tbdKey } = window.OtherHelpers.PlaceholderKeyHelpers.buildSessionKeys(suffix);
     const qshValue = formData[qshKey];
     const tdsValue = formData[tdsKey];
     const tbdValue = formData[tbdKey];
+    
     if (!qshValue && !tdsValue && !tbdValue) {return {};}
+    
     if (window.profileManager) {
       const selectedProfile = window.profileManager.getSelectedProfile();
       if (selectedProfile && typeof selectedProfile === 'object') {
@@ -235,8 +200,7 @@
         const value = item.getAttribute('data-value');
         if (value) {
           input.value = value;
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.dispatchEvent(new Event('change', { bubbles: true }));
+          window.OtherHelpers.EventHelpers.dispatchInputChange(input);
           dropdown.style.display = 'none';
         }
       });
@@ -248,7 +212,6 @@
     areaInputs.forEach(input => {setupAreaInput(input);});
   }
   
-
   function refreshAreaInputSuggestions() {
     document.querySelectorAll('[data-type="area-input"]').forEach(input => {
       const container = input.closest('.area-input-container');
@@ -256,8 +219,7 @@
       const dropdown = container.querySelector('.area-suggestions-dropdown');
       if (!dropdown) return;
       const ph = input.getAttribute('data-ph');
-      const match = ph ? ph.match(/^SV(\d*)$/) : null;
-      const suffix = match ? match[1] : '';
+      const suffix = window.OtherHelpers.SuffixHelpers.extractNumericSuffix(ph);
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       if (dropdown.style.display === 'block') {dropdown.style.display = 'block';}

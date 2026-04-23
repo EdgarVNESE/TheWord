@@ -11,27 +11,9 @@ function setupLandTypeSync() {
   
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
-    let suffix = '';
-    let sizePh = '';
-    let basicPh = '';
-    let thsdPh = '';
     
-    const letterMatch = detailPh.match(/^MDSD_dat_([A-Z])_D(\d*)$/);
-    if (letterMatch) {
-      const letter = letterMatch[1];
-      const number = letterMatch[2];
-      suffix = `_${letter}${number}`;
-      sizePh = `MDSD_dat${suffix}_S`;
-      basicPh = `MDSD_dat${suffix}`;
-      thsdPh = `THSD_dat${letter}${number}`;
-    } 
-
-    else if (detailPh.startsWith('MDSD_dat_D')) {
-      suffix = detailPh.replace('MDSD_dat_D', '');
-      sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-      basicPh = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
-      thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
-    }
+    // Use helper to extract suffix and build placeholder keys
+    const { suffix, sizePh, basicPh, thsdPh } = window.OtherHelpers.SuffixHelpers.extractLandTypeSuffix(detailPh);
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
     let loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
@@ -71,8 +53,7 @@ function setupLandTypeSync() {
         
         loaiDatSInput.value = converted.join(';');
         loaiDatSInput.setAttribute('data-synced-from', detailPh);
-        loaiDatSInput.dispatchEvent(new Event('change', { bubbles: true }));
-        loaiDatSInput.dispatchEvent(new Event('input', { bubbles: true }));
+        window.OtherHelpers.EventHelpers.dispatchInputChange(loaiDatSInput);
       };
       
       loaiDatDInput.addEventListener('input', syncDtoF);
@@ -95,7 +76,7 @@ function setupLandTypeSync() {
         const syncSource = loaiDatSInput.getAttribute('data-synced-from') || sizePh;
         loaiDatInput.value = codes.join('+');
         loaiDatInput.setAttribute('data-synced-from', syncSource);
-        loaiDatInput.dispatchEvent(new Event('change', { bubbles: true }));
+        window.OtherHelpers.EventHelpers.dispatchChange(loaiDatInput);
       };
       loaiDatSInput.addEventListener('input', syncFtoBasic);
       loaiDatSInput.addEventListener('change', syncFtoBasic);
@@ -502,56 +483,12 @@ function convertLoaiDatBasicToS(loaiDat) {
   return codes.join(';');
 }
 
-function convertLoaiDatDtoF(loaiDatD) {
-  const entries = loaiDatD.split(';').map(e => e.trim()).filter(Boolean);
-  return entries.map(entry => {
-    const parts = entry.split('|');
-    const code = parts[0] ? parts[0].trim() : '';
-    const area = parts[2] ? parts[2].trim() : '';
-    return area ? `${code}|${area}` : code;
-  }).filter(Boolean).join(';');
-}
-
-function convertLoaiDatDtoBasic(loaiDatD) {
-  const entries = loaiDatD.split(';').map(e => e.trim()).filter(Boolean);
-  const codes = entries.map(entry => {
-    const parts = entry.split('|');
-    return parts[0] ? parts[0].trim() : '';
-  }).filter(Boolean);
-  return codes.join('+');
-}
-
-function convertLoaiDatFtoD(loaiDatS) {
-  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
-  return entries.map(entry => {
-    const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
-    if (pipeMatch) {return `${pipeMatch[1]}||${pipeMatch[2]}`;}
-    const codeMatch = entry.match(/^([A-Z]+)$/i);
-    if (codeMatch) {return `${codeMatch[1]}||`;}
-    return `${entry}||`;
-  }).join(';');
-}
-
-function convertLoaiDatFtoBasic(loaiDatS) {
-  const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
-  const codes = entries.map(entry => {
-    const pipeMatch = entry.match(/^([A-Z]+)\|/i);
-    if (pipeMatch) return pipeMatch[1];
-    const codeMatch = entry.match(/^([A-Z]+)$/i);
-    return codeMatch ? codeMatch[1] : '';
-  }).filter(Boolean);
-  return codes.join('+');
-}
-
-function convertLoaiDatBasicToD(loaiDat) {
-  const codes = loaiDat.split('+').map(c => c.trim()).filter(Boolean);
-  return codes.map(code => `${code}||`).join(';');
-}
-
-function convertLoaiDatBasicToF(loaiDat) {
-  const codes = loaiDat.split('+').map(c => c.trim()).filter(Boolean);
-  return codes.join(';');
-}
+// NOTE: Duplicate functions removed - use the original versions above:
+// - convertLoaiDatDtoF is same as convertLoaiDatDtoS
+// - convertLoaiDatFtoD is same as convertLoaiDatStoD
+// - convertLoaiDatFtoBasic is same as convertLoaiDatStoBasic
+// - convertLoaiDatBasicToF is same as convertLoaiDatBasicToS
+// These aliases are kept in exports for backward compatibility
 
 function fillLandTypeDetailField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
@@ -754,13 +691,16 @@ window.LandTypeHandlers = {
   fillLandTypeDetailField,
   fillLandTypeSizeField,
   generateAllLandTypeFormats,
-  convertLoaiDatDtoF,
-  convertLoaiDatDtoBasic,
-  convertLoaiDatFtoD,
-  convertLoaiDatFtoBasic,
-  convertLoaiDatBasicToD,
-  convertLoaiDatBasicToF,
+  // Main conversion functions
   convertLoaiDatDtoS,
+  convertLoaiDatDtoBasic,
   convertLoaiDatStoD,
   convertLoaiDatStoBasic,
+  convertLoaiDatBasicToD,
+  convertLoaiDatBasicToS,
+  // Aliases for backward compatibility (F = S in naming)
+  convertLoaiDatDtoF: convertLoaiDatDtoS,
+  convertLoaiDatFtoD: convertLoaiDatStoD,
+  convertLoaiDatFtoBasic: convertLoaiDatStoBasic,
+  convertLoaiDatBasicToF: convertLoaiDatBasicToS,
 };

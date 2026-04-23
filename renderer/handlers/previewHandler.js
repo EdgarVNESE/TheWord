@@ -94,7 +94,6 @@ class PreviewHandler {
   }
 
   async exportDirectly(folderPath, fileName, formData, options) {
-    // Export directly without preview modal
     const exportData = { folderPath, fileName, formData, options };
     await this.executeExport(exportData);
   }
@@ -404,7 +403,6 @@ class PreviewHandler {
                 );
               }
               
-              // ✅ Update lastUsed CHỈ cho profile hiện tại đang xuất Word
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
               }

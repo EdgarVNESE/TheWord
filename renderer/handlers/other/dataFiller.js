@@ -42,7 +42,8 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       if (/\d+$/.test(placeholder)) {return;}
     }
     
-    if (fieldType === 'htsd_custom' || fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {
+    // Use helper to check if field should be skipped
+    if (window.OtherHelpers.FieldTypeHelpers.isSkippableField(fieldType)) {
       return;
     }
     
@@ -53,7 +54,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
         displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
       }
       if (field.dataset.landPriceData) {field.dataset.landPriceData = JSON.stringify([]);}
-      field.dispatchEvent(new Event('change', { bubbles: true }));
+      window.OtherHelpers.EventHelpers.dispatchChange(field);
       return;
     }
     
@@ -63,8 +64,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       if (displayContainer) {
         displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
       }
-      field.dispatchEvent(new Event('input', { bubbles: true }));
-      field.dispatchEvent(new Event('change', { bubbles: true }));
+      window.OtherHelpers.EventHelpers.dispatchInputChange(field);
       return;
     }
     
@@ -106,28 +106,27 @@ function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
-    const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
+    const placeholder = window.OtherHelpers.SuffixHelpers.buildPlaceholder(fieldName, targetSuffix);
     
     if (fieldName.includes('Address') && value && typeof value === 'string') {
       fillAddressField(placeholder, value);
       return;
     }
     
-    if (fieldName === 'HTSD_dat' || fieldName.match(/^HTSD_dat[A-Z]*\d*$/)) {return;}
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     
+    // Use helper to check field types
+    if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
     if (fieldType === 'land_price_ref') {return;}
+    
     if (fieldType === 'price_land') {
       if (fieldInput) {
         fieldInput.value = value || '';
-        fieldInput.dispatchEvent(new Event('input', { bubbles: true }));
-        fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
+        window.OtherHelpers.EventHelpers.dispatchInputChange(fieldInput);
       }
       return;
     }
-    
-    if (fieldType === 'land_type_detail' || fieldType === 'land_type_size' || fieldType === 'land_type') {return;}
     const element = document.querySelector(`[data-ph="${placeholder}"]`);
     
     if (element) {
@@ -195,9 +194,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
         element.dispatchEvent(new Event('change', { bubbles: true }));
         element.dispatchEvent(new Event('blur', { bubbles: true }));
       } else {
-        element.dispatchEvent(new Event('input', { bubbles: true }));
-        element.dispatchEvent(new Event('change', { bubbles: true }));
-        element.dispatchEvent(new Event('blur', { bubbles: true }));
+        window.OtherHelpers.EventHelpers.dispatchInputChangeBlur(element);
       }
     }
   });
