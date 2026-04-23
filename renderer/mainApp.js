@@ -17,10 +17,7 @@ class MainApp {
       this.setupEventListeners();
       this.updateUI(); 
       setTimeout(() => {
-        if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
-          const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-          if (autoSelectedId && window.updateProfileIndicator) {window.updateProfileIndicator();}
-        }
+        this.showProfileSelectionModal();
       }, 100);
       setTimeout(async () => {
         await this.checkAndRestoreSession();
@@ -29,6 +26,59 @@ class MainApp {
     } catch (error) {
       this.showError('Không thể khởi tạo ứng dụng');
     }
+  }
+
+  showProfileSelectionModal() {
+    const modal = document.createElement('div');
+    modal.className = 'profile-selection-modal';
+    modal.innerHTML = `
+      <div class="profile-selection-overlay"></div>
+      <div class="profile-selection-content">
+        <div class="profile-selection-icon">📁</div>
+        <h3 class="profile-selection-title">Chọn hồ sơ làm việc</h3>
+        <p class="profile-selection-message">Bạn muốn chọn hồ sơ mới nhất, hay tạo hồ sơ mới?</p>
+        <div class="profile-selection-actions">
+          <button class="profile-selection-btn profile-selection-btn-latest">Mới nhất</button>
+          <button class="profile-selection-btn profile-selection-btn-create">Tạo mới</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    setTimeout(() => modal.classList.add('show'), 10);
+
+    const close = () => {
+      modal.classList.remove('show');
+      setTimeout(() => modal.remove(), 300);
+    };
+
+    modal.querySelector('.profile-selection-btn-latest').onclick = () => {
+      close();
+      if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
+        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
+        if (autoSelectedId && window.updateProfileIndicator) {
+          window.updateProfileIndicator();
+        }
+      }
+    };
+
+    modal.querySelector('.profile-selection-btn-create').onclick = () => {
+      close();
+      if (window.managementPage && window.managementPage.openProfileManagement) {
+        setTimeout(() => {
+          window.managementPage.openProfileManagement();
+        }, 300);
+      }
+    };
+
+    modal.querySelector('.profile-selection-overlay').onclick = () => {
+      close();
+      if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
+        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
+        if (autoSelectedId && window.updateProfileIndicator) {
+          window.updateProfileIndicator();
+        }
+      }
+    };
   }
 
   async checkAndRestoreSession() {}

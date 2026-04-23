@@ -110,10 +110,15 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
      currentVisibleSubgroups[0] : 
      currentVisibleSubgroups[0].id) === subKey;
   
-  // Check if this is the first group in the file
+  // Check if this is the first group in the file (sorted by order)
   const allGroups = config.groups || [];
-  const firstGroupId = allGroups.length > 0 ? 
-    (typeof allGroups[0] === 'string' ? allGroups[0] : allGroups[0].id) : null;
+  const sortedGroups = [...allGroups].sort((a, b) => {
+    const orderA = typeof a === 'object' && a.order !== undefined ? a.order : 999;
+    const orderB = typeof b === 'object' && b.order !== undefined ? b.order : 999;
+    return orderA - orderB;
+  });
+  const firstGroupId = sortedGroups.length > 0 ? 
+    (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
   const isFirstGroup = firstGroupId === groupKey;
   
   // Check if current file has history

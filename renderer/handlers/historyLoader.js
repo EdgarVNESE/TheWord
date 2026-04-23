@@ -7,9 +7,6 @@
       this.historyList = null;
     }
 
-    // No need for init() anymore since button is now in subgroups
-    // Event listener is handled in mainApp.js
-
     loadHistoryForCurrentFile() {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile) {
@@ -19,7 +16,6 @@
         return;
       }
 
-      // Get current selected file
       const currentFileName = window.mainAppInstance?.selectedFile;
       if (!currentFileName) {
         if (window.showError) {
@@ -39,7 +35,6 @@
         return;
       }
 
-      // Check if current file has history
       const fileHistory = profileMeta.wordFiles[currentFileName];
       if (!fileHistory) {
         if (window.showWarning) {
@@ -47,8 +42,6 @@
         }
         return;
       }
-
-      // Load data directly without showing modal
       this.loadDataFromHistory(fileHistory, currentFileName);
     }
 
@@ -65,8 +58,6 @@
         }
 
         const { commune, profile } = currentProfile;
-        
-        // Get all profile data
         const allProfiles = window.profileManager?.getAllProfiles?.() || {};
         const profileData = allProfiles[commune]?.[profile];
         
@@ -76,26 +67,18 @@
           }
           return;
         }
-
-        // Get placeholders config from multiple possible sources
         let placeholdersConfig = null;
-        
-        // Try 1: From window.currentTemplate.selectedFile
         if (window.currentTemplate?.selectedFile?.placeholders) {
           placeholdersConfig = window.currentTemplate.selectedFile.placeholders;
         }
         
-        // Try 2: From window.mainAppInstance.currentConfig
         else if (window.mainAppInstance?.currentConfig) {
           const config = window.mainAppInstance.currentConfig;
           const currentFileName = window.mainAppInstance.selectedFile;
-          
-          // Find template in config
           const template = config.templates?.find(t => t.filename === currentFileName);
           if (template?.placeholders) {
             placeholdersConfig = template.placeholders;
           }
-          // Try building from groups
           else if (template?.groups) {
             placeholdersConfig = {};
             template.groups.forEach(group => {
@@ -108,7 +91,6 @@
         
         if (!placeholdersConfig || Object.keys(placeholdersConfig).length === 0) {
           console.error('[ERROR] Could not find placeholders config');
-          
           if (window.showError) {
             window.showError('Không tìm thấy cấu hình placeholders của file.\n\nVui lòng đảm bảo file đã được chọn và load đúng cách.');
           }
@@ -126,7 +108,6 @@
 
     async processGroupMappings(groupMappings, profileData, placeholdersConfig, fileName) {
       try {
-        // Validate inputs
         if (!groupMappings || typeof groupMappings !== 'object') {
           console.error('[ERROR] Invalid groupMappings:', groupMappings);
           if (window.showError) {
@@ -143,10 +124,6 @@
           return;
         }
 
-        console.log('[DEBUG] Processing groupMappings:', groupMappings);
-        console.log('[DEBUG] Using placeholdersConfig:', placeholdersConfig);
-
-        // Show loading overlay on the data panel only
         const dataPanel = document.querySelector('.data-panel');
         if (!dataPanel) {
           console.error('[ERROR] Data panel not found');
@@ -177,15 +154,12 @@
           </div>
         `;
         
-        // Make sure data-panel has position relative
         const originalPosition = dataPanel.style.position;
         if (!originalPosition || originalPosition === 'static') {
           dataPanel.style.position = 'relative';
         }
         
         dataPanel.appendChild(loadingOverlay);
-
-        // Build a map of subgroup -> parent group (tab)
         const subgroupToGroupMap = {};
         
         for (const [groupKey, subgroups] of Object.entries(placeholdersConfig)) {
@@ -199,7 +173,6 @@
         let successCount = 0;
         let failCount = 0;
         
-        // For each group in groupMappings, trigger the reuse dropdown
         for (const [groupKey, groupId] of Object.entries(groupMappings)) {
           const groupData = profileData[groupId];
           if (!groupData) {
@@ -207,75 +180,53 @@
             continue;
           }
           
-          // Find which parent group (tab) this subgroup belongs to
           const parentGroup = subgroupToGroupMap[groupKey];
           if (!parentGroup) {
             failCount++;
             continue;
           }
           
-          // Switch to the correct tab
           const targetBtn = document.querySelector(`.taskbar-btn[data-section="${parentGroup}"]`);
           if (!targetBtn) {
             failCount++;
             continue;
           }
           
-          // Click the tab to make it active
           targetBtn.click();
-          
-          // Wait a bit for the tab to switch
           await new Promise(resolve => setTimeout(resolve, 50));
-          
-          // Now get the active section
           const activeSection = document.querySelector('.form-section.active');
           if (!activeSection) {
             failCount++;
             continue;
           }
-          
-          // Find the reuse dropdown for this subgroup
+
           const dropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
           let targetDropdown = null;
           
           for (const dropdown of dropdowns) {
             const targetSubgroup = dropdown.getAttribute('data-target-subgroup');
-            
-            // Match by subgroup ID
             if (targetSubgroup === groupKey) {
               targetDropdown = dropdown;
               break;
             }
           }
           
-          // If dropdown not found, try to create the dynamic subgroup first
           if (!targetDropdown) {
-            // The "Thêm" button (add-subgroup-btn-inline) is only visible on the last visible subgroup
-            // We need to click it to reveal the next subgroup
             let subgroupCreated = false;
-            let maxAttempts = 10; // Prevent infinite loop
+            let maxAttempts = 10;
             let attempts = 0;
             
-            // Keep clicking "Thêm" buttons until we find our target subgroup
             while (!subgroupCreated && attempts < maxAttempts) {
               attempts++;
-              
-              // Find all visible add buttons for this parent group
               const currentAddButtons = document.querySelectorAll('.add-subgroup-btn-inline');
               let foundButton = false;
               
               for (const addBtn of currentAddButtons) {
                 const btnGroup = addBtn.getAttribute('data-group');
-                
-                // Check if this button is for our parent group and is visible
                 if (btnGroup === parentGroup && addBtn.offsetParent !== null) {
                   addBtn.click();
                   foundButton = true;
-                  
-                  // Wait for the new subgroup to be created
                   await new Promise(resolve => setTimeout(resolve, 150));
-                  
-                  // Check if our target subgroup now exists
                   const newDropdowns = document.querySelectorAll('.reuse-dropdown-menu');
                   for (const dropdown of newDropdowns) {
                     const targetSubgroup = dropdown.getAttribute('data-target-subgroup');
@@ -289,8 +240,6 @@
                   if (subgroupCreated) break;
                 }
               }
-              
-              // If no button found or we've checked all, stop trying
               if (!foundButton) {
                 break;
               }
@@ -302,13 +251,11 @@
             }
           }
           
-          // Find the option with matching groupId
           const options = targetDropdown.querySelectorAll('.reuse-option');
           let targetOption = null;
           
           for (const option of options) {
             const value = option.getAttribute('data-value');
-            // value format is "fileName|groupKey", and we need to match the groupKey part
             if (value && value.includes(groupId)) {
               targetOption = option;
               break;
@@ -319,25 +266,16 @@
             failCount++;
             continue;
           }
-          
-          // Programmatically click the option to trigger the existing reuse logic
           targetOption.click();
           successCount++;
-          
-          // Wait a bit before processing next group
           await new Promise(resolve => setTimeout(resolve, 50));
         }
-
-        console.log(`[DEBUG] Load complete: ${successCount} success, ${failCount} failed`);
-
-        // Re-setup all inputs to restore displays
         if (window.reSetupAllInputs && typeof window.reSetupAllInputs === 'function') {
           setTimeout(() => {
             window.reSetupAllInputs();
           }, 100);
         }
         
-        // Remove loading overlay
         setTimeout(() => {
           if (loadingOverlay && loadingOverlay.parentNode) {
             loadingOverlay.remove();
@@ -356,8 +294,6 @@
         }
       } catch (error) {
         console.error('Error in processGroupMappings:', error);
-        
-        // Remove loading overlay on error
         const loadingOverlay = document.querySelector('.history-loading-overlay');
         if (loadingOverlay) {
           loadingOverlay.remove();
@@ -370,7 +306,6 @@
     }
   }
 
-  // Initialize when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       window.historyLoader = new HistoryLoader();
@@ -378,5 +313,4 @@
   } else {
     window.historyLoader = new HistoryLoader();
   }
-
 })();
