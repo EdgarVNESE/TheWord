@@ -927,7 +927,10 @@ function setupReuseDataListeners() {
               optionsHtml += `
                 <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
                   <span>${displayName}</span>
-                  <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+                  <div class="reuse-option-actions">
+                    <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
+                    <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+                  </div>
                 </div>
               `;
             });
@@ -937,6 +940,22 @@ function setupReuseDataListeners() {
         setupReuseDataListeners();
       }
       showSuccess('Đã xóa dữ liệu');
+    };
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
+  });
+
+  // Transfer buttons
+  const transferButtons = activeSection.querySelectorAll('.transfer-reuse-btn');
+  transferButtons.forEach(btn => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
+    const handler = async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const fileName = btn.getAttribute('data-file-name');
+      const groupKey = btn.getAttribute('data-group-key');
+      await showTransferDataModal(groupKey, fileName);
     };
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
@@ -1556,10 +1575,160 @@ function collectGenericFormData() {
   window._localStoragePersonIds = localStoragePersonIds;
   return data;
 }
+
+async function showTransferDataModal(groupKey, fileName) {
+  const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+  if (!currentProfile) {
+    showError('Không thể xác định hồ sơ hiện tại');
+    return;
+  }
+
+  // Store transfer context in window for profile manager to use
+  window._transferDataContext = {
+    groupKey: groupKey,
+    fileName: fileName,
+    sourceCommune: currentProfile.commune,
+    sourceProfile: currentProfile.profile
+  };
+
+  // Open profile management modal
+  if (window.managementPage && window.managementPage.openProfileManagement) {
+    window.managementPage.openProfileManagement();
+  } else {
+    showError('Không thể mở quản lý hồ sơ');
+  }
+}
+
+async function transferDataToProfile(groupKey, fileName, targetCommune, targetProfile) {
+  try {
+    const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+    if (!currentProfile) {
+      showError('Không thể xác định hồ sơ hiện tại');
+      return;
+    }
+
+    // Get the data to transfer
+    const currentData = window.sessionStorageManager?.getAllSessionData?.() || {};
+    const dataToTransfer = currentData[groupKey];
+    
+    if (!dataToTransfer) {
+      showError('Không tìm thấy dữ liệu để chuyển');
+      return;
+    }
+
+    // Confirm transfer
+    const confirmed = await new Promise((resolve) => {
+      showConfirm(
+        `Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`,
+        () => resolve(true),
+        () => resolve(false)
+      );
+    });
+
+    if (!confirmed) return;
+
+    // Get target profile data
+    const targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
+    
+    // Add the data to target profile
+    targetProfileData[groupKey] = { ...dataToTransfer };
+    
+    // Save to target profile
+    const targetSuccess = window.profileManager?.saveToProfile?.(targetCommune, targetProfile, targetProfileData);
+    
+    if (!targetSuccess) {
+      showError('Không thể chuyển dữ liệu sang hồ sơ đích');
+      return;
+    }
+
+    // Delete data from source profile
+    delete currentData[groupKey];
+    const sourceSuccess = window.profileManager?.saveToProfile?.(
+      currentProfile.commune, 
+      currentProfile.profile, 
+      currentData
+    );
+    
+    if (sourceSuccess) {
+      showSuccess(`Đã di chuyển dữ liệu sang "${targetCommune} - ${targetProfile}"`);
+      
+      // Refresh the reuse dropdown to remove the transferred data
+      const activeSection = document.querySelector('.form-section.active');
+      if (activeSection) {
+        const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
+        allDropdowns.forEach(menu => {
+          const targetGroup = menu.getAttribute('data-target-group');
+          const targetSubgroup = menu.getAttribute('data-target-subgroup');
+          
+          if (targetGroup && targetSubgroup) {
+            const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
+            const renderParams = window.stateManager.getRenderParams();
+            const config = renderParams ? renderParams.config : null;
+            if (!config) return;
+            
+            let filteredGroups = [];
+            if (targetSubgroup.startsWith('MEN')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
+            } else if (targetSubgroup.startsWith('LEGAL')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
+            } else if (targetSubgroup.startsWith('INFO')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
+            } else if (targetSubgroup.startsWith('CONTRACT')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('CONTRACT'));
+            } else if (targetSubgroup.startsWith('ASSET')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('ASSET'));
+            } else if (targetSubgroup.startsWith('HOME')) {
+              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
+            }
+            
+            let optionsHtml = `
+              <div class="reuse-option" data-value="">
+                <span>-- Nhập mới --</span>
+              </div>
+            `;
+            
+            filteredGroups.forEach(group => {
+              const displayName = group.displayName || group.groupKey;
+              const actualFileName = group.fileName || '';
+              const actualSourceGroupKey = group.groupKey;
+              optionsHtml += `
+                <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
+                  <span>${displayName}</span>
+                  <div class="reuse-option-actions">
+                    <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
+                    <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+                  </div>
+                </div>
+              `;
+            });
+            
+            menu.innerHTML = optionsHtml;
+          }
+        });
+        
+        // Re-setup listeners
+        if (window.setupReuseDataListeners) {
+          window.setupReuseDataListeners();
+        }
+      }
+      
+      // Clear transfer context
+      window._transferDataContext = null;
+    } else {
+      showError('Không thể xóa dữ liệu khỏi hồ sơ gốc');
+    }
+  } catch (error) {
+    console.error('Error transferring data:', error);
+    showError(`Lỗi khi chuyển dữ liệu: ${error.message}`);
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.renderGenericForm = renderGenericForm;
   window.collectGenericFormData = collectGenericFormData;
   window.idToPhGeneric = idToPhGeneric;
   window.renderDropdownOptions = renderDropdownOptions;
+  window.showTransferDataModal = showTransferDataModal;
+  window.transferDataToProfile = transferDataToProfile;
 }
 if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

@@ -270,9 +270,14 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
           ${availableGroups.map(group => `
             <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
-              <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này" onclick="event.stopPropagation();">
-                🗑️
-              </button>
+              <div class="reuse-option-actions">
+                <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chuyển dữ liệu sang hồ sơ khác" onclick="event.stopPropagation();">
+                  🔄
+                </button>
+                <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này" onclick="event.stopPropagation();">
+                  🗑️
+                </button>
+              </div>
             </div>
           `).join('')}
         </div>

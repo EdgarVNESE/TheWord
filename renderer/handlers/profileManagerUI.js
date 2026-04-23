@@ -136,6 +136,14 @@
           }
         );
         
+        this.addDelegatedListener(profileContainer, ".profile-transfer-into-btn", "click",
+          function () {
+            const commune = this.getAttribute("data-commune");
+            const profileName = this.getAttribute("data-profile-name");
+            if (commune && profileName) {window.profileManagerUI.handleTransferInto(commune, profileName);}
+          }
+        );
+        
         this.addDelegatedListener(profileContainer, ".profile-item-name", "dblclick",
           function () {
             const commune = this.getAttribute("data-commune");
@@ -294,6 +302,7 @@
                     ? '<span class="profile-item-badge">Đã chọn</span>'
                     : `<button class="profile-item-btn profile-select-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chọn hồ sơ">✓ Chọn</button>`
                 }
+                ${window._transferDataContext && !isSelected ? `<button class="profile-item-btn profile-transfer-into-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chuyển dữ liệu vào hồ sơ này" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">🔄 Move</button>` : ''}
                 <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Đổi xã">Xã</button>
                 <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xuất hồ sơ">📤</button>
                 <button class="profile-item-btn profile-delete-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>🗑️</button>
@@ -893,6 +902,33 @@
         updateProfileIndicator();
       } catch (error) {
         showError(`Không thể chuyển hồ sơ: ${error.message}`);
+      }
+    }
+
+    async handleTransferInto(commune, profileName) {
+      if (!window._transferDataContext) {
+        showError('Không có dữ liệu để chuyển');
+        return;
+      }
+
+      const { groupKey, fileName, sourceCommune, sourceProfile } = window._transferDataContext;
+      
+      // Don't allow transfer to same profile
+      if (commune === sourceCommune && profileName === sourceProfile) {
+        showError('Không thể chuyển dữ liệu vào cùng hồ sơ');
+        return;
+      }
+
+      // Call the transfer function from genericFormHandler
+      if (window.transferDataToProfile) {
+        await window.transferDataToProfile(groupKey, fileName, commune, profileName);
+        
+        // Close the modal after successful transfer
+        if (window._transferDataContext === null) {
+          this.hide();
+        }
+      } else {
+        showError('Không thể thực hiện chuyển dữ liệu');
       }
     }
 

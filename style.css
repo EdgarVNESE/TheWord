@@ -4436,6 +4436,37 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   transform: scale(0.95);
 }
 
+/* === TRANSFER BUTTON === */
+.transfer-reuse-btn {
+  padding: 4px 8px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.transfer-reuse-btn:hover {
+  background: #5568d3;
+  transform: scale(1.05);
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+}
+
+.transfer-reuse-btn:active {
+  transform: scale(0.95);
+}
+
+/* === REUSE OPTION ACTIONS === */
+.reuse-option-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 /* Custom scrollbar for reuse dropdown */
 .reuse-dropdown-menu::-webkit-scrollbar {
   width: 8px;
@@ -6169,6 +6200,21 @@ body.dark-mode .profile-name {
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
 }
 
+.profile-transfer-into-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: #667eea;
+  font-weight: 600;
+  flex: 1.5;
+}
+
+.profile-transfer-into-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5568d3 0%, #63408a 100%);
+  border-color: #5568d3;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+  transform: translateY(-1px);
+}
+
 .profile-export-btn:hover:not(:disabled) {
   background: #eff6ff;
   border-color: #3b82f6;
@@ -6811,6 +6857,17 @@ body.dark-mode .profile-select-btn {
 body.dark-mode .profile-select-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   border-color: #059669;
+}
+
+body.dark-mode .profile-transfer-into-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-color: #667eea;
+  color: white;
+}
+
+body.dark-mode .profile-transfer-into-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5568d3 0%, #63408a 100%);
+  border-color: #5568d3;
 }
 
 body.dark-mode .profile-export-btn:hover:not(:disabled) {

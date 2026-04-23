@@ -1,0 +1,265 @@
+{
+  "theword_profiles": {
+    "Xã Ea Kar": {
+      "Hồ sơ 1": {
+        "MEN1_20260420_092322": {
+          "Sex": "Nam",
+          "gt": "ông",
+          "GT": "Ông",
+          "NameT": "Lưu Thanh Tùng",
+          "Name": "LƯU THANH TÙNG",
+          "Date": "07/02/2001",
+          "CCCD": "056.622.212.444",
+          "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+          "Ngay_cap": "02/04/2021",
+          "Address": "xã Bế Văn Đàn, tỉnh Cao Bằng"
+        },
+        "LEGAL_20260420_092322": {
+          "GCN_so": "DD 512",
+          "B_Goc": "2",
+          "B_Sao": "2",
+          "Noi_capG": "Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar",
+          "Ngay_capG": "09/04/2021",
+          "S_vaoso": "CG 956",
+          "Cnhat_CG_Gthong": "theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;",
+          "Tdoi_DV_Hchinh": "theo Nghị quyết số 1660/NQ-UBTVQH15 của Uỷ ban Thường vụ Quốc hội."
+        },
+        "INFO_20260420_092322": {
+          "TDS": "192",
+          "TBD": "45",
+          "ND_Tt": "........................",
+          "MDSD_dat_S": "ONT|1526.8",
+          "THSD_dat": "Đất ở tại nông thôn: lâu dài",
+          "HTSD_dat": {
+            "value": "Sử dụng riêng",
+            "printMode": "loai1"
+          },
+          "AddressD": "xã Bế Văn Đàn, tỉnh Cao Bằng",
+          "MDSD_dat": "ONT",
+          "MDSD_dat_D": "ONT||1526.8",
+          "DDKV_ont_odt": "[{\"id\":\"lp_1770340528784_5ybjrmx78\",\"position\":1}]",
+          "Gia1m2_ont_odt": "VT1:900",
+          "VTTD_NN": "[{\"id\":\"lp_1770264861947_rizvxi8cx\",\"position\":2}]",
+          "Gia1m2_NN": "VT2:0",
+          "S": "1526.8",
+          "NGSD_dat": "Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất",
+          "Note": "-/-"
+        },
+        "ASSET_20260420_102641": {
+          "MDSD_dat_M_D": "HNK|2|1236.5",
+          "HTSD_datM": {
+            "value": "Sử dụng riêng",
+            "printMode": "loai1"
+          },
+          "THSD_datM": "Đất trồng cây hằng năm khác: 50 năm",
+          "MDSD_dat_M_S": "HNK|1236.5",
+          "MDSD_dat_M": "HNK",
+          "Loai_ctrong": "Nhãn",
+          "Mdo_ctrong": "200",
+          "Sum_C": "150 cây",
+          "TSGLVD": "Nhãn loại C, chăm sóc năm thứ 2"
+        },
+        "CONTRACT_20260420_105312": {
+          "DV_so": "845/DVEK84",
+          "Ngay_dv": "02/01/2026",
+          "SLA": "3",
+          "SLB": "5",
+          "SLC": "4",
+          "SLD": "2",
+          "SLE": "1",
+          "SLF": "2",
+          "SLG": "4",
+          "SLO": "1",
+          "Tong_st": "21",
+          "HSKV": "0.4",
+          "CTDV": "45,488,000",
+          "Thue": "8",
+          "GTTT": "49,127,040",
+          "Money": "48,000,000",
+          "Resp": "B"
+        },
+        "HOME_20260421_135757": {
+          "Kinh_Gui": "Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar",
+          "Ngay": "Ngày 20 tháng 06 năm 2026",
+          "GenderPG": "bà",
+          "NamePG": "Trần Thị Tình",
+          "Noi_XN": "Trung tâm hành chính công xã Ea Knốp, tỉnh Đắk Lắk",
+          "Chuc_Vu": "Giám đốc Trung tâm hành chính công xã Ea Knốp",
+          "NDBD": "Nhận chuyển nhượng quyền sử dụng đất",
+          "HDBD": "Hợp đồng chuyển nhượng quyền sử dụng đất",
+          "Ngay_Full": "............, ngày 20 tháng 06 năm 2026"
+        },
+        "MEN11_20260421_145750": {
+          "Sex": "Nam",
+          "gt": "ông",
+          "GT": "Ông",
+          "NameT": "Bành Thị Thủy",
+          "Name": "BÀNH THỊ THỦY",
+          "Date": "07/02/2001",
+          "CCCD": "056.622.212.444",
+          "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+          "Ngay_cap": "02/04/2021",
+          "Address": "xã Bắc Lũng, tỉnh Bắc Ninh"
+        },
+        "MEN2_20260422_150103": {
+          "Sex": "Nữ",
+          "gt": "bà",
+          "GT": "Bà",
+          "NameT": "Ngô Gia Tự",
+          "Name": "NGÔ GIA TỰ",
+          "Date": "22/05/2000",
+          "CCCD": "055.545.452.121",
+          "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+          "Ngay_cap": "13/07/2022",
+          "Address": "xã Cái Đôi Vàm, tỉnh Cà Mau"
+        }
+      },
+      "Hồ sơ 2": {
+        "MEN2_20260422_155837": {
+          "fromProfile": {
+            "commune": "Xã Ea Kar",
+            "profile": "Hồ sơ 1"
+          },
+          "sourceGroup": "MEN1_20260420_092322"
+        },
+        "MEN1_20260422_155837": {
+          "Sex": "Nam",
+          "gt": "ông",
+          "GT": "Ông",
+          "NameT": "Ngô Gia Tự",
+          "Name": "NGÔ GIA TỰ",
+          "Date": "01/04/2000",
+          "CCCD": "845.456.546.565",
+          "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+          "Ngay_cap": "12/05/2024",
+          "Address": "phường Buôn Ma Thuột, tỉnh Đắk Lắk"
+        },
+        "MEN11_20260422_155837": {
+          "Sex": "Nam",
+          "gt": "ông",
+          "GT": "Ông",
+          "NameT": "Nguyễn Bá Nhật",
+          "Name": "NGUYỄN BÁ NHẬT",
+          "Date": "02/04/2000",
+          "CCCD": "221.554.455.456",
+          "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+          "Ngay_cap": "09/04/2024",
+          "Address": "xã Cuôr Đăng, tỉnh Đắk Lắk"
+        },
+        "LEGAL_20260422_155837": {
+          "GCN_so": "GG 9568",
+          "S_vaoso": "CH 1475",
+          "Noi_capG": "Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar",
+          "Ngay_capG": "02/04/2021",
+          "Cnhat_CG_Gthong": "theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;",
+          "Tdoi_DV_Hchinh": "theo Nghị quyết số 1660/NQ-UBTVQH15 của Uỷ ban Thường vụ Quốc hội."
+        },
+        "INFO_20260422_155837": {
+          "TDS": "452",
+          "TBD": "123",
+          "S": "1236.5",
+          "MDSD_dat_D": "ONT|1|1000;NTS|2|236.5",
+          "THSD_dat": "Đất ở tại nông thôn: lâu dài; Đất nuôi trồng thủy sản: 52 năm",
+          "HTSD_dat": {
+            "value": "Sử dụng riêng",
+            "printMode": "loai1"
+          },
+          "NGSD_dat": "Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất",
+          "DDKV_ont_odt": "[{\"id\":\"lp_1770340549735_fnxvwux6c\",\"position\":1}]",
+          "VTTD_NN": "[{\"id\":\"lp_1770264861947_rizvxi8cx\",\"position\":1}]",
+          "Note": "-/-",
+          "MDSD_dat_S": "ONT|1000;NTS|236.5",
+          "MDSD_dat": "ONT+NTS",
+          "AddressD": "xã Ea Knốp, tỉnh Đắk Lắk"
+        },
+        "ASSET_20260422_155837": {
+          "Loai_ctrong": "Sầu riêng",
+          "Mdo_ctrong": "200",
+          "Sum_A": "120 cây",
+          "Sum_B": "100 cây",
+          "TSGLVD": "Sầu riêng loại A, C. Chăm sóc năm thứ 2"
+        },
+        "CONTRACT_20260422_155837": {
+          "Money": "68,000,000",
+          "Resp": "B"
+        },
+        "HOME_20260422_155837": {
+          "Kinh_Gui": "Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk",
+          "GenderPG": "bà",
+          "NamePG": "Trần Thị Tình",
+          "Noi_XN": "Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk",
+          "Chuc_Vu": "Giám đốc Trung tâm hành chính công xã Ea Kar",
+          "NDBD": "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất",
+          "HDBD": "Giấy chứng nhận quyền sử dụng đất",
+          "Ngay_Full": "............, ngày......tháng.....năm 2026",
+          "Ngay": "Ngày.....tháng.......năm 2026"
+        },
+        "HOME_20260422_160137": {
+          "Kinh_Gui": "Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk",
+          "Ngay": "Ngày 20 tháng 06 năm 2026",
+          "GenderPG": "bà",
+          "NamePG": "Trần Thị Tình",
+          "Noi_XN": "Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk",
+          "Chuc_Vu": "Giám đốc Trung tâm hành chính công xã Ea Kar",
+          "NDBD": "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất",
+          "HDBD": "Giấy chứng nhận quyền sử dụng đất",
+          "Ngay_Full": "............, ngày 20 tháng 06 năm 2026"
+        }
+      }
+    }
+  },
+  "theword_profiles_metadata": {
+    "Xã Ea Kar": {
+      "Hồ sơ 1": {
+        "createdAt": 1776646716418,
+        "lastUsed": 1776910754695,
+        "wordFiles": {
+          "Giấy biên nhận.docx": {
+            "MEN1": "MEN1_20260420_092322",
+            "LEGAL": "LEGAL_20260420_092322",
+            "INFO": "INFO_20260420_092322",
+            "CONTRACT": "CONTRACT_20260420_092322"
+          },
+          "TL Hợp Đồng.docx": {
+            "MEN1": "MEN1_20260420_092322",
+            "INFO": "INFO_20260420_092322",
+            "CONTRACT": "CONTRACT_20260420_105312"
+          },
+          "HĐ chuyển nhượng.docx": {
+            "MEN1": "MEN11_20260421_145750",
+            "MEN11": "MEN1_20260420_092322",
+            "LEGAL": "LEGAL_20260420_092322",
+            "INFO": "INFO_20260420_092322",
+            "CONTRACT": "CONTRACT_20260420_105312",
+            "ASSET": "ASSET_20260420_102641",
+            "HOME": "HOME_20260421_135757",
+            "MEN2": "MEN11_20260421_145750"
+          }
+        }
+      },
+      "Hồ sơ 2": {
+        "createdAt": 1776848081247,
+        "lastUsed": 1776849186912,
+        "wordFiles": {
+          "HĐ chuyển nhượng.docx": {
+            "MEN1": "MEN1_20260422_155837",
+            "MEN11": "MEN11_20260422_155837",
+            "LEGAL": "LEGAL_20260422_155837",
+            "INFO": "INFO_20260422_155837",
+            "CONTRACT": "CONTRACT_20260422_155837",
+            "ASSET": "ASSET_20260422_155837",
+            "HOME": "HOME_20260422_160137",
+            "MEN12": "MEN2_20260422_155837"
+          },
+          "Tờ khai lệ phí.docx": {
+            "MEN1": "MEN1_20260422_155837",
+            "MEN2": "MEN11_20260422_155837",
+            "INFO": "INFO_20260422_155837",
+            "CONTRACT": "CONTRACT_20260422_155837",
+            "ASSET": "ASSET_20260422_155837"
+          }
+        }
+      }
+    }
+  }
+}
