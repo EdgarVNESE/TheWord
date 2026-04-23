@@ -34,21 +34,29 @@ class StorageAdapter {
 
             const profiles = data.theword_profiles || {};
             const metadata = data.theword_profiles_metadata || {};
+            
+            console.log('🔄 [storageAdapter.write] Starting sync to SQLite...');
+            
             const txn = this.db.transaction(() => {
                 for (const [communeName, communeProfiles] of Object.entries(profiles)) {
                     for (const [profileName, profileData] of Object.entries(communeProfiles)) {
                         let profile = this.db.getProfile(communeName, profileName);
                         const profileMetadata = metadata[communeName]?.[profileName] || {};
                         const createdAt = profileMetadata.createdAt || Date.now();
-                        const lastUsed = profileMetadata.lastUsed || Date.now();
+                        const lastUsed = profileMetadata.lastUsed || 0;
+                        
                         if (!profile) {
+                            // ✅ Tạo profile mới - set lastUsed từ metadata
+                            console.log(`➕ [storageAdapter.write] Creating profile: ${communeName}/${profileName} with lastUsed=${lastUsed}`);
                             this.db.createProfile(communeName, profileName, createdAt, lastUsed);
-                        } else {
-                            this.db.updateProfileLastUsed(profile.id, lastUsed);
                         }
+                        // ✅ KHÔNG update lastUsed khi sync
+                        // lastUsed chỉ được update từ renderer qua updateLastUsed()
+                        
                         for (const [groupKey, groupData] of Object.entries(profileData)) {
                             const groupType = this.extractGroupType(groupKey);
-                            this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData);
+                            // ✅ Pass shouldUpdateLastUsed = false khi sync từ memory
+                            this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }
 
                         this.db.clearWordFileMappings(communeName, profileName);
@@ -62,6 +70,8 @@ class StorageAdapter {
                 }
             });
             txn();
+            
+            console.log('✅ [storageAdapter.write] Sync completed');
             return { success: true };
         } catch (error) {
             console.error('❌ Error writing storage:', error);
@@ -114,17 +124,19 @@ class StorageAdapter {
             const txn = this.db.transaction(() => {
                 let profile = this.db.getProfile(communeName, profileName);
                 const createdAt = metadata?.createdAt || Date.now();
-                const lastUsed = metadata?.lastUsed || Date.now();
+                const lastUsed = metadata?.lastUsed || 0;
 
                 if (!profile) {
+                    // ✅ Tạo profile mới - set lastUsed từ metadata
                     this.db.createProfile(communeName, profileName, createdAt, lastUsed);
-                } else {
-                    this.db.updateProfileLastUsed(profile.id, lastUsed);
                 }
+                // ✅ KHÔNG update lastUsed khi sync
+                // lastUsed chỉ được update từ renderer qua updateLastUsed()
 
                 for (const [groupKey, groupData] of Object.entries(profileData)) {
                     const groupType = this.extractGroupType(groupKey);
-                    this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData);
+                    // ✅ Pass shouldUpdateLastUsed = false khi sync từ memory
+                    this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                 }
                 if (metadata?.wordFiles) {
                     this.db.clearWordFileMappings(communeName, profileName);
@@ -398,6 +410,26 @@ class StorageAdapter {
             return { success: true };
         } catch (error) {
             console.error('❌ Error creating profile:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    async updateProfileLastUsed(communeName, profileName) {
+        try {
+            if (!this.db) {
+                throw new Error('Database not initialized');
+            }
+
+            const profile = this.db.getProfile(communeName, profileName);
+            if (!profile) {
+                return { success: false, error: 'Profile not found' };
+            }
+
+            this.db.updateProfileLastUsed(profile.id, Date.now());
+            console.log(`✅ [storageAdapter.updateProfileLastUsed] Updated: ${communeName}/${profileName}`);
+            return { success: true };
+        } catch (error) {
+            console.error('❌ Error updating profile lastUsed:', error);
             return { success: false, error: error.message };
         }
     }

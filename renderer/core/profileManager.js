@@ -110,7 +110,12 @@
       metadataCache = window.fileStorage?.session?.getItemSync(PROFILE_METADATA_KEY) || {};
     }
     
-    // Ensure all profiles have metadata
+    // ✅ CHỈ return metadata, KHÔNG tự động tạo mới
+    // Metadata chỉ được tạo khi:
+    // 1. createProfile() - tạo profile mới với createdAt và lastUsed
+    // 2. updateProfileMetadata() với isNewProfile=true
+    
+    // Chỉ ensure wordFiles structure nếu thiếu
     const profiles = getAllProfiles();
     let needsUpdate = false;
     
@@ -119,17 +124,16 @@
         if (!metadataCache[commune]) {
           metadataCache[commune] = {};
         }
-        if (!metadataCache[commune][profileName]) {
-          metadataCache[commune][profileName] = {
-            createdAt: Date.now(),
-            lastUsed: Date.now()
-          };
-          needsUpdate = true;
-        } else if (!metadataCache[commune][profileName].createdAt) {
-          metadataCache[commune][profileName].createdAt = 
-            metadataCache[commune][profileName].lastUsed || Date.now();
-          needsUpdate = true;
+        
+        // Chỉ ensure wordFiles structure, KHÔNG tạo metadata mới
+        if (metadataCache[commune][profileName]) {
+          if (!metadataCache[commune][profileName].wordFiles) {
+            metadataCache[commune][profileName].wordFiles = {};
+            needsUpdate = true;
+          }
         }
+        // ✅ KHÔNG tạo metadata mới nếu chưa có
+        // Để createProfile() hoặc updateProfileMetadata() tạo
       });
     });
     
@@ -241,7 +245,13 @@
       metadataCache = metadata;
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
       
-      console.log(`📝 Updated lastUsed: ${commune}/${profileName}`);
+      console.log(`📝 [updateLastUsed] Updated: ${commune}/${profileName} at ${Date.now()}`);
+      
+      // ✅ Sync to SQLite via IPC
+      if (window.ipcRenderer) {
+        window.ipcRenderer.invoke('update-profile-last-used', commune, profileName)
+          .catch(err => console.error('❌ Error syncing lastUsed to SQLite:', err));
+      }
     } catch (error) {
       console.error('❌ Error updating lastUsed:', error);
     }

@@ -195,7 +195,7 @@ class TheWordDatabase {
         return false;
     }
 
-    saveDataGroup(communeName, profileName, groupKey, groupType, data) {
+    saveDataGroup(communeName, profileName, groupKey, groupType, data, shouldUpdateLastUsed = true) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) {
             throw new Error(`Profile not found: ${communeName} / ${profileName}`);
@@ -212,7 +212,13 @@ class TheWordDatabase {
         `);
 
         stmt.run(profile.id, groupKey, groupType, dataJson, now, now, dataJson, groupType, now);
-        this.updateProfileLastUsed(profile.id);
+        
+        // ✅ CHỈ update lastUsed nếu shouldUpdateLastUsed = true
+        // Khi sync từ memory (storageAdapter.write), shouldUpdateLastUsed = false
+        if (shouldUpdateLastUsed) {
+            console.log(`🔄 [database.saveDataGroup] Updating lastUsed for profile_id=${profile.id} (${communeName}/${profileName})`);
+            this.updateProfileLastUsed(profile.id);
+        }
     }
 
     deleteDataGroup(communeName, profileName, groupKey) {

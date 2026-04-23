@@ -1113,6 +1113,25 @@ ipcMain.handle("create-profile", async (event, commune, profileName) => {
   }
 });
 
+ipcMain.handle("update-profile-last-used", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.updateProfileLastUsed(commune, profileName);
+    
+    if (result.success) {
+      console.log(`✅ Updated lastUsed: ${commune}/${profileName}`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Error in update-profile-last-used:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("profile-exists", async (event, commune, profileName) => {
   try {
     if (!storageAdapter) {
