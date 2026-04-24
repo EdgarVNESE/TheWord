@@ -10857,9 +10857,9 @@ body::-webkit-scrollbar {
    Fix Reuse Dropdown Interaction Issue
    ======================================== */
 
-/* Ensure reuse dropdown has higher z-index than validation errors */
+/* Ensure reuse dropdown has higher z-index than validation errors but lower than modals */
 .reuse-dropdown-menu {
-  z-index: 99999 !important;
+  z-index: 9999 !important;
 }
 
 /* Land Price Reference Input Styles */
@@ -11116,8 +11116,8 @@ body::-webkit-scrollbar {
 .commune-profiles {
   padding: 8px;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
 }
 
 .commune-profiles .profile-item-card {
@@ -15031,23 +15031,24 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 
 /* Profile Manager Content */
 .profile-manager-content {
-  padding: 24px 32px 32px 32px;
+  padding: 20px 28px 28px 28px;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  gap: 20px;
 }
 
 /* Header Controls - Centered Layout */
 .profile-manager-content .profile-manager-header {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   align-items: center;
-  padding: 24px;
+  padding: 16px 20px;
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
   /* Reset BaseModal header styles */
   color: inherit;
   position: static;
@@ -15061,7 +15062,7 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 /* Top Row - Main Actions */
 .profile-manager-content .profile-manager-header .top-row {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
@@ -15071,7 +15072,7 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 /* Bottom Row - Search and Filters */
 .profile-manager-content .profile-manager-header .bottom-row {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
@@ -15082,17 +15083,17 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 /* Search Box - Improved */
 .profile-search-box {
   position: relative;
-  min-width: 320px;
+  min-width: 280px;
   flex: 1;
-  max-width: 400px;
+  max-width: 350px;
 }
 
 .profile-search-box input {
   width: 100%;
-  padding: 14px 20px 14px 50px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 15px;
+  padding: 10px 16px 10px 42px;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 14px;
   background: white;
   transition: all 0.2s ease;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -15107,10 +15108,10 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 .profile-search-box::before {
   content: '🔍';
   position: absolute;
-  left: 18px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 16px;
+  font-size: 15px;
   z-index: 1;
   pointer-events: none;
 }
@@ -15118,20 +15119,20 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 /* Filter Box - Improved */
 .profile-filter-box {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .profile-filter-box select {
-  padding: 14px 18px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 14px;
+  padding: 10px 14px;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 13px;
   background: white;
   cursor: pointer;
   transition: all 0.2s ease;
-  min-width: 140px;
+  min-width: 120px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
@@ -15143,16 +15144,16 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 
 /* Action Buttons - Enhanced */
 .profile-manager-content .profile-manager-header .btn {
-  padding: 14px 24px;
+  padding: 10px 18px;
   border: none;
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   position: relative;
@@ -15217,6 +15218,8 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
   padding: 0 4px;
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
+  min-height: 0;
+  max-height: calc(90vh - 200px);
 }
 
 .profile-list-container::-webkit-scrollbar {
@@ -15241,13 +15244,13 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
   margin-bottom: 24px;
   background: white;
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   overflow: hidden;
   transition: all 0.2s ease;
 }
 
 .commune-group:hover {
-  border-color: #cbd5e1;
+  border-color: #94a3b8;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
@@ -15260,7 +15263,7 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
   align-items: center;
   justify-content: space-between;
   transition: all 0.2s ease;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
 }
 
 .commune-header:hover {
@@ -15320,9 +15323,9 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 /* Profile Item Cards */
 .profile-item-card {
   background: white;
-  border: 2px solid #f1f5f9;
-  border-radius: 12px;
-  margin: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  margin: 0;
   overflow: hidden;
   transition: all 0.2s ease;
   position: relative;
@@ -15330,14 +15333,14 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 
 .profile-item-card:hover {
   border-color: #667eea;
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.12);
+  transform: translateY(-1px);
 }
 
 .profile-item-card.selected {
   background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
   border-color: #3b82f6;
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
 }
 
 .profile-item-card.selected::before {
@@ -15345,25 +15348,25 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
   position: absolute;
   top: 0;
   left: 0;
-  width: 4px;
+  width: 3px;
   height: 100%;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
 }
 
 /* Profile Item Header */
 .profile-item-header {
-  padding: 20px 24px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
 }
 
 .profile-item-icon {
-  font-size: 24px;
-  width: 48px;
-  height: 48px;
+  font-size: 18px;
+  width: 36px;
+  height: 36px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15377,12 +15380,15 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 }
 
 .profile-item-name {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 600;
   color: #1e293b;
-  margin: 0 0 4px 0;
+  margin: 0 0 3px 0;
   cursor: pointer;
   transition: color 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-item-name:hover {
@@ -15390,98 +15396,102 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 }
 
 .profile-item-desc {
-  font-size: 14px;
+  font-size: 12px;
   color: #64748b;
-  margin: 0 0 4px 0;
+  margin: 0 0 2px 0;
 }
 
 .profile-item-created {
-  font-size: 12px;
+  font-size: 10px;
   color: #94a3b8;
   margin: 0;
 }
 
 /* Profile Item Actions */
 .profile-item-actions {
-  padding: 16px 24px;
+  padding: 10px 14px;
   background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #cbd5e1;
   display: flex;
-  gap: 8px;
+  gap: 5px;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
 }
 
 .profile-item-btn {
-  padding: 8px 16px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  font-size: 12px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 10px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
   white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: fit-content;
 }
 
 .profile-select-btn {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.3);
 }
 
 .profile-select-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
 }
 
 .profile-transfer-into-btn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 1px 4px rgba(102, 126, 234, 0.3);
 }
 
 .profile-transfer-into-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
 }
 
 .profile-move-btn {
   background: #f59e0b;
   color: white;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.3);
 }
 
 .profile-move-btn:hover:not(:disabled) {
   background: #d97706;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
 }
 
 .profile-export-btn {
   background: #3b82f6;
   color: white;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.3);
 }
 
 .profile-export-btn:hover:not(:disabled) {
   background: #2563eb;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
 }
 
 .profile-delete-btn {
   background: #ef4444;
   color: white;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 1px 4px rgba(239, 68, 68, 0.3);
 }
 
 .profile-delete-btn:hover:not(:disabled) {
   background: #dc2626;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
 }
 
 .profile-delete-btn:disabled {
@@ -15493,11 +15503,14 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 .profile-item-badge {
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   color: white;
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 10px;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.3);
+  flex: 0 1 auto;
+  text-align: center;
+  min-width: fit-content;
 }
 
 /* Empty States */
@@ -15613,6 +15626,24 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
 }
 
 /* Responsive Design - Updated for centered layout */
+
+/* Large screens - optimize 4 column layout */
+@media (min-width: 1400px) {
+  .commune-profiles {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  
+  .profile-item-header {
+    padding: 18px 20px;
+  }
+  
+  .profile-item-actions {
+    padding: 14px 20px;
+    gap: 8px;
+  }
+}
+
 @media (max-width: 1024px) {
   .profile-manager-container {
     width: 98%;
@@ -15648,6 +15679,12 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
   
   .profile-filter-box {
     justify-content: center;
+  }
+  
+  /* Adjust grid to 3 columns on tablets */
+  .commune-profiles {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
   }
 }
 
@@ -15694,22 +15731,28 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
     min-width: auto;
   }
   
+  /* Adjust grid to 2 columns on mobile tablets */
+  .commune-profiles {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  
   .profile-item-card {
-    margin: 12px;
+    margin: 0;
   }
   
   .profile-item-header {
-    padding: 16px 20px;
+    padding: 14px 16px;
   }
   
   .profile-item-actions {
-    padding: 12px 20px;
-    flex-direction: column;
-    align-items: stretch;
+    padding: 10px 16px;
+    gap: 6px;
   }
   
   .profile-item-btn {
-    justify-content: center;
+    padding: 6px 10px;
+    font-size: 10px;
   }
   
   .commune-pagination {
@@ -15731,6 +15774,42 @@ body:has(#profileManagerModal.profile-manager-modal[style*="block"]) .reuse-drop
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+  }
+  
+  /* Single column on very small screens */
+  .commune-profiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px;
+  }
+  
+  .profile-item-header {
+    padding: 12px 14px;
+  }
+  
+  .profile-item-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  
+  .profile-item-name {
+    font-size: 14px;
+  }
+  
+  .profile-item-desc {
+    font-size: 12px;
+  }
+  
+  .profile-item-actions {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  
+  .profile-item-btn {
+    padding: 8px 12px;
+    font-size: 11px;
+    flex: 1;
   }
   
   .profile-manager-header {
@@ -16298,14 +16377,6 @@ body.dark-mode .stats-summary {
   background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
 }
 
-/* ========================================
-   END STATS MODAL STYLES
-   ======================================== */
-
-/* ========================================
-   MOVE PROFILE MODAL STYLES
-   ======================================== */
-
 .move-profile-modal {
   display: flex;
   position: fixed;
@@ -16589,16 +16660,16 @@ body.dark-mode .move-profile-commune-item:hover .move-profile-commune-name {
    Z-INDEX HIERARCHY MANAGEMENT
    ======================================== */
 
-/* Ensure Profile Manager Modal is always on top */
+/* Stats Modal should be on top when opened from Profile Manager */
+.stats-modal-overlay,
+.stats-modal {
+  z-index: 100001 !important;
+}
+
+/* Profile Manager Modal */
 .profile-manager-modal,
 #profileManagerModal {
   z-index: 100000 !important;
-}
-
-/* Stats Modal should also be high but below profile manager */
-.stats-modal-overlay,
-.stats-modal {
-  z-index: 99998 !important;
 }
 
 /* Move Profile Modal should be high but below profile manager */
@@ -16613,7 +16684,7 @@ body.dark-mode .move-profile-commune-item:hover .move-profile-commune-name {
 
 /* Reuse dropdown should be below all modals */
 .reuse-dropdown-menu {
-  z-index: 99999 !important;
+  z-index: 9999 !important;
 }
 
 /* When any modal is open, hide reuse dropdowns */
@@ -16626,4 +16697,78 @@ body:has(.create-profile-modal-overlay) .reuse-dropdown-menu {
 
 /* ========================================
    END Z-INDEX HIERARCHY MANAGEMENT
+   ======================================== */
+/* ========================================
+   PROFILE GRID LAYOUT OPTIMIZATIONS
+   ======================================== */
+
+/* Ensure consistent grid item heights */
+.commune-profiles .profile-item-card {
+  height: auto;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+}
+
+.commune-profiles .profile-item-header {
+  flex: 1;
+}
+
+.commune-profiles .profile-item-actions {
+  margin-top: auto;
+}
+
+/* Grid gap adjustments for better spacing */
+@media (min-width: 1600px) {
+  .commune-profiles {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1200px) and (min-width: 1025px) {
+  .commune-profiles {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+}
+
+/* Smooth transitions for grid changes */
+.commune-profiles {
+  transition: grid-template-columns 0.3s ease, gap 0.3s ease;
+}
+
+.profile-item-card {
+  transition: all 0.2s ease, transform 0.2s ease;
+}
+
+/* Ensure buttons don't wrap awkwardly in 4-column layout */
+@media (min-width: 1025px) {
+  .profile-item-actions {
+    min-height: 60px;
+    align-content: center;
+  }
+  
+  .profile-item-btn {
+    flex: 0 1 auto;
+    min-width: fit-content;
+  }
+}
+
+/* Optimize text truncation for narrow columns */
+.profile-item-name {
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.profile-item-desc {
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ========================================
+   END PROFILE GRID LAYOUT OPTIMIZATIONS
    ======================================== */

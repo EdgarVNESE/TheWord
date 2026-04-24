@@ -635,12 +635,9 @@
         `;
         
         let totalProfiles = 0;
-        let totalDataGroups = 0;
         
         stats.forEach(stat => {
           totalProfiles += stat.profile_count;
-          totalDataGroups += stat.data_group_count;
-          
           const lastActivity = stat.last_activity ? new Date(stat.last_activity).toLocaleDateString('vi-VN') : 'Chưa có';
           
           html += `
@@ -670,14 +667,6 @@
                       <span class="summary-label">Tổng hồ sơ:</span>
                       <span class="summary-value">${totalProfiles}</span>
                     </div>
-                    <div class="summary-item">
-                      <span class="summary-label">Tổng nhóm dữ liệu:</span>
-                      <span class="summary-value">${totalDataGroups}</span>
-                    </div>
-                    <div class="summary-item">
-                      <span class="summary-label">Trung bình:</span>
-                      <span class="summary-value">${(totalProfiles / stats.length).toFixed(1)} hồ sơ/xã</span>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -689,16 +678,11 @@
         
         const overlay = document.getElementById('statsModalOverlay');
         const closeBtn = document.getElementById('closeStatsModal');
-        
-        const closeModal = () => {
-          overlay.remove();
-        };
+        const closeModal = () => {overlay.remove();};
         
         closeBtn.addEventListener('click', closeModal);
         overlay.addEventListener('click', (e) => {
-          if (e.target === overlay) {
-            closeModal();
-          }
+          if (e.target === overlay) { closeModal();}
         });
         
       } catch (error) {
