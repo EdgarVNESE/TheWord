@@ -20,26 +20,26 @@
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","CTI","PAGE"],
+      "groups": ["CSPL","LAND","CTI","TTHN"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
         "CSPL": ["LEGAL"],
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"]
+        "LAND": ["INFO","INFO2"],
+        "CTI": ["CONTRACT","CONTRACT2"],
+        "TTHN": ["MEN1","MEN2"]
       }
     },
     {
-      "id": "test2",
-      "filename": "Test2.docx",
-      "name": "Test2",
+      "id": "n-bi-n-ng-24-4-2026",
+      "filename": "Đơn biến động 24-4-2026.docx",
+      "name": "Đơn biến động 24-4-2026",
       "description": "",
-      "groups": ["BCN","BNCN","CSPL","PAGE"],
+      "groups": ["CSPL","LAND","PAGE","BNUQ","TTHN"],
       "placeholders": {
-        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9"],
-        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
         "CSPL": ["LEGAL"],
-        "PAGE": ["HOME"]
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "BNUQ": ["MEN11"],
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
       }
     }
   ]

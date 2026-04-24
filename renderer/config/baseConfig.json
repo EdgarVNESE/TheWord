@@ -68,6 +68,7 @@
         {"name":"CSPL","order":1,"label":"Tiêu đề CSPL","type":"text","required":false,"hidden":true},
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số"},
         {"name":"GCN_m","label":"QSD đất mới(Số sery)","type":"text","order":1,"required":false},
+        {"name":"DTich_dat_c","label":"Diện tích đất cũ","type":"compass","order":1,"required":false},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":false,"placeholder":"Nhập số vào sổ"},
         {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk"]},
         {"name":"Ngay_capG","order":4,"label":"Ngày cấp giấy","type":"date"},
@@ -80,6 +81,10 @@
         {"name":"B_Goc","label":"Bản gốc ","type":"number","order":11,"required":false},
         {"name":"B_Sao","label":"Bản sao","type":"number","order":12,"required":false},
         {"name":"Trang_bs","label":"Trang bổ sung","type":"number","order":13,"required":false},
+        {"name":"Trang_Vvon","label":"Trang vay vốn ngân hàng","type":"number","order":13,"required":false},
+        {"name":"Vvon_Goc","label":"Số tờ vay vốn gốc","type":"number","order":13,"required":false,"placeholder":"Số tờ vay vốn "},
+        {"name":"Vvon_Sao","label":"Số tờ vay vốn gốc","type":"number","order":13,"required":false},
+        {"name":"Cket_Csd","label":"Cam kết của chủ sử dụng","type":"number","order":13,"required":false,"placeholder":"Số bản cam kết chủ SD"},
         {"name":"NDBD","order":14,"label":"Nội dung biến động","type":"select","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Nhận cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":false,"aliases":"Ndung_Bdong"},
         {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"textarea","order":20,"required":false}
       ]
@@ -92,6 +97,7 @@
         {"name":"TDS","order":1,"label":"Thửa đất số","type":"text","required":false},
         {"name":"TDS_c","label":"Thừa đất số cũ","type":"text","order":1,"required":false},
         {"name":"TDS_m","label":"Thừa đất số mới","type":"text","order":1,"required":false},
+        {"name":"Tang_giamDT","label":"Tăng - giảm diện tích","type":"select","order":1,"required":false,"options":["Tăng","Giảm"]},
         {"name":"TBD","order":2,"label":"Tờ bản đồ số","type":"text","required":false},
         {"name":"TBD_c","label":"Tờ bản đồ cũ","type":"text","order":2,"required":false},
         {"name":"TBD_m","label":"Tờ bản đồ mới","type":"text","order":2,"required":false},
@@ -99,6 +105,7 @@
         {"name":"S_c","label":"Diện tích chung","type":"compass","order":3,"required":false,"aliases":"DTich_c"},
         {"name":"S_r","label":"Diện tích riêng","type":"compass","order":3,"required":false,"aliases":"DTich_r"},
         {"name":"S_td","label":"Diện tích nộp thuế đất","type":"compass","order":3,"required":false,"aliases":"DTich_td"},
+        {"name":"DTich_Tgiam","label":"Diện tích tăng giảm","type":"compass","order":3,"required":false},
         {"name":"MDSD_dat","order":4,"label":"Mục đích sử dụng đất","type":"land_type","placeholder":"VD: XXX+XXX","required":false},
         {"name":"MDSD_dat_S","order":4,"label":"Mục đích sử dụng đất","type":"land_type_size","required":false},
         {"name":"MDSD_dat_D","order":4,"label":"Mục đích sử dụng đất chi tiết","type":"land_type_detail","required":false},
@@ -123,6 +130,7 @@
         {"name":"SPHLH","order":15,"label":"Sự phù hợp với quy hoạch","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
         {"name":"ND_Tt","label":"Nội dung công việc","type":"textarea","order":15,"required":false},
         {"name":"AddressD","order":16,"label":"Địa chỉ thửa đất","type":"address-select","required":false,"aliases":"Dchi_dat"},
+        {"name":"Dchi_dat_m","label":"Địa chỉ đất sau sáp nhập","type":"address-select","order":16,"required":false},
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },
@@ -193,6 +201,11 @@
       "applicableTo": ["PAGE"],
       "fields": [
         {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"select-or-textarea","dotPlaceholder":"...........................................................................................................","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk","UBND phường Tây Hồ, TP. Hà Nội"]},
+        {"name":"Giay_Uq","label":"Giấy Ủy Quyền","type":"number","order":1,"required":false,"placeholder":"Số bản giấy ủy quyền"},
+        {"name":"To_Uq","label":"Tờ Ủy Quyền","type":"number","order":1,"required":false,"placeholder":"Số tờ ủy quyền"},
+        {"name":"Trang_Uq","label":"Trang Ủy Quyền","type":"number","order":1,"required":false,"placeholder":"Số bản trang ủy quyền"},
+        {"name":"Uq_goc","label":"Ủy quyền gốc","type":"number","order":1,"required":false,"placeholder":"Số bản ủy quyền gốc"},
+        {"name":"Uq_Bs","label":"Ủy Quyền bản sao","type":"number","order":1,"required":false,"placeholder":"Số bản ủy quyền bản sao"},
         {"name":"Dia_Chi","order":2,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"...............","aliases":"Ten_xa"},
         {"name":"Ngay","order":3,"label":"Ngày tháng năm","type":"date"},
         {"name":"Mso_hoso","order":4,"label":"Mã số hồ sơ","type":"text","dotPlaceholder":"...................."},

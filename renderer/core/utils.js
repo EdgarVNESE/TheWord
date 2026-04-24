@@ -86,7 +86,7 @@ function formatCCCD(number) {
 
 function formatPhoneNumber(phoneNumber) {
   if (!phoneNumber || phoneNumber.length !== 10 || !/^\d{10}$/.test(phoneNumber)) return "";
-  return `${phoneNumber.slice(0, 3)}.${phoneNumber.slice(3, 6)}.${phoneNumber.slice(6, 10)}`;
+  return `${phoneNumber.slice(0, 4)}.${phoneNumber.slice(4, 7)}.${phoneNumber.slice(7, 10)}`;
 }
 
 function formatMST(mst) {
