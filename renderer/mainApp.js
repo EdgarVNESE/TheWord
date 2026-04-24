@@ -263,6 +263,86 @@ class MainApp {
     }
   }
 
+  showCreateProfileDialog(fileName) {
+    const profileId = window.profileManager?.getSelectedProfileId();
+    const hasProfile = profileId && profileId.commune && profileId.profile;
+    
+    // Create modal HTML
+    const modalHTML = `
+      <div class="create-profile-confirm-overlay" id="createProfileConfirmOverlay">
+        <div class="create-profile-confirm-modal">
+          <div class="create-profile-confirm-header">
+            <h3>📁 Tạo hồ sơ mới</h3>
+          </div>
+          <div class="create-profile-confirm-body">
+            <p>Có tạo hồ sơ mới không?</p>
+            ${hasProfile ? `<p class="current-profile-info">Hồ sơ hiện tại: <strong>${profileId.commune} - ${profileId.profile}</strong></p>` : ''}
+          </div>
+          <div class="create-profile-confirm-footer">
+            <button class="btn btn-secondary" id="cancelCreateProfileConfirm">Không</button>
+            <button class="btn btn-primary" id="confirmCreateProfileConfirm">Có</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Remove existing modal if any
+    const existingModal = document.getElementById('createProfileConfirmOverlay');
+    if (existingModal) {
+      existingModal.remove();
+    }
+
+    // Add modal to body
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+    // Get elements
+    const overlay = document.getElementById('createProfileConfirmOverlay');
+    const cancelBtn = document.getElementById('cancelCreateProfileConfirm');
+    const confirmBtn = document.getElementById('confirmCreateProfileConfirm');
+
+    // Store fileName for later use
+    this.pendingFileName = fileName;
+
+    // Close modal function
+    const closeModal = () => {
+      overlay.remove();
+      this.pendingFileName = null;
+    };
+
+    // Cancel button - continue with current profile or do nothing
+    cancelBtn.addEventListener('click', () => {
+      closeModal();
+      if (hasProfile) {
+        // Continue with current profile
+        this.selectFile(fileName);
+      }
+    });
+
+    // Confirm button - open profile manager
+    confirmBtn.addEventListener('click', () => {
+      closeModal();
+      if (window.managementPage) {
+        window.managementPage.openProfileManagement();
+      }
+    });
+
+    // Click outside to close
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        closeModal();
+      }
+    });
+
+    // ESC key to close
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        document.removeEventListener('keydown', handleEsc);
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+  }
+
   async loadFilesInFolder(folderName) {
     try {
       const template = this.templates.find(t => t.name === folderName);
@@ -797,16 +877,10 @@ class MainApp {
           }
           return;
         }
-        const profileId = window.profileManager?.getSelectedProfileId();
-        if (!profileId || !profileId.commune || !profileId.profile) {
-          showWarning('Vui lòng chọn bộ hồ sơ trước khi chọn file');
-          if (window.managementPage) {
-            setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
-          }
-          return;
-        }
         const fileName = item.dataset.fileName;
-        this.selectFile(fileName);
+        
+        // Always show confirmation dialog when clicking a file
+        this.showCreateProfileDialog(fileName);
       });
     });
   }

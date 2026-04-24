@@ -16772,3 +16772,213 @@ body:has(.create-profile-modal-overlay) .reuse-dropdown-menu {
 /* ========================================
    END PROFILE GRID LAYOUT OPTIMIZATIONS
    ======================================== */
+
+/* ========================================
+   CREATE PROFILE CONFIRMATION DIALOG
+   ======================================== */
+
+.create-profile-confirm-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(5px);
+  z-index: 100002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.create-profile-confirm-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 450px;
+  overflow: hidden;
+  animation: slideInUp 0.3s ease-out;
+  border: 1px solid #e2e8f0;
+}
+
+.create-profile-confirm-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.create-profile-confirm-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.create-profile-confirm-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  position: relative;
+  z-index: 1;
+}
+
+.create-profile-confirm-body {
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.create-profile-confirm-body p {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.create-profile-confirm-body p:last-child {
+  margin-bottom: 0;
+}
+
+.current-profile-info {
+  font-size: 14px !important;
+  color: #64748b !important;
+  padding: 12px 16px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border-left: 3px solid #667eea;
+  margin-top: 16px !important;
+}
+
+.current-profile-info strong {
+  color: #667eea;
+  font-weight: 600;
+}
+
+.create-profile-confirm-footer {
+  padding: 20px 24px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.create-profile-confirm-footer .btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.create-profile-confirm-footer .btn-secondary {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.create-profile-confirm-footer .btn-secondary:hover {
+  background: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.create-profile-confirm-footer .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.create-profile-confirm-footer .btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+}
+
+/* Dark Mode */
+body.dark-mode .create-profile-confirm-modal {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .create-profile-confirm-header {
+  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+}
+
+body.dark-mode .create-profile-confirm-body p {
+  color: #e2e8f0;
+}
+
+body.dark-mode .current-profile-info {
+  background: #2d3748 !important;
+  border-left-color: #4a90e2;
+  color: #94a3b8 !important;
+}
+
+body.dark-mode .current-profile-info strong {
+  color: #60a5fa;
+}
+
+body.dark-mode .create-profile-confirm-footer {
+  background: #2d3748;
+  border-top-color: #4a5568;
+}
+
+body.dark-mode .create-profile-confirm-footer .btn-secondary {
+  background: #374151;
+  color: #d1d5db;
+}
+
+body.dark-mode .create-profile-confirm-footer .btn-secondary:hover {
+  background: #4b5563;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .create-profile-confirm-modal {
+    width: 95%;
+    border-radius: 12px;
+  }
+  
+  .create-profile-confirm-header {
+    padding: 16px 20px;
+  }
+  
+  .create-profile-confirm-header h3 {
+    font-size: 18px;
+  }
+  
+  .create-profile-confirm-body {
+    padding: 24px 20px;
+  }
+  
+  .create-profile-confirm-body p {
+    font-size: 15px;
+  }
+  
+  .create-profile-confirm-footer {
+    padding: 16px 20px;
+    flex-direction: column;
+  }
+  
+  .create-profile-confirm-footer .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ========================================
+   END CREATE PROFILE CONFIRMATION DIALOG
+   ======================================== */
