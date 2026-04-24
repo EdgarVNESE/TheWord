@@ -255,10 +255,6 @@ function formatCurrency(value) {
 }
 
 function processDiaChiNgayFields(dataObj) {
-  // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay khi xuất Word
-  // ✅ LUÔN tạo giá trị dù Dia_Chi hoặc Ngay trống
-  
-  // Tìm tất cả các suffix có thể có
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
     const diaChiMatch = key.match(/^Dia_Chi(\d+)$/);
@@ -271,11 +267,9 @@ function processDiaChiNgayFields(dataObj) {
     const diaChiKey = suffix ? `Dia_Chi${suffix}` : 'Dia_Chi';
     const ngayKey = suffix ? `Ngay${suffix}` : 'Ngay';
     const ngayFullKey = suffix ? `Ngay_Full${suffix}` : 'Ngay_Full';
-    
     const diaChi = dataObj[diaChiKey] ? dataObj[diaChiKey].trim() : '';
     const ngayStr = dataObj[ngayKey] ? dataObj[ngayKey].trim() : '';
     
-    // ✅ LUÔN tạo Ngay_Full (dù trống)
     let diaChiPart = diaChi || '............';
     if (diaChi) {
       diaChiPart = toTitleCase(diaChi);
@@ -299,7 +293,6 @@ function processDiaChiNgayFields(dataObj) {
     }
     dataObj[ngayFullKey] = `${diaChiPart}, ${ngayPart}`;
     
-    // ✅ LUÔN tạo Ngay (dù trống)
     if (ngayStr) {
       const dateParts = ngayStr.split('/');
       if (dateParts.length === 3) {
@@ -634,26 +627,16 @@ function processDuplicateAddresses(data, phMapping = {}) {
     
     duplicateGroups.forEach(group => {
       if (group.length === 2) {
-        // Case 1: 2 MEN with same address
-        // Do nothing - keep both as is
         return;
       } else if (group.length >= 3) {
-        // Case 2: 3+ MEN with same address
-        // Swap first <-> last, keep middle unchanged, then remove middle ones
         const first = group[0];
         const last = group[group.length - 1];
         const firstAddress = first.address;
         const lastAddress = last.address;
         
-        // Swap first and last
-        first.keys.forEach(key => {
-          data[key] = lastAddress;
-        });
-        last.keys.forEach(key => {
-          data[key] = firstAddress;
-        });
+        first.keys.forEach(key => {data[key] = lastAddress;});
+        last.keys.forEach(key => {data[key] = firstAddress;});
         
-        // Remove middle ones (keep first and last)
         for (let i = 1; i < group.length - 1; i++) {
           group[i].keys.forEach(key => {
             data[key] = '';
@@ -1155,15 +1138,13 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
     processMSTFields(data);
-    processDiaChiNgayFields(data); // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay
+    processDiaChiNgayFields(data);
     processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
-    
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
-    
-    processDiaChiNgayFields(fullData); // ✅ Tự động tạo Dia_chi, Ngay_Full, Ngay cho fullData
+    processDiaChiNgayFields(fullData);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     
@@ -1557,8 +1538,6 @@ function processFormDataForExport(data, phMapping = {}) {
     landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
   } catch (e) {}
   
-  // ❌ Excel KHÔNG cần Dia_chi, Ngay_Full, Ngay
-  // ✅ Xóa các field này khỏi Excel export
   delete processedData.Dia_Chi;
   delete processedData.Ngay;
   delete processedData.Ngay_Full;

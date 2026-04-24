@@ -82,7 +82,6 @@ class StorageManagerUI {
     try {
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
       if (result.success) {
-        // Show detailed import statistics
         const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles, ${result.importedGroups || 0} data groups`;
         window.notificationManager.show(
           `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,

@@ -266,8 +266,6 @@ class MainApp {
   showCreateProfileDialog(fileName) {
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
-    
-    // Create modal HTML
     const modalHTML = `
       <div class="create-profile-confirm-overlay" id="createProfileConfirmOverlay">
         <div class="create-profile-confirm-modal">
@@ -286,39 +284,28 @@ class MainApp {
       </div>
     `;
 
-    // Remove existing modal if any
     const existingModal = document.getElementById('createProfileConfirmOverlay');
     if (existingModal) {
       existingModal.remove();
     }
 
-    // Add modal to body
     document.body.insertAdjacentHTML('beforeend', modalHTML);
-
-    // Get elements
     const overlay = document.getElementById('createProfileConfirmOverlay');
     const cancelBtn = document.getElementById('cancelCreateProfileConfirm');
     const confirmBtn = document.getElementById('confirmCreateProfileConfirm');
-
-    // Store fileName for later use
     this.pendingFileName = fileName;
-
-    // Close modal function
     const closeModal = () => {
       overlay.remove();
       this.pendingFileName = null;
     };
 
-    // Cancel button - continue with current profile or do nothing
     cancelBtn.addEventListener('click', () => {
       closeModal();
       if (hasProfile) {
-        // Continue with current profile
         this.selectFile(fileName);
       }
     });
 
-    // Confirm button - open profile manager
     confirmBtn.addEventListener('click', () => {
       closeModal();
       if (window.managementPage) {
@@ -326,14 +313,12 @@ class MainApp {
       }
     });
 
-    // Click outside to close
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         closeModal();
       }
     });
 
-    // ESC key to close
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
         closeModal();
@@ -878,8 +863,6 @@ class MainApp {
           return;
         }
         const fileName = item.dataset.fileName;
-        
-        // Always show confirmation dialog when clicking a file
         this.showCreateProfileDialog(fileName);
       });
     });
