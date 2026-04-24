@@ -67,7 +67,7 @@ class StorageManagerUI {
     try {
       const result = await window.ipcRenderer.invoke('storage-export', storageType);
       if (result.success) {
-        window.notificationManager.show(`Export thành công!\nFile: ${result.exportPath}`,'success');
+        window.notificationManager.show(`Export thành công từ SQLite database!\nFile: ${result.exportPath}`,'success');
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Export thất bại: ${result.error}`, 'error');
       }
@@ -77,25 +77,18 @@ class StorageManagerUI {
   }
 
   async import(storageType) {
-    const confirmed = await window.notificationManager.confirm('Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng ID, dữ liệu mới sẽ được ưu tiên.\n\nBạn có chắc chắn?');
+    const confirmed = await window.notificationManager.confirm('Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng tên, profile cũ sẽ được giữ lại.\n\nBạn có chắc chắn?');
     if (!confirmed) {return;}
     try {
-      await window.sessionFileStorage.init();
-      const currentData = JSON.parse(JSON.stringify(window.sessionFileStorage.cache));
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
       if (result.success) {
-        window.sessionFileStorage.cache = {};
-        window.sessionFileStorage.initialized = false;
-        await window.sessionFileStorage.init();
-        const importedData = window.sessionFileStorage.cache || {};
-        const mergedData = this.mergeStorageData(currentData, importedData);
-        window.sessionFileStorage.cache = mergedData;
-        await window.sessionFileStorage.save();
-        const currentProfiles = (currentData.theword_profiles) ? Object.keys(currentData.theword_profiles).length : 0;
-        const importedProfiles = (importedData.theword_profiles) ? Object.keys(importedData.theword_profiles).length : 0;
-        const totalProfiles = (mergedData.theword_profiles) ? Object.keys(mergedData.theword_profiles).length : 0;
-        window.notificationManager.show(`Import thành công!\n\nHồ sơ hiện tại: ${currentProfiles}\nHồ sơ import: ${importedProfiles}\nTổng sau kết hợp: ${totalProfiles}`,'success');
-        setTimeout(() => {window.location.reload();}, 1500);
+        // Show detailed import statistics
+        const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles, ${result.importedGroups || 0} data groups`;
+        window.notificationManager.show(
+          `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
+          'success'
+        );
+        setTimeout(() => {window.location.reload();}, 2000);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Import thất bại: ${result.error}`,'error');
       }

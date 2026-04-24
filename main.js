@@ -1199,15 +1199,28 @@ ipcMain.handle("storage-export", async (event, storageType) => {
     if (!savePath) {
       return { success: false, error: 'Cancelled' };
     }
+
+    // Export from SQLite database instead of memory cache
+    console.log('📤 Exporting data from SQLite database...');
     
-    const result = await storageAdapter.read();
-    if (!result.success) {
-      return { success: false, error: result.error };
-    }
+    // Get all profiles structured data from SQLite
+    const profilesData = await storageAdapter.getAllProfilesStructured();
+    const profilesMetadata = await storageAdapter.getAllProfileMetadata();
     
-    const encryptedData = encryptData(result.data);
+    const exportData = {
+      theword_profiles: profilesData,
+      theword_profiles_metadata: profilesMetadata,
+      exportedAt: Date.now(),
+      exportedFrom: 'SQLite',
+      version: '1.0'
+    };
+    
+    console.log(`📊 Export stats: ${Object.keys(profilesData).length} communes, ${Object.values(profilesData).reduce((total, commune) => total + Object.keys(commune).length, 0)} profiles`);
+    
+    const encryptedData = encryptData(exportData);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
     
+    console.log(`✅ Export completed: ${savePath}`);
     return { success: true, exportPath: savePath };
   } catch (error) {
     console.error('❌ Error in storage-export:', error);
@@ -1250,7 +1263,77 @@ ipcMain.handle("storage-import", async (event, storageType) => {
   
     if (!storageAdapter) {initializeStorage();}
     
-    return await storageAdapter.write(data);
+    // Import into SQLite database instead of just memory cache
+    console.log('📥 Importing data into SQLite database...');
+    
+    const profiles = data.theword_profiles || {};
+    const metadata = data.theword_profiles_metadata || {};
+    
+    let importedProfiles = 0;
+    let importedGroups = 0;
+    let skippedProfiles = 0;
+    
+    // Import each profile into SQLite
+    const txn = storageAdapter.db.transaction(() => {
+      for (const [communeName, communeProfiles] of Object.entries(profiles)) {
+        for (const [profileName, profileData] of Object.entries(communeProfiles)) {
+          try {
+            // Check if profile already exists
+            const existingProfile = storageAdapter.db.getProfile(communeName, profileName);
+            
+            if (existingProfile) {
+              console.log(`⚠️ Profile already exists, skipping: ${communeName}/${profileName}`);
+              skippedProfiles++;
+              continue;
+            }
+            
+            // Get metadata for this profile
+            const profileMetadata = metadata[communeName]?.[profileName] || {};
+            const createdAt = profileMetadata.createdAt || Date.now();
+            const lastUsed = profileMetadata.lastUsed || 0;
+            
+            // Create profile in SQLite
+            storageAdapter.db.createProfile(communeName, profileName, createdAt, lastUsed);
+            importedProfiles++;
+            
+            // Import all data groups for this profile
+            for (const [groupKey, groupData] of Object.entries(profileData)) {
+              const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
+              storageAdapter.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
+              importedGroups++;
+            }
+            
+            // Import word file mappings
+            const wordFiles = profileMetadata.wordFiles || {};
+            for (const [wordFile, placeholders] of Object.entries(wordFiles)) {
+              for (const [placeholder, groupKey] of Object.entries(placeholders)) {
+                storageAdapter.db.saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey);
+              }
+            }
+            
+            console.log(`✅ Imported profile: ${communeName}/${profileName} (${Object.keys(profileData).length} groups)`);
+          } catch (error) {
+            console.error(`❌ Error importing profile ${communeName}/${profileName}:`, error);
+            skippedProfiles++;
+          }
+        }
+      }
+    });
+    
+    txn();
+    
+    console.log(`📊 Import completed: ${importedProfiles} profiles, ${importedGroups} data groups, ${skippedProfiles} skipped`);
+    
+    // Also update memory cache to reflect changes
+    await storageAdapter.write(data);
+    
+    return { 
+      success: true, 
+      importedProfiles,
+      importedGroups,
+      skippedProfiles,
+      message: `Import thành công: ${importedProfiles} profiles, ${importedGroups} data groups${skippedProfiles > 0 ? `, ${skippedProfiles} bị bỏ qua (đã tồn tại)` : ''}`
+    };
   } catch (error) {
     console.error('❌ Error in storage-import:', error);
     if (error.message.includes('decipher') || error.message.includes('decrypt')) {
