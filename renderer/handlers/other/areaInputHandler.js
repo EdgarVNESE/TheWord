@@ -49,7 +49,6 @@
       }
     });
     
-    // Setup keyboard navigation for dropdown using helper
     window.OtherHelpers.DropdownNavigator.setup(input, dropdown, (value) => {
       input.value = value;
       window.OtherHelpers.EventHelpers.dispatchInputChange(input);
@@ -61,8 +60,6 @@
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
     const seenAreas = new Set();
-    
-    // Use helper to build placeholder keys
     const { loaiDatSKey, loaiDatDKey } = window.OtherHelpers.PlaceholderKeyHelpers.buildLandTypeKeys(suffix);
     const loaiDatSInput = document.querySelector(`[data-ph="${loaiDatSKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
@@ -131,7 +128,6 @@
   }
   
   function getSessionDataForCurrentGroup(formData, suffix) {
-    // Use helper to build session keys
     const { qshKey, tdsKey, tbdKey } = window.OtherHelpers.PlaceholderKeyHelpers.buildSessionKeys(suffix);
     const qshValue = formData[qshKey];
     const tdsValue = formData[tdsKey];

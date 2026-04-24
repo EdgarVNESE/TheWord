@@ -318,25 +318,11 @@ class PreviewHandler {
               const groupMappings = {};
               const visibleSubgroups = window.visibleSubgroups || new Set();
               const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
-              const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
-              
-              console.log('[DEBUG] visibleSubgroups:', Array.from(visibleSubgroups));
-              console.log('[DEBUG] usedGroupPrefixes:', Array.from(usedGroupPrefixes));
-              
+              const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};           
               visibleSubgroups.forEach(subgroupId => {
-                console.log('[DEBUG] Processing subgroup:', subgroupId);
-                
-                if (localStorageSubgroups.has(subgroupId.toLowerCase())) {
-                  console.log('[DEBUG] Skipping localStorage subgroup:', subgroupId);
-                  return;
-                }
-                if (!usedGroupPrefixes.has(subgroupId)) {
-                  console.log('[DEBUG] Skipping unused subgroup:', subgroupId);
-                  return;
-                }
-                
+                if (localStorageSubgroups.has(subgroupId.toLowerCase())) {return;}
+                if (!usedGroupPrefixes.has(subgroupId)) {return;}
                 let matchedGroupKey = null;
-                
                 if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
                   matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
                 } else {
@@ -385,14 +371,9 @@ class PreviewHandler {
                 }
                 
                 if (matchedGroupKey) {
-                  console.log('[DEBUG] Adding to groupMappings:', subgroupId, '→', matchedGroupKey);
                   groupMappings[subgroupId] = matchedGroupKey;
-                } else {
-                  console.log('[DEBUG] No matchedGroupKey found for:', subgroupId);
                 }
               });
-
-              console.log('[DEBUG] Final groupMappings:', groupMappings);
 
               if (Object.keys(groupMappings).length > 0) {
                 window.profileManager.trackWordFileUsage(

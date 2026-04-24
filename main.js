@@ -882,13 +882,9 @@ function getStorageFilePath() {
 function initializeStorage() {
   const dbPath = getStorageFilePath();
   storageAdapter = new StorageAdapter(dbPath);
-  
   if (storageAdapter.db) {
     searchAPI = new SearchAPI(storageAdapter.db);
-    console.log('✅ Search API initialized');
   }
-  
-  console.log('✅ Storage initialized with SQLite');
 }
 
 ipcMain.handle("storage-read", async (event, storageType) => {
@@ -956,12 +952,7 @@ ipcMain.handle("storage-clear-all", async (event) => {
     
     if (storageAdapter.db) {
       const resetSuccess = storageAdapter.db.resetAllSequences();
-      if (resetSuccess) {
-        console.log('✅ Reset all AUTOINCREMENT sequences');
-      }
     }
-    
-    console.log(`✅ Cleared all storage: ${deletedProfiles} profiles, ${deletedGroups} data groups`);
     
     return { 
       success: true, 
@@ -975,6 +966,31 @@ ipcMain.handle("storage-clear-all", async (event) => {
   }
 });
 
+ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data) => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    // Ensure target profile exists in SQLite
+    const profileExists = await storageAdapter.profileExists(commune, profile);
+    if (!profileExists) {
+      const createResult = await storageAdapter.createProfile(commune, profile);
+      if (!createResult.success) {
+        console.error(`❌ Failed to create target profile: ${createResult.error}`);
+        return { success: false, error: `Failed to create target profile: ${createResult.error}` };
+      }
+    }
+    
+    const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
+    storageAdapter.db.saveDataGroup(commune, profile, groupKey, groupType, data, true);
+    return { success: true };
+  } catch (error) {
+    console.error('❌ Error in save-data-group handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) => {
   try {
     if (!storageAdapter) {
@@ -984,7 +1000,6 @@ ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) =>
     const result = await storageAdapter.deleteDataGroup(commune, profile, groupKey);
     
     if (result.success) {
-      console.log(`✅ Deleted data group: ${commune}/${profile}/${groupKey}`);
     } else {
       console.error(`❌ Failed to delete data group: ${result.error}`);
     }
@@ -1003,9 +1018,7 @@ ipcMain.handle("delete-profile", async (event, commune, profile) => {
     }
     
     const result = await storageAdapter.deleteProfile(commune, profile);
-    
     if (result.success) {
-      console.log(`✅ Deleted profile: ${commune}/${profile}`);
     } else {
       console.error(`❌ Failed to delete profile: ${result.error}`);
     }
@@ -1026,7 +1039,6 @@ ipcMain.handle("rename-profile", async (event, commune, oldProfileName, newProfi
     const result = await storageAdapter.renameProfile(commune, oldProfileName, newProfileName);
     
     if (result.success) {
-      console.log(`✅ Renamed profile: ${commune}/${oldProfileName} → ${newProfileName}`);
     } else {
       console.error(`❌ Failed to rename profile: ${result.error}`);
     }
@@ -1048,7 +1060,6 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
     
     if (result.success) {
       const finalName = newProfileName || profileName;
-      console.log(`✅ Moved profile: ${fromCommune}/${profileName} → ${toCommune}/${finalName}`);
     } else {
       console.error(`❌ Failed to move profile: ${result.error}`);
     }
@@ -1137,11 +1148,6 @@ ipcMain.handle("create-profile", async (event, commune, profileName) => {
     }
     
     const result = await storageAdapter.createProfile(commune, profileName);
-    
-    if (result.success) {
-      console.log(`✅ Created profile: ${commune}/${profileName}`);
-    }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in create-profile:', error);
@@ -1156,11 +1162,6 @@ ipcMain.handle("update-profile-last-used", async (event, commune, profileName) =
     }
     
     const result = await storageAdapter.updateProfileLastUsed(commune, profileName);
-    
-    if (result.success) {
-      console.log(`✅ Updated lastUsed: ${commune}/${profileName}`);
-    }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in update-profile-last-used:', error);

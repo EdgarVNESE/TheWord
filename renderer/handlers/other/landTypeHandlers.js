@@ -11,8 +11,6 @@ function setupLandTypeSync() {
   
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
-    
-    // Use helper to extract suffix and build placeholder keys
     const { suffix, sizePh, basicPh, thsdPh } = window.OtherHelpers.SuffixHelpers.extractLandTypeSuffix(detailPh);
     
     loaiDatDInput.addEventListener('focus', () => {loaiDatDInput.removeAttribute('data-synced-from');});
@@ -483,13 +481,6 @@ function convertLoaiDatBasicToS(loaiDat) {
   return codes.join(';');
 }
 
-// NOTE: Duplicate functions removed - use the original versions above:
-// - convertLoaiDatDtoF is same as convertLoaiDatDtoS
-// - convertLoaiDatFtoD is same as convertLoaiDatStoD
-// - convertLoaiDatFtoBasic is same as convertLoaiDatStoBasic
-// - convertLoaiDatBasicToF is same as convertLoaiDatBasicToS
-// These aliases are kept in exports for backward compatibility
-
 function fillLandTypeDetailField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
@@ -691,14 +682,12 @@ window.LandTypeHandlers = {
   fillLandTypeDetailField,
   fillLandTypeSizeField,
   generateAllLandTypeFormats,
-  // Main conversion functions
   convertLoaiDatDtoS,
   convertLoaiDatDtoBasic,
   convertLoaiDatStoD,
   convertLoaiDatStoBasic,
   convertLoaiDatBasicToD,
   convertLoaiDatBasicToS,
-  // Aliases for backward compatibility (F = S in naming)
   convertLoaiDatDtoF: convertLoaiDatDtoS,
   convertLoaiDatFtoD: convertLoaiDatStoD,
   convertLoaiDatFtoBasic: convertLoaiDatStoBasic,

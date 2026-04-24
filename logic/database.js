@@ -23,7 +23,6 @@ class TheWordDatabase {
             this.db.pragma('journal_mode = WAL');
             this.db.pragma('foreign_keys = ON');
             this.createTables();
-            console.log(`✅ Database initialized at: ${this.dbPath}`);
         } catch (error) {
             console.error('❌ Error initializing database:', error);
             throw error;
@@ -151,7 +150,6 @@ class TheWordDatabase {
         const stmt = this.db.prepare('UPDATE profiles SET name = ? WHERE id = ?');
         const result = stmt.run(newProfileName, profile.id);
         if (result.changes > 0) {
-            console.log(`✅ Renamed profile: ${communeName}/${oldProfileName} → ${newProfileName}`);
             return true;
         }
         return false;
@@ -171,7 +169,6 @@ class TheWordDatabase {
         const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
         const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
         if (result.changes > 0) {
-            console.log(`✅ Moved profile: ${fromCommune}/${profileName} → ${toCommune}/${finalProfileName}`);
             return true;
         }
         return false;
@@ -204,7 +201,6 @@ class TheWordDatabase {
             insertStmt.run(profile.id, groupKey, groupType, dataJson, now, now);
         }
         if (shouldUpdateLastUsed) {
-            console.log(`🔄 [database.saveDataGroup] Updating lastUsed for profile_id=${profile.id} (${communeName}/${profileName})`);
             this.updateProfileLastUsed(profile.id);
         }
     }
@@ -221,7 +217,6 @@ class TheWordDatabase {
         const result = stmt.run(profile.id, groupKey);
         if (result.changes > 0) {
             this.updateProfileLastUsed(profile.id);
-            console.log(`✅ Deleted data group: ${groupKey} from ${communeName}/${profileName}`);
             return true;
         }
         console.warn(`⚠️ Data group not found: ${groupKey}`);
@@ -352,7 +347,6 @@ class TheWordDatabase {
             backupPath = this.dbPath.replace('.db', `_backup_${timestamp}.db`);
         }
         this.db.backup(backupPath);
-        console.log(`✅ Database backed up to: ${backupPath}`);
         return backupPath;
     }
 
@@ -360,7 +354,6 @@ class TheWordDatabase {
         try {
             const stmt = this.db.prepare('DELETE FROM sqlite_sequence');
             stmt.run();
-            console.log('✅ Reset all AUTOINCREMENT sequences');
             return true;
         } catch (error) {
             console.error('❌ Error resetting sequences:', error);
@@ -372,7 +365,6 @@ class TheWordDatabase {
         try {
             const stmt = this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?');
             stmt.run(tableName);
-            console.log(`✅ Reset AUTOINCREMENT sequence for table: ${tableName}`);
             return true;
         } catch (error) {
             console.error(`❌ Error resetting sequence for ${tableName}:`, error);
@@ -389,7 +381,6 @@ class TheWordDatabase {
             });
             
             txn();
-            console.log('✅ Cleared all data and reset sequences');
             return true;
         } catch (error) {
             console.error('❌ Error clearing all data:', error);
@@ -400,7 +391,6 @@ class TheWordDatabase {
     close() {
         if (this.db) {
             this.db.close();
-            console.log('✅ Database closed');
         }
     }
 

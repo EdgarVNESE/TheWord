@@ -42,11 +42,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
       if (/\d+$/.test(placeholder)) {return;}
     }
     
-    // Use helper to check if field should be skipped
-    if (window.OtherHelpers.FieldTypeHelpers.isSkippableField(fieldType)) {
-      return;
-    }
-    
+    if (window.OtherHelpers.FieldTypeHelpers.isSkippableField(fieldType)) {return;}
     if (fieldType === 'land_price_ref') {
       field.value = '';
       const displayContainer = document.getElementById(`${field.id}_display`);
@@ -116,10 +112,8 @@ function fillFormWithMenData(groupData, targetSuffix) {
     const fieldInput = document.querySelector(`[data-ph="${placeholder}"]`);
     const fieldType = fieldInput?.getAttribute('data-type');
     
-    // Use helper to check field types
     if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
     if (fieldType === 'land_price_ref') {return;}
-    
     if (fieldType === 'price_land') {
       if (fieldInput) {
         fieldInput.value = value || '';

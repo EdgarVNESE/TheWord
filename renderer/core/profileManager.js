@@ -1,28 +1,17 @@
 (function () {
-  // ========== SMART HYBRID PROFILE MANAGER ==========
-  // SQLite = Source of Truth (persistent storage)
-  // Memory Cache = Fast read access
-  // All writes go to SQLite first, then update cache
-  
   const PROFILES_KEY = "theword_profiles";
   const PROFILE_METADATA_KEY = "theword_profiles_metadata";
-  
   let currentSelectedCommune = null;
   let currentSelectedProfile = null;
-  
-  // Memory cache
   let profilesCache = null;
   let metadataCache = null;
   let cacheTimestamp = 0;
-  const CACHE_TTL = 5000; // 5 seconds
-
-  // ========== CACHE MANAGEMENT ==========
+  const CACHE_TTL = 5000;
 
   function invalidateCache() {
     profilesCache = null;
     metadataCache = null;
     cacheTimestamp = 0;
-    console.log('🗑️ Cache invalidated');
   }
 
   function isCacheValid() {
@@ -33,9 +22,6 @@
 
   async function loadCacheFromSQLite() {
     try {
-      console.log('📥 Loading cache from SQLite...');
-      
-      // Load profiles
       const profilesResult = await window.ipcRenderer.invoke('get-all-profiles');
       if (profilesResult.success) {
         profilesCache = profilesResult.data || {};
@@ -43,7 +29,6 @@
         profilesCache = {};
       }
 
-      // Load metadata
       const metadataResult = await window.ipcRenderer.invoke('get-profile-metadata-all');
       if (metadataResult.success) {
         metadataCache = metadataResult.data || {};
@@ -52,12 +37,8 @@
       }
 
       cacheTimestamp = Date.now();
-      
-      // Sync to memory storage for compatibility
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profilesCache);
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadataCache);
-      
-      console.log('✅ Cache loaded from SQLite');
     } catch (error) {
       console.error('❌ Error loading cache:', error);
       profilesCache = {};
@@ -71,8 +52,6 @@
     }
   }
 
-  // ========== HELPER FUNCTIONS ==========
-
   function getNextProfileNumber(commune) {
     const communeProfiles = profilesCache[commune] || {};
     const numbers = Object.keys(communeProfiles).map(name => {
@@ -82,12 +61,8 @@
     return numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
   }
 
-  // ========== CORE FUNCTIONS (HYBRID) ==========
-
   function getAllProfiles() {
-    // Return from cache (sync for compatibility)
     if (!profilesCache) {
-      // Fallback to memory storage
       profilesCache = window.fileStorage?.session?.getItemSync(PROFILES_KEY) || {};
     }
     return profilesCache;
@@ -104,18 +79,10 @@
   }
 
   function getProfileMetadata() {
-    // Return from cache (sync for compatibility)
     if (!metadataCache) {
-      // Fallback to memory storage
       metadataCache = window.fileStorage?.session?.getItemSync(PROFILE_METADATA_KEY) || {};
     }
     
-    // ✅ CHỈ return metadata, KHÔNG tự động tạo mới
-    // Metadata chỉ được tạo khi:
-    // 1. createProfile() - tạo profile mới với createdAt và lastUsed
-    // 2. updateProfileMetadata() với isNewProfile=true
-    
-    // Chỉ ensure wordFiles structure nếu thiếu
     const profiles = getAllProfiles();
     let needsUpdate = false;
     
@@ -124,16 +91,12 @@
         if (!metadataCache[commune]) {
           metadataCache[commune] = {};
         }
-        
-        // Chỉ ensure wordFiles structure, KHÔNG tạo metadata mới
         if (metadataCache[commune][profileName]) {
           if (!metadataCache[commune][profileName].wordFiles) {
             metadataCache[commune][profileName].wordFiles = {};
             needsUpdate = true;
           }
         }
-        // ✅ KHÔNG tạo metadata mới nếu chưa có
-        // Để createProfile() hoặc updateProfileMetadata() tạo
       });
     });
     
@@ -173,7 +136,6 @@
       if (lastUsedCommune && lastUsedProfile) {
         currentSelectedCommune = lastUsedCommune;
         currentSelectedProfile = lastUsedProfile;
-        // KHÔNG update lastUsed khi auto-select
         return { commune: lastUsedCommune, profile: lastUsedProfile };
       }
       
@@ -198,8 +160,6 @@
           wordFiles: {}
         };
       } else {
-        // KHÔNG update lastUsed ở đây
-        // Chỉ update wordFiles nếu có
         if (wordFileName) {
           if (!metadata[commune][profileName].wordFiles) {
             metadata[commune][profileName].wordFiles = {};
@@ -213,7 +173,6 @@
         }
       }
       
-      // Update cache
       metadataCache = metadata;
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
@@ -240,14 +199,8 @@
           lastUsed: Date.now()
         };
       }
-      
-      // Update cache
       metadataCache = metadata;
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-      
-      console.log(`📝 [updateLastUsed] Updated: ${commune}/${profileName} at ${Date.now()}`);
-      
-      // ✅ Sync to SQLite via IPC
       if (window.ipcRenderer) {
         window.ipcRenderer.invoke('update-profile-last-used', commune, profileName)
           .catch(err => console.error('❌ Error syncing lastUsed to SQLite:', err));
@@ -266,15 +219,10 @@
     if (profiles[commune] && profiles[commune][profileName]) {
       currentSelectedCommune = commune;
       currentSelectedProfile = profileName;
-      
-      // Update wordFiles metadata nếu có
       if (wordFileName) {
         updateProfileMetadata(commune, profileName, false, wordFileName);
       }
-      
-      // Update lastUsed khi select
       updateLastUsed(commune, profileName);
-      
       return true;
     }
     return false;
@@ -303,30 +251,19 @@
       }
 
       const finalProfileName = profileName || `Hồ sơ ${getNextProfileNumber(commune)}`;
-      
       if (profileExists(commune, finalProfileName)) {
         throw new Error(`Hồ sơ "${finalProfileName}" đã tồn tại trong xã "${commune}"`);
       }
       
-      // 1. Create in SQLite first
       const result = await window.ipcRenderer.invoke('create-profile', commune, finalProfileName);
-      
       if (!result.success) {
         throw new Error(result.error || 'Failed to create profile in SQLite');
       }
-      
-      // 2. Update cache
       profiles[commune][finalProfileName] = {};
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-      
-      // 3. Update metadata
       updateProfileMetadata(commune, finalProfileName, true);
-      
-      // 4. Select profile
       selectProfile(commune, finalProfileName);
-      
-      console.log(`✅ Created profile: ${commune}/${finalProfileName}`);
       return { commune, profile: finalProfileName };
     } catch (error) {
       console.error('❌ Error creating profile:', error);
@@ -341,22 +278,12 @@
         return { success: false, error: 'Profile not found' };
       }
       
-      // 1. Delete from SQLite first
       const result = await window.ipcRenderer.invoke('delete-profile', commune, profileName);
-      
-      if (!result.success) {
-        return { success: false, error: result.error };
-      }
-      
-      // 2. Update cache
+      if (!result.success) {return { success: false, error: result.error };}
       delete profiles[commune][profileName];
-      if (Object.keys(profiles[commune]).length === 0) {
-        delete profiles[commune];
-      }
+      if (Object.keys(profiles[commune]).length === 0) {delete profiles[commune];}
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-      
-      // 3. Update metadata
       const metadata = getProfileMetadata();
       if (metadata[commune] && metadata[commune][profileName]) {
         delete metadata[commune][profileName];
@@ -367,13 +294,11 @@
         window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
       }
       
-      // 4. Clear current selection if needed
       if (currentSelectedCommune === commune && currentSelectedProfile === profileName) {
         currentSelectedCommune = null;
         currentSelectedProfile = null;
       }
       
-      console.log(`✅ Deleted profile: ${commune}/${profileName}`);
       return { success: true };
     } catch (error) {
       console.error('❌ Error deleting profile:', error);
@@ -392,20 +317,14 @@
         return { success: false, error: `Profile "${newProfileName}" already exists` };
       }
 
-      // 1. Rename in SQLite first
       const result = await window.ipcRenderer.invoke('rename-profile', commune, oldProfileName, newProfileName);
-      
-      if (!result.success) {
-        return { success: false, error: result.error };
-      }
+      if (!result.success) {return { success: false, error: result.error };}
 
-      // 2. Update cache
       profiles[commune][newProfileName] = profiles[commune][oldProfileName];
       delete profiles[commune][oldProfileName];
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
 
-      // 3. Update metadata
       const metadata = getProfileMetadata();
       if (metadata[commune] && metadata[commune][oldProfileName]) {
         metadata[commune][newProfileName] = metadata[commune][oldProfileName];
@@ -414,18 +333,14 @@
         window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
       }
 
-      // 4. Update current selection if needed
       if (currentSelectedCommune === commune && currentSelectedProfile === oldProfileName) {
         currentSelectedCommune = commune;
         currentSelectedProfile = newProfileName;
       }
-
-      // 5. Clear BCN/BNCN cache
       if (window.clearBCNBNCNCache) {
         window.clearBCNBNCNCache();
       }
 
-      console.log(`✅ Renamed profile: ${commune}/${oldProfileName} → ${newProfileName}`);
       return { success: true };
     } catch (error) {
       console.error('❌ Error renaming profile:', error);
@@ -439,37 +354,24 @@
       if (!profiles[fromCommune] || !profiles[fromCommune][profileName]) {
         return { success: false, error: 'Profile not found' };
       }
-
       const finalProfileName = newProfileName || profileName;
-      
-      // Check if profile exists in target commune
       if (profiles[toCommune] && profiles[toCommune][finalProfileName]) {
         return { success: false, error: `Profile "${finalProfileName}" already exists in "${toCommune}"` };
       }
-
-      // 1. Move in SQLite first
       const result = await window.ipcRenderer.invoke('move-profile', fromCommune, profileName, toCommune, newProfileName);
-      
       if (!result.success) {
         return { success: false, error: result.error };
       }
 
-      // 2. Update cache
-      if (!profiles[toCommune]) {
-        profiles[toCommune] = {};
-      }
+      if (!profiles[toCommune]) {profiles[toCommune] = {};}
       profiles[toCommune][finalProfileName] = profiles[fromCommune][profileName];
       delete profiles[fromCommune][profileName];
-      
-      // Remove empty commune
       if (Object.keys(profiles[fromCommune]).length === 0) {
         delete profiles[fromCommune];
       }
       
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-
-      // 3. Update metadata
       const metadata = getProfileMetadata();
       if (!metadata[toCommune]) {
         metadata[toCommune] = {};
@@ -478,8 +380,6 @@
       if (metadata[fromCommune] && metadata[fromCommune][profileName]) {
         metadata[toCommune][finalProfileName] = metadata[fromCommune][profileName];
         delete metadata[fromCommune][profileName];
-        
-        // Remove empty commune metadata
         if (Object.keys(metadata[fromCommune]).length === 0) {
           delete metadata[fromCommune];
         }
@@ -487,19 +387,11 @@
       
       metadataCache = metadata;
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
-
-      // 4. Update current selection if needed
       if (currentSelectedCommune === fromCommune && currentSelectedProfile === profileName) {
         currentSelectedCommune = toCommune;
         currentSelectedProfile = finalProfileName;
       }
-
-      // 5. Clear BCN/BNCN cache
-      if (window.clearBCNBNCNCache) {
-        window.clearBCNBNCNCache();
-      }
-
-      console.log(`✅ Moved profile: ${fromCommune}/${profileName} → ${toCommune}/${finalProfileName}`);
+      if (window.clearBCNBNCNCache) {window.clearBCNBNCNCache();}
       return { success: true };
     } catch (error) {
       console.error('❌ Error moving profile:', error);
@@ -546,24 +438,15 @@
         return { success: false, error: 'Data group not found' };
       }
       
-      // 1. Delete from SQLite first
       const result = await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
-      
       if (!result.success) {
         return { success: false, error: result.error };
       }
       
-      // 2. Update cache
       delete profileData[groupKey];
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-      
-      // 3. Clear BCN/BNCN cache
-      if (window.clearBCNBNCNCache) {
-        window.clearBCNBNCNCache();
-      }
-      
-      console.log(`✅ Deleted data group: ${groupKey}`);
+      if (window.clearBCNBNCNCache) {window.clearBCNBNCNCache();}
       return { success: true };
     } catch (error) {
       console.error('❌ Error deleting data group:', error);
@@ -571,15 +454,8 @@
     }
   }
 
-  // ========== INITIALIZATION ==========
+  async function initialize() {await ensureCache();}
 
-  async function initialize() {
-    console.log('🔄 Initializing Smart Hybrid Profile Manager...');
-    await ensureCache();
-    console.log('✅ Smart Hybrid Profile Manager initialized');
-  }
-
-  // Auto-initialize when storage is ready
   if (typeof window !== "undefined") {
     window.addEventListener('storage-ready', () => {
       initialize().catch(err => {
@@ -588,11 +464,8 @@
     });
   }
 
-  // ========== EXPORT ==========
-
   if (typeof window !== "undefined") {
     window.profileManager = {
-      // Core functions (sync for compatibility)
       getAllProfiles,
       getAllCommunes,
       getCommuneProfiles,
@@ -600,23 +473,20 @@
       getSelectedProfileId,
       selectProfile,
       getSelectedProfile,
-      createProfile, // async
-      deleteProfile, // async
-      renameProfile, // async
-      moveProfile, // async
+      createProfile,
+      deleteProfile,
+      renameProfile,
+      moveProfile,
       getProfileData,
       saveToProfile,
       profileExists,
       autoSelectLastUsedProfile,
       trackWordFileUsage,
-      deleteDataGroup, // async
-      updateLastUsed, // Update lastUsed manually
-      
-      // Cache management
+      deleteDataGroup,
+      updateLastUsed,
       invalidateCache,
       ensureCache,
-      
-      // Internal (for debugging)
+  
       _cache: {
         get profiles() { return profilesCache; },
         get metadata() { return metadataCache; },
@@ -624,7 +494,5 @@
         get isValid() { return isCacheValid(); }
       }
     };
-
-    console.log('✅ Smart Hybrid Profile Manager loaded');
   }
 })();

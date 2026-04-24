@@ -1712,10 +1712,7 @@
         
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
-          // Skip TT and LB fields
           if (placeholder.name === 'TT' || placeholder.name === 'LB') {return false;}
-          
-          // Skip TXT and VND fields for Excel export
           const match = placeholder.name.match(/^([A-Za-z_]+?)(\d*)$/);
           if (match) {
             const baseName = match[1];

@@ -84,7 +84,7 @@
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
-        const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);  // ✅ Thêm THSD_dat
+        const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
         const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
         if (isHTSD || isTHSD || isLandType || isSV) continue;
@@ -485,7 +485,6 @@
       Object.keys(formData).forEach(key => {
         if (key.endsWith('TXT')) return;
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
-        // ❌ KHÔNG lưu Dia_chi, Ngay_Full, Ngay vào SQLite
         if (key === 'Dia_chi' || key.match(/^Dia_chi\d+$/)) return;
         if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
         if (key === 'Ngay' || key.match(/^Ngay\d+$/)) return;
@@ -766,8 +765,6 @@
         const selectedId = window.profileManager.getSelectedProfileId();
         if (selectedId.commune && selectedId.profile) {
           window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
-          
-          // Update lastUsed khi save data
           if (window.profileManager.updateLastUsed) {
             window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
           }

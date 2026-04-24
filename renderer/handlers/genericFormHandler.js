@@ -758,8 +758,6 @@ function setupReuseDataListeners() {
       e.preventDefault();
       const fileName = btn.getAttribute('data-file-name');
       const groupKey = btn.getAttribute('data-group-key');
-      
-      // Lấy thông tin để hiển thị trong confirm dialog
       const groupData = window.sessionStorageManager?.getMenGroupData?.(fileName, groupKey);
       let displayName = groupKey;
       if (groupData) {
@@ -776,13 +774,10 @@ function setupReuseDataListeners() {
         `Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`
       );
       if (!confirmed) return;
-      
-      // Xóa từ SQLite và memory
       if (window.profileManager) {
         const selectedProfileId = window.profileManager.getSelectedProfileId();
         if (selectedProfileId.commune && selectedProfileId.profile) {
           try {
-            // Xóa từ SQLite qua profileManager
             const result = await window.profileManager.deleteDataGroup(
               selectedProfileId.commune,
               selectedProfileId.profile,
@@ -791,32 +786,8 @@ function setupReuseDataListeners() {
             
             if (result.success) {
               showSuccess(`Đã xóa ${displayName}`);
-              
-              // Refresh tất cả dropdown menus
-              const activeSection = document.querySelector('.form-section.active');
-              if (activeSection) {
-                const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
-                allDropdowns.forEach(menu => {
-                  const targetGroup = menu.getAttribute('data-target-group');
-                  const targetSubgroup = menu.getAttribute('data-target-subgroup');
-                  const targetSuffix = menu.getAttribute('data-target-suffix');
-                  if (targetGroup && targetSubgroup) {
-                    const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
-                    const filteredGroups = availableGroups.filter(g => {
-                      const baseType = g.menKey.replace(/_\d{8}_\d{6,9}$/, '');
-                      return baseType === targetGroup;
-                    });
-                    menu.innerHTML = window.SubgroupRenderer.renderReuseDataDropdown(
-                      filteredGroups,
-                      targetGroup,
-                      targetSubgroup,
-                      targetSuffix
-                    );
-                  }
-                });
-                
-                // Re-attach event listeners
-                setupReuseDataListeners();
+              if (window.FormHelpers && window.FormHelpers.refreshAllReuseDropdowns) {
+                window.FormHelpers.refreshAllReuseDropdowns();
               }
             } else {
               showError(`Không thể xóa: ${result.error || 'Lỗi không xác định'}`);
@@ -832,7 +803,6 @@ function setupReuseDataListeners() {
     btn.addEventListener('click', handler);
   });
 
-  // Transfer buttons
   const transferButtons = activeSection.querySelectorAll('.transfer-reuse-btn');
   transferButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
@@ -1150,9 +1120,7 @@ function collectGenericFormData() {
     });
   }
   
-  // Process land type fields (MDSD_dat) - generate missing variants
   window.LandTypeProcessor.processLandTypeFields(data);
-  
   const ndbdToHdbdMap = {
     "Nhận chuyển nhượng quyền sử dụng đất": "Hợp đồng chuyển nhượng quyền sử dụng đất",
     "Nhận tặng cho quyền sử dụng đất": "Hợp đồng tặng cho quyền sử dụng đất",
@@ -1160,9 +1128,6 @@ function collectGenericFormData() {
     "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất": "Giấy chứng nhận quyền sử dụng đất"
   };
   if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
-  
-  // ❌ Đã xóa logic tạo Ngay_Full và Ngay
-  // ✅ Các field này sẽ được tạo tự động khi xuất Word trong generate.js
   
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
@@ -1210,7 +1175,6 @@ async function showTransferDataModal(groupKey, fileName) {
     return;
   }
 
-  // Store transfer context in window for profile manager to use
   window._transferDataContext = {
     groupKey: groupKey,
     fileName: fileName,
@@ -1218,7 +1182,6 @@ async function showTransferDataModal(groupKey, fileName) {
     sourceProfile: currentProfile.profile
   };
 
-  // Open profile management modal
   if (window.managementPage && window.managementPage.openProfileManagement) {
     window.managementPage.openProfileManagement();
   } else {
@@ -1234,7 +1197,6 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    // Get the data to transfer
     const currentData = window.sessionStorageManager?.getAllSessionData?.() || {};
     const dataToTransfer = currentData[groupKey];
     
@@ -1243,20 +1205,13 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    // Confirm transfer
     const confirmed = await window.FormHelpers.confirmAction(
       `Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`
     );
 
     if (!confirmed) return;
-
-    // Get target profile data
     const targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
-    
-    // Add the data to target profile
-    targetProfileData[groupKey] = { ...dataToTransfer };
-    
-    // Save to target profile
+    targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
     const targetSuccess = window.profileManager?.saveToProfile?.(targetCommune, targetProfile, targetProfileData);
     
     if (!targetSuccess) {
@@ -1264,7 +1219,21 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    // Delete data from source profile
+    try {
+      const saveResult = await window.ipcRenderer.invoke('save-data-group', 
+        targetCommune, targetProfile, groupKey, dataToTransfer);
+      
+      if (!saveResult.success) {
+        console.error('Failed to save to target SQLite:', saveResult.error);
+        showError(`Lưu vào SQLite thất bại: ${saveResult.error}`);
+        return;
+      }
+    } catch (error) {
+      console.error('Error saving to target SQLite:', error);
+      showError(`Lỗi khi lưu vào SQLite: ${error.message}`);
+      return;
+    }
+
     delete currentData[groupKey];
     const sourceSuccess = window.profileManager?.saveToProfile?.(
       currentProfile.commune, 
@@ -1272,70 +1241,27 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       currentData
     );
     
+    try {
+      const deleteResult = await window.ipcRenderer.invoke('delete-data-group', 
+        currentProfile.commune, currentProfile.profile, groupKey);
+      
+      if (!deleteResult.success) {
+        console.error('Failed to delete from source SQLite:', deleteResult.error);
+        showError(`Xóa khỏi SQLite thất bại: ${deleteResult.error}`);
+        return;
+      }
+    } catch (error) {
+      console.error('Error deleting from source SQLite:', error);
+      showError(`Lỗi khi xóa khỏi SQLite: ${error.message}`);
+      return;
+    }
+    
     if (sourceSuccess) {
       showSuccess(`Đã di chuyển dữ liệu sang "${targetCommune} - ${targetProfile}"`);
-      
-      // Refresh the reuse dropdown to remove the transferred data
-      const activeSection = document.querySelector('.form-section.active');
-      if (activeSection) {
-        const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
-        allDropdowns.forEach(menu => {
-          const targetGroup = menu.getAttribute('data-target-group');
-          const targetSubgroup = menu.getAttribute('data-target-subgroup');
-          
-          if (targetGroup && targetSubgroup) {
-            const availableGroups = window.sessionStorageManager.getAvailableMenGroups();
-            const renderParams = window.stateManager.getRenderParams();
-            const config = renderParams ? renderParams.config : null;
-            if (!config) return;
-            
-            let filteredGroups = [];
-            if (targetSubgroup.startsWith('MEN')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
-            } else if (targetSubgroup.startsWith('LEGAL')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
-            } else if (targetSubgroup.startsWith('INFO')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
-            } else if (targetSubgroup.startsWith('CONTRACT')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('CONTRACT'));
-            } else if (targetSubgroup.startsWith('ASSET')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('ASSET'));
-            } else if (targetSubgroup.startsWith('HOME')) {
-              filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
-            }
-            
-            let optionsHtml = `
-              <div class="reuse-option" data-value="">
-                <span>-- Nhập mới --</span>
-              </div>
-            `;
-            
-            filteredGroups.forEach(group => {
-              const displayName = group.displayName || group.groupKey;
-              const actualFileName = group.fileName || '';
-              const actualSourceGroupKey = group.groupKey;
-              optionsHtml += `
-                <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
-                  <span>${displayName}</span>
-                  <div class="reuse-option-actions">
-                    <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
-                    <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
-                  </div>
-                </div>
-              `;
-            });
-            
-            menu.innerHTML = optionsHtml;
-          }
-        });
-        
-        // Re-setup listeners
-        if (window.setupReuseDataListeners) {
-          window.setupReuseDataListeners();
-        }
+      if (window.FormHelpers && window.FormHelpers.refreshAllReuseDropdowns) {
+        window.FormHelpers.refreshAllReuseDropdowns();
       }
-      
-      // Clear transfer context
+
       window._transferDataContext = null;
     } else {
       showError('Không thể xóa dữ liệu khỏi hồ sơ gốc');

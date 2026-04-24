@@ -2,10 +2,8 @@ const TheWordDatabase = require('./database');
 class StorageAdapter {
     constructor(dbPath = null) {
         this.db = null;
-        
         try {
             this.db = new TheWordDatabase(dbPath);
-            console.log('✅ Using SQLite storage');
         } catch (error) {
             console.error('❌ Failed to initialize SQLite:', error);
             throw error;
@@ -34,9 +32,6 @@ class StorageAdapter {
 
             const profiles = data.theword_profiles || {};
             const metadata = data.theword_profiles_metadata || {};
-            
-            console.log('🔄 [storageAdapter.write] Starting sync to SQLite...');
-            
             const txn = this.db.transaction(() => {
                 for (const [communeName, communeProfiles] of Object.entries(profiles)) {
                     for (const [profileName, profileData] of Object.entries(communeProfiles)) {
@@ -46,16 +41,11 @@ class StorageAdapter {
                         const lastUsed = profileMetadata.lastUsed || 0;
                         
                         if (!profile) {
-                            // ✅ Tạo profile mới - set lastUsed từ metadata
-                            console.log(`➕ [storageAdapter.write] Creating profile: ${communeName}/${profileName} with lastUsed=${lastUsed}`);
                             this.db.createProfile(communeName, profileName, createdAt, lastUsed);
                         }
-                        // ✅ KHÔNG update lastUsed khi sync
-                        // lastUsed chỉ được update từ renderer qua updateLastUsed()
                         
                         for (const [groupKey, groupData] of Object.entries(profileData)) {
                             const groupType = this.extractGroupType(groupKey);
-                            // ✅ Pass shouldUpdateLastUsed = false khi sync từ memory
                             this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }
 
@@ -70,8 +60,6 @@ class StorageAdapter {
                 }
             });
             txn();
-            
-            console.log('✅ [storageAdapter.write] Sync completed');
             return { success: true };
         } catch (error) {
             console.error('❌ Error writing storage:', error);
@@ -127,15 +115,11 @@ class StorageAdapter {
                 const lastUsed = metadata?.lastUsed || 0;
 
                 if (!profile) {
-                    // ✅ Tạo profile mới - set lastUsed từ metadata
                     this.db.createProfile(communeName, profileName, createdAt, lastUsed);
                 }
-                // ✅ KHÔNG update lastUsed khi sync
-                // lastUsed chỉ được update từ renderer qua updateLastUsed()
 
                 for (const [groupKey, groupData] of Object.entries(profileData)) {
                     const groupType = this.extractGroupType(groupKey);
-                    // ✅ Pass shouldUpdateLastUsed = false khi sync từ memory
                     this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                 }
                 if (metadata?.wordFiles) {
@@ -426,7 +410,6 @@ class StorageAdapter {
             }
 
             this.db.updateProfileLastUsed(profile.id, Date.now());
-            console.log(`✅ [storageAdapter.updateProfileLastUsed] Updated: ${communeName}/${profileName}`);
             return { success: true };
         } catch (error) {
             console.error('❌ Error updating profile lastUsed:', error);

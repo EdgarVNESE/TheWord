@@ -1,15 +1,3 @@
-/**
- * Form Helper Functions
- * Các hàm tiện ích để xử lý form
- */
-
-/**
- * Xử lý field GT (Giới tính) → tạo Sex và gt
- * @param {Object} data - Data object để ghi kết quả
- * @param {string} key - Key của field GT
- * @param {string} value - Giá trị GT (Ông/Bà)
- * @param {string} suffix - Suffix của field (nếu có)
- */
 function processGTField(data, key, value, suffix = '') {
   if (!value) return;
   
@@ -26,11 +14,6 @@ function processGTField(data, key, value, suffix = '') {
   }
 }
 
-/**
- * Attach click handler vào element (xóa handler cũ nếu có)
- * @param {HTMLElement} element - Element cần attach handler
- * @param {Function} handler - Handler function
- */
 function attachClickHandler(element, handler) {
   if (!element) return;
   
@@ -42,11 +25,6 @@ function attachClickHandler(element, handler) {
   element.addEventListener('click', handler);
 }
 
-/**
- * Hiển thị confirm dialog và trả về Promise
- * @param {string} message - Message hiển thị trong dialog
- * @returns {Promise<boolean>} True nếu user confirm, false nếu cancel
- */
 async function confirmAction(message) {
   return new Promise((resolve) => {
     if (typeof showConfirm === 'function') {
@@ -56,15 +34,11 @@ async function confirmAction(message) {
         () => resolve(false)
       );
     } else {
-      // Fallback to native confirm
       resolve(confirm(message));
     }
   });
 }
 
-/**
- * Các loại field cần skip khi clear form
- */
 const SKIP_FIELD_TYPES = new Set([
   'htsd_custom',
   'land_type_detail',
@@ -74,28 +48,14 @@ const SKIP_FIELD_TYPES = new Set([
   'price_land'
 ]);
 
-/**
- * Kiểm tra xem field type có cần skip không
- * @param {string} fieldType - Type của field
- * @returns {boolean} True nếu cần skip
- */
 function shouldSkipField(fieldType) {
   return SKIP_FIELD_TYPES.has(fieldType);
 }
 
-/**
- * Clear giá trị của một field
- * @param {HTMLElement} field - Field element cần clear
- */
 function clearFieldValue(field) {
   if (!field) return;
-  
   const fieldType = field.getAttribute('data-type');
-  
-  // Skip special field types
   if (shouldSkipField(fieldType)) return;
-  
-  // Handle different field types
   if (fieldType === 'multi-date') {
     field.value = '[]';
     const chipsContainer = document.getElementById(`${field.id}_chips`);
@@ -115,10 +75,6 @@ function clearFieldValue(field) {
   }
 }
 
-/**
- * Clear tất cả fields trong một subgroup
- * @param {string} subgroupId - ID của subgroup
- */
 function clearSubgroupFields(subgroupId) {
   const subgroupContainer = document.querySelector(`.form-subgroup[data-subgroup-id="${subgroupId}"]`);
   if (!subgroupContainer) return;
@@ -126,7 +82,6 @@ function clearSubgroupFields(subgroupId) {
   const fields = subgroupContainer.querySelectorAll('[data-ph]');
   fields.forEach(field => clearFieldValue(field));
   
-  // Clear address groups
   const addressGroups = subgroupContainer.querySelectorAll('.address-group');
   addressGroups.forEach(group => {
     const inputs = group.querySelectorAll('input');
@@ -140,7 +95,6 @@ function clearSubgroupFields(subgroupId) {
     });
   });
   
-  // Clear person buttons
   const personButtons = subgroupContainer.querySelectorAll('.person-buttons');
   personButtons.forEach(buttonContainer => {
     const buttons = buttonContainer.querySelectorAll('.person-btn');
@@ -148,11 +102,6 @@ function clearSubgroupFields(subgroupId) {
   });
 }
 
-/**
- * Attach handler cho nhiều elements cùng lúc
- * @param {NodeList|Array} elements - Danh sách elements
- * @param {Function} handlerFactory - Function tạo handler cho mỗi element
- */
 function attachHandlers(elements, handlerFactory) {
   elements.forEach(element => {
     const handler = handlerFactory(element);
@@ -160,11 +109,6 @@ function attachHandlers(elements, handlerFactory) {
   });
 }
 
-/**
- * Lấy giá trị của field (xử lý các loại field khác nhau)
- * @param {HTMLElement} field - Field element
- * @returns {string} Giá trị của field
- */
 function getFieldValue(field) {
   if (!field) return '';
   
@@ -173,26 +117,17 @@ function getFieldValue(field) {
   } else if (field.tagName === 'SELECT') {
     return field.value || '';
   }
-  
   return '';
 }
 
-/**
- * Set giá trị cho field (xử lý các loại field khác nhau)
- * @param {HTMLElement} field - Field element
- * @param {string} value - Giá trị cần set
- */
 function setFieldValue(field, value) {
   if (!field) return;
-  
   if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA' || field.tagName === 'SELECT') {
     field.value = value;
     
-    // Trigger events
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
     
-    // Handle flatpickr
     if (field._flatpickr && value) {
       const dateMatch = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (dateMatch) {
@@ -204,7 +139,84 @@ function setFieldValue(field, value) {
   }
 }
 
-// Export functions
+function refreshAllReuseDropdowns() {
+  if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {
+    window.sessionStorageManager.refreshCache();
+  }
+  
+  const activeSection = document.querySelector('.form-section.active');
+  if (!activeSection) return;
+  
+  const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
+  allDropdowns.forEach(menu => {
+    const targetGroup = menu.getAttribute('data-target-group');
+    const targetSubgroup = menu.getAttribute('data-target-subgroup');
+    
+    if (targetGroup && targetSubgroup) {
+      const availableGroups = window.sessionStorageManager ? window.sessionStorageManager.getAvailableMenGroups() : [];
+      const renderParams = window.stateManager ? window.stateManager.getRenderParams() : null;
+      const config = renderParams ? renderParams.config : null;
+      
+      if (!config) return;
+      
+      let filteredGroups = [];
+      if (targetSubgroup.startsWith('MEN')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
+      } else if (targetSubgroup.startsWith('LEGAL')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
+      } else if (targetSubgroup.startsWith('INFO')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
+      } else if (targetSubgroup.startsWith('CONTRACT')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('CONTRACT'));
+      } else if (targetSubgroup.startsWith('ASSET')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('ASSET'));
+      } else if (targetSubgroup.startsWith('HOME')) {
+        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
+      }
+      
+      let optionsHtml = `
+        <div class="reuse-option" data-value="">
+          <span>-- Nhập mới --</span>
+        </div>
+      `;
+      
+      filteredGroups.forEach(group => {
+        let finalDisplayName = group.displayName;
+        if (!group.groupKey.startsWith('MEN') && !group.groupKey.startsWith('HOME')) {
+          let groupLabel = null;
+          if (config.groups) {
+            const groupDef = config.groups.find(g => g.id === group.groupKey);
+            if (groupDef && groupDef.label) {groupLabel = groupDef.label;}
+          }
+          if (!groupLabel && config.fieldMappings) {
+            const mapping = config.fieldMappings.find(m => m.subgroups && m.subgroups.includes(group.groupKey));
+            if (mapping && mapping.label) {groupLabel = mapping.label;}
+          }
+          if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
+        }
+        
+        const actualFileName = group.fileName || '';
+        const actualSourceGroupKey = group.groupKey;
+        optionsHtml += `
+          <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
+            <span>${finalDisplayName}</span>
+            <div class="reuse-option-actions">
+              <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
+              <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+      
+      menu.innerHTML = optionsHtml;
+    }
+  });
+  
+  if (window.setupReuseDataListeners) {
+    window.setupReuseDataListeners();
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.FormHelpers = {
     processGTField,
@@ -216,6 +228,7 @@ if (typeof window !== 'undefined') {
     attachHandlers,
     getFieldValue,
     setFieldValue,
+    refreshAllReuseDropdowns,
     SKIP_FIELD_TYPES
   };
 }
@@ -231,6 +244,7 @@ if (typeof module !== 'undefined' && module.exports) {
     attachHandlers,
     getFieldValue,
     setFieldValue,
+    refreshAllReuseDropdowns,
     SKIP_FIELD_TYPES
   };
 }

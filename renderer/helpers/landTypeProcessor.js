@@ -165,10 +165,8 @@ function processLandTypeFields(data) {
   
   Object.keys(data).forEach(key => {
     if (!key.startsWith('MDSD_dat')) return;
-    
     const parsed = parseLandTypeKey(key);
     if (!parsed) return;
-    
     const fullBase = parsed.fullBase;
     if (!landTypeFields[fullBase]) {
       landTypeFields[fullBase] = {

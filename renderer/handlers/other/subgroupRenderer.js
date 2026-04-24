@@ -1,23 +1,15 @@
-// Helper function to check if current file has history
 function checkFileHasHistory() {
   try {
-    // Get current profile info
     const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
     if (!currentProfile) return false;
     
     const { commune, profile } = currentProfile;
-    
-    // Get current file name
     const currentFileName = window.mainAppInstance?.selectedFile;
     if (!currentFileName) return false;
     
-    // Get metadata
     const metadata = window.profileManager?.getProfileMetadata?.() || {};
     const profileMeta = metadata[commune]?.[profile];
-    
     if (!profileMeta || !profileMeta.wordFiles) return false;
-    
-    // Check if current file has history
     const fileHistory = profileMeta.wordFiles[currentFileName];
     return fileHistory && Object.keys(fileHistory).length > 0;
   } catch (error) {
@@ -102,15 +94,10 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     (typeof currentVisibleSubgroups[currentVisibleSubgroups.length - 1] === 'string' ? 
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1] : 
      currentVisibleSubgroups[currentVisibleSubgroups.length - 1].id) === subKey;
-  
-  // Check if this is the first visible subgroup in the first group
-  // History button should only appear once per file, on the very first subgroup
   const isFirstVisibleSubgroup = currentVisibleSubgroups.length > 0 && 
     (typeof currentVisibleSubgroups[0] === 'string' ? 
      currentVisibleSubgroups[0] : 
      currentVisibleSubgroups[0].id) === subKey;
-  
-  // Check if this is the first group in the file (sorted by order)
   const allGroups = config.groups || [];
   const sortedGroups = [...allGroups].sort((a, b) => {
     const orderA = typeof a === 'object' && a.order !== undefined ? a.order : 999;
@@ -120,10 +107,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const firstGroupId = sortedGroups.length > 0 ? 
     (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
   const isFirstGroup = firstGroupId === groupKey;
-  
-  // Check if current file has history
   const hasFileHistory = checkFileHasHistory();
-  
   const shouldShowAddButton = hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
   
   let buttonLabel = subgroupLabels[subKey] || subKey;
@@ -132,7 +116,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     if (!buttonLabel) {buttonLabel = subgroupLabels[subKey] || subKey;}
   }
   
-  // History button - only show on first visible subgroup of first group, and only if file has history
   const historyButtonHtml = (isFirstVisibleSubgroup && isFirstGroup && hasFileHistory) ? `
     <button class="load-history-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Load dữ liệu từ lịch sử xuất Word">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -271,10 +254,10 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
             <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
               <div class="reuse-option-actions">
-                <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chuyển dữ liệu sang hồ sơ khác" onclick="event.stopPropagation();">
+                <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chuyển dữ liệu sang hồ sơ khác">
                   🔄
                 </button>
-                <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này" onclick="event.stopPropagation();">
+                <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này">
                   🗑️
                 </button>
               </div>
