@@ -1369,32 +1369,6 @@ ipcMain.handle("search-people", async (event, query, options) => {
   }
 });
 
-ipcMain.handle("search-by-cccd", async (event, cccd) => {
-  try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
-    const results = searchAPI.searchByCCCD(cccd);
-    return { success: true, data: results };
-  } catch (error) {
-    console.error('❌ Error in search-by-cccd:', error);
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle("search-by-address", async (event, query, options) => {
-  try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
-    const results = searchAPI.searchByAddress(query, options);
-    return { success: true, data: results };
-  } catch (error) {
-    console.error('❌ Error in search-by-address:', error);
-    return { success: false, error: error.message };
-  }
-});
-
 ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options) => {
   try {
     if (!searchAPI) {
@@ -1404,19 +1378,6 @@ ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options
     return { success: true, data: results };
   } catch (error) {
     console.error('❌ Error in search-by-date-range:', error);
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle("advanced-search", async (event, criteria) => {
-  try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
-    const results = searchAPI.advancedSearch(criteria);
-    return { success: true, data: results };
-  } catch (error) {
-    console.error('❌ Error in advanced-search:', error);
     return { success: false, error: error.message };
   }
 });

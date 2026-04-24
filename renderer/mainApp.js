@@ -166,7 +166,6 @@ class MainApp {
         if (window.openOCRScanner) {window.openOCRScanner(subgroupId);}
       }
       
-      // Handle history button click
       if (e.target.closest('.load-history-subgroup-btn')) {
         if (window.historyLoader) {
           window.historyLoader.loadHistoryForCurrentFile();
@@ -643,7 +642,6 @@ class MainApp {
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
         const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
         
-        // Use previewHandler to export (so it tracks wordFiles properly)
         if (window.previewHandler) {
           await window.previewHandler.exportDirectly(
             selectedTemplate.path,

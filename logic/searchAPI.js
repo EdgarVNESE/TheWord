@@ -41,7 +41,7 @@ class SearchAPI {
     searchPeople(query, options = {}) {
         const {
             commune = null,
-            fields = ['Name', 'NameT', 'CCCD', 'Address'],
+            fields = ['Name', 'NameT'],
             limit = 50
         } = options;
 
@@ -143,68 +143,6 @@ class SearchAPI {
         return this.db.db.prepare(sql).all(...params);
     }
 
-    searchByAddress(query, options = {}) {
-        const {
-            commune = null,
-            limit = 50
-        } = options;
-
-        let sql = `
-            SELECT DISTINCT
-                p.id as profile_id,
-                p.name as profile_name,
-                c.name as commune_name,
-                dg.group_key,
-                json_extract(dg.data, '$.Address') as address,
-                json_extract(dg.data, '$.AddressD') as addressD
-            FROM data_groups dg
-            JOIN profiles p ON dg.profile_id = p.id
-            JOIN communes c ON p.commune_id = c.id
-            WHERE (
-                json_extract(dg.data, '$.Address') LIKE ?
-                OR json_extract(dg.data, '$.AddressD') LIKE ?
-            )
-        `;
-
-        const params = [`%${query}%`, `%${query}%`];
-
-        if (commune) {
-            sql += ` AND c.name = ?`;
-            params.push(commune);
-        }
-
-        sql += ` LIMIT ?`;
-        params.push(limit);
-        return this.db.db.prepare(sql).all(...params);
-    }
-
-    searchByCCCD(cccd) {
-        const cleanCCCD = cccd.replace(/\./g, '');
-        const sql = `
-            SELECT 
-                p.id as profile_id,
-                p.name as profile_name,
-                c.name as commune_name,
-                dg.group_key,
-                dg.data
-            FROM data_groups dg
-            JOIN profiles p ON dg.profile_id = p.id
-            JOIN communes c ON p.commune_id = c.id
-            WHERE dg.group_type LIKE 'MEN%'
-            AND (
-                json_extract(dg.data, '$.CCCD') LIKE ?
-                OR REPLACE(json_extract(dg.data, '$.CCCD'), '.', '') LIKE ?
-            )
-        `;
-
-        const results = this.db.db.prepare(sql).all(`%${cccd}%`, `%${cleanCCCD}%`);
-        
-        return results.map(row => ({
-            ...row,
-            data: JSON.parse(row.data)
-        }));
-    }
-
     getStatsByCommune() {
         const sql = `
             SELECT 
@@ -254,96 +192,6 @@ class SearchAPI {
             HAVING COUNT(*) > 1
         `;
         return this.db.db.prepare(sql).all();
-    }
-
-    advancedSearch(criteria) {
-        const {
-            profileName = null,
-            commune = null,
-            personName = null,
-            cccd = null,
-            address = null,
-            dateFrom = null,
-            dateTo = null,
-            hasDataGroups = null,
-            limit = 50,
-            offset = 0
-        } = criteria;
-
-        let sql = `
-            SELECT DISTINCT
-                p.id,
-                p.name as profile_name,
-                c.name as commune_name,
-                p.created_at,
-                p.last_used
-            FROM profiles p
-            JOIN communes c ON p.commune_id = c.id
-        `;
-
-        const conditions = [];
-        const params = [];
-
-        if (personName || cccd || address || hasDataGroups) {
-            sql += ` LEFT JOIN data_groups dg ON p.id = dg.profile_id`;
-        }
-
-        if (profileName) {
-            conditions.push(`p.name LIKE ?`);
-            params.push(`%${profileName}%`);
-        }
-
-        if (commune) {
-            conditions.push(`c.name = ?`);
-            params.push(commune);
-        }
-
-        if (personName) {
-            conditions.push(`(
-                json_extract(dg.data, '$.Name') LIKE ? OR
-                json_extract(dg.data, '$.NameT') LIKE ?
-            )`);
-            params.push(`%${personName}%`, `%${personName}%`);
-        }
-
-        if (cccd) {
-            const cleanCCCD = cccd.replace(/\./g, '');
-            conditions.push(`(
-                json_extract(dg.data, '$.CCCD') LIKE ? OR
-                REPLACE(json_extract(dg.data, '$.CCCD'), '.', '') LIKE ?
-            )`);
-            params.push(`%${cccd}%`, `%${cleanCCCD}%`);
-        }
-
-        if (address) {
-            conditions.push(`(
-                json_extract(dg.data, '$.Address') LIKE ? OR
-                json_extract(dg.data, '$.AddressD') LIKE ?
-            )`);
-            params.push(`%${address}%`, `%${address}%`);
-        }
-
-        if (dateFrom) {
-            conditions.push(`p.last_used >= ?`);
-            params.push(dateFrom);
-        }
-        if (dateTo) {
-            conditions.push(`p.last_used <= ?`);
-            params.push(dateTo);
-        }
-
-        if (hasDataGroups && hasDataGroups.length > 0) {
-            const placeholders = hasDataGroups.map(() => '?').join(',');
-            conditions.push(`dg.group_type IN (${placeholders})`);
-            params.push(...hasDataGroups);
-        }
-
-        if (conditions.length > 0) {
-            sql += ` WHERE ${conditions.join(' AND ')}`;
-        }
-        sql += ` ORDER BY p.last_used DESC LIMIT ? OFFSET ?`;
-        params.push(limit, offset);
-        return this.db.db.prepare(sql).all(...params);
     }
 }
 

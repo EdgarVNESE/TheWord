@@ -19,13 +19,20 @@
       this.showAll = false;
       this.itemsPerPage = 20;
       this.searchResults = null;
-      this.isAdvancedSearch = false;
     }
 
     async onInit() {
+      this.closeAllReuseDropdowns();
       await window.profileManager.ensureCache();
       this.loadProfiles();
       this.renderProfileList();
+    }
+
+    closeAllReuseDropdowns() {
+      const dropdowns = document.querySelectorAll('.reuse-dropdown-menu');
+      dropdowns.forEach(dropdown => {
+        dropdown.style.display = 'none';
+      });
     }
 
     onCleanup() {
@@ -57,7 +64,7 @@
         });
       });
       const sortedYears = Array.from(years).sort((a, b) => b - a);
-      let options = '<option value="">📅 Năm</option>';
+      let options = '<option value="">📅</option>';
       sortedYears.forEach(year => {
         const selected = this.selectedYear == year ? 'selected' : '';
         options += `<option value="${year}" ${selected}>${year}</option>`;
@@ -69,61 +76,30 @@
       return `
         <div class="profile-manager-content">
           <div class="profile-manager-header">
-            <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">➕</button>
-            <div class="profile-search-box">
-              <input type="text" id="profileSearchInput" placeholder="🔍 Tìm kiếm hồ sơ, người, CCCD..." />
-              <button id="advancedSearchBtn" class="btn btn-icon" title="Tìm kiếm nâng cao">⚙️</button>
+            <div class="top-row">
+              <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">
+                ➕ Tạo hồ sơ mới
+              </button>
+              <button id="toggleShowAllBtn" class="btn btn-secondary">
+                📋 Tất cả
+              </button>
+              <button id="statsBtn" class="btn btn-info" title="Thống kê">
+                📊 Thống kê
+              </button>
             </div>
-            <div class="profile-filter-box">
-              <select id="searchTypeSelect">
-                <option value="profiles">📋 Hồ sơ</option>
-                <option value="people">👤 Người</option>
-                <option value="cccd">🆔 CCCD</option>
-                <option value="address">📍 Địa chỉ</option>
-              </select>
-              <select id="yearFilterSelect"><option value="">📅 Tất cả năm</option></select>
-            </div>
-            <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
-            <button id="statsBtn" class="btn btn-info" title="Thống kê">📊</button>
-          </div>
-          
-          <!-- Advanced Search Panel (Hidden by default) -->
-          <div id="advancedSearchPanel" class="advanced-search-panel" style="display: none;">
-            <div class="advanced-search-content">
-              <h4>🔍 Tìm kiếm nâng cao</h4>
-              <div class="advanced-search-grid">
-                <div class="form-group">
-                  <label>Tên hồ sơ:</label>
-                  <input type="text" id="advProfileName" placeholder="Nhập tên hồ sơ..." />
-                </div>
-                <div class="form-group">
-                  <label>Xã/Phường:</label>
-                  <input type="text" id="advCommune" placeholder="Nhập tên xã..." />
-                </div>
-                <div class="form-group">
-                  <label>Tên người:</label>
-                  <input type="text" id="advPersonName" placeholder="Nhập tên người..." />
-                </div>
-                <div class="form-group">
-                  <label>CCCD:</label>
-                  <input type="text" id="advCCCD" placeholder="Nhập số CCCD..." />
-                </div>
-                <div class="form-group">
-                  <label>Địa chỉ:</label>
-                  <input type="text" id="advAddress" placeholder="Nhập địa chỉ..." />
-                </div>
-                <div class="form-group">
-                  <label>Từ ngày:</label>
-                  <input type="date" id="advDateFrom" />
-                </div>
-                <div class="form-group">
-                  <label>Đến ngày:</label>
-                  <input type="date" id="advDateTo" />
-                </div>
+            
+            <div class="bottom-row">
+              <div class="profile-search-box">
+                <input type="text" id="profileSearchInput" placeholder="Tìm kiếm hồ sơ, tên người..." />
               </div>
-              <div class="advanced-search-actions">
-                <button id="clearAdvSearchBtn" class="btn btn-secondary">🗑️ Xóa</button>
-                <button id="executeAdvSearchBtn" class="btn btn-primary">🔍 Tìm kiếm</button>
+              <div class="profile-filter-box">
+                <select id="searchTypeSelect">
+                  <option value="profiles">📋 Hồ sơ</option>
+                  <option value="people">👤 Người</option>
+                </select>
+                <select id="yearFilterSelect">
+                  <option value="">📅</option>
+                </select>
               </div>
             </div>
           </div>
@@ -144,11 +120,6 @@
       
       const statsBtn = this.querySelector("#statsBtn");
       if (statsBtn) {this.addEventListener(statsBtn, "click", () => this.showStats());}
-      
-      const advancedSearchBtn = this.querySelector("#advancedSearchBtn");
-      if (advancedSearchBtn) {
-        this.addEventListener(advancedSearchBtn, "click", () => this.toggleAdvancedSearch());
-      }
       
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
@@ -179,16 +150,6 @@
           this.handleYearFilter(e.target.value);
           this.communePages = {};
         });
-      }
-      
-      const clearAdvSearchBtn = this.querySelector("#clearAdvSearchBtn");
-      if (clearAdvSearchBtn) {
-        this.addEventListener(clearAdvSearchBtn, "click", () => this.clearAdvancedSearch());
-      }
-      
-      const executeAdvSearchBtn = this.querySelector("#executeAdvSearchBtn");
-      if (executeAdvSearchBtn) {
-        this.addEventListener(executeAdvSearchBtn, "click", () => this.executeAdvancedSearch());
       }
 
       const profileContainer = this.querySelector("#profileListContainer");
@@ -420,9 +381,9 @@
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
         if (this.showAll) {
-          toggleBtn.textContent = "📋 Hiển thị 10 gần nhất";
+          toggleBtn.textContent = "📋 10 gần nhất";
         } else {
-          toggleBtn.textContent = "📋 Hiển thị tất cả";
+          toggleBtn.textContent = "📋 Tất cả";
         }
       }
     }
@@ -494,7 +455,6 @@
 
     handleSearch(query) {
       this.searchQuery = query.trim();
-      this.isAdvancedSearch = false;
       this.searchResults = null;
       
       if (!this.searchQuery) {
@@ -521,14 +481,6 @@
               limit: 100
             });
             break;
-          case 'cccd':
-            result = await window.ipcRenderer.invoke('search-by-cccd', query);
-            break;
-          case 'address':
-            result = await window.ipcRenderer.invoke('search-by-address', query, {
-              limit: 100
-            });
-            break;
           case 'profiles':
           default:
             result = await window.ipcRenderer.invoke('search-profiles', query, {
@@ -547,67 +499,6 @@
       } catch (error) {
         console.error('Search error:', error);
         this.renderProfileList();
-      }
-    }
-    
-    toggleAdvancedSearch() {
-      const panel = this.querySelector("#advancedSearchPanel");
-      if (panel) {
-        const isVisible = panel.style.display !== 'none';
-        panel.style.display = isVisible ? 'none' : 'block';
-      }
-    }
-    
-    clearAdvancedSearch() {
-      this.querySelector("#advProfileName").value = '';
-      this.querySelector("#advCommune").value = '';
-      this.querySelector("#advPersonName").value = '';
-      this.querySelector("#advCCCD").value = '';
-      this.querySelector("#advAddress").value = '';
-      this.querySelector("#advDateFrom").value = '';
-      this.querySelector("#advDateTo").value = '';
-      
-      this.isAdvancedSearch = false;
-      this.searchResults = null;
-      this.renderProfileList();
-    }
-    
-    async executeAdvancedSearch() {
-      const criteria = {
-        profileName: this.querySelector("#advProfileName").value.trim(),
-        commune: this.querySelector("#advCommune").value.trim(),
-        personName: this.querySelector("#advPersonName").value.trim(),
-        cccd: this.querySelector("#advCCCD").value.trim(),
-        address: this.querySelector("#advAddress").value.trim(),
-        dateFrom: this.querySelector("#advDateFrom").value ? new Date(this.querySelector("#advDateFrom").value).getTime() : null,
-        dateTo: this.querySelector("#advDateTo").value ? new Date(this.querySelector("#advDateTo").value).getTime() : null,
-        limit: 100
-      };
-      
-      const hasAnyCriteria = Object.values(criteria).some(v => v !== null && v !== '');
-      if (!hasAnyCriteria) {
-        showWarning('Vui lòng nhập ít nhất một tiêu chí tìm kiếm');
-        return;
-      }
-      
-      try {
-        const result = await window.ipcRenderer.invoke('advanced-search', criteria);
-        
-        if (result.success) {
-          this.searchResults = result.data;
-          this.isAdvancedSearch = true;
-          this.renderSearchResults();
-          
-          const panel = this.querySelector("#advancedSearchPanel");
-          if (panel) {
-            panel.style.display = 'none';
-          }
-        } else {
-          showError('Lỗi tìm kiếm: ' + result.error);
-        }
-      } catch (error) {
-        console.error('Advanced search error:', error);
-        showError('Lỗi khi thực hiện tìm kiếm');
       }
     }
     
@@ -712,14 +603,12 @@
     clearSearch() {
       this.searchQuery = '';
       this.searchResults = null;
-      this.isAdvancedSearch = false;
       
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
         searchInput.value = '';
       }
       
-      this.clearAdvancedSearch();
       this.renderProfileList();
     }
     
@@ -1205,19 +1094,19 @@
       }
       
       const modalHTML = `
-        <div class="move-profile-modal" id="moveProfileModal" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
-          <div class="move-profile-modal-content" style="background: white; border-radius: 8px; padding: 20px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;">
-            <div class="move-profile-modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
-              <h3 style="margin: 0;">🔄 Chuyển hồ sơ sang xã khác</h3>
-              <button class="move-profile-modal-close" id="closeMoveProfileBtn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
+        <div class="move-profile-modal" id="moveProfileModal">
+          <div class="move-profile-modal-content">
+            <div class="move-profile-modal-header">
+              <h3>🔄 Chuyển hồ sơ sang xã khác</h3>
+              <button class="move-profile-modal-close" id="closeMoveProfileBtn">&times;</button>
             </div>
             <div class="move-profile-modal-body">
-              <p style="margin-bottom: 15px;">Chuyển hồ sơ "<strong>${profileName}</strong>" từ xã "<strong>${commune}</strong>" sang:</p>
-              <div class="move-profile-commune-list" style="margin-bottom: 20px;">
+              <p>Chuyển hồ sơ "<strong>${profileName}</strong>" từ xã "<strong>${commune}</strong>" sang:</p>
+              <div class="move-profile-commune-list">
                 ${otherCommunes.map(c => `
-                  <div class="move-profile-commune-item" data-target-commune="${c}" style="display: flex; align-items: center; padding: 12px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; transition: all 0.2s;">
-                    <span class="move-profile-commune-icon" style="font-size: 20px; margin-right: 10px;">🏘️</span>
-                    <span class="move-profile-commune-name" style="font-size: 16px;">${c}</span>
+                  <div class="move-profile-commune-item" data-target-commune="${c}">
+                    <span class="move-profile-commune-icon">🏘️</span>
+                    <span class="move-profile-commune-name">${c}</span>
                   </div>
                 `).join('')}
               </div>
@@ -1240,14 +1129,6 @@
       modal.addEventListener('click', (e) => {if (e.target === modal) closeModal();});
       const communeItems = modal.querySelectorAll('.move-profile-commune-item');
       communeItems.forEach(item => {
-        item.addEventListener('mouseenter', function() {
-          this.style.background = '#f0f0f0';
-          this.style.borderColor = '#007bff';
-        });
-        item.addEventListener('mouseleave', function() {
-          this.style.background = 'white';
-          this.style.borderColor = '#ddd';
-        });
         item.addEventListener('click', async () => {
           const targetCommune = item.getAttribute('data-target-commune');
           await this.moveProfileToCommune(commune, profileName, targetCommune);
