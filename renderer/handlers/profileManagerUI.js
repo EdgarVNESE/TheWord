@@ -12,18 +12,18 @@
       this.profiles = {};
       this.selectedProfileId = null;
       this.searchQuery = "";
-      this.searchType = "profiles"; // profiles, people, cccd, address
+      this.searchType = "profiles";
       this.selectedYear = "";
       this.communePages = {};
       this.expandedCommunes = new Set();
       this.showAll = false;
       this.itemsPerPage = 20;
-      this.searchResults = null; // Kết quả từ Search API
+      this.searchResults = null;
       this.isAdvancedSearch = false;
     }
 
     async onInit() {
-      await window.profileManager.ensureCache(); // Ensure cache loaded
+      await window.profileManager.ensureCache();
       this.loadProfiles();
       this.renderProfileList();
     }
@@ -157,7 +157,7 @@
           clearTimeout(searchTimeout);
           searchTimeout = setTimeout(() => {
             this.handleSearch(e.target.value);
-          }, 300); // Debounce 300ms
+          }, 300);
           this.communePages = {};
         });
       }
@@ -181,7 +181,6 @@
         });
       }
       
-      // Advanced search buttons
       const clearAdvSearchBtn = this.querySelector("#clearAdvSearchBtn");
       if (clearAdvSearchBtn) {
         this.addEventListener(clearAdvSearchBtn, "click", () => this.clearAdvancedSearch());
@@ -498,19 +497,16 @@
       this.isAdvancedSearch = false;
       this.searchResults = null;
       
-      // Nếu query rỗng, hiển thị danh sách bình thường
       if (!this.searchQuery) {
         this.renderProfileList();
         return;
       }
       
-      // Nếu query ngắn hơn 2 ký tự, search local
       if (this.searchQuery.length < 2) {
         this.renderProfileList();
         return;
       }
-      
-      // Search với API
+  
       this.performSearch();
     }
     
@@ -588,7 +584,6 @@
         limit: 100
       };
       
-      // Check if at least one criteria is provided
       const hasAnyCriteria = Object.values(criteria).some(v => v !== null && v !== '');
       if (!hasAnyCriteria) {
         showWarning('Vui lòng nhập ít nhất một tiêu chí tìm kiếm');
@@ -603,7 +598,6 @@
           this.isAdvancedSearch = true;
           this.renderSearchResults();
           
-          // Hide advanced search panel
           const panel = this.querySelector("#advancedSearchPanel");
           if (panel) {
             panel.style.display = 'none';
@@ -642,7 +636,6 @@
         </div>
       `;
       
-      // Group by commune
       const groupedByCommune = {};
       this.searchResults.forEach(result => {
         const commune = result.commune_name || result.commune;
@@ -949,7 +942,7 @@
         if (mainModal) {mainModal.style.display = 'block';}
       };
 
-      const createProfile = () => {
+      const createProfile = async () => {
         let selectedCommune = communeSelect.value;
         if (selectedCommune === '__NEW__') {
           selectedCommune = newCommuneInput.value.trim();
@@ -974,8 +967,8 @@
 
         let profileName = profileNameInput.value.trim();
         try {
-          const result = window.profileManager?.createProfile?.(selectedCommune, profileName || null);
-          if (result) {
+          const result = await window.profileManager?.createProfile?.(selectedCommune, profileName || null);
+          if (result && result.commune && result.profile) {
             closeModal();
             this.loadProfiles();
             this.renderProfileList();
@@ -986,6 +979,8 @@
             } else {
               alert(`Đã tạo hồ sơ: ${result.commune} - ${result.profile}`);
             }
+          } else {
+            throw new Error('Không thể tạo hồ sơ - kết quả không hợp lệ');
           }
         } catch (error) {
           alert(`Lỗi tạo hồ sơ: ${error.message}`);
@@ -1168,13 +1163,9 @@
             return;
           }
           try {
-            // Gọi renameProfile để đổi tên trong cả memory và SQLite
             const result = await window.profileManager.renameProfile(commune, profileName, newName);
-            
             if (result.success) {
-              // Cập nhật data suggestion references
               this.updateDataSuggestReferences(commune, profileName, commune, newName);
-              
               showSuccess(`Đã đổi tên hồ sơ thành "${newName}"`);
               this.loadProfiles();
               this.renderProfileList();
@@ -1290,20 +1281,14 @@
 
     async moveProfileToCommune(fromCommune, profileName, toCommune) {
       try {
-        // Check if profile exists in target commune
         if (window.profileManager.profileExists(toCommune, profileName)) {
           showError(`Hồ sơ "${profileName}" đã tồn tại trong xã "${toCommune}"`);
           return;
         }
-        
-        // Move profile via SQLite
         const result = await window.profileManager.moveProfile(fromCommune, profileName, toCommune);
         
         if (result.success) {
-          // Update data suggest references
           this.updateDataSuggestReferences(fromCommune, profileName, toCommune, profileName);
-          
-          // Update current selection if needed
           const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
           if (currentProfile && currentProfile.commune === fromCommune && currentProfile.profile === profileName) {
             window.profileManager.selectProfile(toCommune, profileName);
@@ -1328,18 +1313,14 @@
       }
 
       const { groupKey, fileName, sourceCommune, sourceProfile } = window._transferDataContext;
-      
-      // Don't allow transfer to same profile
+  
       if (commune === sourceCommune && profileName === sourceProfile) {
         showError('Không thể chuyển dữ liệu vào cùng hồ sơ');
         return;
       }
 
-      // Call the transfer function from genericFormHandler
       if (window.transferDataToProfile) {
         await window.transferDataToProfile(groupKey, fileName, commune, profileName);
-        
-        // Close the modal after successful transfer
         if (window._transferDataContext === null) {
           this.hide();
         }
@@ -1350,7 +1331,6 @@
 
     async updateDataSuggestReferences(oldCommune, oldProfile, newCommune, newProfile) {
       try {
-        // Update fromProfile references in data groups
         const allProfiles = window.profileManager.getAllProfiles();
         let updated = false;
         

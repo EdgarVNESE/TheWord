@@ -679,7 +679,6 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     const outputPath = result.filePath;
     const outputFolder = path.dirname(outputPath);
     global.lastOutputFolder = outputFolder;
-    
     const generateOptions = options ? {
       phMapping: options.phMapping || {}, 
       visibleSubgroups: options.visibleSubgroups ? new Set(options.visibleSubgroups) : new Set(),
@@ -894,9 +893,7 @@ function initializeStorage() {
 
 ipcMain.handle("storage-read", async (event, storageType) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
+    if (!storageAdapter) {initializeStorage();}
     return await storageAdapter.read();
   } catch (error) {
     console.error('❌ Error in storage-read:', error);
@@ -906,9 +903,7 @@ ipcMain.handle("storage-read", async (event, storageType) => {
 
 ipcMain.handle("storage-write", async (event, storageType, data) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
+    if (!storageAdapter) {initializeStorage();}
     return await storageAdapter.write(data);
   } catch (error) {
     console.error('❌ Error in storage-write:', error);
@@ -918,9 +913,7 @@ ipcMain.handle("storage-write", async (event, storageType, data) => {
 
 ipcMain.handle("storage-backup", async (event) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
+    if (!storageAdapter) {initializeStorage();}
     
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: 'Backup Database',
@@ -928,13 +921,56 @@ ipcMain.handle("storage-backup", async (event) => {
       filters: [{ name: 'SQLite Database', extensions: ['db'] }]
     });
     
-    if (!savePath) {
-      return { success: false, error: 'Cancelled' };
-    }
-    
+    if (!savePath) {return { success: false, error: 'Cancelled' };}
     return await storageAdapter.backup(savePath);
   } catch (error) {
     console.error('❌ Error in storage-backup:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("storage-clear-all", async (event) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const communes = await storageAdapter.getAllCommunes();
+    let deletedProfiles = 0;
+    let deletedGroups = 0;
+    
+    for (const communeName of communes) {
+      const result = await storageAdapter.getProfiles(communeName);
+      if (!result.success) {
+        console.warn(`⚠️ Failed to get profiles for commune: ${communeName}`);
+        continue;
+      }
+      
+      const profiles = result.data || [];
+      for (const profile of profiles) {
+        const groups = storageAdapter.db.getAllDataGroups(communeName, profile.name);
+        deletedGroups += groups.length;
+        const deleteResult = await storageAdapter.deleteProfile(communeName, profile.name);
+        if (deleteResult.success) {
+          deletedProfiles++;
+        }
+      }
+    }
+    
+    if (storageAdapter.db) {
+      const resetSuccess = storageAdapter.db.resetAllSequences();
+      if (resetSuccess) {
+        console.log('✅ Reset all AUTOINCREMENT sequences');
+      }
+    }
+    
+    console.log(`✅ Cleared all storage: ${deletedProfiles} profiles, ${deletedGroups} data groups`);
+    
+    return { 
+      success: true, 
+      message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups`,
+      deletedProfiles,
+      deletedGroups
+    };
+  } catch (error) {
+    console.error('❌ Error in storage-clear-all:', error);
     return { success: false, error: error.message };
   }
 });

@@ -134,10 +134,25 @@ class StorageManagerUI {
     if (!confirmed) return;
     try {
       await window.sessionFileStorage.clear();
-      window.notificationManager.show('Đã xóa hoàn toàn dữ liệu. Đang reload hệ thống...', 'success');
-      setTimeout(() => {window.location.reload();}, 1000);
+      const result = await window.ipcRenderer.invoke('storage-clear-all');
+      if (result.success) {
+        window.notificationManager.show(
+          `Đã xóa hoàn toàn dữ liệu!\n\n` +
+          `- ${result.deletedProfiles} profiles\n` +
+          `- ${result.deletedGroups} data groups\n\n` +
+          `Đang reload hệ thống...`, 
+          'success'
+        );
+      } else {
+        window.notificationManager.show(
+          `Đã xóa dữ liệu memory nhưng có lỗi khi xóa SQLite:\n${result.error}\n\nĐang reload...`, 
+          'warning'
+        );
+      }
+      setTimeout(() => {window.location.reload();}, 2000);
     } catch (error) {
-      window.notificationManager.show('Lỗi khi xóa', 'error');
+      console.error('Error clearing storage:', error);
+      window.notificationManager.show(`Lỗi khi xóa: ${error.message}`, 'error');
     }
   }
 }
