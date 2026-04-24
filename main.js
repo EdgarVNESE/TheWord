@@ -514,6 +514,7 @@ app.whenReady().then(() => {
   ensureAddressStorage();
   ensureBaseConfig();
   cleanupTempFiles();
+  migrateStorageFromRoaming(); // Chuyển dữ liệu từ Roaming sang Local
   initializeStorage();
   createWindow();
 });
@@ -867,7 +868,9 @@ ipcMain.handle("get-placeholders", async (event, filePath) => {
 });
 
 function getStorageFilePath() {
-  const userDataPath = app.getPath('userData');
+  // Sử dụng AppData\Local thay vì AppData\Roaming để tránh lag khi dữ liệu nhiều
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const userDataPath = path.join(localAppData, 'TheWord');
   const storageDir = path.join(userDataPath, 'storage');
   if (!fs.existsSync(storageDir)) {
     try {
@@ -877,6 +880,48 @@ function getStorageFilePath() {
     }
   }
   return path.join(storageDir, 'storage.db');
+}
+
+function migrateStorageFromRoaming() {
+  try {
+    // Đường dẫn cũ (Roaming)
+    const oldUserDataPath = app.getPath('userData');
+    const oldStorageDir = path.join(oldUserDataPath, 'storage');
+    const oldStorageFile = path.join(oldStorageDir, 'storage.db');
+    
+    // Đường dẫn mới (Local)
+    const newStorageFile = getStorageFilePath();
+    
+    // Nếu file cũ tồn tại và file mới chưa tồn tại, thực hiện migration
+    if (fs.existsSync(oldStorageFile) && !fs.existsSync(newStorageFile)) {
+      console.log('🔄 Migrating storage from Roaming to Local...');
+      
+      // Tạo thư mục đích nếu chưa có
+      const newStorageDir = path.dirname(newStorageFile);
+      if (!fs.existsSync(newStorageDir)) {
+        fs.mkdirSync(newStorageDir, { recursive: true });
+      }
+      
+      // Copy file database
+      fs.copyFileSync(oldStorageFile, newStorageFile);
+      
+      // Copy các file backup nếu có
+      const oldBackupFiles = fs.readdirSync(oldStorageDir).filter(f => f.startsWith('storage_backup_'));
+      for (const backupFile of oldBackupFiles) {
+        const oldBackupPath = path.join(oldStorageDir, backupFile);
+        const newBackupPath = path.join(newStorageDir, backupFile);
+        fs.copyFileSync(oldBackupPath, newBackupPath);
+      }
+      
+      console.log('✅ Storage migration completed successfully');
+      
+      // Tùy chọn: Xóa file cũ sau khi migration thành công
+      // Uncomment dòng dưới nếu muốn tự động xóa file cũ
+      // fs.unlinkSync(oldStorageFile);
+    }
+  } catch (error) {
+    console.error('❌ Error during storage migration:', error);
+  }
 }
 
 function initializeStorage() {
