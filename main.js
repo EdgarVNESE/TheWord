@@ -514,7 +514,6 @@ app.whenReady().then(() => {
   ensureAddressStorage();
   ensureBaseConfig();
   cleanupTempFiles();
-  migrateStorageFromRoaming(); // Chuyển dữ liệu từ Roaming sang Local
   initializeStorage();
   createWindow();
 });
@@ -656,7 +655,6 @@ ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
     return [];
   }
 });
-
 
 ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options }) => {
   try {
@@ -868,7 +866,6 @@ ipcMain.handle("get-placeholders", async (event, filePath) => {
 });
 
 function getStorageFilePath() {
-  // Sử dụng AppData\Local thay vì AppData\Roaming để tránh lag khi dữ liệu nhiều
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const userDataPath = path.join(localAppData, 'TheWord');
   const storageDir = path.join(userDataPath, 'storage');
@@ -880,48 +877,6 @@ function getStorageFilePath() {
     }
   }
   return path.join(storageDir, 'storage.db');
-}
-
-function migrateStorageFromRoaming() {
-  try {
-    // Đường dẫn cũ (Roaming)
-    const oldUserDataPath = app.getPath('userData');
-    const oldStorageDir = path.join(oldUserDataPath, 'storage');
-    const oldStorageFile = path.join(oldStorageDir, 'storage.db');
-    
-    // Đường dẫn mới (Local)
-    const newStorageFile = getStorageFilePath();
-    
-    // Nếu file cũ tồn tại và file mới chưa tồn tại, thực hiện migration
-    if (fs.existsSync(oldStorageFile) && !fs.existsSync(newStorageFile)) {
-      console.log('🔄 Migrating storage from Roaming to Local...');
-      
-      // Tạo thư mục đích nếu chưa có
-      const newStorageDir = path.dirname(newStorageFile);
-      if (!fs.existsSync(newStorageDir)) {
-        fs.mkdirSync(newStorageDir, { recursive: true });
-      }
-      
-      // Copy file database
-      fs.copyFileSync(oldStorageFile, newStorageFile);
-      
-      // Copy các file backup nếu có
-      const oldBackupFiles = fs.readdirSync(oldStorageDir).filter(f => f.startsWith('storage_backup_'));
-      for (const backupFile of oldBackupFiles) {
-        const oldBackupPath = path.join(oldStorageDir, backupFile);
-        const newBackupPath = path.join(newStorageDir, backupFile);
-        fs.copyFileSync(oldBackupPath, newBackupPath);
-      }
-      
-      console.log('✅ Storage migration completed successfully');
-      
-      // Tùy chọn: Xóa file cũ sau khi migration thành công
-      // Uncomment dòng dưới nếu muốn tự động xóa file cũ
-      // fs.unlinkSync(oldStorageFile);
-    }
-  } catch (error) {
-    console.error('❌ Error during storage migration:', error);
-  }
 }
 
 function initializeStorage() {
@@ -994,11 +949,7 @@ ipcMain.handle("storage-clear-all", async (event) => {
         }
       }
     }
-    
-    if (storageAdapter.db) {
-      const resetSuccess = storageAdapter.db.resetAllSequences();
-    }
-    
+    if (storageAdapter.db) {const resetSuccess = storageAdapter.db.resetAllSequences();}
     return { 
       success: true, 
       message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups`,
@@ -1013,11 +964,7 @@ ipcMain.handle("storage-clear-all", async (event) => {
 
 ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
-    // Ensure target profile exists in SQLite
+    if (!storageAdapter) {initializeStorage();}
     const profileExists = await storageAdapter.profileExists(commune, profile);
     if (!profileExists) {
       const createResult = await storageAdapter.createProfile(commune, profile);
@@ -1026,7 +973,6 @@ ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data
         return { success: false, error: `Failed to create target profile: ${createResult.error}` };
       }
     }
-    
     const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
     storageAdapter.db.saveDataGroup(commune, profile, groupKey, groupType, data, true);
     return { success: true };
@@ -1038,17 +984,12 @@ ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data
 
 ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.deleteDataGroup(commune, profile, groupKey);
-    
     if (result.success) {
     } else {
       console.error(`❌ Failed to delete data group: ${result.error}`);
     }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in delete-data-group handler:', error);
@@ -1058,16 +999,12 @@ ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) =>
 
 ipcMain.handle("delete-profile", async (event, commune, profile) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.deleteProfile(commune, profile);
     if (result.success) {
     } else {
       console.error(`❌ Failed to delete profile: ${result.error}`);
     }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in delete-profile handler:', error);
@@ -1077,17 +1014,12 @@ ipcMain.handle("delete-profile", async (event, commune, profile) => {
 
 ipcMain.handle("rename-profile", async (event, commune, oldProfileName, newProfileName) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.renameProfile(commune, oldProfileName, newProfileName);
-    
     if (result.success) {
     } else {
       console.error(`❌ Failed to rename profile: ${result.error}`);
     }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in rename-profile handler:', error);
@@ -1097,12 +1029,8 @@ ipcMain.handle("rename-profile", async (event, commune, oldProfileName, newProfi
 
 ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune, newProfileName = null) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.moveProfile(fromCommune, profileName, toCommune, newProfileName);
-    
     if (result.success) {
       const finalName = newProfileName || profileName;
     } else {
@@ -1231,9 +1159,7 @@ ipcMain.handle("profile-exists", async (event, commune, profileName) => {
 
 ipcMain.handle("storage-export", async (event, storageType) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
+    if (!storageAdapter) {initializeStorage();}
     
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: `Export ${storageType} storage`,
@@ -1241,17 +1167,10 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
     
-    if (!savePath) {
-      return { success: false, error: 'Cancelled' };
-    }
+    if (!savePath) {return { success: false, error: 'Cancelled' };}
 
-    // Export from SQLite database instead of memory cache
-    console.log('📤 Exporting data from SQLite database...');
-    
-    // Get all profiles structured data from SQLite
     const profilesData = await storageAdapter.getAllProfilesStructured();
-    const profilesMetadata = await storageAdapter.getAllProfileMetadata();
-    
+    const profilesMetadata = await storageAdapter.getAllProfileMetadata(); 
     const exportData = {
       theword_profiles: profilesData,
       theword_profiles_metadata: profilesMetadata,
@@ -1259,13 +1178,9 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       exportedFrom: 'SQLite',
       version: '1.0'
     };
-    
-    console.log(`📊 Export stats: ${Object.keys(profilesData).length} communes, ${Object.values(profilesData).reduce((total, commune) => total + Object.keys(commune).length, 0)} profiles`);
-    
+ 
     const encryptedData = encryptData(exportData);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
-    
-    console.log(`✅ Export completed: ${savePath}`);
     return { success: true, exportPath: savePath };
   } catch (error) {
     console.error('❌ Error in storage-export:', error);
@@ -1298,57 +1213,41 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       properties: ['openFile']
     });
     
-    if (!filePaths || filePaths.length === 0) {
-      return { success: false, error: 'Cancelled' };
-    }
+    if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
     
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
     const data = decryptData(encryptedContent);
-  
     if (!storageAdapter) {initializeStorage();}
-    
-    // Import into SQLite database instead of just memory cache
-    console.log('📥 Importing data into SQLite database...');
-    
     const profiles = data.theword_profiles || {};
     const metadata = data.theword_profiles_metadata || {};
-    
     let importedProfiles = 0;
     let importedGroups = 0;
     let skippedProfiles = 0;
     
-    // Import each profile into SQLite
     const txn = storageAdapter.db.transaction(() => {
       for (const [communeName, communeProfiles] of Object.entries(profiles)) {
         for (const [profileName, profileData] of Object.entries(communeProfiles)) {
           try {
-            // Check if profile already exists
             const existingProfile = storageAdapter.db.getProfile(communeName, profileName);
             
             if (existingProfile) {
-              console.log(`⚠️ Profile already exists, skipping: ${communeName}/${profileName}`);
               skippedProfiles++;
               continue;
             }
-            
-            // Get metadata for this profile
+  
             const profileMetadata = metadata[communeName]?.[profileName] || {};
             const createdAt = profileMetadata.createdAt || Date.now();
             const lastUsed = profileMetadata.lastUsed || 0;
-            
-            // Create profile in SQLite
             storageAdapter.db.createProfile(communeName, profileName, createdAt, lastUsed);
             importedProfiles++;
             
-            // Import all data groups for this profile
             for (const [groupKey, groupData] of Object.entries(profileData)) {
               const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
               storageAdapter.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
               importedGroups++;
             }
             
-            // Import word file mappings
             const wordFiles = profileMetadata.wordFiles || {};
             for (const [wordFile, placeholders] of Object.entries(wordFiles)) {
               for (const [placeholder, groupKey] of Object.entries(placeholders)) {
@@ -1356,7 +1255,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               }
             }
             
-            console.log(`✅ Imported profile: ${communeName}/${profileName} (${Object.keys(profileData).length} groups)`);
           } catch (error) {
             console.error(`❌ Error importing profile ${communeName}/${profileName}:`, error);
             skippedProfiles++;
@@ -1364,12 +1262,8 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         }
       }
     });
-    
+
     txn();
-    
-    console.log(`📊 Import completed: ${importedProfiles} profiles, ${importedGroups} data groups, ${skippedProfiles} skipped`);
-    
-    // Also update memory cache to reflect changes
     await storageAdapter.write(data);
     
     return { 
@@ -1802,5 +1696,27 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     return { success: true, filePath: filePath };
   } catch (error) {
     return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-word-file-mappings-with-id", async (event, communeName, profileName) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.getWordFileMappingsWithId(communeName, profileName);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in get-word-file-mappings-with-id:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("get-word-file-mappings-by-file", async (event, communeName, profileName, wordFile) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.getWordFileMappingsByFile(communeName, profileName, wordFile);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in get-word-file-mappings-by-file:', error);
+    return { success: false, error: error.message, data: [] };
   }
 });

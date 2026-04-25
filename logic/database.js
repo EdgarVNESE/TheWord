@@ -293,6 +293,7 @@ class TheWordDatabase {
             SELECT word_file, placeholder, group_key
             FROM word_files_mapping
             WHERE profile_id = ?
+            ORDER BY id ASC
         `);
         const results = stmt.all(profile.id);
         const mappings = {};
@@ -303,6 +304,30 @@ class TheWordDatabase {
             mappings[row.word_file][row.placeholder] = row.group_key;
         });
         return mappings;
+    }
+
+    getWordFileMappingsWithId(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return [];
+        const stmt = this.db.prepare(`
+            SELECT id, word_file, placeholder, group_key
+            FROM word_files_mapping
+            WHERE profile_id = ?
+            ORDER BY id ASC
+        `);
+        return stmt.all(profile.id);
+    }
+
+    getWordFileMappingsByFile(communeName, profileName, wordFile) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) return [];
+        const stmt = this.db.prepare(`
+            SELECT id, word_file, placeholder, group_key
+            FROM word_files_mapping
+            WHERE profile_id = ? AND word_file = ?
+            ORDER BY id ASC
+        `);
+        return stmt.all(profile.id, wordFile);
     }
 
     clearWordFileMappings(communeName, profileName) {

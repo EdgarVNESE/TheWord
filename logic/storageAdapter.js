@@ -430,6 +430,34 @@ class StorageAdapter {
             return false;
         }
     }
+
+    async getWordFileMappingsWithId(communeName, profileName) {
+        try {
+            if (!this.db) {
+                throw new Error('Database not initialized');
+            }
+
+            const mappings = this.db.getWordFileMappingsWithId(communeName, profileName);
+            return { success: true, data: mappings };
+        } catch (error) {
+            console.error('❌ Error getting word file mappings with ID:', error);
+            return { success: false, error: error.message, data: [] };
+        }
+    }
+
+    async getWordFileMappingsByFile(communeName, profileName, wordFile) {
+        try {
+            if (!this.db) {
+                throw new Error('Database not initialized');
+            }
+
+            const mappings = this.db.getWordFileMappingsByFile(communeName, profileName, wordFile);
+            return { success: true, data: mappings };
+        } catch (error) {
+            console.error('❌ Error getting word file mappings by file:', error);
+            return { success: false, error: error.message, data: [] };
+        }
+    }
 }
 
 module.exports = StorageAdapter;
