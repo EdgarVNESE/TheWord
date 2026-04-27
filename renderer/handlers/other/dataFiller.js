@@ -104,7 +104,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     const value = groupData[fieldName];
     const placeholder = window.OtherHelpers.SuffixHelpers.buildPlaceholder(fieldName, targetSuffix);
     
-    if (fieldName.includes('Address') && value && typeof value === 'string') {
+    if (fieldName.includes('Noi_tt') && value && typeof value === 'string') {
       fillAddressField(placeholder, value);
       return;
     }

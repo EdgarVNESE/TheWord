@@ -43,7 +43,7 @@ function toSlug(str) {
     .replace(SLUG_NON_ALPHANUMERIC_PATTERN, '-')
     .replace(SLUG_TRIM_PATTERN, '');
 }
-function cleanAddressPrefix(str) {
+function cleanNoi_ttPrefix(str) {
   return str
     .replace(ADDRESS_PREFIX_T_PATTERN, '')
     .replace(ADDRESS_PREFIX_TP_PATTERN, '')
@@ -90,7 +90,7 @@ if (typeof window !== 'undefined') {
     SLUG_NON_ALPHANUMERIC_PATTERN,
     SLUG_TRIM_PATTERN
   };
-  window.REGEX_HELPERS = {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanAddressPrefix};
+  window.REGEX_HELPERS = {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanNoi_ttPrefix};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -128,6 +128,6 @@ if (typeof module !== 'undefined' && module.exports) {
       SLUG_NON_ALPHANUMERIC_PATTERN,
       SLUG_TRIM_PATTERN
     },
-    REGEX_HELPERS: {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanAddressPrefix}
+    REGEX_HELPERS: {removeNonDigits, removeNonNumeric, removeDots, removeCommas, formatThousands, cleanSpaces, toBackslash, toSafeId, toSlug, cleanNoi_ttPrefix}
   };
 }

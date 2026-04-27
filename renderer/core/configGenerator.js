@@ -155,7 +155,7 @@
             { name: "CCCD", label: "CCCD", type: "number", required: true },
             { name: "Noi_cap", label: "Nơi cấp", type: "text", required: true },
             { name: "Ngay_cap", label: "Ngày cấp", type: "date", required: true },
-            { name: "Address", label: "Địa chỉ", type: "address-select", required: true }
+            { name: "Noi_tt", label: "Địa chỉ", type: "address-select", required: true }
           ]
         },
         LandInfo: {

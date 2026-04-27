@@ -2494,7 +2494,7 @@ function setupMeasurementPriceAutoUpdate() {
     }
     
     const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
-    const addressAltKey = suffix ? `Diachidat${suffix}` : 'Diachidat';
+    const addressAltKey = suffix ? `Dchi_dat${suffix}` : 'Dchi_dat';
     let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
     if (!addressGroup) {
       const groupId = addressDKey.replace(/[^a-zA-Z0-9]/g, '_');
@@ -2622,7 +2622,7 @@ function setupMeasurementPriceAutoUpdate() {
       
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
-        const match = ph ? ph.match(/^(AddressD|Diachidat)(\d*)$/) : null;
+        const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
         const suffix = match ? (match[2] || '') : '';
         setTimeout(() => updateMeasurementPrices(suffix), 200);
       }
@@ -2634,7 +2634,7 @@ function setupMeasurementPriceAutoUpdate() {
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
     const ph = target.getAttribute('data-ph');
     const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
-    const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+    const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
     
     if (slMatch || addressMatch) {
       const suffix = (slMatch || addressMatch)[2] || '';
@@ -2650,7 +2650,7 @@ function setupMeasurementPriceAutoUpdate() {
       const ph = input.getAttribute('data-ph');
       if (!ph) return;
       const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
-      const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+      const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
       if (slMatch || addressMatch) {
         const suffix = (slMatch || addressMatch)[2] || '';
         suffixes.add(suffix);
@@ -2666,7 +2666,7 @@ function setupMeasurementPriceAutoUpdate() {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
     const ph = target.getAttribute('data-ph');
-    const addressMatch = ph.match(/^(AddressD|Diachidat)(\d*)$/);
+    const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
     if (addressMatch) {
       const suffix = addressMatch[2] || '';
       setTimeout(() => updateMeasurementPrices(suffix), 200);

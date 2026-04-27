@@ -49,7 +49,6 @@ Nơi thường trú: {{Noi_tt12}}
 {{CC16}}: {{CCCD16}}, do {{Noi_cap16}} cấp ngày {{Ngay_cap16}}
                                 Trang 2
 ================================================================
-                                Trang 3
 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 Độc lập - Tự do - Hạnh phúc 
 ---------------
@@ -74,3 +73,4 @@ IV. Giấy tờ liên quan đến nội dung biến động nộp kèm theo đơ
 (4) Giấy uỷ quyền.
 Cam đoan nội dung kê khai trên đơn là đúng sự thật và chịu trách nhiệm trước pháp luật.
 
+                                    Trang 3

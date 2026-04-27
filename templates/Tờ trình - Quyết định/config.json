@@ -5,10 +5,13 @@
       "filename": "To Trinh- QĐ CMD.docx",
       "name": "To Trinh- QĐ CMD",
       "description": "",
-      "groups": ["TTHN","LAND"],
+      "groups": ["TTHN","LAND","CSPL","PAGE","ASSET"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"]
+        "CSPL": ["LEGAL"],
+        "ASSET":["ASSET"],
+        "LAND": ["INFO"],
+        "PAGE":["HOME"]
       }
     },
     {
@@ -16,11 +19,13 @@
       "filename": "TTr  TH cấp lại.docx",
       "name": "TTr  TH cấp lại",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["CSPL","LAND","ASSET","PAGE","TTHN"],
       "placeholders": {
-        "TTHN": ["MEN1"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
-        "PAGE": ["HOME"]
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTHN": ["MEN1"]
       }
     },
     {
@@ -28,9 +33,11 @@
       "filename": "QĐ TH cap lai.docx",
       "name": "QĐ TH cap lai",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","CSPL","ASSET"],
       "placeholders": {
         "TTHN": ["MEN1"],
+        "ASSET":["ASSET"],
+        "CSPL":["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -40,9 +47,10 @@
       "filename": "QD Cấp giấy.docx",
       "name": "QD Cấp giấy",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","CSPL"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "CSPL":["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -52,9 +60,10 @@
       "filename": "TTr cấp giấy.docx",
       "name": "TTr cấp giấy",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE","CSPL"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -64,13 +73,14 @@
       "filename": "Phiếu chuyển TTNV tài chính.docx",
       "name": "Phiếu chuyển TTNV tài chính",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE","ASSET","CSPL"],
+      "groups": ["CSPL","LAND","ASSET","CTI","PAGE","TTHN"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
         "CSPL": ["LEGAL"],
-        "ASSET": ["ASSET"],
         "LAND": ["INFO"],
-        "PAGE": ["HOME"]
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTHN": ["MEN1","MEN2"]
       }
     }
   ]

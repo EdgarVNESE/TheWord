@@ -218,11 +218,11 @@
     let additionalInfo = '';
     
     if (matchField === 'Name') {
-      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
+      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso') {
-      displayFields = ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'];
+      displayFields = ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG', 'AddressD'];
     } else if (matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-      displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat'];
+      displayFields = ['TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
@@ -509,7 +509,7 @@
       CCCD: 'Số CCCD',
       Noi_cap: 'Nơi cấp',
       Ngay_cap: 'Ngày cấp',
-      Address: 'Địa chỉ',
+      Noi_tt: 'Địa chỉ thường trú',
       GCN_so: 'Quyền sử dụng',
       S_vaoso: 'Số vào sổ',
       Noi_capG: 'Nơi cấp giấy',
@@ -518,18 +518,13 @@
       TBD: 'Tờ bản đồ',
       S: 'Diện tích',
       THSD_dat: 'Thời hạn sử dụng đất',
-      MDSD_dat: 'Loại đất',
+      MDSD_dat: 'Mục đích sử dụng đất(Loại đất)',
       AddressD: 'Địa chỉ thửa đất',
       NamePG: 'Họ và tên',
       GenderPG: 'Giới tính',
       Chuc_Vu: 'Chức vụ',
       Noi_XN: 'Nơi xác nhận',
       Dia_Chi: 'Địa chỉ',
-      SLA: 'Dưới 100m²',
-      SLB: 'Từ 100m²-300m²',
-      SLC: 'Trên 300m²-500m²',
-      CTDV: 'Chi trả dịch vụ',
-      So_tienTT: 'Số tiền thỏa thuận',
       Money: 'Giá chuyển nhượng'
     };
     return labels[field] || field;

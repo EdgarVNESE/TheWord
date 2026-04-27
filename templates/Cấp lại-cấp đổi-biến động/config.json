@@ -17,28 +17,28 @@
       "filename": "Biến động - Tổng.docx",
       "name": "Biến động - Tổng",
       "description": "",
-      "groups": ["BUQ","BNUQ","CSPL","LAND","ASSET","PAGE"],
+      "groups": ["CSPL","LAND","ASSET","PAGE","TTHN","BNUQ"],
       "placeholders": {
-        "BUQ": ["MEN1","MEN2"],
-        "BNUQ": ["MEN11"],
         "CSPL": ["LEGAL","LEGAL2","LEGAL3","LEGAL4","LEGAL5","LEGAL6","LEGAL7","LEGAL8","LEGAL9","LEGAL10"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
         "ASSET": ["ASSET"],
-        "PAGE": ["HOME"]
+        "PAGE": ["HOME"],
+        "TTHN": ["MEN1","MEN2"],
+        "BNUQ": ["MEN11"]
       }
     },
-     {
-      "id": "n-bi-n-ng-24-4-2026",
-      "filename": "Đơn biến động.docx",
-      "name": "Đơn biến động",
+    {
+      "id": "n-bi-n-ng26-04",
+      "filename": "Đơn biến động26-04.docx",
+      "name": "Đơn biến động26-04",
       "description": "",
-      "groups": ["CSPL","LAND","PAGE","BNUQ","TTHN"],
+      "groups": ["CSPL","LAND","PAGE","TTHN","BNUQ"],
       "placeholders": {
         "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "BNUQ": ["MEN11"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN11"]
       }
     }
   ]

@@ -165,7 +165,7 @@ function highlightErrorFields(errors) {
       return;
     }
     let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
-    if (!inputElement && fieldName.includes('Address')) {
+    if (!inputElement && fieldName.includes('Noi_tt')) {
       const allAddressGroups = document.querySelectorAll('.address-group');
       allAddressGroups.forEach(group => {
         const provinceInput = group.querySelector('input[data-level="province"]');
@@ -288,7 +288,7 @@ function scrollToFirstError(errors) {
   }
 
   let inputElement = document.querySelector(`[data-ph="${fieldName}"]`);
-  if (!inputElement && fieldName.includes('Address')) {
+  if (!inputElement && fieldName.includes('Noi_tt')) {
     const allAddressGroups = document.querySelectorAll('.address-group');
     for (const group of allAddressGroups) {
       const provinceInput = group.querySelector('input[data-level="province"]');

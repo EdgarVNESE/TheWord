@@ -12,16 +12,6 @@
       }
     },
     {
-      "id": "h-d-ch-v-o-c",
-      "filename": "HĐ Dịch Vụ -đo đạc.docx",
-      "name": "HĐ Dịch Vụ -đo đạc",
-      "description": "",
-      "groups": ["BA"],
-      "placeholders": {
-        "BA": ["MEN1"]
-      }
-    },
-    {
       "id": "h-thu-ph-ng-ti-n",
       "filename": "HĐ thuê phương tiện.docx",
       "name": "HĐ thuê phương tiện",
@@ -51,9 +41,10 @@
       "filename": "TL Hợp Đồng.docx",
       "name": "TL Hợp Đồng",
       "description": "",
-      "groups": ["LAND","CTI","TTHN"],
+      "groups": ["LAND","CTI","TTHN","CSPL"],
       "placeholders": {
         "LAND": ["INFO"],
+        "CSPL": ["LEGAL"],
         "CTI": ["CONTRACT"],
         "TTHN": ["MEN1"]
       }

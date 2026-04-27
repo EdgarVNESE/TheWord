@@ -453,7 +453,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
           const uniqueTags = [...new Set(invalidTags)];
           const tagList = uniqueTags.map(tag => {
             const hasSpace = /\s/.test(tag);
-            const hasSpecialChar = /[^a-zA-Z0-9_]/.test(tag.replace(/\s/g, ''));
+            const hasSpecialChar = /[^a-zA-Z0-9_*]/.test(tag.replace(/\s/g, ''));
             let issue = '';
             if (hasSpace) issue = ' (có khoảng trắng)';
             else if (hasSpecialChar) issue = ' (có ký tự đặc biệt)';
@@ -550,7 +550,9 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
   return xmlString.replace(regex, (match, attrs, content) => {
     const cleanText = content.replace(/<[^>]*>/g, "");
     const placeholdersFound = templatePhs.filter(ph => {
-      const phPattern = ph.split('').join('\\s*');
+      const phPattern = ph.split('').map(char => {
+        return char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('\\s*');
       const phRegex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
       return phRegex.test(cleanText);
     });
@@ -574,88 +576,82 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 }
 
 function processDuplicateAddresses(data, phMapping = {}) {
-  const addressByGroup = new Map();
+  if (!data._duplicateRemovalSet) {
+    data._duplicateRemovalSet = new Set();
+  }
+  
+  const groupedAddresses = new Map();
+  
   Object.keys(data).forEach(key => {
-    const match = key.match(/^(Address|Noi_tt)(\d+)$/);
-    if (match) {
-      const fieldName = match[1];
-      const number = parseInt(match[2]);
-      const address = data[key] && data[key].trim() ? data[key].trim() : null;
-      if (!address) return;
-      let groupKey = 'default';
-      let phDef = phMapping[key];
-      if (!phDef && fieldName === 'Noi_tt') {
-        const addressKey = `Address${number}`;
-        phDef = phMapping[addressKey];
-      }
-      if (phDef && phDef.group) {groupKey = phDef.group;}
-      const uniqueKey = `${groupKey}_${number}`; 
-      if (!addressByGroup.has(uniqueKey)) {
-        addressByGroup.set(uniqueKey, { number: number, address: address, group: groupKey, keys: []});
-      }
-      addressByGroup.get(uniqueKey).keys.push(key);
+    const match = key.match(/^(Noi_tt)(\d+)$/);
+    if (!match) return;
+    
+    const value = data[key] && data[key].trim ? data[key].trim() : '';
+    if (!value) return;
+    
+    const phDef = phMapping[key];
+    const groupName = (phDef && phDef.group) || 'default';
+    
+    if (!groupedAddresses.has(groupName)) {
+      groupedAddresses.set(groupName, []);
     }
+    
+    groupedAddresses.get(groupName).push({ key, number: parseInt(match[2]), value });
   });
-
-  const groupedByGroup = new Map();
-  addressByGroup.forEach((item, uniqueKey) => {
-    if (!groupedByGroup.has(item.group)) {
-      groupedByGroup.set(item.group, []);
-    }
-    groupedByGroup.get(item.group).push(item);
-  });
-
-  groupedByGroup.forEach((addresses, groupKey) => {
-    if (addresses.length <= 1) return;
+  
+  groupedAddresses.forEach((addresses, groupName) => {
+    if (addresses.length < 2) return;
+    
     addresses.sort((a, b) => a.number - b.number);
-    const duplicateGroups = [];
     let currentGroup = [addresses[0]];
     
     for (let i = 1; i < addresses.length; i++) {
-      if (addresses[i].address === currentGroup[0].address) {
+      if (addresses[i].value === currentGroup[0].value) {
         currentGroup.push(addresses[i]);
       } else {
-        if (currentGroup.length > 1) {
-          duplicateGroups.push(currentGroup);
+        if (currentGroup.length >= 2) {
+          for (let j = 0; j < currentGroup.length - 1; j++) {
+            data._duplicateRemovalSet.add(currentGroup[j].key);
+          }
+          console.log(`🔄 ${groupName}: Marked ${currentGroup.length - 1} for removal, kept ${currentGroup[currentGroup.length - 1].key}`);
         }
         currentGroup = [addresses[i]];
       }
     }
-    if (currentGroup.length > 1) {
-      duplicateGroups.push(currentGroup);
-    }
     
-    duplicateGroups.forEach(group => {
-      if (group.length === 2) {
-        return;
-      } else if (group.length >= 3) {
-        const first = group[0];
-        const last = group[group.length - 1];
-        const firstAddress = first.address;
-        const lastAddress = last.address;
-        
-        first.keys.forEach(key => {data[key] = lastAddress;});
-        last.keys.forEach(key => {data[key] = firstAddress;});
-        
-        for (let i = 1; i < group.length - 1; i++) {
-          group[i].keys.forEach(key => {
-            data[key] = '';
-          });
-        }
+    if (currentGroup.length >= 2) {
+      for (let j = 0; j < currentGroup.length - 1; j++) {
+        data._duplicateRemovalSet.add(currentGroup[j].key);
       }
-    });
+      console.log(`🔄 ${groupName}: Marked ${currentGroup.length - 1} for removal, kept ${currentGroup[currentGroup.length - 1].key}`);
+    }
   });
 }
 
-function shouldRemoveDuplicateAddressLine(placeholders, data) {
-  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Address|Noi_tt)\d+$/));
+function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
+  const addressPlaceholders = placeholders.filter(ph => 
+    ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/)
+  );
   if (addressPlaceholders.length === 0) return false;
-  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Address|Noi_tt)\d+$/));
+  
+  const nonAddressPlaceholders = placeholders.filter(ph => 
+    !ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/)
+  );
   if (nonAddressPlaceholders.length > 0) {return false;}
+  
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];
+    const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
+    if (hasProtectionMark) {
+      return false;
+    }
+    
     if (data[ph] === '' || !data[ph]) {return true;}
+    if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(ph)) {
+      return true;
+    }
   }
+  
   return false;
 }
 
@@ -682,7 +678,7 @@ function processXmlWithMarkers(xmlString, data, options) {
       if (shouldRemove) {return '';}
     }
     
-    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {return '';}
+    if (shouldRemoveDuplicateAddressLine(placeholders, data, options.phMapping)) {return '';}
     const textNodes = [];
     contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {textNodes.push(text); return _;});
     const fullText = textNodes.join('');
@@ -715,7 +711,7 @@ function processXmlWithTextboxMarkers(xmlString, data, options) {
         const shouldRemove = checkRemovalPolicy(new Set(subgroupList), placeholderList, options, data);
         if (shouldRemove) return '';
       }
-      if (shouldRemoveDuplicateAddressLine(placeholderList, data)) {return '';}
+      if (shouldRemoveDuplicateAddressLine(placeholderList, data, options.phMapping)) {return '';}
       return `<mc:AlternateContent${attrs}>${content}</mc:AlternateContent>`;
     });
 }
@@ -741,7 +737,7 @@ function processXmlWithTableMarkers(xmlString, data, options) {
       if (shouldRemove) return '';
     }
     
-    if (shouldRemoveDuplicateAddressLine(placeholders, data)) {return '';}
+    if (shouldRemoveDuplicateAddressLine(placeholders, data, options.phMapping)) {return '';}
     const contentWithoutMarker = trContent.replace(/^<!--TNG_TR:[^>]*-->/, '');
     return `<w:tr${trAttrs ? ' ' + trAttrs : ''}>${contentWithoutMarker}</w:tr>`;
   });
@@ -811,6 +807,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const docXml = zip.files["word/document.xml"].asText();
     const optionsWithAlias = { ...options, aliasMap };
+    
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
     markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
@@ -818,8 +815,20 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     let doc;
     try {
+      // Create custom parser that allows * in placeholder names
+      const customParser = function(tag) {
+        // Remove * from tag name for parsing
+        const cleanTag = tag.replace(/\*$/, '');
+        return {
+          get: function(scope) {
+            // Return value from scope using clean tag name
+            return scope[cleanTag];
+          }
+        };
+      };
+      
       doc = new Docxtemplater(zip, {
-        parser: expressionParser,
+        parser: customParser,
         paragraphLoop: true,
         linebreaks: true,
         nullGetter: () => "",
@@ -1099,6 +1108,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }
       }
     });
+    
+    // No need to copy _STAR placeholders anymore
+    // Custom parser handles * by stripping it and using the base field name
     
     processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);

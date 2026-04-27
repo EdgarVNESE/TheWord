@@ -60,6 +60,7 @@
       if (baseName.endsWith('TXT')) return true;
       if (baseName.endsWith('VND')) return true;
       if (baseName.endsWith('SUM')) return true;
+      if (baseName.endsWith('*')) return true;
       return false;
     }
 

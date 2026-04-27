@@ -269,7 +269,7 @@
               { name: "GT", label: "Giới tính", type: "select", required: true },
               { name: "Date", label: "Ngày sinh", type: "date", required: true },
               { name: "CCCD", label: "Số CCCD", type: "text", required: true },
-              { name: "Address", label: "Địa chỉ", type: "text", required: true }
+              { name: "Noi_tt", label: "Địa chỉ", type: "text", required: true }
             ]
           },
           LandInfo: {

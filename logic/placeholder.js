@@ -15,7 +15,7 @@ function getPlaceholders(filePath) {
     const placeholders = [];
     while ((match = regex.exec(cleanText)) !== null) {
       const ph = match[1].trim();
-      if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(ph))) {placeholders.push(ph);}
+      if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*\*?$/.test(ph))) {placeholders.push(ph);}
     }
     return [...new Set(placeholders)];
   } catch (error) {

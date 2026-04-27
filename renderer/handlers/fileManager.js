@@ -1716,7 +1716,7 @@
           const match = placeholder.name.match(/^([A-Za-z_]+?)(\d*)$/);
           if (match) {
             const baseName = match[1];
-            if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
+            if (baseName.endsWith('TXT') || baseName.endsWith('VND') || baseName.endsWith('*')) {
               return false;
             }
           }

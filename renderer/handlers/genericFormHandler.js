@@ -407,7 +407,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
                     });
                     return;
                   }
-                  if (ph.includes('Address') && typeof value === 'string') {
+                  if (ph.includes('Noi_tt') && typeof value === 'string') {
                     updates.push(() => {
                       if (window.DataFiller && window.DataFiller.fillAddressField) {
                         window.DataFiller.fillAddressField(ph, value);
