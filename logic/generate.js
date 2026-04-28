@@ -312,7 +312,6 @@ function processDiaChiNgayFields(dataObj) {
 }
 
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
-
 function processMSTFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
     if (key.includes('MST') && typeof dataObj[key] === 'string' && dataObj[key].trim()) {
@@ -550,9 +549,7 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
   return xmlString.replace(regex, (match, attrs, content) => {
     const cleanText = content.replace(/<[^>]*>/g, "");
     const placeholdersFound = templatePhs.filter(ph => {
-      const phPattern = ph.split('').map(char => {
-        return char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      }).join('\\s*');
+      const phPattern = ph.split('').map(char => {return char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');}).join('\\s*');
       const phRegex = new RegExp(`\\{\\{\\s*${phPattern}\\s*\\}\\}`, 'i');
       return phRegex.test(cleanText);
     });
@@ -576,35 +573,23 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 }
 
 function processDuplicateAddresses(data, phMapping = {}) {
-  if (!data._duplicateRemovalSet) {
-    data._duplicateRemovalSet = new Set();
-  }
-  
+  if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
   const groupedAddresses = new Map();
-  
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Noi_tt)(\d+)$/);
     if (!match) return;
-    
     const value = data[key] && data[key].trim ? data[key].trim() : '';
     if (!value) return;
-    
     const phDef = phMapping[key];
     const groupName = (phDef && phDef.group) || 'default';
-    
-    if (!groupedAddresses.has(groupName)) {
-      groupedAddresses.set(groupName, []);
-    }
-    
+    if (!groupedAddresses.has(groupName)) {groupedAddresses.set(groupName, []);}
     groupedAddresses.get(groupName).push({ key, number: parseInt(match[2]), value });
   });
   
   groupedAddresses.forEach((addresses, groupName) => {
     if (addresses.length < 2) return;
-    
     addresses.sort((a, b) => a.number - b.number);
     let currentGroup = [addresses[0]];
-    
     for (let i = 1; i < addresses.length; i++) {
       if (addresses[i].value === currentGroup[0].value) {
         currentGroup.push(addresses[i]);
@@ -613,32 +598,23 @@ function processDuplicateAddresses(data, phMapping = {}) {
           for (let j = 0; j < currentGroup.length - 1; j++) {
             data._duplicateRemovalSet.add(currentGroup[j].key);
           }
-          console.log(`🔄 ${groupName}: Marked ${currentGroup.length - 1} for removal, kept ${currentGroup[currentGroup.length - 1].key}`);
         }
         currentGroup = [addresses[i]];
       }
     }
-    
     if (currentGroup.length >= 2) {
       for (let j = 0; j < currentGroup.length - 1; j++) {
         data._duplicateRemovalSet.add(currentGroup[j].key);
       }
-      console.log(`🔄 ${groupName}: Marked ${currentGroup.length - 1} for removal, kept ${currentGroup[currentGroup.length - 1].key}`);
     }
   });
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
-  const addressPlaceholders = placeholders.filter(ph => 
-    ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/)
-  );
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
   if (addressPlaceholders.length === 0) return false;
-  
-  const nonAddressPlaceholders = placeholders.filter(ph => 
-    !ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/)
-  );
+  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
   if (nonAddressPlaceholders.length > 0) {return false;}
-  
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];
     const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
@@ -815,13 +791,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     let doc;
     try {
-      // Create custom parser that allows * in placeholder names
       const customParser = function(tag) {
-        // Remove * from tag name for parsing
         const cleanTag = tag.replace(/\*$/, '');
         return {
           get: function(scope) {
-            // Return value from scope using clean tag name
             return scope[cleanTag];
           }
         };
@@ -1030,7 +1003,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const tongStSlFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
     const tongStKeys = Object.keys(data).filter(k => k.match(/^Tong_st\d*$/));
-    
     tongStKeys.forEach(tongStKey => {
       const suffix = tongStKey.replace('Tong_st', '');
       let total = 0;
@@ -1061,7 +1033,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const value = data[realFieldName];
         const fieldInfo = phMapping[ph] || phMapping[realFieldName];
         const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
-        
         if (value !== undefined && typeof value === 'object' && value !== null && isHTSDCustomField) {
           fullData[ph] = { ...value };
         } else {
@@ -1071,14 +1042,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const value = data[ph];
         const fieldInfo = phMapping[ph];
         const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
-        
         if (value !== undefined && typeof value === 'object' && value !== null && isHTSDCustomField) {
           fullData[ph] = { ...value };
         } else {
           fullData[ph] = value !== undefined ? value : '';
         }
       }
-      
       if (ph.endsWith('TXT')) {
         const baseField = ph.slice(0, -3);
         const realBaseField = aliasMap[baseField] || baseField;
@@ -1091,7 +1060,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
       const tenTMatch = ph.match(/^TenT(\d+)$/);
-      
       if (nameTMatch) {
         const baseValue = data[`Name${nameTMatch[1]}`] || fullData[`Name${nameTMatch[1]}`] || '';
         if (baseValue && baseValue.trim()) {
@@ -1109,14 +1077,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
     });
     
-    // No need to copy _STAR placeholders anymore
-    // Custom parser handles * by stripping it and using the base field name
-    
     processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);
     const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
     const processedSlSuffixes = new Set();
-    
     slFieldNames.forEach(field => {
       Object.keys(data).forEach(key => {
         const match = key.match(new RegExp(`^${field}(\\d*)$`));

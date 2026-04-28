@@ -2501,11 +2501,28 @@ function setupMeasurementPriceAutoUpdate() {
       addressGroup = document.getElementById(`${groupId}_address_group`);
     }
     
-    if (!addressGroup) {return;}
+    if (!addressGroup) {
+      return;
+    }
+    
     const groupId = addressGroup.id.replace('_address_group', '');
     const wardInput = document.getElementById(`${groupId}_ward`);
     if (!wardInput || !wardInput.value) {return;}
     const addressValue = wardInput.value;
+    const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
+    const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
+    
+    if (hskvInput && window.measurementPriceManager.priceData) {
+      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => 
+        addressValue && addressValue.includes(area.name)
+      );
+      
+      if (areaInfo && areaInfo.HSKV) {
+        hskvInput.value = areaInfo.HSKV;
+        hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    
     const quantityData = {};
     let hasAnyQuantity = false;
     
@@ -2521,7 +2538,10 @@ function setupMeasurementPriceAutoUpdate() {
       }
     });
     
-    if (!hasAnyQuantity) {return;}
+    if (!hasAnyQuantity) {
+      return;
+    }
+    
     const result = window.measurementPriceManager.calculatePaymentValue(addressValue, quantityData);
     if (!result) {return;}
     const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
@@ -2537,13 +2557,6 @@ function setupMeasurementPriceAutoUpdate() {
       calculateGTTTFromCTDV(suffix);
     }
     
-    const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
-    const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
-    if (hskvInput) {
-      hskvInput.value = result.HSKV;
-      hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    
     const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
     const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
     if (tongStInput && result.Tong_st !== undefined) {
@@ -2557,14 +2570,11 @@ function setupMeasurementPriceAutoUpdate() {
     const thueKey = suffix ? `Thue${suffix}` : 'Thue';
     const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
     const thueVndKey = suffix ? `ThueVND${suffix}` : 'ThueVND';
-    
     const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
     const thueInput = document.querySelector(`[data-ph="${thueKey}"]`);
     const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
     const thueVndInput = document.querySelector(`[data-ph="${thueVndKey}"]`);
-    
     if (!ctdvInput || !gtttInput) return;
-    
     const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
     const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
     const thueVndValue = ctdvValue * thueValue;
@@ -2574,7 +2584,6 @@ function setupMeasurementPriceAutoUpdate() {
       thueVndInput.value = thueVndValue.toString();
       const blurEvent = new Event('blur', { bubbles: true });
       thueVndInput.dispatchEvent(blurEvent);
-      
       const thueVndTxtKey = suffix ? `ThueVNDTXT${suffix}` : 'ThueVNDTXT';
       const thueVndTxtInput = document.querySelector(`[data-ph="${thueVndTxtKey}"]`);
       if (thueVndTxtInput && window.numberToVietnameseWords) {
@@ -2629,13 +2638,31 @@ function setupMeasurementPriceAutoUpdate() {
     }
   });
   
+  document.addEventListener('change', function(e) {
+    const target = e.target;
+    if (!target || !target.id) return;
+    if (target.id.endsWith('_province') || target.id.endsWith('_district') || target.id.endsWith('_ward')) {
+      const groupId = target.id.replace(/_province$|_district$|_ward$/, '');
+      const addressGroup = document.getElementById(`${groupId}_address_group`);
+      
+      if (addressGroup) {
+        const ph = addressGroup.getAttribute('data-ph');
+        const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
+        const suffix = match ? (match[2] || '') : '';
+        const delay = target.id.endsWith('_ward') ? 200 : 500;
+        setTimeout(() => {
+          updateMeasurementPrices(suffix);
+        }, delay);
+      }
+    }
+  });
+  
   document.addEventListener('blur', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
     const ph = target.getAttribute('data-ph');
     const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
     const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
-    
     if (slMatch || addressMatch) {
       const suffix = (slMatch || addressMatch)[2] || '';
       updateMeasurementPrices(suffix);
@@ -2645,7 +2672,6 @@ function setupMeasurementPriceAutoUpdate() {
   function recalculateAllMeasurementPrices() {
     const allInputs = document.querySelectorAll('input[data-ph]');
     const suffixes = new Set();
-    
     allInputs.forEach(input => {
       const ph = input.getAttribute('data-ph');
       if (!ph) return;
@@ -2689,7 +2715,6 @@ function setupPriceLandAutoUpdate() {
       console.warn('landPriceManager not available');
       return;
     }
-    
     const baseName = landPriceRefPh.replace(suffix, '');
     const match = baseName.match(/^[A-Z]+_(.+)$/);
     if (!match) return;

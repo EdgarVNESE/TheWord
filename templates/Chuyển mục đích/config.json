@@ -1,19 +1,6 @@
 {
   "templates": [
     {
-      "id": "qd-cmd",
-      "filename": "QD CMD.docx",
-      "name": "QD CMD",
-      "description": "",
-      "groups": ["TTHN","LAND","PAGE","CSPL"],
-      "placeholders": {
-        "TTHN": ["MEN1"],
-        "CSPL": ["LEGAL"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "b-n-m-t-t-ch-h-p-th-a-t",
       "filename": "Bản mô tả tách hợp thửa đất.docx",
       "name": "Bản mô tả tách hợp thửa đất",

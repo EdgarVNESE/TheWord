@@ -220,9 +220,9 @@
     if (matchField === 'Name') {
       displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso') {
-      displayFields = ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG', 'AddressD'];
+      displayFields = ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG', 'TDCSPL'];
     } else if (matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-      displayFields = ['TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat'];
+      displayFields = ['TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', , 'AddressD'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
@@ -514,6 +514,7 @@
       S_vaoso: 'Số vào sổ',
       Noi_capG: 'Nơi cấp giấy',
       Ngay_capG: 'Ngày cấp giấy',
+      TDCSPL: 'Thay đổi cơ sở pháp lý',
       TDS: 'Thửa số',
       TBD: 'Tờ bản đồ',
       S: 'Diện tích',

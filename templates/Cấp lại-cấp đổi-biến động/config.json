@@ -1,18 +1,6 @@
 {
   "templates": [
     {
-      "id": "n-bi-n-ng-m-1",
-      "filename": "Đơn biến động-m+1.docx",
-      "name": "Đơn biến động-m+1",
-      "description": "",
-      "groups": ["TTHN","CSPL","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
-        "CSPL": ["LEGAL"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "bien-dong-tong",
       "filename": "Biến động - Tổng.docx",
       "name": "Biến động - Tổng",

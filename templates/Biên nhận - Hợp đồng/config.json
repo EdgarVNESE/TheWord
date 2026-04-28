@@ -35,19 +35,6 @@
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
       }
-    },
-    {
-      "id": "tl-h-p-ng",
-      "filename": "TL Hợp Đồng.docx",
-      "name": "TL Hợp Đồng",
-      "description": "",
-      "groups": ["LAND","CTI","TTHN","CSPL"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CSPL": ["LEGAL"],
-        "CTI": ["CONTRACT"],
-        "TTHN": ["MEN1"]
-      }
     }
   ]
 }
