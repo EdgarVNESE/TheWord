@@ -52,7 +52,6 @@
           this.labelsLoaded = true;
           return;
         }
-        
         const response = await fetch('renderer/config/baseConfig.json');
         if (response.ok) {
           const baseConfig = await response.json();

@@ -33,7 +33,6 @@ function cleanNumberValue(value) {
   let cleaned = value.replace(/[^\d.,]/g, '');
   const hasComma = cleaned.includes(',');
   const hasDot = cleaned.includes('.');
-  
   if (hasComma && hasDot) {
     const commaPos = cleaned.indexOf(',');
     const dotPos = cleaned.indexOf('.');
@@ -43,7 +42,6 @@ function cleanNumberValue(value) {
       cleaned = cleaned.replace(/\./g, '');
     }
   }
-  
   const parts = cleaned.split(/[.,]/);
   if (parts.length > 2) {
     const separator = hasComma && !hasDot ? ',' : (hasDot && !hasComma ? '.' : (cleaned.indexOf(',') < cleaned.indexOf('.') ? '.' : ','));
@@ -56,11 +54,7 @@ function setupDecimalInputHandlers(el, onBlurCallback) {
   const handleInput = (e) => {e.target.value = cleanDecimalValue(e.target.value);};
   const handleBlur = (e) => {
     let rawValue = cleanDecimalValue(e.target.value);
-    if (!rawValue || rawValue === '.') {
-      e.target.value = '';
-      onBlurCallback?.('');
-      return;
-    }
+    if (!rawValue || rawValue === '.') {e.target.value = ''; onBlurCallback?.(''); return;}
     if (rawValue.endsWith('.')) rawValue = rawValue.slice(0, -1);
     e.target.value = rawValue;
     onBlurCallback?.(rawValue);
@@ -74,10 +68,7 @@ function setupNumberOnlyInput(el) {
   const handleInput = (e) => {e.target.value = cleanNumberValue(e.target.value);};
   const handleBlur = (e) => {
     let rawValue = cleanNumberValue(e.target.value);
-    if (!rawValue || rawValue === '.' || rawValue === ',') {
-      e.target.value = '';
-      return;
-    }
+    if (!rawValue || rawValue === '.' || rawValue === ',') {e.target.value = ''; return;}
     if (rawValue.endsWith('.') || rawValue.endsWith(',')) {rawValue = rawValue.slice(0, -1);}
     e.target.value = rawValue;
   };
@@ -283,7 +274,6 @@ function setupEditableSelectInput(textarea) {
   
   let options = getCurrentOptions();
   let selectedIndex = -1;
-  
   textarea.addEventListener('focus', () => {showDropdown();});
   textarea.addEventListener('input', () => {showDropdown();});
   textarea.addEventListener('blur', () => {
@@ -304,7 +294,6 @@ function setupEditableSelectInput(textarea) {
   
   textarea.addEventListener('keydown', (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
-    
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
@@ -321,9 +310,7 @@ function setupEditableSelectInput(textarea) {
     }
   });
   
-  document.addEventListener('click', (e) => {
-    if (!wrapper.contains(e.target)) {hideDropdown();}
-  });
+  document.addEventListener('click', (e) => {if (!wrapper.contains(e.target)) {hideDropdown();}});
   
   async function deleteOption(optionValue) {
     const confirmed = await window.notificationManager.confirm(`Bạn có chắc muốn xóa "${optionValue}"?`);
@@ -341,12 +328,7 @@ function setupEditableSelectInput(textarea) {
   function showDropdown() {
     const searchText = textarea.value.toLowerCase();
     const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchText));
-    
-    if (filteredOptions.length === 0) {
-      hideDropdown();
-      return;
-    }
-    
+    if (filteredOptions.length === 0) {hideDropdown(); return;}
     dropdown.innerHTML = filteredOptions.map((opt, index) => {
       return `
         <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
@@ -358,7 +340,6 @@ function setupEditableSelectInput(textarea) {
     
     dropdown.style.display = 'block';
     selectedIndex = -1;
-    
     dropdown.querySelectorAll('.dropdown-item').forEach(item => {
       item.addEventListener('click', () => {
         textarea.value = item.getAttribute('data-value');
@@ -378,11 +359,7 @@ function setupEditableSelectInput(textarea) {
     });
   }
   
-  function hideDropdown() {
-    dropdown.style.display = 'none';
-    selectedIndex = -1;
-  }
-  
+  function hideDropdown() {dropdown.style.display = 'none'; selectedIndex = -1;}
   function updateSelection(items) {
     items.forEach((item, index) => {
       if (index === selectedIndex) {
@@ -398,11 +375,9 @@ function setupEditableSelectInput(textarea) {
 function setupCustomSelectInput(input) {
   const wrapper = input.closest('.custom-select-wrapper');
   if (!wrapper) return;
-  
   const dropdown = wrapper.querySelector('.custom-select-dropdown');
   const arrow = wrapper.querySelector('.custom-select-arrow');
   if (!dropdown) return;
-  
   const options = JSON.parse(input.getAttribute('data-options') || '[]');
   let selectedIndex = -1;
   let isOpen = false;
@@ -422,9 +397,7 @@ function setupCustomSelectInput(input) {
       showDropdown();
       return;
     }
-    
     const items = dropdown.querySelectorAll('.select-option');
-    
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
@@ -443,7 +416,6 @@ function setupCustomSelectInput(input) {
   });
   
   document.addEventListener('click', (e) => {if (!wrapper.contains(e.target)) {hideDropdown();}});
-  
   function showDropdown() {
     const currentValue = input.value;
     dropdown.innerHTML = options.map((opt, index) => {
@@ -462,7 +434,6 @@ function setupCustomSelectInput(input) {
     if (selectedIndex < 0) selectedIndex = 0;
     const items = dropdown.querySelectorAll('.select-option');
     if (items[selectedIndex]) {items[selectedIndex].scrollIntoView({ block: 'nearest' });}
-    
     dropdown.querySelectorAll('.select-option').forEach(item => {
       item.addEventListener('click', () => {
         const value = item.getAttribute('data-value');
@@ -503,7 +474,6 @@ function setupCurrencyLikeInput(el, textKey) {
       return;
     }
     e.target.value = window.formatWithCommas?.(value) || value;
-    
     if (window.numberToVietnameseWords) {
       const moneyText = window.numberToVietnameseWords(value);
       if (textField && moneyText) {textField.value = moneyText;}
@@ -517,7 +487,6 @@ function setupCurrencyLikeInput(el, textKey) {
 function setupCurrencyInput(el) {
   const ph = el.getAttribute('data-ph');
   const textKey = `${ph}TXT`;
-  
   let textField = document.querySelector(`[data-ph="${textKey}"]`);
   if (!textField) {
     textField = document.createElement('input');
@@ -534,7 +503,6 @@ function setupCurrencyInput(el) {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-    
     let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
     if (!aliasTextField) {
       aliasTextField = document.createElement('input');
@@ -558,7 +526,6 @@ function setupMoneyInput(el) {
 function setupCompassInput(el) {
   const ph = el.getAttribute('data-ph');
   const textKey = `${ph}TXT`;
-  
   let textField = document.querySelector(`[data-ph="${textKey}"]`);
   if (!textField) {
     textField = document.createElement('input');
@@ -583,7 +550,6 @@ function setupCompassInput(el) {
       const suffix = match ? match[2] : '';
       const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
       let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
-      
       if (!aliasTextField) {
         aliasTextField = document.createElement('input');
         aliasTextField.type = 'hidden';
@@ -674,7 +640,6 @@ function setupLandTypeInput(el, id) {
     });
     return;
   }
-
   el.dataset.landTypeSetup = 'true';
   const landKeys = window.landTypeMap ? sortLandTypeKeys(Object.keys(window.landTypeMap)) : [];
   const getSelectedCodes = (value) => value.split("+").map(s => s.trim().toUpperCase()).filter(Boolean);
@@ -682,7 +647,6 @@ function setupLandTypeInput(el, id) {
     const beforeCursor = value.slice(0, cursorPos);
     return (beforeCursor.split("+").pop() || "").toUpperCase();
   };
-
   const navigator = createDropdownNavigator(dropdown);
   const updateDropdown = (query) => {
     if (!dropdown || !el) return;
@@ -745,7 +709,6 @@ function setupHTSDInput(fieldWrapper, inputId) {
   const privateInput = fieldWrapper.querySelector('input[data-htsd-type="private"]');
   if (!hiddenInput || !loai1Toggle || !loai2Toggle || !loai1Content || !loai2Content || !selectInput || !commonInput || !privateInput) {return;}
   if (selectInput && selectInput.classList.contains('editable-select-input')) {window.setupEditableSelectInput(selectInput);}
-  
   const updateHiddenValue = () => {
     const loai1Value = selectInput.value.trim();
     const parts = [loai1Value, commonInput.value, privateInput.value].filter(Boolean);
@@ -753,7 +716,6 @@ function setupHTSDInput(fieldWrapper, inputId) {
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  
   const toggleContent = (toggle, content, otherToggle, otherContent) => {
     const wasActive = toggle.classList.contains('active');
     if (!wasActive) {
@@ -778,11 +740,9 @@ function setupHTSDInput(fieldWrapper, inputId) {
 
 function fillHTSDField(groupData, targetSuffix) {
   const htsdFields = Object.keys(groupData).filter(key => key.match(/^HTSD_dat[A-Z]*\d*$/));
-  
   htsdFields.forEach(sourceFieldName => {
     let htsdData = groupData[sourceFieldName];
     if (!htsdData) return;
-    
     let value, printMode;
     if (typeof htsdData === 'object' && htsdData !== null) {
       value = htsdData.value;
@@ -791,15 +751,12 @@ function fillHTSDField(groupData, targetSuffix) {
       value = htsdData;
       printMode = null;
     } else {return;}
-
     if (!value) return;
-    
     let fieldName;
     const match = sourceFieldName.match(/^(HTSD_dat[A-Z]*)(\d*)$/);
     if (match) {
       const baseName = match[1];
       const existingSuffix = match[2];
-      
       if (targetSuffix && !existingSuffix) {
         fieldName = `${baseName}${targetSuffix}`;
       } else {
@@ -808,10 +765,8 @@ function fillHTSDField(groupData, targetSuffix) {
     } else {
       fieldName = sourceFieldName;
     }
-    
     const htsdContainer = document.querySelector(`[data-field-name="${fieldName}"]`);
     if (!htsdContainer) return;
-    
     const loai1Toggle = htsdContainer.querySelector('.htsd-toggle-loai1');
     const loai2Toggle = htsdContainer.querySelector('.htsd-toggle-loai2');
     const loai1Content = htsdContainer.querySelector('.htsd-loai1-content');
@@ -819,13 +774,10 @@ function fillHTSDField(groupData, targetSuffix) {
     const selectInput = htsdContainer.querySelector('.htsd-select');
     const commonInput = htsdContainer.querySelector('input[data-htsd-type="common"]');
     const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
-
     if (!selectInput || !commonInput || !privateInput) return;
-    
     const parts = value.split('|');
     const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
     const numbers = parts.filter(p => !isNaN(parseFloat(p)));
-    
     if (textPart) {
       selectInput.value = textPart;
       selectInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -838,16 +790,13 @@ function fillHTSDField(groupData, targetSuffix) {
       privateInput.value = numbers[1];
       privateInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    
     const hiddenInput = htsdContainer.querySelector('input[type="hidden"]');
     if (hiddenInput) hiddenInput.value = value;
-    
     const toggleMap = {
       'loai1': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, false],
       'loai2': [loai2Toggle, loai2Content, true, loai1Toggle, loai1Content, false],
       'both': [loai1Toggle, loai1Content, true, loai2Toggle, loai2Content, true]
     };
-    
     if (printMode && toggleMap[printMode]) {
       const [t1, c1, s1, t2, c2, s2] = toggleMap[printMode];
       t1?.classList.toggle('active', s1);
@@ -887,7 +836,6 @@ function setupFlatpickr(selector, config = {}) {
     inputs.forEach((input) => {
       if (input._flatpickr) input._flatpickr.destroy();
       const flatpickrConfig = {allowInput: true, locale: defaultLocale, ...config};
-      
       if (config.enableTime) {
         input._flatpickr = flatpickr(input, flatpickrConfig);
       } else {
@@ -922,10 +870,7 @@ function setupDatePickers() {
       }
       const raw = (instance.input.value || "").trim();
       const yearOnly = raw.match(/^(\d{4})$/);
-      if (yearOnly) {
-        instance.input.value = yearOnly[1];
-        return;
-      }
+      if (yearOnly) {instance.input.value = yearOnly[1]; return;}
       const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       if (m) {
         const dd = m[1].padStart(2, "0");
@@ -971,7 +916,6 @@ function setupDatetimeInputs() {
           hourLabel.style.cssText = 'display: inline-block !important; visibility: visible !important; opacity: 1 !important;';
           hourWrapper.parentNode.appendChild(hourLabel);
         }
-        
         if (minuteWrapper && !minuteWrapper.parentNode.querySelector('.time-label-minute')) {
           minuteWrapper.type = 'number';
           minuteWrapper.addEventListener('focus', function() {this.select();});
@@ -1153,7 +1097,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
   villageInput._selectedFromDropdown = false;
-  
   const villageHandler = () => {
     if (!addressSetup.selectedWard) return;
     const query = villageInput.value.trim();
@@ -1182,7 +1125,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   villageInput.addEventListener('blur', async () => {
     const enteredValue = villageInput.value.trim();
     if (!enteredValue || !addressSetup.selectedWard) return;
-    
     const existingVillages = addressSetup.selectedWard.villages || [];
     const villageExists = existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase());
     if (villageInput._selectedFromDropdown || villageExists) {return;}
@@ -1228,10 +1170,7 @@ function setupTabNavigation() {
           let hasNextField = false;
           for (let i = currentIndex + 1; i < focusableInputs.length; i++) {
             const rect = focusableInputs[i].getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-              hasNextField = true;
-              break;
-            }
+            if (rect.width > 0 && rect.height > 0) {hasNextField = true; break;}
           }
           if (!hasNextField) {
             e.preventDefault();

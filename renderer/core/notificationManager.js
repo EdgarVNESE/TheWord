@@ -16,7 +16,6 @@
       const notification = document.createElement('div');
       notification.className = `notification notification-${type}`;
       const icon = this.getIcon(type);
-      
       let actionButton = '';
       if (action && action.label && action.callback) {
         actionButton = `<button class="notification-action-btn" data-action="true">${this.escapeHtml(action.label)}</button>`;
@@ -35,20 +34,14 @@
       if (action && action.callback) {
         const actionBtn = notification.querySelector('[data-action="true"]');
         if (actionBtn) {
-          actionBtn.onclick = (e) => {
-            e.stopPropagation();
-            action.callback();
-          };
+          actionBtn.onclick = (e) => {e.stopPropagation(); action.callback();};
         }
       }
       
       this.container.appendChild(notification);
       setTimeout(() => notification.classList.add('show'), 10);
       if (duration > 0) {
-        setTimeout(() => {
-          notification.classList.remove('show');
-          setTimeout(() => notification.remove(), 300);
-        }, duration);
+        setTimeout(() => {notification.classList.remove('show'); setTimeout(() => notification.remove(), 300);}, duration);
       }
       return notification;
     }
@@ -74,10 +67,7 @@
         `;
         document.body.appendChild(modal);
         setTimeout(() => modal.classList.add('show'), 10);
-        const close = () => {
-          modal.classList.remove('show');
-          setTimeout(() => modal.remove(), 300);
-        };
+        const close = () => {modal.classList.remove('show'); setTimeout(() => modal.remove(), 300);};
         modal.querySelector('.notification-btn-cancel').onclick = () => {
           close();
           if (onCancel) onCancel();

@@ -18,7 +18,6 @@
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const currentProfileId = window.profileManager?.getSelectedProfileId();
     const dataSourceMap = new Map();
-    
     Object.keys(allProfiles).forEach(commune => {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') return;
@@ -34,12 +33,10 @@
           if (groupFilter === 'LEGAL' && !groupKey.startsWith('LEGAL')) return;
           if (groupFilter === 'CONTRACT' && !groupKey.startsWith('CONTRACT')) return;
           if (groupFilter === 'HOME' && groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
-          
           let actualData = groupData;
           let sourceCommune = commune;
           let sourceProfile = profile;
           let sourceGroupKey = groupKey;
-          
           if (groupData.fromProfile && groupData.sourceGroup) {
             sourceCommune = groupData.fromProfile.commune;
             sourceProfile = groupData.fromProfile.profile;
@@ -53,7 +50,6 @@
           const fieldValue = actualData[fieldName] || '';
           if (!fieldValue) return;
           const fieldValueProcessed = matchType === 'fuzzy' ? fieldValue.toLowerCase().trim() : fieldValue.toString().trim();
-          
           let similarity = 0;
           if (matchType === 'fuzzy') {
             if (fieldValueProcessed === searchProcessed) {
@@ -145,7 +141,6 @@
           </div>
           <div class="data-suggestion-modal-body">
             <p class="suggestion-hint">Tìm thấy ${results.length} dữ liệu tương tự. Chọn dữ liệu để điền vào form:</p>
-        
             <div class="suggestion-filter">
               <label for="communeFilter">🏘️ Lọc theo xã:</label>
               <select id="communeFilter" class="commune-filter-select">
@@ -154,7 +149,6 @@
               </select>
               <span class="filter-count" id="filterCount">(${results.length} kết quả)</span>
             </div>
-            
             <div class="suggestion-list" id="suggestionList">
               ${results.map((result, index) => renderSuggestionItem(result, index, matchField)).join('')}
             </div>
@@ -165,7 +159,6 @@
         </div>
       </div>
     `;
-
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
@@ -190,7 +183,6 @@
           closeModal();
         });
       });
-      
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         if (window.requestIdleCallback) {
           window.requestIdleCallback(() => {
@@ -203,7 +195,6 @@
         }
       }
     };
-    
     communeFilter.addEventListener('change', updateSuggestionList);
     const closeModal = () => {modalContainer.remove();};
     closeBtn.addEventListener('click', closeModal);
@@ -216,7 +207,6 @@
     const data = result.data;
     let displayFields;
     let additionalInfo = '';
-    
     if (matchField === 'Name') {
       displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso') {
@@ -248,7 +238,6 @@
     const sourceInfo = `${result.commune}/${result.profile}`;
     const usedInProfilesFiltered = [...new Set(result.usedInProfiles)].filter(profile => profile !== sourceInfo).sort();
     const profileList = usedInProfilesFiltered.join(', ');
-    
     return `
       <div class="data-suggestion-item">
         <div class="data-suggestion-item-header">
@@ -275,14 +264,11 @@
     if (bcnBncnCache.has(cacheKey)) {return bcnBncnCache.get(cacheKey);}
     const allProfiles = window.profileManager?.getAllProfiles() || {};
     const metadata = window.profileManager?.getProfileMetadata() || {};
-    
     let latestProfileWithBCNBNCN = null;
     let latestTimeWithBCNBNCN = 0;
     let latestProfileAny = null;
     let latestTimeAny = 0;
-    
     const bcnBncnTemplatePatterns = ['chuyển nhượng','tặng cho','hợp đồng chuyển nhượng','hợp đồng tặng cho','hđ chuyển nhượng'];
-    
     for (const commune in allProfiles) {
       const communeData = allProfiles[commune];
       if (!communeData || typeof communeData !== 'object') continue;
@@ -303,7 +289,6 @@
             }
           }
         }
-        
         if (!usesThisLand) continue;
         const profileMeta = metadata[commune]?.[profile];
         const createdAt = profileMeta?.createdAt || 0;
@@ -316,7 +301,6 @@
             const groupMappings = profileMeta.wordFiles[wordFile];
             const hasInfo = Object.keys(groupMappings).some(key => key.startsWith('INFO'));
             if (!hasInfo) continue;
-          
             let hasBCN = false;
             let hasBNCN = false;
             for (const key in groupMappings) {
@@ -334,19 +318,16 @@
             }
           }
         }
-        
         if (hasBCNBNCNFile && createdAt > latestTimeWithBCNBNCN) {
           latestTimeWithBCNBNCN = createdAt;
           latestProfileWithBCNBNCN = { commune, profile };
         }
-        
         if (createdAt > latestTimeAny) {
           latestTimeAny = createdAt;
           latestProfileAny = { commune, profile };
         }
       }
     }
-    
     const result = latestProfileWithBCNBNCN || latestProfileAny;
     bcnBncnCache.set(cacheKey, result);
     clearOldCache();
@@ -364,7 +345,6 @@
         bcnBncnCache.set(cacheKey, result);
         return result;
       }
-      
       const metadata = window.profileManager?.getProfileMetadata() || {};
       const profileMetadata = metadata[commune]?.[profileName];
       if (profileMetadata?.wordFiles) {
@@ -381,19 +361,15 @@
           if (bcnPlaceholders.length === 0 || bncnPlaceholders.length === 0) continue;
           let hasBCN = false;
           let hasBNCN = false;
-  
           for (const key in groupMappings) {
             if (bcnPlaceholders.includes(key)) hasBCN = true;
             if (bncnPlaceholders.includes(key)) hasBNCN = true;
             if (hasBCN && hasBNCN) break;
           }
-          
           if (!hasBCN || !hasBNCN) continue;
-          
           for (const key in groupMappings) {
             const mappedKey = groupMappings[key];
             let actualData = profileData[mappedKey];
-            
             if (actualData && actualData.fromProfile && actualData.sourceGroup) {
               const refCommune = actualData.fromProfile.commune;
               const refProfile = actualData.fromProfile.profile;
@@ -401,7 +377,6 @@
               const refProfileData = allProfiles[refCommune]?.[refProfile];
               if (refProfileData && refProfileData[refGroup]) {actualData = refProfileData[refGroup];}
             }
-            
             if (actualData && actualData.Name) {
               if (bcnPlaceholders.includes(key) && !result.bcn) {result.bcn = actualData.Name;}
               else if (bncnPlaceholders.includes(key) && !result.bncn) {result.bncn = actualData.Name;}
@@ -449,7 +424,6 @@
   function loadBCNBNCNInfo(result, index) {
     const container = document.getElementById(`bcn-bncn-${index}`);
     if (!container) return;
-    
     const button = document.createElement('button');
     button.className = 'btn btn-sm btn-secondary';
     button.style.cssText = 'font-size: 11px; padding: 2px 8px; margin-top: 4px;';
@@ -457,7 +431,6 @@
     button.onclick = async function() {
       button.disabled = true;
       button.textContent = 'Đang tải...';
-
       try {
         const latestProfile = findLatestProfileUsingLandInfo(result.commune, result.profile, result.groupKey);
         if (!latestProfile) {
@@ -467,10 +440,7 @@
         const bcnBncnInfo = await findBCNandBNCN(latestProfile.commune, latestProfile.profile);
         if (bcnBncnInfo.bcn || bcnBncnInfo.bncn) {
             const isSourceProfile = latestProfile.commune === result.commune && latestProfile.profile === result.profile;
-            const profileLabel = isSourceProfile ? 
-              'Thông tin từ hồ sơ nguồn:' : 
-              `Đang dùng trong: ${latestProfile.commune}/${latestProfile.profile}`;
-            
+            const profileLabel = isSourceProfile ? 'Thông tin từ hồ sơ nguồn:' : `Đang dùng trong: ${latestProfile.commune}/${latestProfile.profile}`;
             let html = `<div style="font-size: 11px; color: #666; margin-bottom: 4px; font-style: italic;">${profileLabel}</div>`;
             html += '<div style="display: flex; flex-direction: column; gap: 4px;">';
             
@@ -503,30 +473,10 @@
 
   function getFieldLabel(field) {
     const labels = {
-      Name: 'Họ và tên',
-      GT: 'Giới tính',
-      Date: 'Ngày sinh',
-      CCCD: 'Số CCCD',
-      Noi_cap: 'Nơi cấp',
-      Ngay_cap: 'Ngày cấp',
-      Noi_tt: 'Địa chỉ thường trú',
-      GCN_so: 'Quyền sử dụng',
-      S_vaoso: 'Số vào sổ',
-      Noi_capG: 'Nơi cấp giấy',
-      Ngay_capG: 'Ngày cấp giấy',
-      TDCSPL: 'Thay đổi cơ sở pháp lý',
-      TDS: 'Thửa số',
-      TBD: 'Tờ bản đồ',
-      S: 'Diện tích',
-      THSD_dat: 'Thời hạn sử dụng đất',
-      MDSD_dat: 'Mục đích sử dụng đất(Loại đất)',
-      AddressD: 'Địa chỉ thửa đất',
-      NamePG: 'Họ và tên',
-      GenderPG: 'Giới tính',
-      Chuc_Vu: 'Chức vụ',
-      Noi_XN: 'Nơi xác nhận',
-      Dia_Chi: 'Địa chỉ',
-      Money: 'Giá chuyển nhượng'
+      Name: 'Họ và tên', GT: 'Giới tính', Date: 'Ngày sinh', CCCD: 'Số CCCD', Noi_cap: 'Nơi cấp', Ngay_cap: 'Ngày cấp', Noi_tt: 'Địa chỉ thường trú',
+      GCN_so: 'Quyền sử dụng', S_vaoso: 'Số vào sổ', Noi_capG: 'Nơi cấp giấy', Ngay_capG: 'Ngày cấp giấy', TDCSPL: 'Thay đổi cơ sở pháp lý',
+      TDS: 'Thửa số', TBD: 'Tờ bản đồ', S: 'Diện tích', THSD_dat: 'Thời hạn sử dụng đất', MDSD_dat: 'Mục đích sử dụng đất(Loại đất)', AddressD: 'Địa chỉ thửa đất',
+      NamePG: 'Họ và tên', GenderPG: 'Giới tính', Chuc_Vu: 'Chức vụ', Noi_XN: 'Nơi xác nhận', Dia_Chi: 'Địa chỉ'
     };
     return labels[field] || field;
   }
@@ -537,7 +487,6 @@
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
-    
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
@@ -546,11 +495,9 @@
         sourceData: data
       });
     }
-    
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
-      const groupType = result.matchField === 'NamePG' ? 'HOME' : 
-                       result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
+      const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
       showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
     }
   }
@@ -580,7 +527,6 @@
     const isTDSField = /^TDS\d*$/.test(fieldName);
     const isTBDField = /^TBD\d*$/.test(fieldName);
     const isSField = /^S\d*$/.test(fieldName) && !fieldName.match(/^S[A-Z]/);
-    
     if (!isNameField && !isGCN_soField && !isNamePGField && !isS_vaosoField && !isTDSField && !isTBDField && !isSField) return;
     inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce((value) => {
@@ -653,9 +599,7 @@
     observer.observe(document.body, {childList: true, subtree: true});
     return observer;
   }
-
   function clearCache() {bcnBncnCache.clear();}
-  
   if (typeof window !== 'undefined') {
     window.dataSuggestion = {findSimilarByField, findSimilarByName, findSimilarByGCN_so, findSimilarByNamePG, findSimilarByLandField, findSimilarByLegalField, findSimilarByContractField,
       setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal, clearCache

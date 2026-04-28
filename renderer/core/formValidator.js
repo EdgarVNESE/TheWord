@@ -11,10 +11,7 @@ function validateForm() {
   const htsdErrors = validateHTSDFields(formData);
   errors.push(...htsdErrors);
   
-  if (errors.length > 0) {
-    displayValidationErrors(errors);
-    return false;
-  }
+  if (errors.length > 0) {displayValidationErrors(errors); return false;}
   return true;
 }
 
@@ -26,15 +23,9 @@ function validateHTSDFields(formData) {
   Object.keys(formData).forEach(key => {
     if ((key === 'HTSD_dat' || key.match(/^HTSD_dat[A-Z]*\d*$/))) {
       const fieldElement = document.querySelector(`[data-field-name="${key}"]`);
-      if (!fieldElement) {
-        return;
-      }
-      
+      if (!fieldElement) {return;}
       const fieldInfo = phMapping[key];
-      if (fieldInfo && fieldInfo.group && !enabledGroups.has(fieldInfo.group)) {
-        return;
-      }
-      
+      if (fieldInfo && fieldInfo.group && !enabledGroups.has(fieldInfo.group)) {return;}
       if (typeof formData[key] === 'object' && formData[key] !== null) {
         const htsdData = formData[key];
         if (htsdData.printMode === 'both') {
@@ -69,7 +60,6 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
   for (const mapping of fieldMappings) {
     if (!templateGroups.includes(mapping.group)) {continue;}
     if (!enabledGroups.has(mapping.group)) {continue;}
-    
     const schema = fieldSchemas[mapping.schema];
     if (!schema || !schema.fields) {continue;}
     for (let i = 0; i < mapping.subgroups.length; i++) {
@@ -79,7 +69,6 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
       if (!visibleSubgroups.has(subgroupId)) {continue;}
       const subgroupElement = document.querySelector(`[data-subgroup-id="${subgroupId}"]`);
       if (!subgroupElement) {continue;}
-    
       const suffix = mapping.suffixes ? mapping.suffixes[i] : '';
       for (const field of schema.fields) {
         if (field.hidden === true || field.hidden === "true") continue;
@@ -87,7 +76,6 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
         const fieldName = suffix ? `${field.name}${suffix}` : field.name;
         if (!allPlaceholders.has(fieldName)) {continue;}
         const fieldValue = formData[fieldName];
-        
         if (field.type === 'address-select') {
           const isAddressValid = validateAddressField(fieldName, fieldValue);
           if (!isAddressValid) {
@@ -100,7 +88,6 @@ function validateFormData(formData, fieldMappings, fieldSchemas, templateGroups)
           }
           continue;
         }
-        
         const isEmpty = !fieldValue || (typeof fieldValue === 'string' && fieldValue.trim() === '') || (Array.isArray(fieldValue) && fieldValue.length === 0);
         if (isEmpty) {
           errors.push({
@@ -136,7 +123,6 @@ function validateAddressField(fieldName, fieldValue) {
       return true;
     }
   }
-  
   if (!fieldValue || fieldValue.trim() === '') {return false;}
   const parts = fieldValue.split(',').map(p => p.trim()).filter(p => p);
   return parts.length >= 2;
@@ -314,7 +300,6 @@ function switchToTab(groupKey) {
   document.querySelectorAll('.form-section').forEach(section => {section.classList.remove('active');});
   const targetSection = document.getElementById(`section-${groupKey}`);
   if (targetSection) {targetSection.classList.add('active');}
-  
   setTimeout(() => {
     if (typeof window.setupReuseDataListeners === 'function') {window.setupReuseDataListeners();}
     if (typeof window.setupAllSuggestions === 'function') {window.setupAllSuggestions();}
@@ -346,9 +331,5 @@ function validateField(fieldName, value) {
   return true; 
 }
 
-if (typeof window !== 'undefined') {
-  window.validateForm = validateForm;
-  window.validateFormData = validateFormData;
-  window.validateField = validateField;
-}
+if (typeof window !== 'undefined') {window.validateForm = validateForm; window.validateFormData = validateFormData; window.validateField = validateField;}
 if (typeof module !== 'undefined' && module.exports) {module.exports = {validateForm, validateFormData, validateField};}

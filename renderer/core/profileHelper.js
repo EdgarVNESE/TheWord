@@ -4,7 +4,6 @@
   function getCurrentProfileInfo() {
     const selectedId = window.profileManager?.getSelectedProfileId?.();
     if (!selectedId || !selectedId.commune || !selectedId.profile) {return null;}
-    
     return {
       commune: selectedId.commune,
       profile: selectedId.profile,
@@ -16,7 +15,6 @@
   function getAllProfilesList() {
     const profiles = window.profileManager?.getAllProfiles?.() || {};
     const list = [];
-    
     Object.keys(profiles).forEach(commune => {
       const communeProfiles = profiles[commune];
       Object.keys(communeProfiles).forEach(profileName => {
@@ -48,7 +46,6 @@
   }
   
   function validateCommune(commune) {return PREDEFINED_COMMUNES.includes(commune);}
-  
   function getNextProfileNameForCommune(commune) {
     if (!validateCommune(commune)) {return null;}
     const communeProfiles = window.profileManager?.getCommuneProfiles?.(commune) || {};
@@ -74,15 +71,8 @@
   }
   
   if (typeof window !== "undefined") {
-    window.profileHelper = {
-      getPredefinedCommunes,
-      getCurrentProfileInfo,
-      getAllProfilesList,
-      switchToProfile,
-      createNewProfile,
-      deleteProfile,
-      validateCommune,
-      getNextProfileNameForCommune
+    window.profileHelper = {getPredefinedCommunes, getCurrentProfileInfo, getAllProfilesList, switchToProfile,
+      createNewProfile, deleteProfile, validateCommune, getNextProfileNameForCommune
     };
   }
 })();

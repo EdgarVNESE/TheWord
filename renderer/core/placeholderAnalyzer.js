@@ -10,13 +10,11 @@
           groups: {}
         };
       }
-
       const expandedPlaceholders = [...placeholders];
       if (placeholders.includes('Ngay_Full')) {
         if (!expandedPlaceholders.includes('Dia_Chi')) {expandedPlaceholders.push('Dia_Chi');}
         if (!expandedPlaceholders.includes('Ngay')) {expandedPlaceholders.push('Ngay');}
       }
-
       const patterns = this.identifyPatterns(expandedPlaceholders);
       const groups = this.groupPlaceholders(expandedPlaceholders);
       return {placeholders: expandedPlaceholders, patterns, groups};
@@ -28,7 +26,6 @@
       };
     }
   }
-
     identifyPatterns(placeholders) {
     const withSuffix = new Map();
     const withoutSuffix = [];
@@ -50,7 +47,6 @@
     }
     return {withSuffix, withoutSuffix};
   }
-
     groupPlaceholders(placeholders) {
     const grouped = {};
     const pattern = /^([A-Za-z_]+?)(\d+)?$/;
@@ -79,12 +75,10 @@
       if (match) {return { baseName: match[1], suffix: match[2] };}
       return { baseName: baseWithSuffix, suffix: null };
     }
-    
     const match = placeholder.match(/^([A-Za-z_]+?)(\d+)$/);
     if (match) {return { baseName: match[1], suffix: match[2] };}
     return { baseName: placeholder, suffix: null };
   }
-
     findGroupFromFieldSchemas(baseName, fieldSchemas) {
       for (const [schemaName, schema] of Object.entries(fieldSchemas)) {
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
@@ -92,7 +86,6 @@
       }
       return null;
     }
-
     createNewSubgroup(group, suffix, fieldMapping) {
     const firstSubgroup = fieldMapping.subgroups[0];
     const label = firstSubgroup.label;

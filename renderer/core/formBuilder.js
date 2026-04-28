@@ -16,7 +16,6 @@
           </div>
         `;
       }
-
       const inputType = (type === 'date' || type === 'number') ? 'text' : type;
       return `
         <div class="${className}-field${widthClass}">
@@ -28,12 +27,10 @@
     static buildPersonFormFields(mode = 'add', personData = {}) {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
-      
       if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
         console.error('baseConfig not loaded');
         return '';
       }
-      
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
       const fields = personalInfoFields
@@ -41,15 +38,11 @@
         .map(fieldDef => {
           const fieldId = `${prefix}${fieldDef.name}`;
           const fieldValue = data[fieldDef.name] || fieldDef.defaultValue || '';
-          const field = {
-            type: fieldDef.type,
-            id: fieldId,
-            label: fieldDef.label,
-            value: fieldValue,
+          const field = {type: fieldDef.type, id: fieldId,
+            label: fieldDef.label, value: fieldValue,
             placeholder: fieldDef.placeholder || `Nhập ${fieldDef.label.toLowerCase()}`,
             required: fieldDef.required || false
           };
-          
           if (fieldDef.type === 'select' && fieldDef.options) {
             field.options = fieldDef.options.map(opt => ({value: opt,label: opt}));
           }
@@ -77,12 +70,10 @@
     static collectPersonFormData(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = {};
-      
       if (!window.baseConfig || !window.baseConfig.fieldSchemas || !window.baseConfig.fieldSchemas.PersonalInfo) {
         console.error('baseConfig not loaded');
         return data;
       }
-      
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
       personalInfoFields

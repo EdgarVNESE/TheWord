@@ -1,9 +1,6 @@
 (function() {
   class ConfigManager {
-    constructor() {
-      this.configCache = new Map();
-    }
-
+    constructor() {this.configCache = new Map();}
     async readConfig(folderPath) {
       try {
         if (!folderPath || typeof folderPath !== 'string') {throw new Error('Invalid folder path');}

@@ -1,8 +1,5 @@
 class LandPriceManager {
-  constructor() {
-    this.landPrices = [];
-  }
-
+  constructor() {this.landPrices = [];}
   async init() {
     try {
       await this.loadFromStorage();
@@ -55,7 +52,6 @@ class LandPriceManager {
         roadFrom: landPriceData.roadFrom || '', 
         roadTo: landPriceData.roadTo || ''
       };
-
       this.landPrices.push(newLandPrice);
       await this.saveToStorage();
       return newLandPrice;
@@ -68,15 +64,8 @@ class LandPriceManager {
   async updateLandPrice(id, updates) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
-      if (index === -1) {
-        throw new Error('Land price not found');
-      }
-
-      this.landPrices[index] = {
-        ...this.landPrices[index],
-        ...updates
-      };
-
+      if (index === -1) {throw new Error('Land price not found');}
+      this.landPrices[index] = {...this.landPrices[index],...updates};
       await this.saveToStorage();
       return this.landPrices[index];
     } catch (error) {
@@ -136,8 +125,7 @@ class LandPriceManager {
   getUnitsByLandType(landType) {return this.landPrices.filter(lp => lp.landType.toLowerCase() === landType.toLowerCase());}
   getSubUnitsByCommune(commune, landType) {
     return this.landPrices.filter(lp => 
-      lp.commune.toLowerCase() === commune.toLowerCase() &&
-      lp.landType.toLowerCase() === landType.toLowerCase() && lp.subUnit
+      lp.commune.toLowerCase() === commune.toLowerCase() && lp.landType.toLowerCase() === landType.toLowerCase() && lp.subUnit
     );
   }
 
