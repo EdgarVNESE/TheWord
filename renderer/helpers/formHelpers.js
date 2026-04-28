@@ -198,7 +198,7 @@ function refreshAllReuseDropdowns() {
         const actualFileName = group.fileName || '';
         const actualSourceGroupKey = group.groupKey;
         optionsHtml += `
-          <div class="reuse-option" data-value="${actualSourceGroupKey}" data-file-name="${actualFileName}" data-source-group-key="${actualSourceGroupKey}">
+          <div class="reuse-option" data-value="${actualFileName}|${actualSourceGroupKey}" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">
             <span>${finalDisplayName}</span>
             <div class="reuse-option-actions">
               <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>

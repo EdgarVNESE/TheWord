@@ -75,6 +75,112 @@
     return withoutTimestamp;
   }
 
+  // Extract core identity fields from config dynamically
+  function extractCoreFieldsFromConfig() {
+    const coreFields = {};
+    
+    try {
+      const config = window.stateManager?.getRenderParams?.()?.config;
+      if (!config || !config.fieldSchemas) {
+        console.warn('[SessionStorage] Config not available, using fallback core fields');
+        return {
+          'LEGAL': ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'],
+          'INFO': ['TDS', 'TBD', 'AddressD', 'Dchi_dat'],
+          'MEN': ['Name', 'CCCD', 'Date'],
+          'CONTRACT': ['CTDV', 'Money'],
+          'ASSET': ['Ten_TS', 'Loai_TS'],
+          'HOME': ['NamePG', 'Chuc_Vu']
+        };
+      }
+      
+      // Map schema names to group types
+      const schemaToGroupType = {
+        'LegalInfo': 'LEGAL',
+        'LandInfo': 'INFO',
+        'PersonalInfo': 'MEN',
+        'ContractInfo': 'CONTRACT',
+        'AssetInfo': 'ASSET',
+        'PageInfo': 'HOME'
+      };
+      
+      // Extract required fields from each schema
+      for (const [schemaName, schemaData] of Object.entries(config.fieldSchemas)) {
+        const groupType = schemaToGroupType[schemaName];
+        if (!groupType) continue;
+        
+        const requiredFields = schemaData.fields
+          .filter(field => field.required === true)
+          .map(field => field.name);
+        
+        // If no required fields, use first few important fields as fallback
+        if (requiredFields.length === 0) {
+          const importantFields = schemaData.fields
+            .filter(field => !field.hidden && field.order <= 5)
+            .slice(0, 3)
+            .map(field => field.name);
+          coreFields[groupType] = importantFields;
+        } else {
+          coreFields[groupType] = requiredFields;
+        }
+      }
+      
+      return coreFields;
+    } catch (error) {
+      console.error('[SessionStorage] Error extracting core fields:', error);
+      return {
+        'LEGAL': ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'],
+        'INFO': ['TDS', 'TBD', 'AddressD', 'Dchi_dat'],
+        'MEN': ['Name', 'CCCD', 'Date'],
+        'CONTRACT': ['CTDV', 'Money'],
+        'ASSET': ['Ten_TS', 'Loai_TS'],
+        'HOME': ['NamePG', 'Chuc_Vu']
+      };
+    }
+  }
+
+  function getGroupTypeFromKey(groupKey) {
+    const withoutTimestamp = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
+    if (withoutTimestamp.startsWith('LEGAL')) return 'LEGAL';
+    if (withoutTimestamp.startsWith('INFO')) return 'INFO';
+    if (withoutTimestamp.startsWith('MEN')) return 'MEN';
+    if (withoutTimestamp.startsWith('CONTRACT')) return 'CONTRACT';
+    if (withoutTimestamp.startsWith('ASSET')) return 'ASSET';
+    if (withoutTimestamp.startsWith('HOME')) return 'HOME';
+    return null;
+  }
+
+  function isSameEntity(data1, data2, groupType) {
+    const CORE_IDENTITY_FIELDS = extractCoreFieldsFromConfig();
+    
+    if (!groupType || !CORE_IDENTITY_FIELDS[groupType]) {
+      return false;
+    }
+
+    const coreFields = CORE_IDENTITY_FIELDS[groupType];
+    const normalized1 = normalizeDataForComparison(data1 || {});
+    const normalized2 = normalizeDataForComparison(data2 || {});
+
+    // Check if at least one core field has value in both
+    let hasAnyCommonValue = false;
+    
+    for (const field of coreFields) {
+      const val1 = normalized1[field];
+      const val2 = normalized2[field];
+      
+      // If both have this field
+      if (val1 && val2) {
+        hasAnyCommonValue = true;
+        // If values don't match, they're different entities
+        if (val1 !== val2) {
+          return false;
+        }
+      }
+    }
+
+    // If they share at least one core field with same value, they're the same entity
+    return hasAnyCommonValue;
+  }
+
   function compareData(oldData, newData, excludeSpecialFields = false) {
     const normalizedOld = normalizeDataForComparison(oldData || {});
     const normalizedNew = normalizeDataForComparison(newData || {});
@@ -87,7 +193,8 @@
         const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
         const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
         const isSV = key.match(/^SV\d*$/);
-        if (isHTSD || isTHSD || isLandType || isSV) continue;
+        const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
+        if (isHTSD || isTHSD || isLandType || isSV || isConditionalField) continue;
       }
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
@@ -114,7 +221,8 @@
       const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
       const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
       const isSV = key.match(/^SV\d*$/);
-      if (isHTSD || isTHSD || isLandType || isSV) {
+      const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
+      if (isHTSD || isTHSD || isLandType || isSV || isConditionalField) {
         hasSpecialFieldChange = true;
       } else {
         hasNormalFieldChange = true;
@@ -725,6 +833,24 @@
           if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {continue;}
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
+          
+          // Try stronger identity check first (based on core fields)
+          const currentGroupType = getGroupTypeFromKey(groupKey);
+          if (currentGroupType) {
+            const sameEntity = isSameEntity(existingGroupData, newData, currentGroupType);
+            if (sameEntity) {
+              // Found match based on core identity fields
+              const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
+              Object.keys(newData).forEach(key => {existingGroupData[key] = newData[key];});
+              updateHTSDFields(groupKey, existingGroupData);
+              syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData);
+              foundMatch = true;
+              delete dataGroups[groupKey];
+              break;
+            }
+          }
+          
+          // Fallback to old comparison logic (field-by-field comparison)
           const comparisonResult = compareData(existingGroupData, newData, true);
           if (comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS") {
             const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
@@ -827,7 +953,10 @@
         } else if (baseKey.startsWith("LEGAL")) {
           displayName = `${displayData.GCN_so || "Cơ sở pháp lý"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
-          displayName = `${displayData.TDS || displayData.TBD || "Thông tin thửa đất"} (${formattedTime})`;
+          const tds = displayData.TDS || '';
+          const tbd = displayData.TBD || '';
+          const landInfo = [tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
+          displayName = `${landInfo} (${formattedTime})`;
         } else if (baseKey.startsWith("CONTRACT")) {
           displayName = `Thông tin Hợp đồng (${formattedTime})`;
         } else if (baseKey.startsWith("ASSET")) {
@@ -843,7 +972,10 @@
         } else if (groupKey.startsWith("LEGAL")) {
           displayName = `${displayData.GCN_so || "Cơ sở pháp lý"}`;
         } else if (groupKey.startsWith("INFO")) {
-          displayName = `${displayData.TDS || displayData.TBD || "Thông tin thửa đất"}`;
+          const tds = displayData.TDS || '';
+          const tbd = displayData.TBD || '';
+          const landInfo = [tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
+          displayName = `${landInfo} (${formattedTime})`;
         } else if (groupKey.startsWith("CONTRACT")) {
           displayName = `Thông tin Hợp đồng`;
         } else if (groupKey.startsWith("ASSET")) {

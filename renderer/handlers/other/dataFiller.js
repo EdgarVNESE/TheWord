@@ -103,8 +103,8 @@ function fillFormWithMenData(groupData, targetSuffix) {
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = window.OtherHelpers.SuffixHelpers.buildPlaceholder(fieldName, targetSuffix);
-    
-    if (fieldName.includes('Noi_tt') && value && typeof value === 'string') {
+    const addressGroup = document.querySelector(`.address-group[data-ph="${placeholder}"]`);
+    if (addressGroup && value && typeof value === 'string') {
       fillAddressField(placeholder, value);
       return;
     }

@@ -639,6 +639,24 @@ function processXmlWithMarkers(xmlString, data, options) {
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
+    
+    // Check for Cnhat_CG_Gthong or Tdoi_DV_Hchinh - remove line if empty
+    const hasConditionalField = placeholders.some(ph => 
+      ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' ||
+      ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
+    );
+    if (hasConditionalField) {
+      const conditionalPlaceholders = placeholders.filter(ph => 
+        ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' ||
+        ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
+      );
+      const allConditionalEmpty = conditionalPlaceholders.every(ph => {
+        const value = data[ph];
+        return !value || value.toString().trim() === '';
+      });
+      if (allConditionalEmpty) {return '';}
+    }
+    
     const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
     if (hasSLPlaceholder) {
       const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
