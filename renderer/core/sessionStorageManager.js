@@ -75,7 +75,6 @@
     return withoutTimestamp;
   }
 
-  // Extract core identity fields from config dynamically
   function extractCoreFieldsFromConfig() {
     const coreFields = {};
     
@@ -85,15 +84,14 @@
         console.warn('[SessionStorage] Config not available, using fallback core fields');
         return {
           'LEGAL': ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'],
-          'INFO': ['TDS', 'TBD', 'AddressD', 'Dchi_dat'],
-          'MEN': ['Name', 'CCCD', 'Date'],
-          'CONTRACT': ['CTDV', 'Money'],
-          'ASSET': ['Ten_TS', 'Loai_TS'],
+          'INFO': ['TDS', 'TBD', 'AddressD', 'S'],
+          'MEN': ['Name', 'CCCD', 'Date', 'Ngay_cap'],
+          'CONTRACT': ['CTDV', 'Money', 'Tong_st', 'GTTT'],
+          'ASSET': ['TSGLVD', 'MDSD_nha','Loai_ctrong', 'Csau_vt_CMD'],
           'HOME': ['NamePG', 'Chuc_Vu']
         };
       }
       
-      // Map schema names to group types
       const schemaToGroupType = {
         'LegalInfo': 'LEGAL',
         'LandInfo': 'INFO',
@@ -103,7 +101,6 @@
         'PageInfo': 'HOME'
       };
       
-      // Extract required fields from each schema
       for (const [schemaName, schemaData] of Object.entries(config.fieldSchemas)) {
         const groupType = schemaToGroupType[schemaName];
         if (!groupType) continue;
@@ -111,8 +108,6 @@
         const requiredFields = schemaData.fields
           .filter(field => field.required === true)
           .map(field => field.name);
-        
-        // If no required fields, use first few important fields as fallback
         if (requiredFields.length === 0) {
           const importantFields = schemaData.fields
             .filter(field => !field.hidden && field.order <= 5)
@@ -145,7 +140,7 @@
     if (withoutTimestamp.startsWith('MEN')) return 'MEN';
     if (withoutTimestamp.startsWith('CONTRACT')) return 'CONTRACT';
     if (withoutTimestamp.startsWith('ASSET')) return 'ASSET';
-    if (withoutTimestamp.startsWith('HOME')) return 'HOME';
+    // HOME intentionally excluded - uses old comparison logic only
     return null;
   }
 
@@ -159,25 +154,18 @@
     const coreFields = CORE_IDENTITY_FIELDS[groupType];
     const normalized1 = normalizeDataForComparison(data1 || {});
     const normalized2 = normalizeDataForComparison(data2 || {});
-
-    // Check if at least one core field has value in both
     let hasAnyCommonValue = false;
     
     for (const field of coreFields) {
       const val1 = normalized1[field];
       const val2 = normalized2[field];
-      
-      // If both have this field
       if (val1 && val2) {
         hasAnyCommonValue = true;
-        // If values don't match, they're different entities
         if (val1 !== val2) {
           return false;
         }
       }
     }
-
-    // If they share at least one core field with same value, they're the same entity
     return hasAnyCommonValue;
   }
 
@@ -833,13 +821,10 @@
           if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {continue;}
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
-          
-          // Try stronger identity check first (based on core fields)
           const currentGroupType = getGroupTypeFromKey(groupKey);
           if (currentGroupType) {
             const sameEntity = isSameEntity(existingGroupData, newData, currentGroupType);
             if (sameEntity) {
-              // Found match based on core identity fields
               const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
               Object.keys(newData).forEach(key => {existingGroupData[key] = newData[key];});
               updateHTSDFields(groupKey, existingGroupData);
@@ -850,7 +835,6 @@
             }
           }
           
-          // Fallback to old comparison logic (field-by-field comparison)
           const comparisonResult = compareData(existingGroupData, newData, true);
           if (comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS") {
             const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
@@ -962,7 +946,8 @@
         } else if (baseKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất (${formattedTime})`;  
         } else if (baseKey.startsWith("HOME")) {
-          displayName = `Thông tin cơ quan QLNN (${formattedTime})`;
+          const homeInfo = displayData.Mso_hoso || displayData.Tluc_so || displayData.So_Tr || displayData.Dmuc_canXDNVTchinh || 'Thông tin cơ quan';
+          displayName = `${homeInfo} (${formattedTime})`;
         } else {
           displayName = `${baseKey} (${formattedTime})`;
         }
@@ -981,7 +966,8 @@
         } else if (groupKey.startsWith("ASSET")) {
           displayName = `Tài sản gắn liền với đất`;
         } else if (groupKey.startsWith("HOME")) {
-          displayName = `Thông tin Cơ quan QLNN`;
+          const homeInfo = displayData.Mso_hoso || displayData.Tluc_so || displayData.So_Tr || displayData.Dmuc_canXDNVTchinh || 'Thông tin cơ quan';
+          displayName = homeInfo;
         } else {
           displayName = groupKey;
         }
