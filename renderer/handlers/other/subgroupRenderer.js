@@ -199,7 +199,6 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   const allGroups = window.sessionStorageManager ? window.sessionStorageManager.getAvailableMenGroups() : [];
   if (allGroups.length === 0) return null;
   const isLandGroup = groupKey === 'LAND';
-  const isLegalGroup = groupKey === 'CSPL';
   const isAssetGroup = groupKey === 'ASSET';
   const isContractGroup = groupKey === 'CTI';
   const isPageGroup = groupKey === 'PAGE';
@@ -207,8 +206,6 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
     if (group.groupKey === 'OTHER') return false;
     if (isLandGroup) {
       return group.groupKey.startsWith('INFO');
-    } else if (isLegalGroup) {
-      return group.groupKey.startsWith('LEGAL');
     } else if (isAssetGroup){
       return group.groupKey.startsWith('ASSET');
     } else if (isContractGroup) {

@@ -5,11 +5,10 @@
       "filename": "VB từ chối nhận Di sản.docx",
       "name": "VB từ chối nhận Di sản",
       "description": "",
-      "groups": ["TTHN","NM","CSPL","LAND","PAGE"],
+      "groups": ["TTHN","NM","LAND","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
         "NM": ["MEN3"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -19,14 +18,13 @@
       "filename": "VB thừa kế DS và T-cho TS.docx",
       "name": "VB thừa kế DS và T-cho TS",
       "description": "",
-      "groups": ["TKTI","NTK","TCTK","NM","MP","CSPL","LAND","PAGE"],
+      "groups": ["TKTI","NTK","TCTK","NM","MP","LAND","PAGE"],
       "placeholders": {
         "TKTI": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8"],
         "NTK": ["MEN9"],
         "TCTK": ["MEN10","MEN11"],
         "NM": ["MEN20"],
         "MP": ["MEN12","MEN13"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
         "PAGE": ["HOME"]
       }
@@ -36,10 +34,9 @@
       "filename": "VB thoa thuan TS rieng.docx",
       "name": "VB thoa thuan TS rieng",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -49,10 +46,9 @@
       "filename": "VB xac lap TS chung Vk+Ck.docx",
       "name": "VB xac lap TS chung Vk+Ck",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","ASSET","PAGE"],
+      "groups": ["TTHN","LAND","ASSET","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
@@ -63,10 +59,9 @@
       "filename": "VB P-chia TS chung Vk+Ck.docx",
       "name": "VB P-chia TS chung Vk+Ck",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","PAGE"],
+      "groups": ["TTHN","LAND","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL","LEGAL2"],
         "LAND": ["INFO","INFO2","INFO3","INFO4"],
         "PAGE": ["HOME"]
       }

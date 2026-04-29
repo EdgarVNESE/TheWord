@@ -1470,7 +1470,7 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     
     Object.entries(placeholderConfigs).forEach(([placeholder, configData]) => {
       const schema = configData.schema;
-      if (!schema || schema === '') {throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LegalInfo/LandInfo/AssetInfo/ContractInfo/PageInfo).`);} 
+      if (!schema || schema === '') {throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/AssetInfo/ContractInfo/PageInfo).`);} 
       if (!config.fieldSchemas[schema]) {throw new Error(`Schema "${schema}" không tồn tại trong baseConfig.`);}
       if (!placeholdersBySchema[schema]) {placeholdersBySchema[schema] = [];}
       placeholdersBySchema[schema].push({ placeholder, config: configData });

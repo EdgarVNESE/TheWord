@@ -8,11 +8,11 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
   if (groupData) {
     if (groupData.Name || groupData.CCCD || groupData.GT) {
       groupType = 'MEN';
-    } else if (groupData.GCN_so && (groupData.S_vaoso || groupData.Noi_capG)) {
-      groupType = 'LEGAL';
-    } else if (groupData.GCN_so || groupData.TDS || groupData.TBD) {
+    } else if (groupData.GCN_so || groupData.S_vaoso || groupData.TDS || groupData.TBD) {
       groupType = 'INFO';
-    } else if (groupData.SLA || groupData.CTDV || groupData.Money) {
+    } else if (groupData.Loai_ctrong || groupData.MDSD_nha || groupData.TSGLVD) {
+      groupType = 'ASSET';
+    } else if (groupData.SLA || groupData.CTDV) {
       groupType = 'CONTRACT';
     } else if (groupData.Kinh_Gui || groupData.NamePG || groupData.Chuc_Vu) {
       groupType = 'HOME';

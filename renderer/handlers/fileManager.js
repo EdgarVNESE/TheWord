@@ -690,7 +690,7 @@
           return;
         }
         
-        const schemaOrder = ['PersonalInfo', 'LegalInfo','LandInfo', 'AssetInfo', 'ContractInfo','PageInfo'];
+        const schemaOrder = ['PersonalInfo','LandInfo', 'AssetInfo', 'ContractInfo','PageInfo'];
         const sortedSchemas = Object.keys(baseConfig.fieldSchemas).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -718,7 +718,6 @@
           const schema = baseConfig.fieldSchemas[schemaName];
           const isActive = index === 0 ? 'active' : '';
           const icon = schemaName === 'PersonalInfo' ? '👤' : 
-                      schemaName === 'LegalInfo' ? '⚖️' :
                       schemaName === 'LandInfo' ? '🏞️' :
                       schemaName === 'AssetInfo' ? '⛪' :
                       schemaName === 'ContractInfo' ? '📕' : 
@@ -915,7 +914,6 @@
         const schemaInfo = {};
         const defaultSchemaNames = {
           'PersonalInfo': 'Thông tin cá nhân',
-          'LegalInfo': 'Thông tin cơ sở pháp lý',
           'LandInfo': 'Thông tin đất đai',
           'AssetInfo': 'Thông tin CMD-TSGL Vđất',
           'ContractInfo': 'Thông tin hợp đồng',
@@ -940,7 +938,7 @@
         });
         
         const folderName = folderPath.split(/[/\\]/).pop();
-        const schemaOrder = ['PersonalInfo', 'LegalInfo','LandInfo', 'AssetInfo', 'ContractInfo','PageInfo'];
+        const schemaOrder = ['PersonalInfo','LandInfo', 'ContractInfo','PageInfo', 'AssetInfo'];
         const sortedSchemas = Object.keys(fieldsBySchema).sort((a, b) => {
           const indexA = schemaOrder.indexOf(a);
           const indexB = schemaOrder.indexOf(b);
@@ -980,11 +978,10 @@
             const schema = fieldsBySchema[schemaName];
             const isActive = index === 0 ? 'active' : '';
             const icon = schemaName === 'PersonalInfo' ? '👤' : 
-                      schemaName === 'LegalInfo' ? '⚖️' :
                       schemaName === 'LandInfo' ? '🏞️' :
-                      schemaName === 'AssetInfo' ? '⛪' :
                       schemaName === 'ContractInfo' ? '📕' : 
                       schemaName === 'PageInfo' ? '📄' : '📋';
+                      schemaName === 'AssetInfo' ? '⛪' :
             
             modalHTML += `
                 <button class="placeholder-info-tab ${isActive}" data-tab="${schemaName}">
@@ -1307,7 +1304,7 @@
                   const groupTypeMatch = baseGroupType.match(/^([A-Z]+)/);
                   const groupType = groupTypeMatch ? groupTypeMatch[1] : null;
                   
-                  if (groupType === 'MEN' || groupType === 'INFO' || groupType === 'LEGAL' || groupType === 'ASSET' || groupType === 'CONTRACT') {
+                  if (groupType === 'MEN' || groupType === 'INFO' || groupType === 'ASSET' || groupType === 'CONTRACT') {
                     if (targetSuffix) {
                       flattenedData[`${fieldName}${targetSuffix}`] = dataToFlatten[fieldName];
                       if (fieldName.endsWith('TXT')) {
@@ -1399,19 +1396,7 @@
               }
             });
           }
-            if (window.baseConfig.fieldMappings.LegalInfo) {
-            window.baseConfig.fieldMappings.LegalInfo.forEach(mappingDef => {
-              if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                if (hasApplicableGroup) {
-                  mappingDef.subgroups.forEach(sg => {
-                    const subgroupId = typeof sg === 'string' ? sg : sg.id;
-                    localStorageSubgroups.add(subgroupId);
-                  });
-                }
-              }
-            });
-          }
+
           if (window.baseConfig.fieldMappings.LandInfo) {
             window.baseConfig.fieldMappings.LandInfo.forEach(mappingDef => {
               if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
@@ -1583,7 +1568,7 @@
             const baseInfo = placeholderInfo[realBaseName];
             if (baseInfo) {
               schema = baseInfo.schema;
-              if ((baseInfo.schema === 'LandInfo' || baseInfo.schema === 'LegalInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') && baseMatch) {
+              if ((baseInfo.schema === 'LandInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') && baseMatch) {
                 label = `${baseInfo.label} ${baseMatch[2]}`;
               } else {
                 label = baseInfo.label;
@@ -1594,7 +1579,7 @@
               const fallbackInfo = placeholderInfo[baseWithoutSuffix];
               if (fallbackInfo) {
                 schema = fallbackInfo.schema;
-                if ((fallbackInfo.schema === 'LandInfo' || fallbackInfo.schema === 'LegalInfo' || fallbackInfo.schema === 'AssetInfo' || fallbackInfo.schema === 'ContractInfo' || fallbackInfo.schema === 'PageInfo') && suffixMatch) {
+                if ((fallbackInfo.schema === 'LandInfo' || fallbackInfo.schema === 'AssetInfo' || fallbackInfo.schema === 'ContractInfo' || fallbackInfo.schema === 'PageInfo') && suffixMatch) {
                   label = `${fallbackInfo.label} ${suffixMatch[1]}`;
                 } else {
                   label = fallbackInfo.label;
@@ -1628,7 +1613,7 @@
                 label = `Họ và tên ${number}`;
               } else {
                 if (baseInfo) {
-                  if (baseInfo.schema === 'LandInfo' || baseInfo.schema === 'LegalInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') {
+                  if (baseInfo.schema === 'LandInfo' || baseInfo.schema === 'AssetInfo' || baseInfo.schema === 'ContractInfo' || baseInfo.schema === 'PageInfo') {
                     label = `${baseInfo.label} ${number}`;
                   } else {
                     label = baseInfo.label;
@@ -1729,7 +1714,7 @@
         });
         
         placeholdersWithData.sort((a, b) => {
-          const schemaOrder = { 'PersonalInfo': 1, 'LegalInfo': 2,'LandInfo': 3, 'AssetInfo': 4, 'ContractInfo': 5,'PageInfo': 6, 'Unknown': 999 };
+          const schemaOrder = { 'PersonalInfo': 1,'LandInfo': 2, 'ContractInfo': 3,'PageInfo': 4, 'AssetInfo': 5};
           
           const getNumericSuffix = (name) => {
             const match = name.match(/(\d+)$/);

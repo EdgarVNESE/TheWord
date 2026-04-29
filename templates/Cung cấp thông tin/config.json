@@ -17,9 +17,8 @@
       "filename": "Cung cấp TT- Đủ bộ.docx",
       "name": "Cung cấp TT- Đủ bộ",
       "description": "",
-      "groups": ["CSPL","LAND","CTI","PAGE","TTHN"],
+      "groups": ["LAND","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
@@ -31,9 +30,8 @@
       "filename": "cac BB Kiem tra.docx",
       "name": "cac BB Kiem tra",
       "description": "",
-      "groups": ["CSPL","LAND","CTI","PAGE","TTHN"],
+      "groups": ["LAND","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
@@ -45,9 +43,8 @@
       "filename": "Yêu cầu CCTT- YC đo đạc.docx",
       "name": "Yêu cầu CCTT- YC đo đạc",
       "description": "",
-      "groups": ["CSPL","LAND","CTI","PAGE","TTHN"],
+      "groups": ["LAND","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
@@ -59,9 +56,8 @@
       "filename": "Hợp đồng dịch vụ.docx",
       "name": "Hợp đồng dịch vụ",
       "description": "",
-      "groups": ["CSPL","LAND","CTI","TTHN"],
+      "groups": ["LAND","CTI","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "TTHN": ["MEN1"]
@@ -72,9 +68,8 @@
       "filename": "TB đo đạc xa.docx",
       "name": "TB đo đạc xa",
       "description": "",
-      "groups": ["CSPL","LAND","PAGE","TTHN"],
+      "groups": ["LAND","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "TTHN": ["MEN1"]
@@ -85,9 +80,8 @@
       "filename": "Thông Báo D-đạc.docx",
       "name": "Thông Báo D-đạc",
       "description": "",
-      "groups": ["CSPL","LAND","PAGE","TTHN"],
+      "groups": ["LAND","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "TTHN": ["MEN1"]

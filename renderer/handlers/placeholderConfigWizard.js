@@ -153,7 +153,6 @@
     _getSchemaOptions() {
       const schemas = [
         { value: 'PersonalInfo', label: 'Thông tin cá nhân' },
-        { value: 'LegalInfo', label: 'Thông tin cơ sở pháp lý'},
         { value: 'LandInfo', label: 'Thông tin đất đai'},
         { value: 'AssetInfo', label: 'Thông tin CMD-tài sản'},
         { value: 'ContractInfo', label: 'Thông tin hợp đồng'},

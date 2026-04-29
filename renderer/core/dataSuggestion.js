@@ -93,10 +93,8 @@
   }
 
   function findSimilarByName(searchName) {return findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
-  function findSimilarByGCN_so(searchGCN_so) {return findSimilarByField(searchGCN_so, 'GCN_so', 'LEGAL', 'exact');}
   function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
   function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
-  function findSimilarByLegalField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'LEGAL', 'exact');}
   function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
@@ -209,10 +207,9 @@
     let additionalInfo = '';
     if (matchField === 'Name') {
       displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
-    } else if (matchField === 'GCN_so' || matchField === 'S_vaoso') {
-      displayFields = ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG', 'TDCSPL'];
-    } else if (matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-      displayFields = ['TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', , 'AddressD'];
+    } else if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
+      // All LandInfo fields show the same comprehensive land information
+      displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', 'Noi_capG', 'Ngay_capG', 'AddressD', 'TDCSPL'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
@@ -534,13 +531,13 @@
         const results = findSimilarByName(value);
         showSuggestionIcon(inputElement, results);
       } else if (isGCN_soField) {
-        const results = findSimilarByLegalField(value, 'GCN_so');
+        const results = findSimilarByLandField(value, 'GCN_so');
         showSuggestionIcon(inputElement, results);
       } else if (isNamePGField) {
         const results = findSimilarByNamePG(value);
         showSuggestionIcon(inputElement, results);
       } else if (isS_vaosoField) {
-        const results = findSimilarByLegalField(value, 'S_vaoso');
+        const results = findSimilarByLandField(value, 'S_vaoso');
         showSuggestionIcon(inputElement, results);
       } else if (isTDSField) {
         const results = findSimilarByLandField(value, 'TDS');
@@ -601,7 +598,7 @@
   }
   function clearCache() {bcnBncnCache.clear();}
   if (typeof window !== 'undefined') {
-    window.dataSuggestion = {findSimilarByField, findSimilarByName, findSimilarByGCN_so, findSimilarByNamePG, findSimilarByLandField, findSimilarByLegalField, findSimilarByContractField,
+    window.dataSuggestion = {findSimilarByField, findSimilarByName, findSimilarByNamePG, findSimilarByLandField, findSimilarByContractField,
       setupSuggestion, setupAllSuggestions, startObservingDOM, showSuggestionModal, clearCache
     };
     window.clearBCNBNCNCache = clearCache;

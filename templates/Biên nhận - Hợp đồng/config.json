@@ -27,10 +27,9 @@
       "filename": "Giấy biên nhận.docx",
       "name": "Giấy biên nhận",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","CTI","PAGE"],
+      "groups": ["TTHN","LAND","CTI","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]

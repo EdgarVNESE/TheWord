@@ -30,11 +30,10 @@
       "filename": "Thuế_CN_PNN.docx",
       "name": "Thuế_CN_PNN",
       "description": "",
-      "groups": ["NT","NTT","LAND","PAGE","CSPL"],
+      "groups": ["NT","NTT","LAND","PAGE"],
       "placeholders": {
         "NT": ["MEN1"],
         "NTT": ["MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -44,12 +43,11 @@
       "filename": "Thuế_KT_PNN.docx",
       "name": "Thuế_KT_PNN",
       "description": "",
-      "groups": ["NT","LAND","PAGE","CSPL","CTI"],
+      "groups": ["NT","LAND","PAGE","CTI"],
       "placeholders": {
         "NT": ["MEN1"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
-        "CSPL": ["LEGAL"],
         "PAGE": ["HOME"]
       }
     },
@@ -69,11 +67,10 @@
       "filename": "LPTB-TNCNT-Mẫu 01.docx",
       "name": "LPTB-TNCNT-Mẫu 01",
       "description": "",
-      "groups": ["BA","BB","CSPL","LAND","CTI"],
+      "groups": ["BA","BB","LAND","CTI"],
       "placeholders": {
         "BA": ["MEN1"],
         "BB": ["MEN11"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"]
       }

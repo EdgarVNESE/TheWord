@@ -5,9 +5,8 @@
       "filename": "Phiếu chuyển TTNV tài chính.docx",
       "name": "Phiếu chuyển TTNV tài chính",
       "description": "",
-      "groups": ["CSPL","LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
@@ -20,9 +19,8 @@
       "filename": "TTr-QĐ Cap giay.docx",
       "name": "TTr-QĐ Cap giay",
       "description": "",
-      "groups": ["CSPL","LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
@@ -35,9 +33,8 @@
       "filename": "TTr-QĐ TH cap lai.docx",
       "name": "TTr-QĐ TH cap lai",
       "description": "",
-      "groups": ["CSPL","LAND","PAGE","TTHN"],
+      "groups": ["LAND","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "TTHN": ["MEN1"]
@@ -48,9 +45,8 @@
       "filename": "TTr-QĐ CMD.docx",
       "name": "TTr-QĐ CMD",
       "description": "",
-      "groups": ["CSPL","LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],

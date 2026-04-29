@@ -21,7 +21,6 @@
 
   const SCHEMA_MAPPING = {
     'LAND': 'LandInfo',
-    'CSPL': 'LegalInfo', 
     'CTI': 'ContractInfo',
     'ASSET': 'AssetInfo',
     'PAGE': 'PageInfo'

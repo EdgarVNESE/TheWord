@@ -5,9 +5,8 @@
       "filename": "Biến động - Tổng.docx",
       "name": "Biến động - Tổng",
       "description": "",
-      "groups": ["CSPL","LAND","ASSET","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","ASSET","PAGE","TTHN","BNUQ"],
       "placeholders": {
-        "CSPL": ["LEGAL","LEGAL2","LEGAL3","LEGAL4","LEGAL5","LEGAL6","LEGAL7","LEGAL8","LEGAL9","LEGAL10"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"],
@@ -20,9 +19,8 @@
       "filename": "Đơn biến động26-04.docx",
       "name": "Đơn biến động26-04",
       "description": "",
-      "groups": ["CSPL","LAND","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","PAGE","TTHN","BNUQ"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "TTHN": ["MEN1","MEN2","MEN3","MEN4"],

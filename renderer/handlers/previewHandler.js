@@ -137,7 +137,6 @@ class PreviewHandler {
               const personalInfoFields = new Set();
               const landInfoFields = new Set();
               const assetInfoFields = new Set();
-              const legalInfoFields = new Set();
               const contractInfoFields = new Set();
               const pageInfoFields = new Set();
               const localStorageSubgroups = new Set();
@@ -168,14 +167,6 @@ class PreviewHandler {
                     assetInfoFields.add(field.name.toLowerCase());
                     if (field.aliases) {
                       field.aliases.split(',').forEach(alias => {assetInfoFields.add(alias.trim().toLowerCase());});
-                    }
-                  });
-                }
-                if (config.fieldSchemas.LegalInfo && config.fieldSchemas.LegalInfo.fields) {
-                  config.fieldSchemas.LegalInfo.fields.forEach(field => {
-                    legalInfoFields.add(field.name.toLowerCase());
-                    if (field.aliases) {
-                      field.aliases.split(',').forEach(alias => {legalInfoFields.add(alias.trim().toLowerCase());});
                     }
                   });
                 }
@@ -236,19 +227,6 @@ class PreviewHandler {
                     }
                   });
                 }
-                if (window.baseConfig.fieldMappings.LegalInfo) {
-                  window.baseConfig.fieldMappings.LegalInfo.forEach(mappingDef => {
-                    if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
-                      const hasApplicableGroup = mappingDef.applicableGroups && mappingDef.applicableGroups.some(g => templateGroups.includes(g));
-                      if (hasApplicableGroup) {
-                        mappingDef.subgroups.forEach(sg => {
-                          const subgroupId = typeof sg === 'string' ? sg : sg.id;
-                          localStorageSubgroups.add(subgroupId.toLowerCase());
-                        });
-                      }
-                    }
-                  });
-                }
                 if (window.baseConfig.fieldMappings.ContractInfo) {
                   window.baseConfig.fieldMappings.ContractInfo.forEach(mappingDef => {
                     if (mappingDef.source === 'localStorage' && mappingDef.subgroups) {
@@ -297,10 +275,6 @@ class PreviewHandler {
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (assetInfoFields.has(baseName)) {
                       const groupPrefix = suffix ? `ASSET${suffix}` : 'ASSET';
-                      if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
-                      usedGroupPrefixes.add(groupPrefix);
-                    } else if (legalInfoFields.has(baseName)) {
-                      const groupPrefix = suffix ? `LEGAL${suffix}` : 'LEGAL';
                       if (localStorageSubgroups.has(groupPrefix.toLowerCase())) {return;}
                       usedGroupPrefixes.add(groupPrefix);
                     } else if (contractInfoFields.has(baseName)) {

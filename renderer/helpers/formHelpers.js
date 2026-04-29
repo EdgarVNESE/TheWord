@@ -162,8 +162,6 @@ function refreshAllReuseDropdowns() {
       let filteredGroups = [];
       if (targetSubgroup.startsWith('MEN')) {
         filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
-      } else if (targetSubgroup.startsWith('LEGAL')) {
-        filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('LEGAL'));
       } else if (targetSubgroup.startsWith('INFO')) {
         filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('INFO'));
       } else if (targetSubgroup.startsWith('CONTRACT')) {

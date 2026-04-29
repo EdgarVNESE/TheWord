@@ -83,8 +83,7 @@
       if (!config || !config.fieldSchemas) {
         console.warn('[SessionStorage] Config not available, using fallback core fields');
         return {
-          'LEGAL': ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'],
-          'INFO': ['TDS', 'TBD', 'AddressD', 'S'],
+          'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD', 'S'],
           'MEN': ['Name', 'CCCD', 'Date', 'Ngay_cap'],
           'CONTRACT': ['CTDV', 'Money', 'Tong_st', 'GTTT'],
           'ASSET': ['TSGLVD', 'MDSD_nha','Loai_ctrong', 'Csau_vt_CMD'],
@@ -93,7 +92,6 @@
       }
       
       const schemaToGroupType = {
-        'LegalInfo': 'LEGAL',
         'LandInfo': 'INFO',
         'PersonalInfo': 'MEN',
         'ContractInfo': 'CONTRACT',
@@ -123,8 +121,7 @@
     } catch (error) {
       console.error('[SessionStorage] Error extracting core fields:', error);
       return {
-        'LEGAL': ['GCN_so', 'S_vaoso', 'Noi_capG', 'Ngay_capG'],
-        'INFO': ['TDS', 'TBD', 'AddressD', 'Dchi_dat'],
+        'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD', 'Dchi_dat'],
         'MEN': ['Name', 'CCCD', 'Date'],
         'CONTRACT': ['CTDV', 'Money'],
         'ASSET': ['Ten_TS', 'Loai_TS'],
@@ -135,12 +132,10 @@
 
   function getGroupTypeFromKey(groupKey) {
     const withoutTimestamp = groupKey.replace(/_\d{8}_\d{6,9}$/, '');
-    if (withoutTimestamp.startsWith('LEGAL')) return 'LEGAL';
     if (withoutTimestamp.startsWith('INFO')) return 'INFO';
     if (withoutTimestamp.startsWith('MEN')) return 'MEN';
     if (withoutTimestamp.startsWith('CONTRACT')) return 'CONTRACT';
     if (withoutTimestamp.startsWith('ASSET')) return 'ASSET';
-    // HOME intentionally excluded - uses old comparison logic only
     return null;
   }
 
@@ -934,12 +929,11 @@
         const formattedTime = formatTimestampForDisplay(timestamp);
         if (baseKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.CCCD || "Chưa có tên"} (${formattedTime})`;
-        } else if (baseKey.startsWith("LEGAL")) {
-          displayName = `${displayData.GCN_so || "Cơ sở pháp lý"} (${formattedTime})`;
         } else if (baseKey.startsWith("INFO")) {
+          const gcn_so = displayData.GCN_so || '';
           const tds = displayData.TDS || '';
           const tbd = displayData.TBD || '';
-          const landInfo = [tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
+          const landInfo = [gcn_so, tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
           displayName = `${landInfo} (${formattedTime})`;
         } else if (baseKey.startsWith("CONTRACT")) {
           displayName = `Thông tin Hợp đồng (${formattedTime})`;
@@ -954,12 +948,11 @@
       } else {
         if (groupKey.startsWith("MEN")) {
           displayName = `${displayData.Name || displayData.CCCD || "Chưa có tên"}`;
-        } else if (groupKey.startsWith("LEGAL")) {
-          displayName = `${displayData.GCN_so || "Cơ sở pháp lý"}`;
         } else if (groupKey.startsWith("INFO")) {
+          const gcn_so = displayData.GCN_so || '';
           const tds = displayData.TDS || '';
           const tbd = displayData.TBD || '';
-          const landInfo = [tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
+          const landInfo = [gcn_so, tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
           displayName = `${landInfo} (${formattedTime})`;
         } else if (groupKey.startsWith("CONTRACT")) {
           displayName = `Thông tin Hợp đồng`;

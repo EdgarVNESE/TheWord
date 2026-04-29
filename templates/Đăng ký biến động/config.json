@@ -1,45 +1,15 @@
 {
   "templates": [
     {
-      "id": "bien-dong-tong",
-      "filename": "Biến động - Tổng.docx",
-      "name": "Biến động - Tổng",
-      "description": "",
-      "groups": ["BUQ","BNUQ","CSPL","LAND","ASSET","PAGE"],
-      "placeholders": {
-        "BUQ": ["MEN1","MEN2"],
-        "BNUQ": ["MEN11"],
-        "CSPL": ["LEGAL","LEGAL2","LEGAL3","LEGAL4","LEGAL5","LEGAL6","LEGAL7","LEGAL8","LEGAL9","LEGAL10"],
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "test3",
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["CSPL","LAND","CTI","TTHN"],
+      "groups": ["LAND","CTI","TTHN"],
       "placeholders": {
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO","INFO2"],
         "CTI": ["CONTRACT","CONTRACT2"],
         "TTHN": ["MEN1","MEN2"]
-      }
-    },
-    {
-      "id": "n-bi-n-ng-24-4-2026",
-      "filename": "Đơn biến động.docx",
-      "name": "Đơn biến động",
-      "description": "",
-      "groups": ["CSPL","LAND","PAGE","BNUQ","TTHN"],
-      "placeholders": {
-        "CSPL": ["LEGAL"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"],
-        "BNUQ": ["MEN11"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
       }
     }
   ]

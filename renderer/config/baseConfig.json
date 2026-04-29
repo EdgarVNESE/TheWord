@@ -19,9 +19,9 @@
     {"id":"CG","label":"Người chuyển giao","order":2},
     {"id":"CSPL","label":"Cơ sở PLý","order":6},
     {"id":"LAND","label":"TT Thửa đất","order":7},
-    {"id":"ASSET","label":"CMD - TSGL Vđất ","order":8},
-    {"id":"CTI","label":"TT Hợp đồng","order":9},
-    {"id":"PAGE","label":"Cơ quan QLNN","order":20}
+    {"id":"CTI","label":"TT Hợp đồng","order":8},
+    {"id":"PAGE","label":"Cơ quan QLNN","order":9},
+    {"id":"ASSET","label":"CMD - TSGL Vđất ","order":10}
   ],
   "fieldSchemas": {
     "PersonalInfo": {
@@ -61,11 +61,11 @@
         {"name":"Noi_tt","order":20,"label":"Thường trú tại","type":"address-select","required":true}
       ]
     },
-    "LegalInfo": {
-      "description": "Thông tin cơ sở pháp lý",
-      "applicableTo": ["CSPL"],
+    "LandInfo": {
+      "description": "Thông tin thửa đất",
+      "applicableTo": ["LAND"],
       "fields": [
-        {"name":"CSPL","order":1,"label":"Tiêu đề CSPL","type":"text","required":false,"hidden":true},
+        {"name":"LB","order":1,"label":"Tiêu đề","type":"text","required":false,"hidden":true},
         {"name":"GCN_so","order":1,"label":"QSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số"},
         {"name":"S_vaoso","order":2,"label":"Số vào sổ","type":"text","required":false,"placeholder":"Nhập số vào sổ"},
         {"name":"Noi_capG","order":3,"label":"Nơi cấp giấy","type":"select-or-textarea","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk"]},
@@ -93,14 +93,6 @@
         {"name":"NDBD","order":20,"label":"Nội dung biến động","type":"select-or-textarea","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":false,"aliases":"Ndung_Bdong"},
         {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"select-or-textarea","order":21,"required":false,"options":["Hộ nghèo thuộc xã có điều kiện kinh tế đặc biệt khó khăn","Dân tộc thiểu số thuộc xã có điều kiện kinh tế đặc biệt khó khăn","Hộ nghèo","Dân tộc thiểu số","Gia đình chính sách"]},
         {"name":"Ly_do","label":"Lý do thu hồi","type":"select-or-textarea","order":22,"required":false,"options":["Cấp không đúng diện tích, hình thể thửa đất"]},
-        {"name":"Dchi_dat_c","label":"Địa chỉ đất cũ","type":"address-select","order":23,"required":false}
-      ]
-    },
-    "LandInfo": {
-      "description": "Thông tin thửa đất",
-      "applicableTo": ["LAND"],
-      "fields": [
-        {"name":"LB","order":1,"label":"Tiêu đề thửa đất","type":"text","required":false,"hidden":true},
         {"name":"TDS","order":1,"label":"Thửa đất số","type":"text","required":false},
         {"name":"TBD","order":1,"label":"Tờ bản đồ số","type":"text","required":false},
         {"name":"TDS_m","label":"Thừa đất số mới","type":"text","order":2,"required":false},
@@ -138,6 +130,7 @@
         {"name":"Gia1m2_NN","order":15,"label":"Giá 1m² đất NN","type":"price_land","required":false},
         {"name":"SPHLH","order":15,"label":"Sự phù hợp với quy hoạch","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
         {"name":"ND_Tt","label":"Nội dung công việc","type":"textarea","order":15,"required":false},
+        {"name":"Dchi_dat_c","label":"Địa chỉ đất cũ","type":"address-select","order":23,"required":false},
         {"name":"AddressD","order":16,"label":"Địa chỉ thửa đất","type":"address-select","required":false,"aliases":"Dchi_dat"},
         {"name":"Note","order":20,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
@@ -280,34 +273,6 @@
         ],
         "source": "localStorage",
         "suffixes": ["11"]
-      }
-    ],
-    "LegalInfo": [
-      {
-        "applicableGroups": ["CSPL"],
-        "subgroups": [
-          {"id":"LEGAL","label":"Cơ sở pháp lý","visible":false},
-          {"id":"LEGAL2","label":"Cơ sở pháp lý 2","visible":false},
-          {"id":"LEGAL3","label":"Cơ sở pháp lý 3","visible":false},
-          {"id":"LEGAL4","label":"Cơ sở pháp lý 4","visible":false},
-          {"id":"LEGAL5","label":"Cơ sở pháp lý 5","visible":false},
-          {"id":"LEGAL6","label":"Cơ sở pháp lý 6","visible":false},
-          {"id":"LEGAL7","label":"Cơ sở pháp lý 7","visible":false},
-          {"id":"LEGAL8","label":"Cơ sở pháp lý 8","visible":false},
-          {"id":"LEGAL9","label":"Cơ sở pháp lý 9","visible":false},
-          {"id":"LEGAL10","label":"Cơ sở pháp lý 10","visible":false},
-          {"id":"LEGAL11","label":"Cơ sở pháp lý 11","visible":false},
-          {"id":"LEGAL12","label":"Cơ sở pháp lý 12","visible":false},
-          {"id":"LEGAL13","label":"Cơ sở pháp lý 13","visible":false},
-          {"id":"LEGAL14","label":"Cơ sở pháp lý 14","visible":false},
-          {"id":"LEGAL15","label":"Cơ sở pháp lý 15","visible":false},
-          {"id":"LEGAL16","label":"Cơ sở pháp lý 16","visible":false},
-          {"id":"LEGAL17","label":"Cơ sở pháp lý 17","visible":false},
-          {"id":"LEGAL18","label":"Cơ sở pháp lý 18","visible":false},
-          {"id":"LEGAL19","label":"Cơ sở pháp lý 19","visible":false},
-          {"id":"LEGAL20","label":"Cơ sở pháp lý 20","visible":false}
-        ],
-        "suffixes": ["","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20"]
       }
     ],
     "LandInfo": [

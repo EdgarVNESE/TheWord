@@ -5,10 +5,9 @@
       "filename": "Bản mô tả tách hợp thửa đất.docx",
       "name": "Bản mô tả tách hợp thửa đất",
       "description": "",
-      "groups": ["TTHN","LAND","CSPL"],
+      "groups": ["TTHN","LAND"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"]
       }
     },
@@ -17,10 +16,9 @@
       "filename": "Đơn đề nghị tách thửa, hợp thửa đất.docx",
       "name": "Đơn đề nghị tách thửa, hợp thửa đất",
       "description": "",
-      "groups": ["TTHN","CSPL","LAND","CTI","PAGE"],
+      "groups": ["TTHN","LAND","CTI","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
@@ -31,10 +29,9 @@
       "filename": "Đơn chuyển mục đích MDSD.docx",
       "name": "Đơn chuyển mục đích MDSD",
       "description": "",
-      "groups": ["NTT","LAND","PAGE","CSPL"],
+      "groups": ["NTT","LAND","PAGE"],
       "placeholders": {
         "NTT": ["MEN1","MEN2"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -44,11 +41,10 @@
       "filename": "Đơn xin chuyển MDSD.docx",
       "name": "Đơn xin chuyển MDSD",
       "description": "",
-      "groups": ["TTHN","CG","CSPL","LAND","ASSET","PAGE"],
+      "groups": ["TTHN","CG","LAND","ASSET","PAGE"],
       "placeholders": {
         "TTHN": ["MEN1","MEN2"],
         "CG": ["MEN11"],
-        "CSPL": ["LEGAL"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
