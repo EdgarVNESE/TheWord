@@ -15,6 +15,11 @@
   animation: fadeIn 0.2s ease;
 }
 
+/* Dark mode */
+body.dark-mode .reorder-modal-overlay {
+  background: rgba(0, 0, 0, 0.7);
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -31,6 +36,12 @@
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease;
+}
+
+/* Dark mode */
+body.dark-mode .reorder-modal {
+  background: #1e293b;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
 @keyframes slideUp {
@@ -99,6 +110,13 @@
   color: #1e40af;
 }
 
+/* Dark mode */
+body.dark-mode .reorder-instructions {
+  background: #1e3a5f;
+  border-color: #2563eb;
+  color: #93c5fd;
+}
+
 /* Reorder Grid - 4 columns layout */
 .reorder-grid {
   display: grid;
@@ -137,6 +155,23 @@
   box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
   cursor: grabbing;
   z-index: 1000;
+}
+
+/* Dark mode */
+body.dark-mode .reorder-field {
+  background: #334155;
+  border-color: #475569;
+}
+
+body.dark-mode .reorder-field:hover {
+  background: #3f4b5f;
+  border-color: #667eea;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+body.dark-mode .reorder-field.dragging {
+  background: #4c1d95;
+  border-color: #7c3aed;
 }
 
 /* Drag Handle */
@@ -264,6 +299,12 @@
   border-radius: 0 0 12px 12px;
 }
 
+/* Dark mode */
+body.dark-mode .reorder-modal-footer {
+  background: #0f172a;
+  border-top-color: #334155;
+}
+
 .reorder-btn-cancel,
 .reorder-btn-save {
   padding: 10px 24px;
@@ -294,6 +335,16 @@
 .reorder-btn-save:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+}
+
+/* Dark mode */
+body.dark-mode .reorder-btn-cancel {
+  background: #475569;
+  color: #e2e8f0;
+}
+
+body.dark-mode .reorder-btn-cancel:hover {
+  background: #64748b;
 }
 
 /* Responsive */
@@ -387,4 +438,27 @@
 
 .reorder-modal-body::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Dark mode scrollbar */
+body.dark-mode .reorder-modal-body::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+body.dark-mode .reorder-modal-body::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+body.dark-mode .reorder-modal-body::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Dark mode for field content */
+body.dark-mode .reorder-field-label {
+  color: #e2e8f0;
+}
+
+body.dark-mode .reorder-field-name {
+  color: #94a3b8;
+  background: #475569;
 }

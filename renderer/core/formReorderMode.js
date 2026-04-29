@@ -31,7 +31,7 @@
       this.isActive = true;
       const schemaInfo = this.getCurrentSchema();
       if (!schemaInfo) {
-        alert('Vui lòng chọn một section trước (PersonalInfo, LandInfo, v.v.)');
+        window.showError('Vui lòng chọn một section trước (PersonalInfo, LandInfo, v.v.)');
         return;
       }
       
@@ -69,7 +69,7 @@
         const schema = config.fieldSchemas[schemaInfo.schemaName];
         
         if (!schema || !schema.fields) {
-          alert('Không tìm thấy schema trong config');
+          window.showError('Không tìm thấy schema trong config');
           return;
         }
         
@@ -147,7 +147,7 @@
         
       } catch (error) {
         console.error('Error showing reorder modal:', error);
-        alert('Lỗi: ' + error.message);
+        window.showError('Lỗi: ' + error.message);
       }
     }
     
@@ -303,7 +303,7 @@
         const schema = config.fieldSchemas[schemaName];
         
         if (!schema || !schema.fields) {
-          alert('Không tìm thấy schema trong config');
+          window.showError('Không tìm thấy schema trong config');
           return;
         }
         
@@ -330,16 +330,16 @@
         this.deactivate();
         
         // Show success message
-        alert('✅ Đã lưu thứ tự mới thành công!\n\nTrang sẽ tự động reload sau 1 giây.');
+        window.showSuccess('✅ Đã lưu thứ tự mới thành công! Trang sẽ tự động reload...', 2000);
         
         // Reload form to apply changes
         setTimeout(() => {
           window.location.reload();
-        }, 1000);
+        }, 2000);
         
       } catch (error) {
         console.error('Error saving field order:', error);
-        alert('❌ Lỗi khi lưu: ' + error.message);
+        window.showError('Lỗi khi lưu: ' + error.message);
       }
     }
 

@@ -36,9 +36,9 @@ class MainApp {
       <div class="profile-selection-content">
         <div class="profile-selection-icon">📁</div>
         <h3 class="profile-selection-title">Chọn hồ sơ làm việc</h3>
-        <p class="profile-selection-message">Bạn muốn chọn hồ sơ mới nhất, hay tạo hồ sơ mới?</p>
+        <p class="profile-selection-message">Bạn muốn chọn hồ sơ hiện tại, hay tạo hồ sơ mới?</p>
         <div class="profile-selection-actions">
-          <button class="profile-selection-btn profile-selection-btn-latest">Mới nhất</button>
+          <button class="profile-selection-btn profile-selection-btn-latest">Không</button>
           <button class="profile-selection-btn profile-selection-btn-create">Tạo mới</button>
         </div>
       </div>

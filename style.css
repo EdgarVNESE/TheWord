@@ -4228,13 +4228,13 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
 }
 
 .profile-selection-btn-create {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #02af45;
   color: white;
   border: 2px solid transparent;
 }
 
 .profile-selection-btn-create:hover {
-  background: linear-gradient(135deg, #5568d3 0%, #63408a 100%);
+  background: #2e7d32;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }

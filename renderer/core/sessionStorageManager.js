@@ -121,7 +121,7 @@
     } catch (error) {
       console.error('[SessionStorage] Error extracting core fields:', error);
       return {
-        'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD', 'Dchi_dat'],
+        'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD'],
         'MEN': ['Name', 'CCCD', 'Date'],
         'CONTRACT': ['CTDV', 'Money'],
         'ASSET': ['Ten_TS', 'Loai_TS'],
