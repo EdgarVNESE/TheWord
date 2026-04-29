@@ -1,0 +1,358 @@
+/* Form Reorder Mode Styles */
+
+/* Toggle button - floating button */
+.btn-toggle-reorder {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 9998;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-toggle-reorder:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.btn-toggle-reorder:active {
+  transform: scale(0.95);
+}
+
+/* Toolbar */
+.form-reorder-toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 12px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 9999;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toolbar-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.toolbar-title {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.toolbar-actions .btn {
+  padding: 6px 16px;
+  font-size: 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.toolbar-actions .btn-success {
+  background: #10b981;
+  color: white;
+}
+
+.toolbar-actions .btn-success:hover {
+  background: #059669;
+}
+
+.toolbar-actions .btn-secondary {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.toolbar-actions .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Edit mode active state */
+body.form-reorder-mode {
+  padding-top: 60px; /* Space for toolbar */
+}
+
+body.form-reorder-mode .btn-toggle-reorder {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+/* Draggable fields (individual field-wrapper) */
+.form-field-draggable {
+  position: relative;
+  cursor: move;
+  transition: all 0.2s ease;
+  border: 2px dashed transparent !important;
+  border-radius: 6px;
+  padding: 8px 8px 8px 40px !important; /* Space for drag handle on left */
+  margin: 4px !important;
+  background: transparent;
+}
+
+body.form-reorder-mode .form-field-draggable {
+  border-color: #cbd5e1 !important;
+  background: #f8fafc !important;
+}
+
+.form-field-draggable:hover {
+  border-color: #667eea !important;
+  background: #eef2ff !important;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+}
+
+/* Drag handle for individual fields */
+.drag-handle {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
+  color: #94a3b8;
+  cursor: grab;
+  user-select: none;
+  transition: all 0.2s ease;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.drag-handle:hover {
+  color: #667eea;
+  background: #eef2ff;
+  border-color: #667eea;
+  transform: translateY(-50%) scale(1.15);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+  transform: translateY(-50%) scale(0.95);
+}
+
+/* Dragging state for fields */
+.form-field-draggable.dragging {
+  opacity: 0.4;
+  transform: scale(0.98) rotate(1deg);
+  border-color: #667eea !important;
+  background: #ddd6fe !important;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+  z-index: 1000;
+}
+
+/* Drag over state for fields */
+.form-field-draggable.drag-over {
+  border-color: #10b981 !important;
+  background: #d1fae5 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+}
+
+/* Drag handle */
+.drag-handle {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #9ca3af;
+  cursor: grab;
+  user-select: none;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.drag-handle:hover {
+  color: #667eea;
+  transform: translateY(-50%) scale(1.2);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Dragging state */
+.form-field-draggable.dragging {
+  opacity: 0.5;
+  transform: scale(0.95);
+  border-color: #667eea !important;
+  background: #e0e7ff !important;
+}
+
+/* Drag over state */
+.form-field-draggable.drag-over {
+  border-color: #10b981 !important;
+  background: #d1fae5 !important;
+  transform: scale(1.02);
+}
+
+/* Placeholder */
+.drag-placeholder {
+  background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+  border: 3px dashed #667eea;
+  border-radius: 6px;
+  margin: 4px;
+  transition: all 0.2s ease;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.drag-placeholder::before {
+  content: "↓ Thả vào đây ↓";
+  color: #667eea;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* Notification */
+.reorder-notification {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10000;
+  max-width: 400px;
+  font-size: 14px;
+  animation: slideInRight 0.3s ease;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.reorder-notification.fade-out {
+  opacity: 0;
+  transform: translateX(100%);
+}
+
+.reorder-notification-info {
+  background: #3b82f6;
+  color: white;
+}
+
+.reorder-notification-success {
+  background: #10b981;
+  color: white;
+}
+
+.reorder-notification-warning {
+  background: #f59e0b;
+  color: white;
+}
+
+.reorder-notification-error {
+  background: #ef4444;
+  color: white;
+}
+
+/* Disable interactions with form inputs during edit mode */
+body.form-reorder-mode input,
+body.form-reorder-mode select,
+body.form-reorder-mode textarea,
+body.form-reorder-mode button:not(.toolbar-actions button):not(.btn-toggle-reorder) {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* But allow drag handle to work */
+body.form-reorder-mode .drag-handle {
+  pointer-events: all;
+  opacity: 1;
+}
+
+/* Make field wrappers visible */
+body.form-reorder-mode .form-field-draggable label {
+  opacity: 1;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .toolbar-content {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .toolbar-title {
+    font-size: 14px;
+  }
+  
+  .toolbar-actions {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .btn-toggle-reorder {
+    bottom: 15px;
+    right: 15px;
+    width: 45px;
+    height: 45px;
+    font-size: 20px;
+  }
+  
+  .reorder-notification {
+    right: 10px;
+    left: 10px;
+    max-width: none;
+  }
+}

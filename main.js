@@ -1454,6 +1454,51 @@ ipcMain.handle("read-base-config", async () => {
   }
 });
 
+ipcMain.handle("save-base-config", async (event, config) => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const baseConfigDir = path.dirname(baseConfigPath);
+    const backupPath = baseConfigPath.replace('.json', `.backup.${Date.now()}.json`);
+    if (fs.existsSync(baseConfigPath)) {
+      fs.copyFileSync(baseConfigPath, backupPath);
+    }
+    
+    const formattedConfig = formatConfig(config);
+    fs.writeFileSync(baseConfigPath, formattedConfig, 'utf-8');
+  
+    try {
+      const files = fs.readdirSync(baseConfigDir);
+      const backupFiles = files
+        .filter(file => file.startsWith('baseConfig.backup.') && file.endsWith('.json'))
+        .map(file => ({
+          name: file,
+          path: path.join(baseConfigDir, file),
+          timestamp: parseInt(file.match(/baseConfig\.backup\.(\d+)\.json/)?.[1] || '0')
+        }))
+        .sort((a, b) => b.timestamp - a.timestamp);
+    
+      const maxBackups = 2;
+      if (backupFiles.length > maxBackups) {
+        const filesToDelete = backupFiles.slice(maxBackups);
+        filesToDelete.forEach(file => {
+          try {
+            fs.unlinkSync(file.path);
+            console.log(`Deleted old backup: ${file.name}`);
+          } catch (err) {
+            console.error(`Failed to delete backup ${file.name}:`, err);
+          }
+        });
+      }
+    } catch (cleanupError) {
+      console.error('Error cleaning up old backups:', cleanupError);
+    }
+    
+    return { success: true, backupPath };
+  } catch (error) {
+    throw error;
+  }
+});
+
 ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
   try {
     const baseConfigPath = getBaseConfigPath();
