@@ -1,21 +1,13 @@
 (function() {
-  let isEditMode = false;
-  let draggedElement = null;
-  let originalOrder = null;
-  let currentSchema = null;
-
   class FormReorderMode {
     constructor() {
       this.isActive = false;
-      this.draggedItem = null;
-      this.placeholder = null;
-      this.originalConfig = null;
       this.setupKeyboardShortcut();
     }
 
     setupKeyboardShortcut() {
       document.addEventListener('keydown', (e) => {
-        // Ctrl+E hoặc Cmd+E để toggle edit mode
+        // Ctrl+E để toggle edit mode
         if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
           e.preventDefault();
           this.toggle();
@@ -37,340 +29,285 @@
 
     activate() {
       this.isActive = true;
-      this.originalConfig = null; // Will be set when saving
-      
-      // Add edit mode class to body
-      document.body.classList.add('form-reorder-mode');
-      
-      // Show edit mode toolbar
-      this.showToolbar();
-      
-      // Make all form fields draggable
-      this.makeFieldsDraggable();
-      
-      // Show notification
-      this.showNotification('🎨 Chế độ chỉnh sửa: Kéo thả các ô để sắp xếp lại. Nhấn Ctrl+E hoặc ESC để thoát.', 'info');
-    }
-
-    deactivate() {
-      this.isActive = false;
-      document.body.classList.remove('form-reorder-mode');
-      
-      // Remove toolbar
-      const toolbar = document.getElementById('form-reorder-toolbar');
-      if (toolbar) toolbar.remove();
-      
-      // Remove drag handles and event listeners
-      document.querySelectorAll('.drag-handle').forEach(el => el.remove());
-      document.querySelectorAll('.form-field-draggable').forEach(el => {
-        el.classList.remove('form-field-draggable');
-        el.draggable = false;
-      });
-      
-      // Remove placeholder if exists
-      if (this.placeholder && this.placeholder.parentNode) {
-        this.placeholder.remove();
-      }
-    }
-
-    cancel() {
-      this.deactivate();
-      this.showNotification('❌ Đã hủy chế độ chỉnh sửa', 'warning');
-    }
-
-    showToolbar() {
-      // Remove existing toolbar if any
-      const existingToolbar = document.getElementById('form-reorder-toolbar');
-      if (existingToolbar) existingToolbar.remove();
-
-      const toolbar = document.createElement('div');
-      toolbar.id = 'form-reorder-toolbar';
-      toolbar.className = 'form-reorder-toolbar';
-      toolbar.innerHTML = `
-        <div class="toolbar-content">
-          <span class="toolbar-title">🎨 Chế độ chỉnh sửa thứ tự</span>
-          <div class="toolbar-actions">
-            <button class="btn btn-success btn-sm" id="save-field-order">
-              💾 Lưu thay đổi
-            </button>
-            <button class="btn btn-secondary btn-sm" id="cancel-field-order">
-              ❌ Hủy
-            </button>
-          </div>
-        </div>
-      `;
-      
-      document.body.appendChild(toolbar);
-      
-      // Add event listeners
-      document.getElementById('save-field-order').addEventListener('click', () => this.save());
-      document.getElementById('cancel-field-order').addEventListener('click', () => this.cancel());
-    }
-
-    makeFieldsDraggable() {
-      // Find all field wrappers in the active section
-      let fieldWrappers = [];
-      
-      // Try 1: Find in active form-section
-      const activeSection = document.querySelector('.form-section.active');
-      if (activeSection) {
-        fieldWrappers = Array.from(activeSection.querySelectorAll('.field-wrapper'));
-      }
-      
-      // Try 2: If no active section, find all field-wrappers in form area
-      if (fieldWrappers.length === 0) {
-        const formArea = document.getElementById('formArea');
-        if (formArea) {
-          fieldWrappers = Array.from(formArea.querySelectorAll('.field-wrapper'));
-        }
-      }
-      
-      // Try 3: Last resort - find all field-wrappers in document
-      if (fieldWrappers.length === 0) {
-        fieldWrappers = Array.from(document.querySelectorAll('.field-wrapper'));
-      }
-      
-      console.log(`[FormReorder] Found ${fieldWrappers.length} field-wrappers`);
-      
-      if (fieldWrappers.length === 0) {
-        this.showNotification('⚠️ Không tìm thấy ô nào. Vui lòng chọn file trước.', 'warning');
+      const schemaInfo = this.getCurrentSchema();
+      if (!schemaInfo) {
+        alert('Vui lòng chọn một section trước (PersonalInfo, LandInfo, v.v.)');
         return;
       }
       
-      let successCount = 0;
-      
-      fieldWrappers.forEach((wrapper, index) => {
-        // Skip hidden fields
-        if (wrapper.style.display === 'none') return;
-        
-        // Remove existing drag handle if any
-        const existingHandle = wrapper.querySelector('.drag-handle');
-        if (existingHandle) {
-          existingHandle.remove();
+      // Show reorder modal
+      this.showReorderModal(schemaInfo);
+    }
+
+    getCurrentSchema() {
+      // Try to find active section
+      const activeTaskbarBtn = document.querySelector('.taskbar-btn.active');
+      if (activeTaskbarBtn) {
+        const sectionId = activeTaskbarBtn.getAttribute('data-section');
+        const sectionToSchema = {
+          'BCN': 'PersonalInfo',
+          'BNCN': 'PersonalInfo',
+          'LAND': 'LandInfo',
+          'CSPL': 'LandInfo',
+          'CTI': 'ContractInfo',
+          'PAGE': 'PageInfo',
+          'ASSET': 'AssetInfo'
+        };
+        const schemaName = sectionToSchema[sectionId];
+        if (schemaName) {
+          return { schemaName, sectionId };
         }
-        
-        // Add drag handle for the field
-        const dragHandle = document.createElement('div');
-        dragHandle.className = 'drag-handle';
-        dragHandle.innerHTML = '⋮⋮';
-        dragHandle.title = 'Kéo để di chuyển ô này';
-        
-        // Insert at the beginning of field-wrapper
-        wrapper.insertBefore(dragHandle, wrapper.firstChild);
-        
-        // Make field draggable
-        wrapper.classList.add('form-field-draggable');
-        wrapper.draggable = true;
-        wrapper.dataset.originalIndex = index;
-        
-        // Add drag event listeners
-        wrapper.addEventListener('dragstart', (e) => this.handleDragStart(e));
-        wrapper.addEventListener('dragend', (e) => this.handleDragEnd(e));
-        wrapper.addEventListener('dragover', (e) => this.handleDragOver(e));
-        wrapper.addEventListener('drop', (e) => this.handleDrop(e));
-        wrapper.addEventListener('dragenter', (e) => this.handleDragEnter(e));
-        wrapper.addEventListener('dragleave', (e) => this.handleDragLeave(e));
-        
-        successCount++;
-      });
-      
-      console.log(`[FormReorder] Made ${successCount} fields draggable`);
-      
-      if (successCount > 0) {
-        this.showNotification(`✅ Đã kích hoạt ${successCount} ô để kéo thả`, 'success');
-      }
-    }
-
-    handleDragStart(e) {
-      this.draggedItem = e.currentTarget;
-      this.draggedItem.classList.add('dragging');
-      
-      // Create placeholder
-      this.placeholder = document.createElement('div');
-      this.placeholder.className = 'drag-placeholder';
-      this.placeholder.style.height = this.draggedItem.offsetHeight + 'px';
-      
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/html', this.draggedItem.innerHTML);
-    }
-
-    handleDragEnd(e) {
-      if (this.draggedItem) {
-        this.draggedItem.classList.remove('dragging');
       }
       
-      // Remove placeholder
-      if (this.placeholder && this.placeholder.parentNode) {
-        this.placeholder.remove();
-      }
-      
-      // Remove all drag-over classes
-      document.querySelectorAll('.drag-over').forEach(el => {
-        el.classList.remove('drag-over');
-      });
-      
-      this.draggedItem = null;
+      return null;
     }
 
-    handleDragOver(e) {
-      if (e.preventDefault) {
-        e.preventDefault();
-      }
-      e.dataTransfer.dropEffect = 'move';
-      return false;
-    }
-
-    handleDragEnter(e) {
-      e.preventDefault();
-      const target = e.currentTarget;
-      if (target === this.draggedItem || !target.classList.contains('form-field-draggable')) return;
-      
-      target.classList.add('drag-over');
-      
-      // Get mouse position relative to target
-      const rect = target.getBoundingClientRect();
-      const mouseY = e.clientY;
-      const targetMiddle = rect.top + rect.height / 2;
-      
-      // Insert placeholder based on mouse position
-      if (mouseY < targetMiddle) {
-        // Mouse is in top half - insert before
-        target.parentNode.insertBefore(this.placeholder, target);
-      } else {
-        // Mouse is in bottom half - insert after
-        target.parentNode.insertBefore(this.placeholder, target.nextSibling);
-      }
-    }
-
-    handleDragLeave(e) {
-      e.currentTarget.classList.remove('drag-over');
-    }
-
-    handleDrop(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      
-      const target = e.currentTarget;
-      if (this.draggedItem === target || !target.classList.contains('form-field-draggable')) return false;
-      
-      // Get mouse position relative to target
-      const rect = target.getBoundingClientRect();
-      const mouseY = e.clientY;
-      const targetMiddle = rect.top + rect.height / 2;
-      
-      // Insert dragged item based on mouse position
-      if (mouseY < targetMiddle) {
-        // Mouse is in top half - insert before
-        target.parentNode.insertBefore(this.draggedItem, target);
-      } else {
-        // Mouse is in bottom half - insert after
-        target.parentNode.insertBefore(this.draggedItem, target.nextSibling);
-      }
-      
-      return false;
-    }
-
-    async save() {
+    async showReorderModal(schemaInfo) {
       try {
-        // Get current active schema from taskbar or form-section
-        let schemaName = null;
+        // Read current config
+        const config = await window.ipcRenderer.invoke('read-base-config');
+        const schema = config.fieldSchemas[schemaInfo.schemaName];
         
-        // Try 1: Find from active taskbar button
-        const activeTaskbarBtn = document.querySelector('.taskbar-btn.active');
-        if (activeTaskbarBtn) {
-          const sectionId = activeTaskbarBtn.getAttribute('data-section');
-          // Map section ID to schema name
-          const sectionToSchema = {
-            'BCN': 'PersonalInfo',
-            'BNCN': 'PersonalInfo',
-            'LAND': 'LandInfo',
-            'CSPL': 'LandInfo',
-            'CTI': 'ContractInfo',
-            'PAGE': 'PageInfo',
-            'ASSET': 'AssetInfo'
-          };
-          schemaName = sectionToSchema[sectionId];
-        }
-        
-        // Try 2: Find from active form-section
-        if (!schemaName) {
-          const activeSection = document.querySelector('.form-section.active');
-          if (activeSection) {
-            const sectionId = activeSection.id.replace('section-', '');
-            const sectionToSchema = {
-              'BCN': 'PersonalInfo',
-              'BNCN': 'PersonalInfo',
-              'LAND': 'LandInfo',
-              'CSPL': 'LandInfo',
-              'CTI': 'ContractInfo',
-              'PAGE': 'PageInfo',
-              'ASSET': 'AssetInfo'
-            };
-            schemaName = sectionToSchema[sectionId];
-          }
-        }
-        
-        if (!schemaName) {
-          this.showNotification('❌ Không xác định được schema. Vui lòng chọn một section trước.', 'error');
+        if (!schema || !schema.fields) {
+          alert('Không tìm thấy schema trong config');
           return;
         }
         
-        console.log(`[FormReorder] Saving order for schema: ${schemaName}`);
+        // Get fields sorted by current order
+        const fields = [...schema.fields].sort((a, b) => (a.order || 999) - (b.order || 999));
         
-        // Get new order from DOM - only from active section
-        const activeSection = document.querySelector('.form-section.active') || document.querySelector('.form-section');
-        if (!activeSection) {
-          this.showNotification('❌ Không tìm thấy section active', 'error');
-          return;
-        }
+        // Create modal
+        const modal = document.createElement('div');
+        modal.className = 'reorder-modal-overlay';
+        modal.innerHTML = `
+          <div class="reorder-modal">
+            <div class="reorder-modal-header">
+              <h3>🎨 Sắp xếp thứ tự: ${schema.label || schemaInfo.schemaName}</h3>
+              <button class="reorder-close-btn">✕</button>
+            </div>
+            <div class="reorder-modal-body">
+              <div class="reorder-instructions">
+                💡 <strong>Hướng dẫn:</strong> <strong>Kéo thả</strong> ô để di chuyển nhanh (có thể dùng con lăn chuột khi kéo), hoặc dùng nút ▲▼. Có <strong>${fields.length} trường</strong>.
+              </div>
+              <div class="reorder-grid" id="reorder-list">
+                ${fields.map((field, index) => `
+                  <div class="reorder-field" data-field-name="${field.name}" draggable="true">
+                    <div class="reorder-field-header">
+                      <span class="reorder-field-number">${index + 1}</span>
+                      <div class="reorder-field-controls">
+                        <button class="reorder-btn-mini reorder-up" data-index="${index}" ${index === 0 ? 'disabled' : ''} title="Di chuyển lên">▲</button>
+                        <button class="reorder-btn-mini reorder-down" data-index="${index}" ${index === fields.length - 1 ? 'disabled' : ''} title="Di chuyển xuống">▼</button>
+                      </div>
+                    </div>
+                    <div class="reorder-field-label">${field.label || field.name}</div>
+                    <div class="reorder-field-name">${field.name}</div>
+                    <div class="reorder-drag-handle" title="Kéo để di chuyển">⋮⋮</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="reorder-modal-footer">
+              <button class="reorder-btn-cancel">❌ Hủy</button>
+              <button class="reorder-btn-save">💾 Lưu thay đổi</button>
+            </div>
+          </div>
+        `;
         
-        const fieldWrappers = activeSection.querySelectorAll('.form-field-draggable');
-        const newOrder = [];
+        document.body.appendChild(modal);
         
-        fieldWrappers.forEach((wrapper, index) => {
-          // Try to get field name from data-field-name attribute
-          let fieldName = wrapper.getAttribute('data-field-name');
-          
-          // If not found, try to get from input/select/textarea inside
-          if (!fieldName) {
-            const input = wrapper.querySelector('input[data-ph], select[data-ph], textarea[data-ph]');
-            if (input) {
-              fieldName = input.getAttribute('data-ph');
-            }
-          }
-          
-          if (fieldName) {
-            // Extract base field name (remove suffix numbers)
-            const baseFieldName = fieldName.replace(/\d+$/, '');
-            
-            // Avoid duplicates
-            if (!newOrder.find(item => item.name === baseFieldName)) {
-              newOrder.push({
-                name: baseFieldName,
-                order: newOrder.length + 1
-              });
-            }
+        // Add event listeners
+        modal.querySelector('.reorder-close-btn').addEventListener('click', () => this.cancel());
+        modal.querySelector('.reorder-btn-cancel').addEventListener('click', () => this.cancel());
+        modal.querySelector('.reorder-btn-save').addEventListener('click', () => this.save(schemaInfo.schemaName));
+        
+        // Add up/down button listeners
+        modal.querySelectorAll('.reorder-up').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const index = parseInt(e.target.getAttribute('data-index'));
+            this.moveItem(index, index - 1);
+          });
+        });
+        
+        modal.querySelectorAll('.reorder-down').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const index = parseInt(e.target.getAttribute('data-index'));
+            this.moveItem(index, index + 1);
+          });
+        });
+        
+        // Close on overlay click
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            this.cancel();
           }
         });
         
-        console.log(`[FormReorder] New order:`, newOrder);
+        // Setup drag and drop
+        this.setupDragAndDrop();
         
-        if (newOrder.length === 0) {
-          this.showNotification('❌ Không tìm thấy field nào để sắp xếp', 'error');
-          return;
+      } catch (error) {
+        console.error('Error showing reorder modal:', error);
+        alert('Lỗi: ' + error.message);
+      }
+    }
+    
+    setupDragAndDrop() {
+      const list = document.getElementById('reorder-list');
+      const modalBody = document.querySelector('.reorder-modal-body');
+      let draggedItem = null;
+      let autoScrollInterval = null;
+      
+      list.addEventListener('dragstart', (e) => {
+        if (e.target.classList.contains('reorder-field')) {
+          draggedItem = e.target;
+          e.target.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
         }
+      });
+      
+      list.addEventListener('dragend', (e) => {
+        if (e.target.classList.contains('reorder-field')) {
+          e.target.classList.remove('dragging');
+          draggedItem = null;
+          
+          // Stop auto-scroll
+          if (autoScrollInterval) {
+            clearInterval(autoScrollInterval);
+            autoScrollInterval = null;
+          }
+        }
+      });
+      
+      list.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        
+        // Auto-scroll when dragging near edges
+        const scrollThreshold = 100; // pixels from edge
+        const scrollSpeed = 10; // pixels per interval
+        const rect = modalBody.getBoundingClientRect();
+        const mouseY = e.clientY - rect.top;
+        
+        // Clear existing interval
+        if (autoScrollInterval) {
+          clearInterval(autoScrollInterval);
+          autoScrollInterval = null;
+        }
+        
+        // Scroll up
+        if (mouseY < scrollThreshold && modalBody.scrollTop > 0) {
+          autoScrollInterval = setInterval(() => {
+            modalBody.scrollTop -= scrollSpeed;
+          }, 20);
+        }
+        // Scroll down
+        else if (mouseY > rect.height - scrollThreshold && 
+                 modalBody.scrollTop < modalBody.scrollHeight - modalBody.clientHeight) {
+          autoScrollInterval = setInterval(() => {
+            modalBody.scrollTop += scrollSpeed;
+          }, 20);
+        }
+        
+        // Move item
+        const afterElement = this.getDragAfterElement(list, e.clientY);
+        if (afterElement == null) {
+          list.appendChild(draggedItem);
+        } else {
+          list.insertBefore(draggedItem, afterElement);
+        }
+        this.updateItemNumbers();
+      });
+      
+      // Also handle mouse wheel while dragging
+      modalBody.addEventListener('wheel', (e) => {
+        if (draggedItem) {
+          // Allow scrolling while dragging
+          e.stopPropagation();
+        }
+      }, { passive: true });
+    }
+    
+    getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll('.reorder-field:not(.dragging)')];
+      
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    moveItem(fromIndex, toIndex) {
+      const list = document.getElementById('reorder-list');
+      const items = Array.from(list.querySelectorAll('.reorder-field'));
+      
+      if (fromIndex < 0 || fromIndex >= items.length || toIndex < 0 || toIndex >= items.length) {
+        return;
+      }
+      
+      const fromItem = items[fromIndex];
+      const toItem = items[toIndex];
+      
+      // Swap in DOM
+      if (fromIndex < toIndex) {
+        // Moving down
+        list.insertBefore(fromItem, toItem.nextSibling);
+      } else {
+        // Moving up
+        list.insertBefore(fromItem, toItem);
+      }
+      
+      // Update all items
+      this.updateItemNumbers();
+    }
+
+    updateItemNumbers() {
+      const list = document.getElementById('reorder-list');
+      const items = Array.from(list.querySelectorAll('.reorder-field'));
+      
+      items.forEach((item, index) => {
+        // Update number
+        item.querySelector('.reorder-field-number').textContent = index + 1;
+        
+        // Update buttons
+        const upBtn = item.querySelector('.reorder-up');
+        const downBtn = item.querySelector('.reorder-down');
+        
+        upBtn.setAttribute('data-index', index);
+        downBtn.setAttribute('data-index', index);
+        
+        upBtn.disabled = (index === 0);
+        downBtn.disabled = (index === items.length - 1);
+      });
+    }
+
+    async save(schemaName) {
+      try {
+        // Get new order from modal
+        const list = document.getElementById('reorder-list');
+        const items = Array.from(list.querySelectorAll('.reorder-field'));
+        
+        const newOrder = items.map((item, index) => ({
+          name: item.getAttribute('data-field-name'),
+          order: index + 1
+        }));
+        
+        console.log('[FormReorder] New order:', newOrder);
         
         // Read current config
         const config = await window.ipcRenderer.invoke('read-base-config');
-        
-        // Update order in config
         const schema = config.fieldSchemas[schemaName];
+        
         if (!schema || !schema.fields) {
-          this.showNotification(`❌ Không tìm thấy schema ${schemaName} trong config`, 'error');
+          alert('Không tìm thấy schema trong config');
           return;
         }
         
-        // Create a map of new orders
+        // Create order map
         const orderMap = new Map();
         newOrder.forEach(item => {
           orderMap.set(item.name, item.order);
@@ -389,40 +326,33 @@
         // Save config
         await window.ipcRenderer.invoke('save-base-config', config);
         
-        this.showNotification('✅ Đã lưu thứ tự mới thành công!', 'success');
-        
-        // Deactivate edit mode
+        // Close modal
         this.deactivate();
+        
+        // Show success message
+        alert('✅ Đã lưu thứ tự mới thành công!\n\nTrang sẽ tự động reload sau 1 giây.');
         
         // Reload form to apply changes
         setTimeout(() => {
-          if (window.location.reload) {
-            window.location.reload();
-          }
+          window.location.reload();
         }, 1000);
         
       } catch (error) {
         console.error('Error saving field order:', error);
-        this.showNotification('❌ Lỗi khi lưu: ' + error.message, 'error');
+        alert('❌ Lỗi khi lưu: ' + error.message);
       }
     }
 
-    showNotification(message, type = 'info') {
-      // Remove existing notification
-      const existing = document.querySelector('.reorder-notification');
-      if (existing) existing.remove();
-      
-      const notification = document.createElement('div');
-      notification.className = `reorder-notification reorder-notification-${type}`;
-      notification.textContent = message;
-      
-      document.body.appendChild(notification);
-      
-      // Auto remove after 5 seconds
-      setTimeout(() => {
-        notification.classList.add('fade-out');
-        setTimeout(() => notification.remove(), 300);
-      }, 5000);
+    deactivate() {
+      this.isActive = false;
+      const modal = document.querySelector('.reorder-modal-overlay');
+      if (modal) {
+        modal.remove();
+      }
+    }
+
+    cancel() {
+      this.deactivate();
     }
   }
 
