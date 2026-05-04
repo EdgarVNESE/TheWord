@@ -3,13 +3,12 @@
     {"id":"BD","label":"Người sử dụng đất","order":1},
     {"id":"BA","label":"Bên CN (A)","order":1},
     {"id":"BB","label":"Bên NCN (B)","order":2},
-    {"id":"BCQ","label":"Bên CQuyền","order":1},
-    {"id":"BNCQ","label":"BênN CQuyền","order":2},
+    {"id":"BCN","label":"Bên CQuyền","order":1},
+    {"id":"BNCN","label":"BênN CQuyền","order":2},
     {"id":"BC","label":"Người Lchứng (C)","order":2},
     {"id":"BUQ","label":"Bên ủy quyền","order":1},
     {"id":"BNUQ","label":"Bên N-Uỷ quyền","order":2},
     {"id":"TTHN","label":"TTin chủ SD đất","order":1},
-    {"id":"LAND","label":"TT Thửa đất","order":3},
     {"id":"TKTI","label":"Hàng T-kế thứ I","order":1},
     {"id":"NTK","label":"Người thừa kế","order":2},
     {"id":"TCTK","label":"Người từ chối TK","order":3},
@@ -18,15 +17,16 @@
     {"id":"NT","label":"Người nộp thuế","order":6},
     {"id":"NTT","label":"Người nộp thuế","order":6},
     {"id":"CG","label":"Người chuyển giao","order":7},
-    {"id":"CSPL","label":"Cơ sở PLý","order":7},
-    {"id":"CTI","label":"TT Hợp đồng","order":8},
-    {"id":"PAGE","label":"Cơ quan QLNN","order":9},
-    {"id":"ASSET","label":"CMD-TSGL-Vđất ","order":10}
+    {"id":"LAND","label":"TT Thửa đất","order":7},
+    {"id":"CSPL","label":"Cơ sở PLý","order":8},
+    {"id":"CTI","label":"TT Hợp đồng","order":9},
+    {"id":"PAGE","label":"Cơ quan QLNN","order":10},
+    {"id":"ASSET","label":"CMD-TSGL-Vđất ","order":11}
   ],
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "TT Người Sdụng đất",
-      "applicableTo": ["BD","BUQ","BNUQ","BCQ","BNCQ","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA","BC","TKTI","TCTK"],
+      "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA","BC","TKTI","TCTK"],
       "fields": [
         {"name":"TT","order":1,"label":"Tiêu đề TT","type":"text","hidden":true},
         {"name":"GT","order":2,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
@@ -246,7 +246,7 @@
   "fieldMappings": {
     "PersonalInfo": [
       {
-        "applicableGroups": ["BD","BUQ","BCQ","BNCQ","TTHN","NTK","NM","MP","NT","NTT","CG","BA","BB","BC","TKTI","TCTK"],
+        "applicableGroups": ["BD","BUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BA","BB","BC","TKTI","TCTK"],
         "subgroups": [
           {"id":"MEN1","label":"Thông tin cá nhân","visible":false},
           {"id":"MEN2","label":"Thông tin cá nhân","visible":false},

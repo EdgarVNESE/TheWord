@@ -424,7 +424,7 @@
     const button = document.createElement('button');
     button.className = 'btn btn-sm btn-secondary';
     button.style.cssText = 'font-size: 11px; padding: 2px 8px; margin-top: 4px;';
-    button.textContent = '👤 Xem BCN/BNCN';
+    button.textContent = '👤 Xem Bên CQ/Bên Nhận CQ';
     button.onclick = async function() {
       button.disabled = true;
       button.textContent = 'Đang tải...';
@@ -443,13 +443,13 @@
             
             if (bcnBncnInfo.bcn) {
               html += `<div class="suggestion-field" style="display: flex; align-items: center;">
-                <span class="suggestion-field-label" style="min-width: 80px; flex-shrink: 0;">👤 BCN:</span>
+                <span class="suggestion-field-label" style="min-width: 80px; flex-shrink: 0;">👤 BCQ:</span>
                 <span class="suggestion-field-value">${bcnBncnInfo.bcn}</span>
               </div>`;
             }
             if (bcnBncnInfo.bncn) {
               html += `<div class="suggestion-field" style="display: flex; align-items: center;">
-                <span class="suggestion-field-label" style="min-width: 80px; flex-shrink: 0;">👤 BNCN:</span>
+                <span class="suggestion-field-label" style="min-width: 80px; flex-shrink: 0;">👤 BNCQ:</span>
                 <span class="suggestion-field-value">${bcnBncnInfo.bncn}</span>
               </div>`;
             }
