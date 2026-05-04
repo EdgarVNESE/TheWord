@@ -183,13 +183,9 @@
       });
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         if (window.requestIdleCallback) {
-          window.requestIdleCallback(() => {
-            filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});
-          });
+          window.requestIdleCallback(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});});
         } else {
-          setTimeout(() => {
-            filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});
-          }, 100);
+          setTimeout(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});}, 100);
         }
       }
     };
@@ -208,7 +204,6 @@
     if (matchField === 'Name') {
       displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-      // All LandInfo fields show the same comprehensive land information
       displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', 'Noi_capG', 'Ngay_capG', 'AddressD', 'TDCSPL'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
@@ -309,10 +304,7 @@
                 if (hasBCN && hasBNCN) break;
               }
             }
-            if (hasInfo && hasBCN && hasBNCN) {
-              hasBCNBNCNFile = true;
-              break;
-            }
+            if (hasInfo && hasBCN && hasBNCN) {hasBCNBNCNFile = true; break;}
           }
         }
         if (hasBCNBNCNFile && createdAt > latestTimeWithBCNBNCN) {
@@ -440,7 +432,6 @@
             const profileLabel = isSourceProfile ? 'Thông tin từ hồ sơ nguồn:' : `Đang dùng trong: ${latestProfile.commune}/${latestProfile.profile}`;
             let html = `<div style="font-size: 11px; color: #666; margin-bottom: 4px; font-style: italic;">${profileLabel}</div>`;
             html += '<div style="display: flex; flex-direction: column; gap: 4px;">';
-            
             if (bcnBncnInfo.bcn) {
               html += `<div class="suggestion-field" style="display: flex; align-items: center;">
                 <span class="suggestion-field-label" style="min-width: 80px; flex-shrink: 0;">👤 BCQ:</span>

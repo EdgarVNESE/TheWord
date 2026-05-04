@@ -298,10 +298,7 @@ function setupStandaloneLandTypeToTHSD() {
         landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
       }
       
-      if (landCodes.length === 0) {
-        thsdInput.value = '';
-        return;
-      }
+      if (landCodes.length === 0) {thsdInput.value = ''; return;}
       
       const landTypes = window.landTypeMap || {};
       const landNames = landCodes.map(code => {

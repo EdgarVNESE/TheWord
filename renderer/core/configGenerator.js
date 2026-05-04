@@ -111,9 +111,7 @@
     
     _getSuffixesForGroup(group, matches, existingMappings) {
       const suffixesSet = new Set();
-      for (const [, matchInfo] of matches.entries()) {
-        if (matchInfo.applicableGroups.includes(group)) {matchInfo.suffixes.forEach(suffix => suffixesSet.add(suffix));}
-      }
+      for (const [, matchInfo] of matches.entries()) {if (matchInfo.applicableGroups.includes(group)) {matchInfo.suffixes.forEach(suffix => suffixesSet.add(suffix));}}
       const suffixes = Array.from(suffixesSet).sort((a, b) => parseInt(a) - parseInt(b));
       if (suffixes.length === 0) {
         const existingMapping = existingMappings.find(fm => fm.group === group);

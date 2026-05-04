@@ -43,9 +43,7 @@
             placeholder: fieldDef.placeholder || `Nhập ${fieldDef.label.toLowerCase()}`,
             required: fieldDef.required || false
           };
-          if (fieldDef.type === 'select' && fieldDef.options) {
-            field.options = fieldDef.options.map(opt => ({value: opt,label: opt}));
-          }
+          if (fieldDef.type === 'select' && fieldDef.options) {field.options = fieldDef.options.map(opt => ({value: opt,label: opt}));}
           if (fieldDef.name === 'Noi_tt') {field.fullWidth = true;}
           return field;
         });
@@ -118,7 +116,6 @@
       }
     }
   }
-
   if (typeof window !== 'undefined') {window.FormBuilder = FormBuilder;}
   if (typeof module !== 'undefined' && module.exports) {module.exports = { FormBuilder };}
 })();

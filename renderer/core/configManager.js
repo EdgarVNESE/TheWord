@@ -175,11 +175,7 @@
         } else if (template.groups.length === 0) {
           errors.push('groups array cannot be empty');
         } else {
-          template.groups.forEach((group, index) => {
-            if (typeof group !== 'string') {
-              errors.push(`groups[${index}] must be a string`);
-            }
-          });
+          template.groups.forEach((group, index) => {if (typeof group !== 'string') {errors.push(`groups[${index}] must be a string`);}});
         }
       }
       
@@ -192,9 +188,7 @@
               errors.push(`placeholders["${groupKey}"] must be an array`);
             } else {
               groupPlaceholders.forEach((ph, index) => {
-                if (typeof ph !== 'string') {
-                  errors.push(`placeholders["${groupKey}"][${index}] must be a string`);
-                }
+                if (typeof ph !== 'string') {errors.push(`placeholders["${groupKey}"][${index}] must be a string`);}
               });
             }
           }
@@ -234,11 +228,7 @@
         if (!config.templates || !Array.isArray(config.templates)) {throw new Error('Invalid config: templates array not found');}
         const templateIndex = config.templates.findIndex(t => t.id === templateId);
         if (templateIndex === -1) {throw new Error(`Template with id "${templateId}" not found`);}
-        const updatedTemplate = {
-          ...config.templates[templateIndex],
-          ...templateEntry,
-          id: templateId 
-        };
+        const updatedTemplate = {...config.templates[templateIndex], ...templateEntry, id: templateId };
         const templateErrors = this._validateTemplateEntry(updatedTemplate);
         if (templateErrors.length > 0) {throw new Error(`Invalid template entry: ${templateErrors.join(', ')}`);}
         config.templates[templateIndex] = updatedTemplate;
@@ -321,6 +311,5 @@
       }
     }
   }
-
   if (typeof window !== 'undefined') {window.configManager = new ConfigManager();}
 })();

@@ -15,7 +15,6 @@ function parseLandTypeKey(key) {
     const letter = letterNumberMatch[1];
     const suffix = letterNumberMatch[2];
     if (letter === 'S' || letter === 'D') return null;
-    
     return {
       pattern: 'letter',
       letter: letter,
@@ -29,7 +28,6 @@ function parseLandTypeKey(key) {
   if (letterMatch) {
     const letter = letterMatch[1];
     if (letter === 'S' || letter === 'D') return null;
-    
     return {
       pattern: 'letter',
       letter: letter,
@@ -81,13 +79,11 @@ function parseLandTypeKey(key) {
       fullBase: 'MDSD_dat'
     };
   }
-  
   return null;
 }
 
 function getLandTypeKeys(parsed) {
   const { pattern, letter, suffix } = parsed;
-  
   if (pattern === 'letter') {
     const baseWithoutSuffix = `MDSD_dat_${letter}`;
     if (suffix) {
@@ -112,7 +108,6 @@ function getLandTypeKeys(parsed) {
   }
 }
 
-
 function generateMissingVariants(data, field, fullBase) {
   const parsed = {
     pattern: field.pattern,
@@ -129,8 +124,7 @@ function generateMissingVariants(data, field, fullBase) {
   
   if (field.S && !field.base) {
     if (!data[baseKey]) {
-      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) 
-        || field.S.split(';').map(p => p.split('|')[0]).join(';');
+      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
     }
     if (!field.D && !data[dKey]) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatStoD?.(field.S) || field.S;
@@ -138,8 +132,7 @@ function generateMissingVariants(data, field, fullBase) {
   }
   else if (field.D && !field.base) {
     if (!data[baseKey]) {
-      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) 
-        || field.D.split(';').map(p => p.split('|')[0]).join(';');
+      data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) || field.D.split(';').map(p => p.split('|')[0]).join(';');
     }
     if (!field.S && !data[sKey]) {
       data[sKey] = window.LandTypeHandlers?.convertLoaiDatDtoS?.(field.D) || field.D;
@@ -153,16 +146,13 @@ function generateMissingVariants(data, field, fullBase) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatBasicToD?.(field.base) || field.base;
     }
   }
-  
   if (!field.base && field.S && field.D && !data[baseKey]) {
-    data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) 
-      || field.S.split(';').map(p => p.split('|')[0]).join(';');
+    data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
   }
 }
 
 function processLandTypeFields(data) {
   const landTypeFields = {};
-  
   Object.keys(data).forEach(key => {
     if (!key.startsWith('MDSD_dat')) return;
     const parsed = parseLandTypeKey(key);
@@ -186,26 +176,13 @@ function processLandTypeFields(data) {
       landTypeFields[fullBase].base = data[key];
     }
   });
-  
-  Object.keys(landTypeFields).forEach(fullBase => {
-    generateMissingVariants(data, landTypeFields[fullBase], fullBase);
-  });
+  Object.keys(landTypeFields).forEach(fullBase => {generateMissingVariants(data, landTypeFields[fullBase], fullBase);});
 }
 
 if (typeof window !== 'undefined') {
-  window.LandTypeProcessor = {
-    parseLandTypeKey,
-    getLandTypeKeys,
-    generateMissingVariants,
-    processLandTypeFields
-  };
+  window.LandTypeProcessor = {parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    parseLandTypeKey,
-    getLandTypeKeys,
-    generateMissingVariants,
-    processLandTypeFields
-  };
+  module.exports = {parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
 }

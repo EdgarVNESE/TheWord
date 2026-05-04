@@ -292,7 +292,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       }
 
       if (!foundMatch) {
-        // Special handling for TXT and VND fields - inherit subgroup from base field
         if (placeholder.endsWith('TXT') || placeholder.endsWith('VND')) {
           const basePlaceholder = placeholder.slice(0, -3);
           if (mapping[basePlaceholder]) {

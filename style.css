@@ -4772,7 +4772,6 @@ body.dark-mode .form-subgroup {
 
 .address-dropdown {
   position: absolute;
-  bottom: 100%;
   left: 0;
   right: 0;
   max-height: 240px;
@@ -4780,11 +4779,37 @@ body.dark-mode .form-subgroup {
   background: white;
   border: 2px solid #3b82f6;
   border-radius: 10px;
-  box-shadow: 0 -10px 28px rgba(59, 130, 246, 0.22), 0 -4px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 28px rgba(59, 130, 246, 0.22), 0 4px 10px rgba(0, 0, 0, 0.08);
   z-index: 999;
   display: none;
+  animation: dropdownSlideDown 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Dropdown mở lên trên */
+.address-dropdown.open-upward {
+  bottom: 100%;
   margin-bottom: 6px;
+  box-shadow: 0 -10px 28px rgba(59, 130, 246, 0.22), 0 -4px 10px rgba(0, 0, 0, 0.08);
   animation: dropdownSlideUp 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Dropdown mở xuống dưới */
+.address-dropdown.open-downward {
+  top: 100%;
+  margin-top: 6px;
+  box-shadow: 0 10px 28px rgba(59, 130, 246, 0.22), 0 4px 10px rgba(0, 0, 0, 0.08);
+  animation: dropdownSlideDown 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes dropdownSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes dropdownSlideUp {
@@ -6753,7 +6778,15 @@ body.dark-mode .reuse-data-section label {
 body.dark-mode .address-dropdown {
   background: #1e2838;
   border-color: #4a90e2;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(74, 144, 226, 0.25);
+}
+
+body.dark-mode .address-dropdown.open-upward {
   box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.5), 0 -4px 10px rgba(74, 144, 226, 0.25);
+}
+
+body.dark-mode .address-dropdown.open-downward {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(74, 144, 226, 0.25);
 }
 
 body.dark-mode .address-dropdown .suggestion-item {

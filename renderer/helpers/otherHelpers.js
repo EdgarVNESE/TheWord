@@ -8,31 +8,19 @@ const SuffixHelpers = {
   extractLetterNumberSuffix(placeholder) {
     if (!placeholder) return '';
     const letterMatch = placeholder.match(/^MDSD_dat_([A-Z])_[SD](\d*)$/);
-    if (letterMatch) {
-      return `_${letterMatch[1]}${letterMatch[2]}`;
-    }
-
+    if (letterMatch) {return `_${letterMatch[1]}${letterMatch[2]}`;}
     const letterOnlyMatch = placeholder.match(/^MDSD_dat_([A-Z])(\d*)$/);
-    if (letterOnlyMatch) {
-      return `_${letterOnlyMatch[1]}${letterOnlyMatch[2]}`;
-    }
+    if (letterOnlyMatch) {return `_${letterOnlyMatch[1]}${letterOnlyMatch[2]}`;}
     return '';
   },
 
-  buildPlaceholder(baseName, suffix) {
-    return suffix ? `${baseName}${suffix}` : baseName;
-  },
-
-  buildPlaceholders(baseNames, suffix) {
-    return baseNames.map(name => this.buildPlaceholder(name, suffix));
-  },
-
+  buildPlaceholder(baseName, suffix) {return suffix ? `${baseName}${suffix}` : baseName;},
+  buildPlaceholders(baseNames, suffix) {return baseNames.map(name => this.buildPlaceholder(name, suffix));},
   extractLandTypeSuffix(detailPh) {
     let suffix = '';
     let sizePh = '';
     let basicPh = '';
     let thsdPh = '';
-    
     const letterMatch = detailPh.match(/^MDSD_dat_([A-Z])_D(\d*)$/);
     if (letterMatch) {
       const letter = letterMatch[1];
@@ -43,7 +31,6 @@ const SuffixHelpers = {
       thsdPh = `THSD_dat${letter}${number}`;
       return { suffix, sizePh, basicPh, thsdPh };
     }
-    
     if (detailPh.startsWith('MDSD_dat_D')) {
       suffix = detailPh.replace('MDSD_dat_D', '');
       sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
@@ -58,20 +45,15 @@ const SuffixHelpers = {
 const DropdownNavigator = {
   setup(input, dropdown, onSelect, itemSelector = null) {
     let selectedIndex = -1;
-    
     const getItems = () => {
-      if (itemSelector) {
-        return dropdown.querySelectorAll(itemSelector);
-      }
+      if (itemSelector) { return dropdown.querySelectorAll(itemSelector);}
       return dropdown.querySelectorAll('.dropdown-item, .area-suggestion-item, .dropdown-option, .land-type-dropdown-item');
     };
     
     input.addEventListener('keydown', (e) => {
       if (dropdown.style.display !== 'block') return;
-      
       const items = getItems();
       if (items.length === 0) return;
-      
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         selectedIndex = (selectedIndex + 1) % items.length;
@@ -95,7 +77,6 @@ const DropdownNavigator = {
         selectedIndex = -1;
       }
     });
-    
     return {
       getSelectedIndex: () => selectedIndex,
       reset: () => { selectedIndex = -1; }
@@ -140,27 +121,11 @@ const EventHelpers = {
 };
 
 const FieldTypeHelpers = {
-  isLandTypeField(fieldType) {
-    return fieldType === 'land_type' || 
-           fieldType === 'land_type_size' || 
-           fieldType === 'land_type_detail';
-  },
-
-  isSkippableField(fieldType) {
-    return fieldType === 'htsd_custom' || this.isLandTypeField(fieldType);
-  },
-
-  isSpecialPriceField(fieldType) {
-    return fieldType === 'land_price_ref' || fieldType === 'price_land';
-  },
-
-  isMultiDateField(fieldType) {
-    return fieldType === 'multi-date';
-  },
-
-  isAddressField(fieldType) {
-    return fieldType === 'address-select';
-  }
+  isLandTypeField(fieldType) {return fieldType === 'land_type' || fieldType === 'land_type_size' || fieldType === 'land_type_detail';},
+  isSkippableField(fieldType) {return fieldType === 'htsd_custom' || this.isLandTypeField(fieldType);},
+  isSpecialPriceField(fieldType) {return fieldType === 'land_price_ref' || fieldType === 'price_land';},
+  isMultiDateField(fieldType) {return fieldType === 'multi-date';},
+  isAddressField(fieldType) {return fieldType === 'address-select';}
 };
 
 const PlaceholderKeyHelpers = {
@@ -199,11 +164,5 @@ const PlaceholderKeyHelpers = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OtherHelpers = {
-    SuffixHelpers,
-    DropdownNavigator,
-    EventHelpers,
-    FieldTypeHelpers,
-    PlaceholderKeyHelpers
-  };
+  window.OtherHelpers = {SuffixHelpers, DropdownNavigator, EventHelpers, FieldTypeHelpers, PlaceholderKeyHelpers};
 }

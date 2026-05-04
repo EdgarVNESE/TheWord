@@ -105,6 +105,7 @@ function setInputValidation(el, isValid, message) {
     el.title = message;
   }
 }
+
 function setInputWarning(el, message) { el.style.borderColor = '#ffa500'; el.title = message;}
 function clearInputStyle(el) {el.style.borderColor = ''; el.title = '';}
 function isValidEmail(email) {return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
@@ -469,10 +470,7 @@ function setupCurrencyLikeInput(el, textKey) {
   const handleBlur = (e) => {
     let value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
     const textField = document.querySelector(`[data-ph="${textKey}"]`);
-    if (!value) {
-      if (textField) textField.value = "";
-      return;
-    }
+    if (!value) {if (textField) textField.value = ""; return;}
     e.target.value = window.formatWithCommas?.(value) || value;
     if (window.numberToVietnameseWords) {
       const moneyText = window.numberToVietnameseWords(value);
@@ -1018,7 +1016,26 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       dropdown.innerHTML = items.map((item, idx) => `<div class="suggestion-item" data-index="${idx}">${typeof item === 'string' ? item : item.name}</div>`).join('');
       dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {el.onclick = () => onSelect(items[idx]);});
     }
-    dropdown.style.display = items.length > 0 ? 'block' : 'none';
+    
+    if (items.length > 0) {
+      const inputElement = dropdown.parentElement.querySelector('input');
+      if (inputElement) {
+        const rect = inputElement.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        const spaceBelow = viewportHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        const dropdownHeight = 300;
+        dropdown.classList.remove('open-upward', 'open-downward');
+        if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+          dropdown.classList.add('open-upward');
+        } else {
+          dropdown.classList.add('open-downward');
+        }
+      }
+      dropdown.style.display = 'block';
+    } else {
+      dropdown.style.display = 'none';
+    }
   };
   const hideDropdown = (dropdown) => {dropdown.style.display = 'none';};
   const createNavigationHandler = (dropdown, input, nextInput) => {
@@ -1115,10 +1132,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       hideDropdown(villageDropdown);
     }
   };
-  villageInput.addEventListener('input', (e) => {
-    villageInput._selectedFromDropdown = false;
-    if (document.activeElement === e.target) villageHandler();
-  });
+  villageInput.addEventListener('input', (e) => {villageInput._selectedFromDropdown = false; if (document.activeElement === e.target) villageHandler();});
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
@@ -1150,7 +1164,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       }
     }
   });
-  
   document.addEventListener('click', (e) => {
     if (!provinceInput.contains(e.target) && !provinceDropdown.contains(e.target)) hideDropdown(provinceDropdown);
     if (!wardInput.contains(e.target) && !wardDropdown.contains(e.target)) hideDropdown(wardDropdown);
@@ -1343,7 +1356,6 @@ function setupLandTypeDetailInput(container, inputId) {
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  
   typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
   typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
   typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, locationInput);});
@@ -1358,36 +1370,29 @@ function setupLandTypeDetailInput(container, inputId) {
       setTimeout(() => locationInput.focus(), 50);
     }
   });
-
   locationInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       areaInput.focus();
     }
   });
-
   areaInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
     const parts = value.split('.');
     if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
     e.target.value = value;
   });
-
   areaInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       addBtn.click();
     }
   });
-
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
     const location = locationInput.value.trim();
     const area = areaInput.value.trim();
-    if (!code) {
-      typeInput.focus();
-      return;
-    }
+    if (!code) {typeInput.focus(); return;}
     if (currentTagIndex >= 0) {
       tags[currentTagIndex] = { code, location, area };
       currentTagIndex = -1;
@@ -1530,10 +1535,7 @@ function setupLandTypeSizeInput(container, inputId) {
   });
 
   areaInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addBtn.click();
-    }
+    if (e.key === 'Enter') {e.preventDefault(); addBtn.click();}
   });
 
   addBtn.addEventListener('click', () => {
@@ -1727,10 +1729,7 @@ function reSetupAllInputs() {
       if (inputId) setupHTSDInput(fieldWrapper, inputId);
     }
   });
-  
-  if (typeof window.setupAutoCalculation === 'function') {
-    window.setupAutoCalculation();
-  }
+  if (typeof window.setupAutoCalculation === 'function') {window.setupAutoCalculation();}
 }
 
 function cleanupAllEventListeners() {
@@ -1815,7 +1814,6 @@ function setupLandPriceRefInput(input, inputId) {
       const chipsHtml = landPrices.map((lp, index) => {
         const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
-        
         return `
           <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
             <span style="font-weight: 600;">VT${position}:</span>
@@ -2040,7 +2038,6 @@ function formatMultipleLandPrices(landPrices) {
   }).join('\n');
 }
 
-
 function fillLandPriceRefFields(groupData, targetSuffix) {
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
@@ -2050,10 +2047,7 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
     const inputId = hiddenInput.id;
     const displayContainer = document.getElementById(`${inputId}_display`);
     if (!displayContainer) return;
-    if (!window.landPriceManager) {
-      console.warn('landPriceManager not available');
-      return;
-    }
+    if (!window.landPriceManager) {console.warn('landPriceManager not available'); return;}
     let dataArray = [];
     if (!value) {
       dataArray = [];
@@ -2097,11 +2091,9 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
     if (landPrices.length > 0) {
       hiddenInput.value = JSON.stringify(dataArray);
       hiddenInput.dataset.landPriceData = JSON.stringify(landPrices);
-      
       const chipsHtml = landPrices.map((lp) => {
         const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
-        
         return `
           <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
             <span style="font-weight: 600;">VT${position}:</span>
@@ -2117,10 +2109,8 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
       
       displayContainer.innerHTML = chipsHtml;
       hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-      
       const baseName = fieldName.replace(targetSuffix || '', '');
       const match = baseName.match(/^[A-Z]+_(.+)$/);
-      
       if (match) {
         const priceLandBaseName = `Gia1m2_${match[1]}`;
         const priceLandPh = targetSuffix ? `${priceLandBaseName}${targetSuffix}` : priceLandBaseName;
@@ -2145,7 +2135,6 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
                 const priceField = `vt${position}`;
                 const price = lp[priceField] || 0;
                 const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-                
                 return `
                   <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
                     <span style="font-weight: 600;">VT${position}:</span>
@@ -2153,7 +2142,6 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
                   </div>
                 `;
               }).join('');
-              
               priceLandDisplayContainer.innerHTML = priceChipsHtml;
             }
           }
@@ -2440,9 +2428,7 @@ function setupMeasurementPriceAutoUpdate() {
       addressGroup = document.getElementById(`${groupId}_address_group`);
     }
     
-    if (!addressGroup) {
-      return;
-    }
+    if (!addressGroup) {return;}
     
     const groupId = addressGroup.id.replace('_address_group', '');
     const wardInput = document.getElementById(`${groupId}_ward`);
@@ -2452,10 +2438,7 @@ function setupMeasurementPriceAutoUpdate() {
     const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
     
     if (hskvInput && window.measurementPriceManager.priceData) {
-      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => 
-        addressValue && addressValue.includes(area.name)
-      );
-      
+      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => addressValue && addressValue.includes(area.name));
       if (areaInfo && areaInfo.HSKV) {
         hskvInput.value = areaInfo.HSKV;
         hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2477,9 +2460,7 @@ function setupMeasurementPriceAutoUpdate() {
       }
     });
     
-    if (!hasAnyQuantity) {
-      return;
-    }
+    if (!hasAnyQuantity) {return;}
     
     const result = window.measurementPriceManager.calculatePaymentValue(addressValue, quantityData);
     if (!result) {return;}
@@ -2567,7 +2548,6 @@ function setupMeasurementPriceAutoUpdate() {
     if (target.id.endsWith('_ward')) {
       const groupId = target.id.replace('_ward', '');
       const addressGroup = document.getElementById(`${groupId}_address_group`);
-      
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
         const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
@@ -2583,15 +2563,12 @@ function setupMeasurementPriceAutoUpdate() {
     if (target.id.endsWith('_province') || target.id.endsWith('_district') || target.id.endsWith('_ward')) {
       const groupId = target.id.replace(/_province$|_district$|_ward$/, '');
       const addressGroup = document.getElementById(`${groupId}_address_group`);
-      
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
         const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
         const suffix = match ? (match[2] || '') : '';
         const delay = target.id.endsWith('_ward') ? 200 : 500;
-        setTimeout(() => {
-          updateMeasurementPrices(suffix);
-        }, delay);
+        setTimeout(() => {updateMeasurementPrices(suffix);}, delay);
       }
     }
   });
@@ -2837,7 +2814,6 @@ function restoreLandPriceDisplays() {
       if (!match) return;
       const suffix = ph.match(/\d*$/)?.[0] || '';
       const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
-      
       const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
       const displayContainer = priceLandInput ? document.getElementById(`${priceLandInput.id}_display`) : null;
       if (!priceLandInput || !displayContainer) return;
@@ -2899,10 +2875,7 @@ if (typeof MutationObserver !== 'undefined') {
             
             if (input && input.value && input.value.trim() !== '') {
               setTimeout(() => {
-                if (window.restoreLandPriceDisplays) {
-                  window.restoreLandPriceDisplays();
-                }
-              }, 50);
+                if (window.restoreLandPriceDisplays) {window.restoreLandPriceDisplays();}}, 50);
             }
           }
         }
@@ -2921,7 +2894,6 @@ if (typeof MutationObserver !== 'undefined') {
   } else {
     observeDisplayContainers();
   }
-  
   window.addEventListener('form-rendered', observeDisplayContainers);
   window.addEventListener('subgroup-added', observeDisplayContainers);
 }
@@ -2949,13 +2921,9 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
     dates.forEach((date, index) => {
       const chip = document.createElement('div');
       chip.className = 'multi-date-chip';
-      chip.innerHTML = `
-        <span>${date}</span>
-        <span class="multi-date-chip-remove" data-index="${index}">×</span>
-      `;
+      chip.innerHTML = `<span>${date}</span><span class="multi-date-chip-remove" data-index="${index}">×</span>`;
       chipsContainer.appendChild(chip);
     });
-    
     hiddenInput.value = JSON.stringify(dates);
     chipsContainer.querySelectorAll('.multi-date-chip-remove').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2970,12 +2938,9 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
     const dateValue = dateInput.value.trim();
     if (!dateValue) return;
     if (dates.includes(dateValue)) {
-      if (window.showWarning) {
-        window.showWarning('Ngày này đã được thêm');
-      }
+      if (window.showWarning) {window.showWarning('Ngày này đã được thêm');}
       return;
     }
-    
     dates.push(dateValue);
     renderChips();
     dateInput.value = '';
@@ -2989,17 +2954,11 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
       addDate();
     }
   });
-  
-  dateInput.addEventListener('input', () => {
-    addBtn.disabled = !dateInput.value.trim();
-  });
+  dateInput.addEventListener('input', () => {addBtn.disabled = !dateInput.value.trim();});
   addBtn.disabled = true;
 }
 
-if (typeof window !== 'undefined') {
-  window.setupMultiDateField = setupMultiDateField;
-}
-
+if (typeof window !== 'undefined') {window.setupMultiDateField = setupMultiDateField}
 
 function setupAutoCalculation() {
   document.querySelectorAll('input[data-ph^="Slan_Bthuong"], input[data-ph^="Stien_Dcoc"]').forEach(input => {
@@ -3052,6 +3011,4 @@ function setupAutoCalculation() {
   });
 }
 
-if (typeof window !== 'undefined') {
-  window.setupAutoCalculation = setupAutoCalculation;
-}
+if (typeof window !== 'undefined') {window.setupAutoCalculation = setupAutoCalculation;}

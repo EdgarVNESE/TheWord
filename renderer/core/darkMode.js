@@ -36,7 +36,6 @@ class DarkModeManager {
 
   updateToggleButton() {
     if (!this.toggleButton) {this.toggleButton = document.getElementById('darkModeToggle');}
-    
     if (this.toggleButton) {
       const icon = this.toggleButton.querySelector('.dark-mode-icon');
       if (icon) {icon.textContent = this.isDarkMode ? '☀️' : '🌙';}
@@ -54,9 +53,7 @@ class DarkModeManager {
 
   attachToggleListener() {
     this.toggleButton = document.getElementById('darkModeToggle');
-    if (this.toggleButton) {
-      this.toggleButton.addEventListener('click', () => {this.toggle();});
-    }
+    if (this.toggleButton) {this.toggleButton.addEventListener('click', () => {this.toggle();});}
   }
 
   isDark() {return this.isDarkMode;}

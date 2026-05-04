@@ -2,7 +2,6 @@
   const BaseModal = window.BaseModal;
   if (!BaseModal) return;
 
-  // Constants
   const GROUP_CATEGORIES = {
     'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB','BC'],
     'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
@@ -49,9 +48,7 @@
 
     async open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig) {
       this.fileName = fileName;
-      if (!templateEntry || typeof templateEntry !== 'object') {
-        throw new Error('Template entry must be a valid object');
-      }
+      if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Template entry must be a valid object');}
       
       this.templateEntry = JSON.parse(JSON.stringify(templateEntry));
       this.autoCreatedSubgroups = autoCreatedSubgroups || [];
@@ -99,9 +96,7 @@
 
     async onInit() {
       const templateNameInput = this.querySelector('#templateName');
-      if (templateNameInput && this.fileName) {
-        templateNameInput.value = this.fileName.replace(/\.[^/.]+$/, '');
-      } 
+      if (templateNameInput && this.fileName) {templateNameInput.value = this.fileName.replace(/\.[^/.]+$/, '');} 
       this.renderForm();
     }
 
@@ -119,7 +114,6 @@
     _bindGroupEvents() {
       const groupsList = this.querySelector('#groupsList');
       if (!groupsList) return;
-
       this.addDelegatedListener(groupsList, '.group-checkbox', 'change', function() {
         const groupId = this.getAttribute('data-group-id');
         window.configWizard.handleGroupToggle(groupId, this.checked);
@@ -128,9 +122,7 @@
       this.addDelegatedListener(groupsList, '.subgroup-quick-add-btn', 'click', function() {
         const groupId = this.getAttribute('data-group-id');
         const subgroupId = this.getAttribute('data-subgroup-id');
-        if (groupId && subgroupId) {
-          window.configWizard.handleAddSubgroupToGroup(groupId, subgroupId);
-        }
+        if (groupId && subgroupId) {window.configWizard.handleAddSubgroupToGroup(groupId, subgroupId);}
       });
 
       this.addDelegatedListener(groupsList, '.subgroup-remove-btn', 'click', function() {
@@ -148,9 +140,7 @@
     renderAutoCreatedSubgroups() {
       const container = this.querySelector('#autoCreatedSubgroupsList');
       if (!container) return;
-
       const subgroupsMap = this._buildSubgroupsMap();
-      
       if (subgroupsMap.size === 0) {
         container.innerHTML = '<div class="auto-created-subgroups-empty"><p>ℹ️ Không phát hiện subgroup</p></div>';
         return;
@@ -170,44 +160,33 @@
 
     _buildSubgroupsMap() {
       const subgroupsMap = new Map();
-      
-      // From metadata
       if (this.templateEntry._metadata?.placeholderToSubgroup) {
         for (const [, info] of Object.entries(this.templateEntry._metadata.placeholderToSubgroup)) {
           const sgId = info.subgroup;
-          if (!subgroupsMap.has(sgId)) {
-            subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: info.group });
-          }
+          if (!subgroupsMap.has(sgId)) {subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: info.group });}
           subgroupsMap.get(sgId).count++;
         }
       }
-
-      // From auto-created subgroups
       if (subgroupsMap.size === 0 && this.autoCreatedSubgroups?.length > 0) {
         this.autoCreatedSubgroups.forEach(sg => {
           const sgId = sg.subgroupId || sg.id;
           subgroupsMap.set(sgId, { id: sgId, count: 0, groupId: sg.groupId });
         });
       }
-
       return subgroupsMap;
     }
 
     renderGroupsList() {
       const container = this.querySelector('#groupsList');
       if (!container) return;
-
       const availableGroups = this._getAvailableGroups();
       const selectedGroups = this.templateEntry.groups || [];
-      
       if (availableGroups.length === 0) { 
         container.innerHTML = '<div class="group-empty"><p>Không có group nào</p></div>';
         return;
       }
-
       this._autoSelectHiddenCategories(availableGroups, selectedGroups);
       this.templateEntry.groups = [...new Set(this.templateEntry.groups)];
-
       container.innerHTML = this._buildCategoriesHTML(availableGroups, selectedGroups);
       this._setupGroupsListEventListeners();
     }
@@ -216,27 +195,16 @@
       AUTO_SELECT_CATEGORIES.forEach(categoryName => {
         const categoryIds = GROUP_CATEGORIES[categoryName];
         if (!categoryIds) return;
-
         categoryIds.forEach(groupId => {
           const groupExists = availableGroups.find(g => g.id === groupId);
           if (groupExists && !selectedGroups.includes(groupId)) {
             const availableSubgroups = this._getAvailableSubgroupsForGroup(groupId);
-            
             if (availableSubgroups.length > 0) {
               this.templateEntry.groups.push(groupId);
               selectedGroups.push(groupId);
-              
-              if (!this.templateEntry.placeholders[groupId]) {
-                this.templateEntry.placeholders[groupId] = [];
-              }
-              
+              if (!this.templateEntry.placeholders[groupId]) { this.templateEntry.placeholders[groupId] = [];}
               const assignedSubgroups = this.templateEntry.placeholders[groupId];
-              availableSubgroups.forEach(sg => {
-                if (!assignedSubgroups.includes(sg.id)) {
-                  assignedSubgroups.push(sg.id);
-                }
-              });
-              
+              availableSubgroups.forEach(sg => { if (!assignedSubgroups.includes(sg.id)) {assignedSubgroups.push(sg.id);}});
               this.templateEntry.placeholders[groupId] = assignedSubgroups;
             }
           }
@@ -247,22 +215,15 @@
     _buildCategoriesHTML(availableGroups, selectedGroups) {
       const suggestedGroups = this.templateEntry._metadata?.suggestedGroups || [];
       let html = '';
-      
       for (const [categoryName, categoryIds] of Object.entries(DISPLAY_CATEGORIES)) {
         const categoryGroups = availableGroups.filter(g => categoryIds.includes(g.id));
         if (categoryGroups.length === 0) continue;
-        
         html += `<div class="group-category">
           <h4 class="group-category-title">${categoryName}</h4>
           <div class="groups-grid">`;
-        
-        categoryGroups.forEach(group => {
-          html += this._buildGroupHTML(group, selectedGroups, suggestedGroups);
-        });
-        
+        categoryGroups.forEach(group => {html += this._buildGroupHTML(group, selectedGroups, suggestedGroups);});
         html += `</div></div>`;
       }
-      
       return html;
     }
 
@@ -271,7 +232,6 @@
       const isSuggested = suggestedGroups.includes(group.id);
       const assignedSubgroupIds = this.templateEntry.placeholders[group.id] || [];
       const availableSubgroups = this._getAvailableSubgroupsForGroup(group.id);
-
       return `
         <div class="group-item ${isSelected ? 'selected' : ''} ${isSuggested && !isSelected ? 'suggested' : ''}">
           <div class="group-header">
@@ -317,9 +277,7 @@
       if (isChecked) {
         if (!this.templateEntry.groups.includes(groupId)) {
           this.templateEntry.groups.push(groupId);
-          if (!this.templateEntry.placeholders[groupId]) {
-            this.templateEntry.placeholders[groupId] = [];
-          }
+          if (!this.templateEntry.placeholders[groupId]) {this.templateEntry.placeholders[groupId] = [];}
         }
       } else {
         const index = this.templateEntry.groups.indexOf(groupId);
@@ -335,8 +293,7 @@
       const errors = [];
       const warnings = [];
       const templateName = this.querySelector('#templateName')?.value?.trim();
-      
-      // Template name validation
+
       if (!templateName) {
         errors.push('Tên template không được để trống');
       } else if (templateName.length < 3) {
@@ -347,30 +304,17 @@
         errors.push('Tên template không được chứa HTML tags');
       }
 
-      // Groups validation
-      if (!this.templateEntry.groups || this.templateEntry.groups.length === 0) {
-        errors.push('Phải chọn ít nhất một group');
-      }
-
-      // Subgroups validation
+      if (!this.templateEntry.groups || this.templateEntry.groups.length === 0) {errors.push('Phải chọn ít nhất một group');}
       if (this.templateEntry.groups && this.templateEntry.placeholders) {
         const uniqueGroups = [...new Set(this.templateEntry.groups)];
         this.templateEntry.groups = uniqueGroups;
-        
         uniqueGroups.forEach(groupId => {
           const groupSubgroups = this.templateEntry.placeholders[groupId];
-          if (!groupSubgroups || groupSubgroups.length === 0) {
-            errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);
-          }
+          if (!groupSubgroups || groupSubgroups.length === 0) {errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);}
         });
       }
-
-      // Placeholders warning
       const allPlaceholders = this._getAllPlaceholders();
-      if (allPlaceholders.length === 0) {
-        warnings.push('Template không có placeholder nào. Bạn có chắc muốn tiếp tục?');
-      }
-
+      if (allPlaceholders.length === 0) {warnings.push('Template không có placeholder nào. Bạn có chắc muốn tiếp tục?');}
       return { valid: errors.length === 0, errors, warnings };
     }
 
@@ -381,18 +325,15 @@
           this._showErrorMessage('❌ Lỗi xác thực', validation.errors);
           return;
         }
-        
         if (validation.warnings?.length > 0) {
           const proceed = confirm(`⚠️ Cảnh báo\n\n${validation.warnings.join('\n\n')}\n\nBạn có muốn tiếp tục không?`);
           if (!proceed) return;
         }
-
         const result = this.collectFormDataWithFieldMappings(this.existingConfig);
         if (!result || typeof result !== 'object') {
           this._showErrorMessage('❌ Lỗi', ['Không thể thu thập dữ liệu từ form']);
           return;
         }
-
         if (this.resolveCallback) {
           this.resolveCallback(result);
           this.resolveCallback = null;
@@ -414,7 +355,6 @@
     collectFormDataWithFieldMappings(existingConfig) {
       const templateName = this.querySelector('#templateName')?.value?.trim();
       if (!templateName) throw new Error('Template name is required');
-
       const templateEntry = {
         id: this.templateEntry.id,
         filename: this.templateEntry.filename,
@@ -423,24 +363,19 @@
         groups: [...this.templateEntry.groups],
         placeholders: JSON.parse(JSON.stringify(this.templateEntry.placeholders))
       };
-
       const subgroupMetadata = this._buildSubgroupMetadata();
       const updatedFieldMappings = [];
       const newGroups = {};
-
       this.templateEntry.groups.forEach(groupId => {
         const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
         if (assignedSubgroupIds.length === 0) return;
-        
         const fieldMapping = this._checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig);
         if (fieldMapping) updatedFieldMappings.push(fieldMapping);
-        
         if (!this._isOriginalGroup(groupId)) {
           const groupInfo = existingConfig?.groups?.find(g => g.id === groupId);
           if (groupInfo) newGroups[groupId] = groupInfo;
         }
       });
-
       return { templateEntry, updatedFieldMappings, newGroups };
     }
 
@@ -449,9 +384,7 @@
       this.templateEntry.groups.forEach(groupId => {
         const assignedSubgroupIds = this.templateEntry.placeholders[groupId] || [];
         assignedSubgroupIds.forEach(subgroupId => {
-          const subgroupInfo = this.autoCreatedSubgroups?.find(sg => 
-            (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId
-          );
+          const subgroupInfo = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
           if (subgroupInfo) {
             if (!subgroupMetadata[groupId]) subgroupMetadata[groupId] = {};
             subgroupMetadata[groupId][subgroupId] = {
@@ -464,14 +397,9 @@
       return subgroupMetadata;
     }
 
-    _setupGroupsListEventListeners() {
-      // Already handled in _bindGroupEvents()
-    }
-
+    _setupGroupsListEventListeners() {}
     _getAvailableSubgroupsForGroup(groupId) {
       const allSubgroupsSet = new Set();
-      
-      // From existing config field mappings
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
@@ -489,7 +417,6 @@
         }
       }
       
-      // From auto-created subgroups
       if (this.autoCreatedSubgroups?.length > 0) {
         this.autoCreatedSubgroups.forEach(sg => {
           if (sg.groupId === groupId) {
@@ -499,7 +426,6 @@
         });
       }
       
-      // Filter out used subgroups
       const usedSubgroupsInOtherGroups = new Set();
       Object.keys(this.templateEntry.placeholders || {}).forEach(otherGroupId => {
         if (otherGroupId !== groupId) {
@@ -519,10 +445,7 @@
     }
 
     _getSubgroupInfo(groupId, subgroupId) {
-      // Check auto-created subgroups first
-      const autoCreated = this.autoCreatedSubgroups?.find(sg => 
-        (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId
-      );
+      const autoCreated = this.autoCreatedSubgroups?.find(sg => (sg.subgroupId || sg.id) === subgroupId && sg.groupId === groupId);
       if (autoCreated) {
         return {
           label: autoCreated.label || 'Thông tin',
@@ -530,7 +453,6 @@
         };
       }
 
-      // Check existing config field mappings
       if (this.existingConfig?.fieldMappings) {
         for (const mappings of Object.values(this.existingConfig.fieldMappings)) {
           if (!Array.isArray(mappings)) continue;
@@ -550,19 +472,16 @@
           }
         }
       }
-      
       return { label: 'Thông tin', visible: false };
     }
 
     handleAddSubgroupToGroup(groupId, subgroupId) {
       if (!groupId || !subgroupId) return false;
-      
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       if (assignedSubgroups.includes(subgroupId)) {
         showError(`Lỗi trùng lặp\n\nSubgroup "${subgroupId}" đã tồn tại trong group "${groupId}".\n\nMỗi subgroup chỉ có thể được thêm vào một group một lần.`);
         return false;
       }
-      
       assignedSubgroups.push(subgroupId);
       this.templateEntry.placeholders[groupId] = assignedSubgroups;
       this.renderGroupsList();
@@ -571,7 +490,6 @@
 
     handleRemoveSubgroupFromGroup(groupId, subgroupId) {
       if (!groupId || !subgroupId) return;
-      
       const assignedSubgroups = this.templateEntry.placeholders[groupId] || [];
       const index = assignedSubgroups.indexOf(subgroupId);
       if (index > -1) {
@@ -581,11 +499,7 @@
       }
     }
 
-    onCleanup() {
-      this._resetState();
-    }
-    
-    // Utility methods
+    onCleanup() {this._resetState();}
     _getAllPlaceholders() {
       const placeholders = [];
       if (this.templateEntry?.placeholders) {
@@ -610,13 +524,10 @@
       showError(message);
     }
 
-    _isOriginalGroup(groupId) {
-      return this.originalGroupIds && this.originalGroupIds.has(groupId);
-    }
-    // Field mapping methods
+    _isOriginalGroup(groupId) {return this.originalGroupIds && this.originalGroupIds.has(groupId);}
+
     _checkAndUpdateFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata, existingConfig) {
       if (!groupId || !assignedSubgroupIds || assignedSubgroupIds.length === 0) return null;
-      
       const existingMapping = existingConfig?.fieldMappings?.find(fm => fm.group === groupId);
       if (existingMapping) {
         const existingSubgroupIds = existingMapping.subgroups.map(sg => sg.id);
@@ -631,7 +542,6 @@
     _createUpdatedFieldMapping(groupId, existingMapping, newSubgroupIds, subgroupMetadata) {
       const updatedSubgroups = [...existingMapping.subgroups];
       const updatedSuffixes = [...(existingMapping.suffixes || [])];
-      
       newSubgroupIds.forEach(sgId => {
         const metadata = subgroupMetadata[groupId]?.[sgId];
         updatedSubgroups.push({
@@ -639,13 +549,9 @@
           label: metadata?.label || 'Thông tin',
           visible: metadata?.visible !== undefined ? metadata.visible : false
         });
-        
         const suffixMatch = sgId.match(/^[A-Z]+(\d+)$/);
-        if (suffixMatch && !updatedSuffixes.includes(suffixMatch[1])) {
-          updatedSuffixes.push(suffixMatch[1]);
-        }
+        if (suffixMatch && !updatedSuffixes.includes(suffixMatch[1])) {updatedSuffixes.push(suffixMatch[1]);}
       });
-      
       updatedSuffixes.sort((a, b) => parseInt(a) - parseInt(b));
       return {
         group: groupId,
@@ -659,7 +565,6 @@
     _createNewFieldMapping(groupId, assignedSubgroupIds, subgroupMetadata) {
       const subgroups = [];
       const suffixes = [];
-
       assignedSubgroupIds.forEach(sgId => {
         const metadata = subgroupMetadata[groupId]?.[sgId];
         subgroups.push({
@@ -667,16 +572,11 @@
           label: metadata?.label || 'Thông tin',
           visible: metadata?.visible !== undefined ? metadata.visible : false
         });
-        
         const suffixMatch = sgId.match(/^[A-Z]+(\d+)$/);
-        if (suffixMatch && !suffixes.includes(suffixMatch[1])) {
-          suffixes.push(suffixMatch[1]);
-        }
+        if (suffixMatch && !suffixes.includes(suffixMatch[1])) {suffixes.push(suffixMatch[1]);}
       });
-      
       suffixes.sort((a, b) => parseInt(a) - parseInt(b));
       const schema = SCHEMA_MAPPING[groupId] || 'PersonalInfo';
-      
       return {
         group: groupId,
         schema: schema,
@@ -687,8 +587,5 @@
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.ConfigWizard = ConfigWizard;
-    window.configWizard = new ConfigWizard();
-  }
+  if (typeof window !== 'undefined') { window.ConfigWizard = ConfigWizard; window.configWizard = new ConfigWizard();}
 })();

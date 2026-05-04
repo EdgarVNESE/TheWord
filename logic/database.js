@@ -9,7 +9,6 @@ class TheWordDatabase {
             const userDataPath = app.getPath('userData');
             dbPath = path.join(userDataPath, 'storage.db');
         }
-        
         this.dbPath = dbPath;
         this.db = null;
         this.initialize();
@@ -36,7 +35,6 @@ class TheWordDatabase {
                 name TEXT NOT NULL UNIQUE,
                 created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
             );
-
             CREATE TABLE IF NOT EXISTS profiles (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 commune_id INTEGER NOT NULL,
@@ -46,7 +44,6 @@ class TheWordDatabase {
                 FOREIGN KEY (commune_id) REFERENCES communes(id) ON DELETE CASCADE,
                 UNIQUE(commune_id, name)
             );
-
             CREATE TABLE IF NOT EXISTS data_groups (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 profile_id INTEGER NOT NULL,
@@ -58,7 +55,6 @@ class TheWordDatabase {
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
                 UNIQUE(profile_id, group_key)
             );
-
             CREATE TABLE IF NOT EXISTS word_files_mapping (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 profile_id INTEGER NOT NULL,
@@ -68,7 +64,6 @@ class TheWordDatabase {
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
                 UNIQUE(profile_id, word_file, placeholder)
             );
-
             CREATE INDEX IF NOT EXISTS idx_profiles_commune ON profiles(commune_id);
             CREATE INDEX IF NOT EXISTS idx_profiles_last_used ON profiles(last_used DESC);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile ON data_groups(profile_id);
@@ -140,45 +135,31 @@ class TheWordDatabase {
 
     renameProfile(communeName, oldProfileName, newProfileName) {
         const profile = this.getProfile(communeName, oldProfileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);}
         const existingProfile = this.getProfile(communeName, newProfileName);
-        if (existingProfile) {
-            throw new Error(`Profile already exists: ${communeName} / ${newProfileName}`);
-        }
+        if (existingProfile) {throw new Error(`Profile already exists: ${communeName} / ${newProfileName}`);}
         const stmt = this.db.prepare('UPDATE profiles SET name = ? WHERE id = ?');
         const result = stmt.run(newProfileName, profile.id);
-        if (result.changes > 0) {
-            return true;
-        }
+        if (result.changes > 0) {return true;}
         return false;
     }
 
     moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
         const profile = this.getProfile(fromCommune, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
         const targetCommune = this.getOrCreateCommune(toCommune);
         const finalProfileName = newProfileName || profileName;
         const existingProfile = this.getProfile(toCommune, finalProfileName);
-        if (existingProfile) {
-            throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);
-        }
+        if (existingProfile) {throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
         const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
         const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
-        if (result.changes > 0) {
-            return true;
-        }
+        if (result.changes > 0) {return true;}
         return false;
     }
 
     saveDataGroup(communeName, profileName, groupKey, groupType, data, shouldUpdateLastUsed = true) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const dataJson = typeof data === 'string' ? data : JSON.stringify(data);
         const now = Date.now();
         const checkStmt = this.db.prepare(`
@@ -200,16 +181,12 @@ class TheWordDatabase {
             `);
             insertStmt.run(profile.id, groupKey, groupType, dataJson, now, now);
         }
-        if (shouldUpdateLastUsed) {
-            this.updateProfileLastUsed(profile.id);
-        }
+        if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
     }
 
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -231,9 +208,7 @@ class TheWordDatabase {
             WHERE profile_id = ? AND group_key = ?
         `);
         const result = stmt.get(profile.id, groupKey);
-        if (result) {
-            result.data = JSON.parse(result.data);
-        }
+        if (result) {result.data = JSON.parse(result.data);}
         return result;
     }
 
@@ -262,9 +237,7 @@ class TheWordDatabase {
 
     saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const checkStmt = this.db.prepare(`
             SELECT id FROM word_files_mapping 
             WHERE profile_id = ? AND word_file = ? AND placeholder = ?
@@ -298,9 +271,7 @@ class TheWordDatabase {
         const results = stmt.all(profile.id);
         const mappings = {};
         results.forEach(row => {
-            if (!mappings[row.word_file]) {
-                mappings[row.word_file] = {};
-            }
+            if (!mappings[row.word_file]) {mappings[row.word_file] = {};}
             mappings[row.word_file][row.placeholder] = row.group_key;
         });
         return mappings;
@@ -340,11 +311,8 @@ class TheWordDatabase {
 
     syncWordFileMappings(communeName, profileName, wordFilesData) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
 
-        // Get existing mappings
         const existingStmt = this.db.prepare(`
             SELECT id, word_file, placeholder, group_key
             FROM word_files_mapping
@@ -352,14 +320,12 @@ class TheWordDatabase {
         `);
         const existingMappings = existingStmt.all(profile.id);
 
-        // Create a map of existing mappings for quick lookup
         const existingMap = new Map();
         existingMappings.forEach(row => {
             const key = `${row.word_file}|${row.placeholder}`;
             existingMap.set(key, { id: row.id, group_key: row.group_key });
         });
 
-        // Create a set of new mappings
         const newMappingsSet = new Set();
         const updateStmt = this.db.prepare(`
             UPDATE word_files_mapping 
@@ -371,26 +337,19 @@ class TheWordDatabase {
             VALUES (?, ?, ?, ?)
         `);
 
-        // Process new mappings
         for (const [wordFile, placeholders] of Object.entries(wordFilesData)) {
             for (const [placeholder, groupKey] of Object.entries(placeholders)) {
                 const key = `${wordFile}|${placeholder}`;
                 newMappingsSet.add(key);
-
                 const existing = existingMap.get(key);
                 if (existing) {
-                    // Update if group_key changed
-                    if (existing.group_key !== groupKey) {
-                        updateStmt.run(groupKey, existing.id);
-                    }
+                    if (existing.group_key !== groupKey) {updateStmt.run(groupKey, existing.id);}
                 } else {
-                    // Insert new mapping
                     insertStmt.run(profile.id, wordFile, placeholder, groupKey);
                 }
             }
         }
 
-        // Delete mappings that no longer exist
         const deleteStmt = this.db.prepare('DELETE FROM word_files_mapping WHERE id = ?');
         existingMappings.forEach(row => {
             const key = `${row.word_file}|${row.placeholder}`;
@@ -402,39 +361,24 @@ class TheWordDatabase {
 
     optimizeWordFileMappingIds() {
         try {
-            // Get all mappings with their data
             const getAllStmt = this.db.prepare(`
                 SELECT id, profile_id, word_file, placeholder, group_key
                 FROM word_files_mapping
                 ORDER BY id ASC
             `);
             const allMappings = getAllStmt.all();
-
-            if (allMappings.length === 0) {
-                return { success: true, message: 'No mappings to optimize' };
-            }
-
-            // Use transaction for atomic operation
+            if (allMappings.length === 0) { return { success: true, message: 'No mappings to optimize' };}
             const txn = this.db.transaction(() => {
-                // Delete all mappings
                 this.db.prepare('DELETE FROM word_files_mapping').run();
-                
-                // Reset the sequence
                 this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run('word_files_mapping');
-                
-                // Re-insert with sequential IDs
                 const insertStmt = this.db.prepare(`
                     INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
                     VALUES (?, ?, ?, ?)
                 `);
                 
-                allMappings.forEach(mapping => {
-                    insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);
-                });
+                allMappings.forEach(mapping => { insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);});
             });
-
             txn();
-            
             return { 
                 success: true, 
                 message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
@@ -459,9 +403,7 @@ class TheWordDatabase {
             profiles.forEach(profile => {
                 const dataGroups = this.getAllDataGroups(commune.name, profile.name);
                 const profileData = {};
-                dataGroups.forEach(group => {
-                    profileData[group.group_key] = group.data;
-                });
+                dataGroups.forEach(group => {profileData[group.group_key] = group.data;});
                 result.theword_profiles[commune.name][profile.name] = profileData;
                 const wordFiles = this.getWordFileMappings(commune.name, profile.name);
                 result.theword_profiles_metadata[commune.name][profile.name] = {
@@ -512,7 +454,6 @@ class TheWordDatabase {
                 this.db.prepare('DELETE FROM communes').run();
                 this.db.prepare('DELETE FROM sqlite_sequence').run();
             });
-            
             txn();
             return true;
         } catch (error) {
@@ -522,9 +463,7 @@ class TheWordDatabase {
     }
 
     close() {
-        if (this.db) {
-            this.db.close();
-        }
+        if (this.db) {this.db.close();}
     }
 
     transaction(callback) {

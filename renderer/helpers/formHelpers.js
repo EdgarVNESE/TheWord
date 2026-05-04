@@ -1,9 +1,7 @@
 function processGTField(data, key, value, suffix = '') {
   if (!value) return;
-  
   const sexPh = suffix ? `Sex${suffix}` : 'Sex';
   const gtPh = suffix ? `gt${suffix}` : 'gt';
-  
   const normalizedValue = value.toLowerCase().trim();
   if (normalizedValue === 'ông') {
     data[sexPh] = 'Nam';
@@ -16,11 +14,8 @@ function processGTField(data, key, value, suffix = '') {
 
 function attachClickHandler(element, handler) {
   if (!element) return;
-  
   const oldHandler = element._clickHandler;
-  if (oldHandler) {
-    element.removeEventListener('click', oldHandler);
-  }
+  if (oldHandler) {element.removeEventListener('click', oldHandler);}
   element._clickHandler = handler;
   element.addEventListener('click', handler);
 }
@@ -28,29 +23,16 @@ function attachClickHandler(element, handler) {
 async function confirmAction(message) {
   return new Promise((resolve) => {
     if (typeof showConfirm === 'function') {
-      showConfirm(
-        message,
-        () => resolve(true),
-        () => resolve(false)
-      );
+      showConfirm( message, () => resolve(true), () => resolve(false));
     } else {
       resolve(confirm(message));
     }
   });
 }
 
-const SKIP_FIELD_TYPES = new Set([
-  'htsd_custom',
-  'land_type_detail',
-  'land_type_size',
-  'land_type',
-  'land_price_ref',
-  'price_land'
-]);
+const SKIP_FIELD_TYPES = new Set(['htsd_custom', 'land_type_detail', 'land_type_size', 'land_type', 'land_price_ref', 'price_land']);
 
-function shouldSkipField(fieldType) {
-  return SKIP_FIELD_TYPES.has(fieldType);
-}
+function shouldSkipField(fieldType) {return SKIP_FIELD_TYPES.has(fieldType);}
 
 function clearFieldValue(field) {
   if (!field) return;
@@ -59,17 +41,13 @@ function clearFieldValue(field) {
   if (fieldType === 'multi-date') {
     field.value = '[]';
     const chipsContainer = document.getElementById(`${field.id}_chips`);
-    if (chipsContainer) {
-      chipsContainer.innerHTML = '';
-    }
+    if (chipsContainer) {chipsContainer.innerHTML = '';}
     return;
   }
   
   if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
     field.value = '';
-    if (field._flatpickr) {
-      field._flatpickr.clear();
-    }
+    if (field._flatpickr) {field._flatpickr.clear();}
   } else if (field.tagName === 'SELECT') {
     field.selectedIndex = 0;
   }
@@ -78,10 +56,8 @@ function clearFieldValue(field) {
 function clearSubgroupFields(subgroupId) {
   const subgroupContainer = document.querySelector(`.form-subgroup[data-subgroup-id="${subgroupId}"]`);
   if (!subgroupContainer) return;
-  
   const fields = subgroupContainer.querySelectorAll('[data-ph]');
   fields.forEach(field => clearFieldValue(field));
-  
   const addressGroups = subgroupContainer.querySelectorAll('.address-group');
   addressGroups.forEach(group => {
     const inputs = group.querySelectorAll('input');
@@ -94,7 +70,6 @@ function clearSubgroupFields(subgroupId) {
       }
     });
   });
-  
   const personButtons = subgroupContainer.querySelectorAll('.person-buttons');
   personButtons.forEach(buttonContainer => {
     const buttons = buttonContainer.querySelectorAll('.person-btn');
@@ -111,7 +86,6 @@ function attachHandlers(elements, handlerFactory) {
 
 function getFieldValue(field) {
   if (!field) return '';
-  
   if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
     return (field.value || '').trim();
   } else if (field.tagName === 'SELECT') {
@@ -124,10 +98,8 @@ function setFieldValue(field, value) {
   if (!field) return;
   if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA' || field.tagName === 'SELECT') {
     field.value = value;
-    
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
-    
     if (field._flatpickr && value) {
       const dateMatch = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (dateMatch) {
@@ -140,25 +112,19 @@ function setFieldValue(field, value) {
 }
 
 function refreshAllReuseDropdowns() {
-  if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {
-    window.sessionStorageManager.refreshCache();
-  }
+  if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {window.sessionStorageManager.refreshCache();}
   
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
-  
   const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
   allDropdowns.forEach(menu => {
     const targetGroup = menu.getAttribute('data-target-group');
     const targetSubgroup = menu.getAttribute('data-target-subgroup');
-    
     if (targetGroup && targetSubgroup) {
       const availableGroups = window.sessionStorageManager ? window.sessionStorageManager.getAvailableMenGroups() : [];
       const renderParams = window.stateManager ? window.stateManager.getRenderParams() : null;
       const config = renderParams ? renderParams.config : null;
-      
       if (!config) return;
-      
       let filteredGroups = [];
       if (targetSubgroup.startsWith('MEN')) {
         filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('MEN'));
@@ -192,7 +158,6 @@ function refreshAllReuseDropdowns() {
           }
           if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
         }
-        
         const actualFileName = group.fileName || '';
         const actualSourceGroupKey = group.groupKey;
         optionsHtml += `
@@ -205,44 +170,22 @@ function refreshAllReuseDropdowns() {
           </div>
         `;
       });
-      
       menu.innerHTML = optionsHtml;
     }
   });
-  
-  if (window.setupReuseDataListeners) {
-    window.setupReuseDataListeners();
-  }
+  if (window.setupReuseDataListeners) {window.setupReuseDataListeners();}
 }
 
 if (typeof window !== 'undefined') {
-  window.FormHelpers = {
-    processGTField,
-    attachClickHandler,
-    confirmAction,
-    shouldSkipField,
-    clearFieldValue,
-    clearSubgroupFields,
-    attachHandlers,
-    getFieldValue,
-    setFieldValue,
-    refreshAllReuseDropdowns,
-    SKIP_FIELD_TYPES
+  window.FormHelpers = {processGTField, attachClickHandler, confirmAction, shouldSkipField,
+    clearFieldValue, clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue,
+    refreshAllReuseDropdowns, SKIP_FIELD_TYPES
   };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    processGTField,
-    attachClickHandler,
-    confirmAction,
-    shouldSkipField,
-    clearFieldValue,
-    clearSubgroupFields,
-    attachHandlers,
-    getFieldValue,
-    setFieldValue,
-    refreshAllReuseDropdowns,
-    SKIP_FIELD_TYPES
+    processGTField, attachClickHandler, confirmAction, shouldSkipField, clearFieldValue,
+    clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue, refreshAllReuseDropdowns, SKIP_FIELD_TYPES
   };
 }

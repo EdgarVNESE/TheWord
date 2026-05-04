@@ -91,7 +91,6 @@ function processAreaFields(dataObj, phMapping = {}, aliasMap = {}) {
         alias.match(/^DT(_[A-Z]+)?(\d*)$/)
       );
     }
-    
     if ((isAreaType || isAreaField || isRealFieldArea || isAreaAlias) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
@@ -190,7 +189,6 @@ function processCurrencyFields(dataObj, phMapping = {}) {
           dataObj[txtKey] = numberToVietnameseWords(numValue);
         }
       }
-      
       if (fieldDef.aliases) {
         const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
         const suffix = match ? match[2] : '';
@@ -233,7 +231,6 @@ function processMeasurementPriceFields(dataObj) {
     const priceRanges = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
     let totalValue = 0;
     let totalQuantity = 0;
-
     priceRanges.forEach(rangeId => {
       const quantityKey = `${rangeId}${suffix}`;
       const quantity = parseInt(dataObj[quantityKey] || 0);
@@ -271,10 +268,8 @@ function processDiaChiNgayFields(dataObj) {
     const ngayStr = dataObj[ngayKey] ? dataObj[ngayKey].trim() : '';
     
     let diaChiPart = diaChi || '............';
-    if (diaChi) {
-      diaChiPart = toTitleCase(diaChi);
-    }
-    
+    if (diaChi) {diaChiPart = toTitleCase(diaChi);}
+
     let ngayPart = '';
     if (ngayStr) {
       const dateParts = ngayStr.split('/');
@@ -514,9 +509,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
       tagName = error.properties.xtag.trim().replace(/[;,.\-\s]+$/, '');
     } else if (error.properties.context) {
       const match = error.properties.context.match(/\{\{([^}]+)$/);
-      if (match) {
-        tagName = match[1].trim();
-      }
+      if (match) {tagName = match[1].trim();}
     }
     
     if (tagName) {
@@ -618,16 +611,10 @@ function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
   if (addressPlaceholders.length === 1) {
     const ph = addressPlaceholders[0];
     const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
-    if (hasProtectionMark) {
-      return false;
-    }
-    
+    if (hasProtectionMark) {return false;}
     if (data[ph] === '' || !data[ph]) {return true;}
-    if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(ph)) {
-      return true;
-    }
+    if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(ph)) {return true;}
   }
-  
   return false;
 }
 
@@ -639,8 +626,6 @@ function processXmlWithMarkers(xmlString, data, options) {
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
-    
-    // Check for Cnhat_CG_Gthong or Tdoi_DV_Hchinh - remove line if empty
     const hasConditionalField = placeholders.some(ph => 
       ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' ||
       ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
@@ -1141,7 +1126,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDiaChiNgayFields(fullData);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
-    
     const ctdvKeysForFullData = Object.keys(fullData).filter(k => k.match(/^CTDV(\d*)$/));
     ctdvKeysForFullData.forEach(ctdvKey => {
       const suffix = ctdvKey.replace('CTDV', '');
@@ -1166,20 +1150,16 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         if (match) {
           const suffix = match[1];
           const slKey = `${field}${suffix}`;
-          
           if (!processedSlSuffixesForFullData.has(slKey)) {
             processedSlSuffixesForFullData.add(slKey);
-            
             const slValue = fullData[slKey];
             const slVndKey = `${field}VND${suffix}`;
             const slSumKey = `${field}SUM${suffix}`;
             const slVndValue = fullData[slVndKey];
-            
             if (slValue && slVndValue) {
               const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
               const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
               const result = sl * slVnd;
-              
               if (result > 0) {
                 fullData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
               } else {
@@ -1476,7 +1456,6 @@ function processTDCSPLField(data, suffix) {
 
 function processLandTypeToText(data, fieldKey, landTypeMap) {
   const txtKey = `${fieldKey}TXT`;
-  
   if (data[fieldKey] && data[fieldKey].trim()) {
     try {
       const expandedNames = data[fieldKey]
@@ -1593,7 +1572,6 @@ function processFormDataForExport(data, phMapping = {}) {
           const slVndKey = `${field}VND${suffix}`;
           const slSumKey = `${field}SUM${suffix}`;
           const slVndValue = processedData[slVndKey];
-          
           if (slValue && slVndValue) {
             const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
             const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
@@ -1644,7 +1622,6 @@ function processFormDataForExport(data, phMapping = {}) {
           if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
             parts.push(`đến ${landPrice.roadTo}`);
           }
-          
           let text;
           if (parts.length > 0) {
             text = parts.join(' ');

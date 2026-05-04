@@ -21,6 +21,5 @@ function createFieldDefinition(placeholder, config) {
   if (config.type === 'select' || config.type === 'select-or-textarea') {fieldDef.options = config.options || [];}
   return fieldDef;
 }
-
 if (typeof module !== 'undefined' && module.exports) {module.exports = { createFieldDefinition };}
 if (typeof window !== 'undefined') {window.FieldDefinitionHelper = { createFieldDefinition };}

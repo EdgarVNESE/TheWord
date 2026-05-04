@@ -1,6 +1,5 @@
 function getAvailableSubgroups(groupMapping, groupKey, phMapping) {
   if (!groupMapping || !groupMapping.subgroups) return [];
-  
   return groupMapping.subgroups.filter(sg => {
     const subId = getSubgroupId(sg);
     const subIndex = groupMapping.subgroups.findIndex(s => {
@@ -8,11 +7,9 @@ function getAvailableSubgroups(groupMapping, groupKey, phMapping) {
       return sId === subId;
     });
     const suffix = groupMapping.suffixes?.[subIndex] || '';
-    
     return Object.keys(phMapping).some(ph => {
       const phDef = phMapping[ph];
       if (!phDef || phDef.group !== groupKey) return false;
-      
       if (suffix) {
         const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
         return match && match[2] === String(suffix) && phDef.subgroup === subId;
@@ -36,22 +33,12 @@ function resolveAlias(placeholder, config) {
   return placeholder;
 }
 
-function getSubgroupId(sg) {
-  return typeof sg === 'string' ? sg : sg.id;
-}
-
-function resolveAliases(placeholders, config) {
-  return placeholders.map(ph => resolveAlias(ph, config));
-}
-
-function hasNumericSuffix(placeholder) {
-  return /\d+$/.test(placeholder);
-}
-
+function getSubgroupId(sg) {return typeof sg === 'string' ? sg : sg.id;}
+function resolveAliases(placeholders, config) {return placeholders.map(ph => resolveAlias(ph, config));}
+function hasNumericSuffix(placeholder) {return /\d+$/.test(placeholder);}
 function parsePlaceholder(placeholder) {
   const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
   if (!match) return null;
-  
   return {
     baseName: match[1],
     suffix: match[2] || ''
@@ -59,23 +46,9 @@ function parsePlaceholder(placeholder) {
 }
 
 if (typeof window !== 'undefined') {
-  window.PlaceholderHelpers = {
-    getAvailableSubgroups,
-    resolveAlias,
-    resolveAliases,
-    getSubgroupId,
-    hasNumericSuffix,
-    parsePlaceholder
-  };
+  window.PlaceholderHelpers = {getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    getAvailableSubgroups,
-    resolveAlias,
-    resolveAliases,
-    getSubgroupId,
-    hasNumericSuffix,
-    parsePlaceholder
-  };
+  module.exports = {getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
 }

@@ -7,15 +7,11 @@
 
     setupKeyboardShortcut() {
       document.addEventListener('keydown', (e) => {
-        // Ctrl+E để toggle edit mode
         if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
           e.preventDefault();
           this.toggle();
         }
-        // ESC để thoát edit mode
-        if (e.key === 'Escape' && this.isActive) {
-          this.cancel();
-        }
+        if (e.key === 'Escape' && this.isActive) {this.cancel();}
       });
     }
 
@@ -34,49 +30,32 @@
         window.showError('Vui lòng chọn một section trước (PersonalInfo, LandInfo, v.v.)');
         return;
       }
-      
-      // Show reorder modal
       this.showReorderModal(schemaInfo);
     }
 
     getCurrentSchema() {
-      // Try to find active section
       const activeTaskbarBtn = document.querySelector('.taskbar-btn.active');
       if (activeTaskbarBtn) {
         const sectionId = activeTaskbarBtn.getAttribute('data-section');
         const sectionToSchema = {
-          'BCN': 'PersonalInfo',
-          'BNCN': 'PersonalInfo',
-          'LAND': 'LandInfo',
-          'CSPL': 'LandInfo',
-          'CTI': 'ContractInfo',
-          'PAGE': 'PageInfo',
-          'ASSET': 'AssetInfo'
+          'BCN': 'PersonalInfo', 'BNCN': 'PersonalInfo', 'LAND': 'LandInfo',
+          'CSPL': 'LandInfo', 'CTI': 'ContractInfo', 'PAGE': 'PageInfo', 'ASSET': 'AssetInfo'
         };
         const schemaName = sectionToSchema[sectionId];
-        if (schemaName) {
-          return { schemaName, sectionId };
-        }
+        if (schemaName) {return { schemaName, sectionId };}
       }
-      
       return null;
     }
 
     async showReorderModal(schemaInfo) {
       try {
-        // Read current config
         const config = await window.ipcRenderer.invoke('read-base-config');
         const schema = config.fieldSchemas[schemaInfo.schemaName];
-        
         if (!schema || !schema.fields) {
           window.showError('Không tìm thấy schema trong config');
           return;
         }
-        
-        // Get fields sorted by current order
         const fields = [...schema.fields].sort((a, b) => (a.order || 999) - (b.order || 999));
-        
-        // Create modal
         const modal = document.createElement('div');
         modal.className = 'reorder-modal-overlay';
         modal.innerHTML = `
@@ -114,13 +93,9 @@
         `;
         
         document.body.appendChild(modal);
-        
-        // Add event listeners
         modal.querySelector('.reorder-close-btn').addEventListener('click', () => this.cancel());
         modal.querySelector('.reorder-btn-cancel').addEventListener('click', () => this.cancel());
         modal.querySelector('.reorder-btn-save').addEventListener('click', () => this.save(schemaInfo.schemaName));
-        
-        // Add up/down button listeners
         modal.querySelectorAll('.reorder-up').forEach(btn => {
           btn.addEventListener('click', (e) => {
             const index = parseInt(e.target.getAttribute('data-index'));
@@ -134,17 +109,8 @@
             this.moveItem(index, index + 1);
           });
         });
-        
-        // Close on overlay click
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) {
-            this.cancel();
-          }
-        });
-        
-        // Setup drag and drop
+        modal.addEventListener('click', (e) => { if (e.target === modal) {this.cancel();}});
         this.setupDragAndDrop();
-        
       } catch (error) {
         console.error('Error showing reorder modal:', error);
         window.showError('Lỗi: ' + error.message);
@@ -156,7 +122,6 @@
       const modalBody = document.querySelector('.reorder-modal-body');
       let draggedItem = null;
       let autoScrollInterval = null;
-      
       list.addEventListener('dragstart', (e) => {
         if (e.target.classList.contains('reorder-field')) {
           draggedItem = e.target;
@@ -169,8 +134,6 @@
         if (e.target.classList.contains('reorder-field')) {
           e.target.classList.remove('dragging');
           draggedItem = null;
-          
-          // Stop auto-scroll
           if (autoScrollInterval) {
             clearInterval(autoScrollInterval);
             autoScrollInterval = null;
@@ -180,34 +143,21 @@
       
       list.addEventListener('dragover', (e) => {
         e.preventDefault();
-        
-        // Auto-scroll when dragging near edges
-        const scrollThreshold = 100; // pixels from edge
-        const scrollSpeed = 10; // pixels per interval
+        const scrollThreshold = 100;
+        const scrollSpeed = 10;
         const rect = modalBody.getBoundingClientRect();
         const mouseY = e.clientY - rect.top;
         
-        // Clear existing interval
         if (autoScrollInterval) {
           clearInterval(autoScrollInterval);
           autoScrollInterval = null;
         }
         
-        // Scroll up
-        if (mouseY < scrollThreshold && modalBody.scrollTop > 0) {
-          autoScrollInterval = setInterval(() => {
-            modalBody.scrollTop -= scrollSpeed;
-          }, 20);
+        if (mouseY < scrollThreshold && modalBody.scrollTop > 0) {autoScrollInterval = setInterval(() => {modalBody.scrollTop -= scrollSpeed;}, 20);
         }
-        // Scroll down
-        else if (mouseY > rect.height - scrollThreshold && 
-                 modalBody.scrollTop < modalBody.scrollHeight - modalBody.clientHeight) {
-          autoScrollInterval = setInterval(() => {
-            modalBody.scrollTop += scrollSpeed;
-          }, 20);
+        else if (mouseY > rect.height - scrollThreshold && modalBody.scrollTop < modalBody.scrollHeight - modalBody.clientHeight) {
+          autoScrollInterval = setInterval(() => {modalBody.scrollTop += scrollSpeed;}, 20);
         }
-        
-        // Move item
         const afterElement = this.getDragAfterElement(list, e.clientY);
         if (afterElement == null) {
           list.appendChild(draggedItem);
@@ -216,23 +166,14 @@
         }
         this.updateItemNumbers();
       });
-      
-      // Also handle mouse wheel while dragging
-      modalBody.addEventListener('wheel', (e) => {
-        if (draggedItem) {
-          // Allow scrolling while dragging
-          e.stopPropagation();
-        }
-      }, { passive: true });
+      modalBody.addEventListener('wheel', (e) => {if (draggedItem) {e.stopPropagation();}}, { passive: true });
     }
     
     getDragAfterElement(container, y) {
       const draggableElements = [...container.querySelectorAll('.reorder-field:not(.dragging)')];
-      
       return draggableElements.reduce((closest, child) => {
         const box = child.getBoundingClientRect();
         const offset = y - box.top - box.height / 2;
-        
         if (offset < 0 && offset > closest.offset) {
           return { offset: offset, element: child };
         } else {
@@ -244,42 +185,26 @@
     moveItem(fromIndex, toIndex) {
       const list = document.getElementById('reorder-list');
       const items = Array.from(list.querySelectorAll('.reorder-field'));
-      
-      if (fromIndex < 0 || fromIndex >= items.length || toIndex < 0 || toIndex >= items.length) {
-        return;
-      }
-      
+      if (fromIndex < 0 || fromIndex >= items.length || toIndex < 0 || toIndex >= items.length) {return;}
       const fromItem = items[fromIndex];
       const toItem = items[toIndex];
-      
-      // Swap in DOM
       if (fromIndex < toIndex) {
-        // Moving down
         list.insertBefore(fromItem, toItem.nextSibling);
       } else {
-        // Moving up
         list.insertBefore(fromItem, toItem);
       }
-      
-      // Update all items
       this.updateItemNumbers();
     }
 
     updateItemNumbers() {
       const list = document.getElementById('reorder-list');
       const items = Array.from(list.querySelectorAll('.reorder-field'));
-      
       items.forEach((item, index) => {
-        // Update number
         item.querySelector('.reorder-field-number').textContent = index + 1;
-        
-        // Update buttons
         const upBtn = item.querySelector('.reorder-up');
         const downBtn = item.querySelector('.reorder-down');
-        
         upBtn.setAttribute('data-index', index);
         downBtn.setAttribute('data-index', index);
-        
         upBtn.disabled = (index === 0);
         downBtn.disabled = (index === items.length - 1);
       });
@@ -287,56 +212,24 @@
 
     async save(schemaName) {
       try {
-        // Get new order from modal
         const list = document.getElementById('reorder-list');
         const items = Array.from(list.querySelectorAll('.reorder-field'));
-        
-        const newOrder = items.map((item, index) => ({
-          name: item.getAttribute('data-field-name'),
-          order: index + 1
-        }));
-        
-        console.log('[FormReorder] New order:', newOrder);
-        
-        // Read current config
+        const newOrder = items.map((item, index) => ({name: item.getAttribute('data-field-name'),order: index + 1}));
         const config = await window.ipcRenderer.invoke('read-base-config');
         const schema = config.fieldSchemas[schemaName];
-        
         if (!schema || !schema.fields) {
           window.showError('Không tìm thấy schema trong config');
           return;
         }
-        
-        // Create order map
+
         const orderMap = new Map();
-        newOrder.forEach(item => {
-          orderMap.set(item.name, item.order);
-        });
-        
-        // Update order for each field
-        schema.fields.forEach(field => {
-          if (orderMap.has(field.name)) {
-            field.order = orderMap.get(field.name);
-          }
-        });
-        
-        // Sort fields by new order
+        newOrder.forEach(item => {orderMap.set(item.name, item.order);});
+        schema.fields.forEach(field => {if (orderMap.has(field.name)) {field.order = orderMap.get(field.name);}});
         schema.fields.sort((a, b) => a.order - b.order);
-        
-        // Save config
         await window.ipcRenderer.invoke('save-base-config', config);
-        
-        // Close modal
         this.deactivate();
-        
-        // Show success message
         window.showSuccess('✅ Đã lưu thứ tự mới thành công! Trang sẽ tự động reload...', 2000);
-        
-        // Reload form to apply changes
-        setTimeout(() => {
-          window.location.reload();
-        }, 2000);
-        
+        setTimeout(() => {window.location.reload();}, 2000);
       } catch (error) {
         console.error('Error saving field order:', error);
         window.showError('Lỗi khi lưu: ' + error.message);
@@ -346,19 +239,9 @@
     deactivate() {
       this.isActive = false;
       const modal = document.querySelector('.reorder-modal-overlay');
-      if (modal) {
-        modal.remove();
-      }
+      if (modal) {modal.remove();}
     }
-
-    cancel() {
-      this.deactivate();
-    }
+    cancel() {this.deactivate();}
   }
-
-  // Initialize and expose globally
-  if (typeof window !== 'undefined') {
-    window.formReorderMode = new FormReorderMode();
-  }
-
+  if (typeof window !== 'undefined') {window.formReorderMode = new FormReorderMode();}
 })();
