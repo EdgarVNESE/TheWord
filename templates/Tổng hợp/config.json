@@ -8,7 +8,7 @@
       "groups": ["BUQ","BNUQ","LAND","PAGE"],
       "placeholders": {
         "BUQ": ["MEN1","MEN2"],
-        "BNUQ": ["MEN11"],
+        "BNUQ": ["MEN20"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -22,7 +22,7 @@
       "placeholders": {
         "BUQ": ["MEN1","MEN2"],
         "LAND": ["INFO","INFO2"],
-        "BNUQ": ["MEN11"],
+        "BNUQ": ["MEN20"],
         "PAGE": ["HOME"]
       }
     }

@@ -1156,6 +1156,20 @@ ipcMain.handle("profile-exists", async (event, commune, profileName) => {
   }
 });
 
+ipcMain.handle("optimize-word-file-mapping-ids", async () => {
+  try {
+    if (!storageAdapter) {
+      initializeStorage();
+    }
+    
+    const result = await storageAdapter.optimizeWordFileMappingIds();
+    return result;
+  } catch (error) {
+    console.error('❌ Error in optimize-word-file-mapping-ids:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 
 ipcMain.handle("storage-export", async (event, storageType) => {
   try {
@@ -1249,11 +1263,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             }
             
             const wordFiles = profileMetadata.wordFiles || {};
-            for (const [wordFile, placeholders] of Object.entries(wordFiles)) {
-              for (const [placeholder, groupKey] of Object.entries(placeholders)) {
-                storageAdapter.db.saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey);
-              }
-            }
+            storageAdapter.db.syncWordFileMappings(communeName, profileName, wordFiles);
             
           } catch (error) {
             console.error(`❌ Error importing profile ${communeName}/${profileName}:`, error);

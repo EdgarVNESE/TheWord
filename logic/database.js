@@ -338,6 +338,114 @@ class TheWordDatabase {
         return true;
     }
 
+    syncWordFileMappings(communeName, profileName, wordFilesData) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
+
+        // Get existing mappings
+        const existingStmt = this.db.prepare(`
+            SELECT id, word_file, placeholder, group_key
+            FROM word_files_mapping
+            WHERE profile_id = ?
+        `);
+        const existingMappings = existingStmt.all(profile.id);
+
+        // Create a map of existing mappings for quick lookup
+        const existingMap = new Map();
+        existingMappings.forEach(row => {
+            const key = `${row.word_file}|${row.placeholder}`;
+            existingMap.set(key, { id: row.id, group_key: row.group_key });
+        });
+
+        // Create a set of new mappings
+        const newMappingsSet = new Set();
+        const updateStmt = this.db.prepare(`
+            UPDATE word_files_mapping 
+            SET group_key = ?
+            WHERE id = ?
+        `);
+        const insertStmt = this.db.prepare(`
+            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+            VALUES (?, ?, ?, ?)
+        `);
+
+        // Process new mappings
+        for (const [wordFile, placeholders] of Object.entries(wordFilesData)) {
+            for (const [placeholder, groupKey] of Object.entries(placeholders)) {
+                const key = `${wordFile}|${placeholder}`;
+                newMappingsSet.add(key);
+
+                const existing = existingMap.get(key);
+                if (existing) {
+                    // Update if group_key changed
+                    if (existing.group_key !== groupKey) {
+                        updateStmt.run(groupKey, existing.id);
+                    }
+                } else {
+                    // Insert new mapping
+                    insertStmt.run(profile.id, wordFile, placeholder, groupKey);
+                }
+            }
+        }
+
+        // Delete mappings that no longer exist
+        const deleteStmt = this.db.prepare('DELETE FROM word_files_mapping WHERE id = ?');
+        existingMappings.forEach(row => {
+            const key = `${row.word_file}|${row.placeholder}`;
+            if (!newMappingsSet.has(key)) {
+                deleteStmt.run(row.id);
+            }
+        });
+    }
+
+    optimizeWordFileMappingIds() {
+        try {
+            // Get all mappings with their data
+            const getAllStmt = this.db.prepare(`
+                SELECT id, profile_id, word_file, placeholder, group_key
+                FROM word_files_mapping
+                ORDER BY id ASC
+            `);
+            const allMappings = getAllStmt.all();
+
+            if (allMappings.length === 0) {
+                return { success: true, message: 'No mappings to optimize' };
+            }
+
+            // Use transaction for atomic operation
+            const txn = this.db.transaction(() => {
+                // Delete all mappings
+                this.db.prepare('DELETE FROM word_files_mapping').run();
+                
+                // Reset the sequence
+                this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run('word_files_mapping');
+                
+                // Re-insert with sequential IDs
+                const insertStmt = this.db.prepare(`
+                    INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+                    VALUES (?, ?, ?, ?)
+                `);
+                
+                allMappings.forEach(mapping => {
+                    insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);
+                });
+            });
+
+            txn();
+            
+            return { 
+                success: true, 
+                message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
+                count: allMappings.length
+            };
+        } catch (error) {
+            console.error('❌ Error optimizing word file mapping IDs:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
     exportToJSON() {
         const communes = this.getAllCommunes();
         const result = {

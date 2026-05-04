@@ -49,13 +49,8 @@ class StorageAdapter {
                             this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }
 
-                        this.db.clearWordFileMappings(communeName, profileName);
                         const wordFiles = profileMetadata.wordFiles || {};
-                        for (const [wordFile, placeholders] of Object.entries(wordFiles)) {
-                            for (const [placeholder, groupKey] of Object.entries(placeholders)) {
-                                this.db.saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey);
-                            }
-                        }
+                        this.db.syncWordFileMappings(communeName, profileName, wordFiles);
                     }
                 }
             });
@@ -123,12 +118,7 @@ class StorageAdapter {
                     this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                 }
                 if (metadata?.wordFiles) {
-                    this.db.clearWordFileMappings(communeName, profileName);
-                    for (const [wordFile, placeholders] of Object.entries(metadata.wordFiles)) {
-                        for (const [placeholder, groupKey] of Object.entries(placeholders)) {
-                            this.db.saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey);
-                        }
-                    }
+                    this.db.syncWordFileMappings(communeName, profileName, metadata.wordFiles);
                 }
             });
             
@@ -456,6 +446,20 @@ class StorageAdapter {
         } catch (error) {
             console.error('❌ Error getting word file mappings by file:', error);
             return { success: false, error: error.message, data: [] };
+        }
+    }
+
+    async optimizeWordFileMappingIds() {
+        try {
+            if (!this.db) {
+                throw new Error('Database not initialized');
+            }
+
+            const result = this.db.optimizeWordFileMappingIds();
+            return result;
+        } catch (error) {
+            console.error('❌ Error optimizing word file mapping IDs:', error);
+            return { success: false, error: error.message };
         }
     }
 }
