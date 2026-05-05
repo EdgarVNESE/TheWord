@@ -953,7 +953,7 @@
           const tds = displayData.TDS || '';
           const tbd = displayData.TBD || '';
           const landInfo = [gcn_so, tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
-          displayName = `${landInfo} (${formattedTime})`;
+          displayName = landInfo;
         } else if (groupKey.startsWith("CONTRACT")) {
           displayName = `Thông tin Hợp đồng`;
         } else if (groupKey.startsWith("ASSET")) {

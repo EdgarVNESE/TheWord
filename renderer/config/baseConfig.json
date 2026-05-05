@@ -58,7 +58,8 @@
         {"name":"Ndung_cket","label":"Nội dung cam kết","type":"number","order":28,"required":false},
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
-        {"name":"Noi_tt","order":31,"label":"Thường trú tại","type":"address-select","required":true}
+        {"name":"Noi_tt","order":31,"label":"Thường trú tại","type":"address-select","required":true},
+        {"name":"Cong_tac","order":32,"label":"Hiện công tác tại","type":"text","required":"false"}
       ]
     },
     "LandInfo": {
@@ -128,7 +129,7 @@
         {"name":"VTTD_NN","order":55,"label":"Vị trí thửa đất NN","type":"land_price_ref","required":false},
         {"name":"Gia1m2_NN","order":56,"label":"Giá 1m² đất NN","type":"price_land","required":false},
         {"name":"Csau_Ttu_Vtdat","label":"chiều sâu tính từ Đđường- Kvực","type":"land_price_ref","order":57,"required":false},
-        {"name":"Hso_Dduong_KV","label":"Hệ số Đđường KVực","type":"number","order":58,"required":false},
+        {"name":"HSKV","label":"Hệ số Đđường KVực","type":"number","order":58,"required":false},
         {"name":"Cket_Csd","label":"Cam kết của chủ SD","type":"number","order":59,"required":false,"placeholder":"Số bản cam kết chủ SD"},
         {"name":"B_Goc","label":"Bản gốc GCN","type":"number","order":60,"required":false},
         {"name":"B_Sao","label":"Bản sao GCN","type":"number","order":61,"required":false},

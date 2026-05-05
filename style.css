@@ -11207,7 +11207,6 @@ body::-webkit-scrollbar {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  z-index: 9999999 !important;
   pointer-events: auto !important;
 }
 
@@ -11220,7 +11219,6 @@ body::-webkit-scrollbar {
   overflow-y: auto !important;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5) !important;
   position: relative !important;
-  z-index: 10000000 !important;
   pointer-events: auto !important;
   animation: modalFadeIn 0.2s ease-out !important;
 }
@@ -11929,7 +11927,7 @@ body.dark-mode .custom-select-dropdown::-webkit-scrollbar-thumb {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10001;
+  z-index: 100001;
   backdrop-filter: blur(4px);
 }
 
@@ -12159,9 +12157,55 @@ body.dark-mode .custom-select-dropdown::-webkit-scrollbar-thumb {
   transform: translateY(0);
 }
 
+/* Export Actions Section */
+.excel-export-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 2px solid #e0e0e0;
+}
+
+.excel-export-actions .btn {
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.excel-export-actions .btn-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+}
+
+.excel-export-actions .btn-success:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
 /* Dark mode support */
 body.dark-mode .excel-export-modal {
   background: rgba(0, 0, 0, 0.8);
+}
+
+body.dark-mode .excel-export-actions {
+  border-top-color: #404040;
+}
+
+body.dark-mode .excel-export-actions .btn-success {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+body.dark-mode .excel-export-actions .btn-success:hover {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
 }
 
 body.dark-mode .excel-export-modal-content {
@@ -14925,7 +14969,6 @@ body.dark-mode .load-history-btn:disabled {
   height: 100% !important;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(8px);
-  z-index: 100000;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -16139,6 +16182,53 @@ body.dark-mode .profile-hidden-count {
   max-height: calc(90vh - 100px);
 }
 
+.stats-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 12px;
+  border: 2px solid #e2e8f0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.stats-actions .btn {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-actions .btn-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+}
+
+.stats-actions .btn-success:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.stats-actions .btn-warning {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+}
+
+.stats-actions .btn-warning:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -16211,6 +16301,35 @@ body.dark-mode .profile-hidden-count {
   color: #667eea;
   margin: 8px 0;
   line-height: 1;
+}
+
+.stat-export-btn {
+  margin-top: 12px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+  position: relative;
+  z-index: 10;
+}
+
+.stat-export-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+}
+
+.stat-export-btn:active {
+  transform: translateY(0);
 }
 
 .stat-label {
@@ -16404,6 +16523,14 @@ body.dark-mode .stat-label {
 
 body.dark-mode .stat-meta {
   color: #64748b;
+}
+
+body.dark-mode .stat-export-btn {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+body.dark-mode .stat-export-btn:hover {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
 }
 
 body.dark-mode .stats-summary {
@@ -16693,31 +16820,41 @@ body.dark-mode .move-profile-commune-item:hover .move-profile-commune-name {
    Z-INDEX HIERARCHY MANAGEMENT
    ======================================== */
 
-/* Stats Modal should be on top when opened from Profile Manager */
-.stats-modal-overlay,
-.stats-modal {
-  z-index: 100001 !important;
+/* Base modals - lowest level */
+.reuse-dropdown-menu {
+  z-index: 9999 !important;
 }
 
-/* Profile Manager Modal */
+/* Profile Manager Modal - medium level */
 .profile-manager-modal,
 #profileManagerModal {
   z-index: 100000 !important;
 }
 
-/* Move Profile Modal should be high but below profile manager */
+/* Stats Modal - should be ABOVE Profile Manager */
+.stats-modal-overlay,
+.stats-modal {
+  z-index: 100001 !important;
+}
+
+/* Date range modal - should be ABOVE Stats Modal */
+.date-range-modal-overlay,
+.date-range-modal {
+  z-index: 100002 !important;
+}
+
+/* Move Profile Modal - same level as profile manager */
 .move-profile-modal {
-  z-index: 99997 !important;
+  z-index: 100000 !important;
 }
 
-/* Create Profile Modal should be high but below profile manager */
+/* Create Profile Modal - HIGHEST level */
 .create-profile-modal-overlay {
-  z-index: 99996 !important;
+  z-index: 100003 !important;
 }
 
-/* Reuse dropdown should be below all modals */
-.reuse-dropdown-menu {
-  z-index: 9999 !important;
+.create-profile-modal {
+  z-index: 100004 !important;
 }
 
 /* When any modal is open, hide reuse dropdowns */

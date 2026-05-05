@@ -631,6 +631,14 @@
                 <button class="stats-modal-close" id="closeStatsModal">&times;</button>
               </div>
               <div class="stats-modal-body">
+                <div class="stats-actions">
+                  <button id="exportAllBtn" class="btn btn-success" title="Xuất tất cả xã">
+                    📤 Xuất tất cả
+                  </button>
+                  <button id="importExcelBtn" class="btn btn-warning" title="Nhập từ Excel">
+                    📥 Nhập Excel
+                  </button>
+                </div>
                 <div class="stats-grid">
         `;
         
@@ -649,6 +657,9 @@
                 <div class="stat-label">Hồ sơ</div>
                 <div class="stat-meta">${stat.data_group_count} nhóm dữ liệu</div>
                 <div class="stat-meta">Hoạt động: ${lastActivity}</div>
+                <button class="stat-export-btn" data-commune="${stat.commune}" title="Xuất Excel cho ${stat.commune}">
+                  📤 Xuất Excel
+                </button>
               </div>
             </div>
           `;
@@ -684,6 +695,42 @@
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) { closeModal();}
         });
+        
+        // Event listener cho nút xuất Excel từng xã
+        const exportBtns = document.querySelectorAll('.stat-export-btn');
+        exportBtns.forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const commune = btn.getAttribute('data-commune');
+            
+            // Đóng modal stats trước
+            overlay.remove();
+            
+            // Delay một chút trước khi mở modal mới
+            setTimeout(async () => {
+              await this.showDateRangeModal([commune], false);
+            }, 100);
+          });
+        });
+        
+        // Event listener cho nút xuất tất cả
+        const exportAllBtn = document.getElementById('exportAllBtn');
+        if (exportAllBtn) {
+          exportAllBtn.addEventListener('click', () => {
+            closeModal();
+            this.handleExportAll();
+          });
+        }
+        
+        // Event listener cho nút nhập Excel
+        const importExcelBtn = document.getElementById('importExcelBtn');
+        if (importExcelBtn) {
+          importExcelBtn.addEventListener('click', () => {
+            closeModal();
+            this.handleImportExcel();
+          });
+        }
         
       } catch (error) {
         console.error('Stats error:', error);
@@ -1223,6 +1270,184 @@
         }
       } catch (error) {
         console.error('❌ Error updating data suggest references:', error);
+      }
+    }
+
+    async handleExportAll() {
+      try {
+        const communes = window.profileManager ? window.profileManager.getAllCommunes() : [];
+        if (communes.length === 0) {
+          showError('Không có xã nào trong hệ thống');
+          return;
+        }
+        await this.showDateRangeModal(communes, true);
+      } catch (error) {
+        showError(`Không thể xuất Excel: ${error.message}`);
+      }
+    }
+
+    async showDateRangeModal(communes, exportAll = false) {
+      const modalHTML = `
+        <div class="excel-export-modal" id="excelDateRangeModal">
+          <div class="excel-export-modal-content">
+            <div class="excel-export-modal-header">
+              <h3>📅 Chọn khoảng thời gian</h3>
+              <button class="excel-export-modal-close" id="closeDateRangeBtn">&times;</button>
+            </div>
+            <div class="excel-export-modal-body">
+              <div class="excel-date-filter">
+                <h4 class="excel-section-title">Lọc theo thời gian</h4>
+                <div class="excel-date-inputs">
+                  <div class="excel-date-field">
+                    <label>Từ tháng</label>
+                    <input type="text" id="excelDateFrom" class="excel-date-input" placeholder="Chọn tháng/năm">
+                  </div>
+                  <div class="excel-date-separator">→</div>
+                  <div class="excel-date-field">
+                    <label>Đến tháng</label>
+                    <input type="text" id="excelDateTo" class="excel-date-input" placeholder="Chọn tháng/năm">
+                  </div>
+                </div>
+                <p class="excel-hint">Để trống để xuất tất cả hồ sơ</p>
+              </div>
+              <div class="excel-export-actions">
+                <button id="confirmExportBtn" class="btn btn-success">
+                  📤 Xuất Excel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const existingModal = document.getElementById('excelDateRangeModal');
+      if (existingModal) {existingModal.remove();}
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+      const modal = document.getElementById('excelDateRangeModal');
+      modal.style.display = 'flex';
+
+      const dateFromInput = document.getElementById('excelDateFrom');
+      const dateToInput = document.getElementById('excelDateTo');
+      
+      if (dateFromInput && window.flatpickr) {
+        try {
+          window.flatpickr(dateFromInput, {
+            locale: 'vn',
+            dateFormat: 'm/Y',
+            plugins: [new window.monthSelectPlugin({ shorthand: true, dateFormat: 'm/Y', altFormat: 'F Y' })]
+          });
+        } catch (error) {
+          console.error('Error initializing flatpickr for dateFrom:', error);
+        }
+      }
+      
+      if (dateToInput && window.flatpickr) {
+        try {
+          window.flatpickr(dateToInput, {
+            locale: 'vn',
+            dateFormat: 'm/Y',
+            plugins: [new window.monthSelectPlugin({ shorthand: true, dateFormat: 'm/Y', altFormat: 'F Y' })]
+          });
+        } catch (error) {
+          console.error('Error initializing flatpickr for dateTo:', error);
+        }
+      }
+
+      const closeModal = () => {
+        modal.style.display = 'none';
+        setTimeout(() => { if (modal && modal.parentNode) {modal.remove();}}, 300);
+      };
+
+      const closeBtn = document.getElementById('closeDateRangeBtn');
+      if (closeBtn) {closeBtn.addEventListener('click', closeModal);}
+      modal.addEventListener('click', (e) => { if (e.target === modal) {closeModal();}});
+
+      const confirmBtn = document.getElementById('confirmExportBtn');
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', async () => {
+          const dateFrom = dateFromInput?.value;
+          const dateTo = dateToInput?.value;
+          closeModal();
+          if (exportAll) {
+            await this.exportAllCommunesToExcel(communes, dateFrom, dateTo);
+          } else {
+            await this.exportCommuneToExcel(communes[0], dateFrom, dateTo);
+          }
+        });
+      }
+    }
+
+    async exportCommuneToExcel(commune, dateFrom, dateTo) {
+      try {
+        showInfo('Đang xử lý...');
+        const result = await window.ipcRenderer.invoke('export-commune-to-excel', {
+          commune,
+          dateFrom,
+          dateTo
+        });
+
+        if (result.success) {
+          showSuccess(`Đã xuất Excel cho xã "${commune}" thành công!\n\nFile: ${result.filePath}`);
+        } else {
+          showError(`Không thể xuất Excel: ${result.error}`);
+        }
+      } catch (error) {
+        showError(`Lỗi khi xuất Excel: ${error.message}`);
+      }
+    }
+
+    async exportAllCommunesToExcel(communes, dateFrom, dateTo) {
+      try {
+        showInfo('Đang xử lý...');
+        const result = await window.ipcRenderer.invoke('export-all-communes-to-excel', {
+          communes,
+          dateFrom,
+          dateTo
+        });
+
+        if (result.success) {
+          showSuccess(`Đã xuất Excel cho tất cả các xã thành công!\n\nFile: ${result.filePath}`);
+        } else {
+          showError(`Không thể xuất Excel: ${result.error}`);
+        }
+      } catch (error) {
+        showError(`Lỗi khi xuất Excel: ${error.message}`);
+      }
+    }
+
+    async handleImportExcel() {
+      try {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.xlsx';
+        input.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            const buffer = Array.from(new Uint8Array(arrayBuffer));
+            
+            showInfo('Đang nhập dữ liệu...');
+            const result = await window.ipcRenderer.invoke('import-excel-to-profiles', {
+              buffer,
+              fileName: file.name
+            });
+
+            if (result.success) {
+              showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
+              this.loadProfiles();
+              this.renderProfileList();
+            } else {
+              showError(`Không thể nhập Excel: ${result.error}`);
+            }
+          } catch (error) {
+            showError(`Lỗi khi nhập Excel: ${error.message}`);
+          }
+        };
+        input.click();
+      } catch (error) {
+        showError(`Không thể mở file: ${error.message}`);
       }
     }
   }
