@@ -191,7 +191,7 @@
         {"name":"CTDV","label":"Chi trả dịch vụ","type":"currency","order":5,"required":false},
         {"name":"Thue","label":"Thuế (%)","type":"number","order":6,"required":false,"placeholder":"VD: 10","exportWord":false},
         {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":7,"required":false,"readonly":true},
-        {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":8,"required":false},
+        {"name":"So_tienTT","label":"Số tiền thỏa thuận","type":"currency","order":8,"required":false},
         {"name":"So_tienTU","label":"Số tiền tạm ứng","type":"currency","order":9,"required":false},
         {"name":"BenA_Gtsan","label":"Bên A giao tài sản","type":"textarea","order":10,"required":false},
         {"name":"BenB_Ttoan","label":"Bên B thanh toán","type":"currency","order":11,"required":false},
