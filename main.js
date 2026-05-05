@@ -523,9 +523,7 @@ app.on('before-quit', async (event) => {
     mainWindow.webContents.send('app-before-quit');
     event.preventDefault();
     setTimeout(() => {
-      if (storageAdapter) {
-        storageAdapter.close();
-      }
+      if (storageAdapter) {storageAdapter.close();}
       app.exit(0);
     }, 500);
   }
@@ -672,9 +670,7 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       ],
       properties: ['createDirectory']
     });
-    
     if (result.canceled || !result.filePath) {throw new Error('Người dùng đã hủy lưu văn bản');}
-    
     const outputPath = result.filePath;
     const outputFolder = path.dirname(outputPath);
     global.lastOutputFolder = outputFolder;
@@ -910,13 +906,11 @@ ipcMain.handle("storage-write", async (event, storageType, data) => {
 ipcMain.handle("storage-backup", async (event) => {
   try {
     if (!storageAdapter) {initializeStorage();}
-    
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: 'Backup Database',
       defaultPath: `theword_backup_${new Date().toISOString().split('T')[0]}.db`,
       filters: [{ name: 'SQLite Database', extensions: ['db'] }]
     });
-    
     if (!savePath) {return { success: false, error: 'Cancelled' };}
     return await storageAdapter.backup(savePath);
   } catch (error) {
@@ -944,9 +938,7 @@ ipcMain.handle("storage-clear-all", async (event) => {
         const groups = storageAdapter.db.getAllDataGroups(communeName, profile.name);
         deletedGroups += groups.length;
         const deleteResult = await storageAdapter.deleteProfile(communeName, profile.name);
-        if (deleteResult.success) {
-          deletedProfiles++;
-        }
+        if (deleteResult.success) {deletedProfiles++;}
       }
     }
     if (storageAdapter.db) {const resetSuccess = storageAdapter.db.resetAllSequences();}
@@ -1036,7 +1028,6 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
     } else {
       console.error(`❌ Failed to move profile: ${result.error}`);
     }
-    
     return result;
   } catch (error) {
     console.error('❌ Error in move-profile handler:', error);
@@ -1046,10 +1037,7 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
 
 ipcMain.handle("get-all-profiles", async () => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const profiles = await storageAdapter.getAllProfilesStructured();
     return { success: true, data: profiles };
   } catch (error) {
@@ -1060,10 +1048,7 @@ ipcMain.handle("get-all-profiles", async () => {
 
 ipcMain.handle("get-profile-data", async (event, commune, profileName) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const data = await storageAdapter.getProfileData(commune, profileName);
     return { success: true, data };
   } catch (error) {
@@ -1074,10 +1059,7 @@ ipcMain.handle("get-profile-data", async (event, commune, profileName) => {
 
 ipcMain.handle("get-all-communes", async () => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const communes = await storageAdapter.getAllCommunes();
     return { success: true, data: communes };
   } catch (error) {
@@ -1088,10 +1070,7 @@ ipcMain.handle("get-all-communes", async () => {
 
 ipcMain.handle("get-commune-profiles", async (event, commune) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const profiles = await storageAdapter.getCommuneProfiles(commune);
     return { success: true, data: profiles };
   } catch (error) {
@@ -1102,10 +1081,7 @@ ipcMain.handle("get-commune-profiles", async (event, commune) => {
 
 ipcMain.handle("get-profile-metadata-all", async () => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const metadata = await storageAdapter.getAllProfileMetadata();
     return { success: true, data: metadata };
   } catch (error) {
@@ -1116,10 +1092,7 @@ ipcMain.handle("get-profile-metadata-all", async () => {
 
 ipcMain.handle("create-profile", async (event, commune, profileName) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.createProfile(commune, profileName);
     return result;
   } catch (error) {
@@ -1130,10 +1103,7 @@ ipcMain.handle("create-profile", async (event, commune, profileName) => {
 
 ipcMain.handle("update-profile-last-used", async (event, commune, profileName) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.updateProfileLastUsed(commune, profileName);
     return result;
   } catch (error) {
@@ -1144,10 +1114,7 @@ ipcMain.handle("update-profile-last-used", async (event, commune, profileName) =
 
 ipcMain.handle("profile-exists", async (event, commune, profileName) => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const exists = await storageAdapter.profileExists(commune, profileName);
     return { success: true, exists };
   } catch (error) {
@@ -1158,10 +1125,7 @@ ipcMain.handle("profile-exists", async (event, commune, profileName) => {
 
 ipcMain.handle("optimize-word-file-mapping-ids", async () => {
   try {
-    if (!storageAdapter) {
-      initializeStorage();
-    }
-    
+    if (!storageAdapter) {initializeStorage();}
     const result = await storageAdapter.optimizeWordFileMappingIds();
     return result;
   } catch (error) {
@@ -1210,7 +1174,6 @@ ipcMain.handle("profile-export", async (event, { profileId, exportData }) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {return { success: false, error: 'Cancelled' };}
-    
     const encryptedData = encryptData(exportData);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
     return { success: true, exportPath: savePath };
@@ -1261,10 +1224,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               storageAdapter.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
               importedGroups++;
             }
-            
+      
             const wordFiles = profileMetadata.wordFiles || {};
             storageAdapter.db.syncWordFileMappings(communeName, profileName, wordFiles);
-            
           } catch (error) {
             console.error(`❌ Error importing profile ${communeName}/${profileName}:`, error);
             skippedProfiles++;
@@ -1275,7 +1237,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 
     txn();
     await storageAdapter.write(data);
-    
     return { 
       success: true, 
       importedProfiles,
@@ -1294,9 +1255,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 
 ipcMain.handle("search-profiles", async (event, query, options) => {
   try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
+    if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const results = searchAPI.searchProfiles(query, options);
     return { success: true, data: results };
   } catch (error) {
@@ -1307,9 +1266,7 @@ ipcMain.handle("search-profiles", async (event, query, options) => {
 
 ipcMain.handle("search-people", async (event, query, options) => {
   try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
+    if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const results = searchAPI.searchPeople(query, options);
     return { success: true, data: results };
   } catch (error) {
@@ -1320,9 +1277,7 @@ ipcMain.handle("search-people", async (event, query, options) => {
 
 ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options) => {
   try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
+    if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const results = searchAPI.searchByDateRange(startDate, endDate, options);
     return { success: true, data: results };
   } catch (error) {
@@ -1333,9 +1288,7 @@ ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options
 
 ipcMain.handle("get-recent-profiles", async (event, limit, commune) => {
   try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
+    if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const results = searchAPI.getRecentProfiles(limit, commune);
     return { success: true, data: results };
   } catch (error) {
@@ -1346,9 +1299,7 @@ ipcMain.handle("get-recent-profiles", async (event, limit, commune) => {
 
 ipcMain.handle("get-stats-by-commune", async (event) => {
   try {
-    if (!searchAPI) {
-      return { success: false, error: 'Search API not initialized' };
-    }
+    if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const results = searchAPI.getStatsByCommune();
     return { success: true, data: results };
   } catch (error) {
@@ -1430,14 +1381,9 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
       fs.unlinkSync(previewPath);
     } catch (cleanupError) {}
 
-    return {
-      success: true,
-      previewPath: null,
-      fileName: fileName,
-      fileSize: stats.size,
-      timestamp: timestamp,
-      html: html,
-      messages: messages
+    return { 
+      success: true, previewPath: null, fileName: fileName, fileSize: stats.size,
+      timestamp: timestamp, html: html, messages: messages
     };
   } catch (err) {
     return {
@@ -1447,16 +1393,11 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
   }
 });
 
-ipcMain.handle("delete-preview-file", async (event, filePath) => {
-  return { success: true };
-});
-
+ipcMain.handle("delete-preview-file", async (event, filePath) => {return { success: true };});
 ipcMain.handle("read-base-config", async () => {
   try {
     const baseConfigPath = getBaseConfigPath();
-    if (!fs.existsSync(baseConfigPath)) {
-      throw new Error('baseConfig.json not found');
-    }
+    if (!fs.existsSync(baseConfigPath)) { throw new Error('baseConfig.json not found');}
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     return JSON.parse(content);
   } catch (error) {
@@ -1469,9 +1410,7 @@ ipcMain.handle("save-base-config", async (event, config) => {
     const baseConfigPath = getBaseConfigPath();
     const baseConfigDir = path.dirname(baseConfigPath);
     const backupPath = baseConfigPath.replace('.json', `.backup.${Date.now()}.json`);
-    if (fs.existsSync(baseConfigPath)) {
-      fs.copyFileSync(baseConfigPath, backupPath);
-    }
+    if (fs.existsSync(baseConfigPath)) {fs.copyFileSync(baseConfigPath, backupPath);}
     
     const formattedConfig = formatConfig(config);
     fs.writeFileSync(baseConfigPath, formattedConfig, 'utf-8');
@@ -1493,7 +1432,6 @@ ipcMain.handle("save-base-config", async (event, config) => {
         filesToDelete.forEach(file => {
           try {
             fs.unlinkSync(file.path);
-            console.log(`Deleted old backup: ${file.name}`);
           } catch (err) {
             console.error(`Failed to delete backup ${file.name}:`, err);
           }
@@ -1502,7 +1440,6 @@ ipcMain.handle("save-base-config", async (event, config) => {
     } catch (cleanupError) {
       console.error('Error cleaning up old backups:', cleanupError);
     }
-    
     return { success: true, backupPath };
   } catch (error) {
     throw error;
@@ -1576,7 +1513,6 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
     if (fieldIndex === -1) {throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);}
     schema.fields.splice(fieldIndex, 1);
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
-    
     return { success: true };
   } catch (error) {
     throw error;
@@ -1620,7 +1556,6 @@ ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
 
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
-    
     const jsonContent = JSON.stringify(data, null, 2);
     fs.writeFileSync(fullPath, jsonContent, 'utf-8');
     return { success: true, path: fullPath };
@@ -1718,9 +1653,7 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       });
       const row = worksheet.addRow(rowData);
       row.alignment = defaultAlignment;
-      row.eachCell((cell) => {
-        cell.border = defaultBorder;
-      });
+      row.eachCell((cell) => {cell.border = defaultBorder;});
     });
     
     worksheet.columns.forEach((column, index) => {
@@ -1813,9 +1746,7 @@ function loadBaseConfigMaps() {
 
 function getBaseNameAndSuffix(fieldName) {
   const match = fieldName.match(/^([A-Za-z_]+?)(\d*)$/);
-  if (match) {
-    return { baseName: match[1], suffix: match[2] || '' };
-  }
+  if (match) {return { baseName: match[1], suffix: match[2] || '' };}
   return { baseName: fieldName, suffix: '' };
 }
 
@@ -1830,18 +1761,12 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
     let groupType = '';
     let groupSuffix = '';
     
-    if (groupMatch) {
-      groupType = groupMatch[1];
-      groupSuffix = groupMatch[2] || '';
-    }
-    
+    if (groupMatch) {groupType = groupMatch[1]; groupSuffix = groupMatch[2] || '';}
     let dataToProcess = group.data;
-    
     if (group.data.fromProfile && group.data.sourceGroup) {
       const refCommune = group.data.fromProfile.commune || commune;
       const refProfileName = group.data.fromProfile.profile;
       const refSourceGroup = group.data.sourceGroup;
-      
       try {
         const refDataGroups = storageAdapter.db.getAllDataGroups(refCommune, refProfileName);
         const refGroup = refDataGroups.find(g => g.group_key === refSourceGroup);
@@ -1863,9 +1788,7 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
       if (fieldMatch) {
         const fieldBase = fieldMatch[1];
         const autoGeneratedFields = ['gt', 'NameT', 'Sex', 'Ngay_Full'];
-        if (autoGeneratedFields.includes(fieldBase)) {
-          return;
-        }
+        if (autoGeneratedFields.includes(fieldBase)) {return;}
       }
       
       const fieldValue = dataToProcess[fieldName];
@@ -1887,10 +1810,7 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
       }
       
       allFields.add(finalFieldName);
-      if (!mergedData[finalFieldName] || 
-          mergedData[finalFieldName] === null || 
-          mergedData[finalFieldName] === undefined || 
-          mergedData[finalFieldName] === '') {
+      if (!mergedData[finalFieldName] || mergedData[finalFieldName] === null || mergedData[finalFieldName] === undefined || mergedData[finalFieldName] === '') {
         mergedData[finalFieldName] = fieldValue;
       }
     });
@@ -1949,7 +1869,6 @@ function createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap) {
         label = `[CQ] ${label}`;
       }
     }
-    
     headers.push(label);
   });
   return headers;
@@ -2024,12 +1943,9 @@ function addDataRows(worksheet, profilesData, fieldArray, processFormDataForExpo
       }
       rowData.push(value);
     });
-    
     const row = worksheet.addRow(rowData);
     row.alignment = defaultAlignment;
-    row.eachCell((cell) => {
-      cell.border = defaultBorder;
-    });
+    row.eachCell((cell) => {cell.border = defaultBorder;});
   });
 }
 
@@ -2038,9 +1954,7 @@ function autoFitColumns(worksheet, headers) {
     let maxLength = headers[index] ? headers[index].length : 10;
     column.eachCell({ includeEmpty: false }, (cell) => {
       const cellValue = cell.value ? String(cell.value) : '';
-      if (cellValue.length > maxLength) {
-        maxLength = cellValue.length;
-      }
+      if (cellValue.length > maxLength) {maxLength = cellValue.length;}
     });
     column.width = Math.min(maxLength + 2, 50);
   });
@@ -2064,6 +1978,7 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
         const [month, year] = dateFrom.split('/');
         fromDate = new Date(parseInt(year), parseInt(month) - 1, 1);
       }
+
       if (dateTo) {
         const [month, year] = dateTo.split('/');
         toDate = new Date(parseInt(year), parseInt(month) - 1, 1);
@@ -2090,26 +2005,9 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
     
     for (const profile of filteredProfiles) {
       const dataGroups = storageAdapter.db.getAllDataGroups(commune, profile.name);
-      
-      if (dataGroups.length === 0) {
-        console.log(`⚠️ Profile "${profile.name}" has no data groups, skipping from export`);
-        continue;
-      }
-      
-      if (profilesData.length === 0) {
-        console.log(`🔍 DEBUG first profile "${profile.name}":`);
-        dataGroups.forEach(group => {
-          console.log(`  Group ${group.group_key}: ${Object.keys(group.data).slice(0, 10).join(', ')}`);
-        });
-      }
-      
+      if (dataGroups.length === 0) {continue;}
       const { allFields, mergedData } = mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMainMap);
-      
-      if (allFields.size === 0) {
-        console.log(`⚠️ Profile "${profile.name}" has no fields after merge, skipping from export`);
-        continue;
-      }
-      
+      if (allFields.size === 0) {continue;}
       allFields.forEach(field => allFieldsSet.add(field));
       profilesData.push({
         profileName: profile.name,
@@ -2167,6 +2065,7 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
           const [month, year] = dateFrom.split('/');
           fromDate = new Date(parseInt(year), parseInt(month) - 1, 1);
         }
+
         if (dateTo) {
           const [month, year] = dateTo.split('/');
           toDate = new Date(parseInt(year), parseInt(month) - 1, 1);
@@ -2192,24 +2091,12 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
       for (const profile of filteredProfiles) {
         const dataGroups = storageAdapter.db.getAllDataGroups(commune, profile.name);
         
-        if (dataGroups.length === 0) {
-          console.log(`⚠️ Profile "${profile.name}" has no data groups, skipping from export`);
-          continue;
-        }
-        
+        if (dataGroups.length === 0) {continue;}
         const { allFields, mergedData } = mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMainMap);
-        
-        if (allFields.size === 0) {
-          console.log(`⚠️ Profile "${profile.name}" has no fields after merge, skipping from export`);
-          continue;
-        }
+        if (allFields.size === 0) {continue;}
         
         allFields.forEach(field => allFieldsSet.add(field));
-        profilesData.push({
-          profileName: profile.name,
-          createdAt: profile.created_at,
-          data: mergedData
-        });
+        profilesData.push({profileName: profile.name, createdAt: profile.created_at, data: mergedData});
       }
       const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap);
       const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
@@ -2220,9 +2107,7 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
       totalProfiles += profilesData.length;
     }
     
-    if (totalProfiles === 0) {
-      return { success: false, error: 'Không có hồ sơ nào để xuất' };
-    }
+    if (totalProfiles === 0) { return { success: false, error: 'Không có hồ sơ nào để xuất' };}
     
     const defaultFileName = `TatCaXa_${new Date().toISOString().split('T')[0]}.xlsx`;
     const { filePath, canceled } = await dialog.showSaveDialog({
@@ -2249,14 +2134,11 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
   try {
     const ExcelJS = require('exceljs');
     if (!storageAdapter) {initializeStorage();}
-    console.log('📥 Starting Excel import...');
     const { fieldLabelMap, aliasToMainMap } = loadBaseConfigMaps();
     const labelToFieldMap = {};
     
     Object.entries(fieldLabelMap).forEach(([fieldName, label]) => {
-      if (aliasToMainMap[fieldName]) {
-        return;
-      }
+      if (aliasToMainMap[fieldName]) {return;}
       labelToFieldMap[label] = fieldName;
     });
     
@@ -2265,13 +2147,8 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     labelToFieldMap['Giới tính'] = 'GT';
     labelToFieldMap['Họ và tên'] = 'Name';
     
-    console.log('📋 Label mappings created:', Object.keys(labelToFieldMap).length);
-    console.log('📋 Sample mappings:', Object.entries(labelToFieldMap).slice(0, 7));
-    
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(buffer));
-    
-    console.log('📊 Total sheets:', workbook.worksheets.length);
     
     let totalProfiles = 0;
     let imported = 0;
@@ -2280,17 +2157,9 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     
     for (const worksheet of workbook.worksheets) {
       const commune = worksheet.name;
-      console.log(`\n📍 Processing sheet: ${commune}`);
-      
       const headerRow = worksheet.getRow(1);
       const headers = [];
-      headerRow.eachCell((cell, colNumber) => {
-        headers[colNumber] = cell.value;
-      });
-      
-      console.log(`📋 Headers found: ${headers.filter(h => h).length}`);
-      console.log(`📋 First 10 headers:`, headers.slice(0, 10));
-      
+      headerRow.eachCell((cell, colNumber) => {headers[colNumber] = cell.value;});
       const profileNameCol = headers.indexOf('Tên hồ sơ');
       const createdAtCol = headers.indexOf('Ngày tạo');
       const sttCol = headers.indexOf('STT');
@@ -2300,32 +2169,21 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
         continue;
       }
       
-      console.log(`✓ Column indices - STT:${sttCol}, Name:${profileNameCol}, Date:${createdAtCol}`);
-      
       let rowCount = 0;
       worksheet.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
-        
         const profileName = row.getCell(profileNameCol).value;
         if (!profileName) return;
-        
         rowCount++;
         totalProfiles++;
-        
         try {
-          console.log(`\n  📄 Row ${rowNumber}: ${profileName}`);
-          
           const existingProfile = storageAdapter.db.getProfile(commune, String(profileName));
           let isNew = false;
-          
           if (!existingProfile) {
-            console.log(`    ➕ Creating new profile`);
             const createdAt = createdAtCol !== -1 ? row.getCell(createdAtCol).value : Date.now();
             const createdAtTimestamp = createdAt instanceof Date ? createdAt.getTime() : Date.now();
             storageAdapter.db.createProfile(commune, String(profileName), createdAtTimestamp, createdAtTimestamp);
             isNew = true;
-          } else {
-            console.log(`    🔄 Updating existing profile (ID: ${existingProfile.id})`);
           }
           
           const profileData = {};
@@ -2335,10 +2193,8 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
           headers.forEach((header, colNumber) => {
             if (colNumber === 0 || colNumber === sttCol || colNumber === profileNameCol || colNumber === createdAtCol) return;
             if (!header) return;
-            
             const cell = row.getCell(colNumber);
             let value = cell.value;
-            
             if (value && typeof value === 'object') {
               if (value.richText) {
                 value = value.richText.map(t => t.text).join('');
@@ -2349,21 +2205,13 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               else if (value.text !== undefined) {
                 value = value.text;
               }
-              else if (value instanceof Date) {
-              }
               else {
                 value = cell.text || String(value);
               }
             }
             
-            const isEmpty = value === null || value === undefined || value === '' || 
-                           (typeof value === 'string' && value.trim() === '');
-            
-            if (isEmpty) {
-              emptyCount++;
-              return;
-            }
-            
+            const isEmpty = value === null || value === undefined || value === '' || (typeof value === 'string' && value.trim() === '');
+            if (isEmpty) {emptyCount++; return;}
             let fieldName = header;
             const labelMatch = header.match(/^(.+?)\s+(\d+)$/);
             
@@ -2371,7 +2219,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               const baseLabel = labelMatch[1];
               const suffix = labelMatch[2];
               const baseFieldName = labelToFieldMap[baseLabel];
-              
               if (baseFieldName) {
                 fieldName = `${baseFieldName}${suffix}`;
               } else {
@@ -2385,50 +2232,31 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                 fieldName = header;
               }
             }
-            
             profileData[fieldName] = value;
             fieldCount++;
           });
           
-          if (emptyCount > 0 && fieldCount === 0) {
-            console.log(`    ⚠️ All ${emptyCount} fields were empty`);
-          }
-          
-          console.log(`    📦 Total fields extracted: ${fieldCount} (${emptyCount} empty cells)`);
-          if (fieldCount > 0) {
-            console.log(`    📦 Sample data:`, Object.entries(profileData).slice(0, 3));
-          }
-          
+          if (emptyCount > 0 && fieldCount === 0) {}
+          if (fieldCount > 0) {}
           if (Object.keys(profileData).length > 0) {
             const oldGroups = storageAdapter.db.getAllDataGroups(commune, String(profileName));
-            console.log(`    🗑️ Found ${oldGroups.length} old groups to delete`);
-            
             let deletedCount = 0;
             oldGroups.forEach(group => {
               try {
                 const deleted = storageAdapter.db.deleteDataGroup(commune, String(profileName), group.group_key);
                 if (deleted) deletedCount++;
               } catch (err) {
-                console.warn(`      ⚠️ Delete failed for ${group.group_key}:`, err.message);
+                console.warn(`⚠️ Delete failed for ${group.group_key}:`, err.message);
               }
             });
-            console.log(`    ✓ Deleted ${deletedCount} groups`);
             
             const groupedData = {}; 
             const schemaGroups = {}; 
-            
             const { fieldSchemaMap } = loadBaseConfigMaps();
-            
-            console.log(`    🔍 Analyzing ${Object.keys(profileData).length} fields...`);
-            
             const hasTenPGWithSuffix = Object.keys(profileData).some(f => /^TenPG\d+$/.test(f));
             const hasGTPGField = 'GTPG' in profileData;
-            
             const treatAsPersonalInfo = hasTenPGWithSuffix;
-            
-            if (treatAsPersonalInfo) {
-              console.log(`    💡 Detected PersonalInfo pattern (TenPG with suffixes) - treating GTPG/TenPG as PersonalInfo`);
-            }
+            if (treatAsPersonalInfo) {}
             
             Object.entries(profileData).forEach(([fieldName, value]) => {
               const { baseName, suffix } = getBaseNameAndSuffix(fieldName);
@@ -2437,92 +2265,60 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                 if (baseName === 'GTPG' || fieldName === 'GTPG') {
                   schema = 'PersonalInfo';
                   const groupSuffix = suffix || '1';
-                  if (!groupedData[groupSuffix]) {
-                    groupedData[groupSuffix] = {};
-                  }
+                  if (!groupedData[groupSuffix]) {groupedData[groupSuffix] = {};}
                   groupedData[groupSuffix]['GT'] = value;
                   return;
                 } else if (baseName === 'TenPG' || fieldName === 'TenPG') {
                   schema = 'PersonalInfo';
                   const groupSuffix = suffix || '1';
-                  if (!groupedData[groupSuffix]) {
-                    groupedData[groupSuffix] = {};
-                  }
+                  if (!groupedData[groupSuffix]) {groupedData[groupSuffix] = {};}
                   groupedData[groupSuffix]['Name'] = value;
                   return;
                 }
               }
               
-              if (Object.keys(groupedData).length + Object.keys(schemaGroups).length < 5) {
-                console.log(`      Field: ${fieldName} → base: ${baseName}, suffix: ${suffix}, schema: ${schema}`);
-              }
-              
+              if (Object.keys(groupedData).length + Object.keys(schemaGroups).length < 5) {}
               if (schema === 'PersonalInfo') {
                 const groupSuffix = suffix || '1';
-                if (!groupedData[groupSuffix]) {
-                  groupedData[groupSuffix] = {};
-                }
+                if (!groupedData[groupSuffix]) {groupedData[groupSuffix] = {};}
                 groupedData[groupSuffix][baseName] = value;
               }
               else if (schema === 'LandInfo') {
                 const groupKey = suffix ? `INFO${suffix}` : 'INFO';
-                if (!schemaGroups[groupKey]) {
-                  schemaGroups[groupKey] = {};
-                }
+                if (!schemaGroups[groupKey]) {schemaGroups[groupKey] = {};}
                 schemaGroups[groupKey][baseName] = value;
               }
               else if (schema === 'AssetInfo') {
                 const groupKey = suffix ? `ASSET${suffix}` : 'ASSET';
-                if (!schemaGroups[groupKey]) {
-                  schemaGroups[groupKey] = {};
-                }
+                if (!schemaGroups[groupKey]) {schemaGroups[groupKey] = {};}
                 schemaGroups[groupKey][baseName] = value;
               }
               else if (schema === 'ContractInfo') {
                 const groupKey = suffix ? `CONTRACT${suffix}` : 'CONTRACT';
-                if (!schemaGroups[groupKey]) {
-                  schemaGroups[groupKey] = {};
-                }
+                if (!schemaGroups[groupKey]) {schemaGroups[groupKey] = {};}
                 schemaGroups[groupKey][baseName] = value;
               }
               else if (schema === 'PageInfo') {
-                if (!schemaGroups['HOME']) {
-                  schemaGroups['HOME'] = {};
-                }
+                if (!schemaGroups['HOME']) {schemaGroups['HOME'] = {};}
                 schemaGroups['HOME'][fieldName] = value;
               }
               else {
-                console.warn(`      ⚠️ Unknown schema for field ${fieldName}: ${schema}`);
+                console.warn(`⚠️ Unknown schema for field ${fieldName}: ${schema}`);
               }
             });
             
-            console.log(`    📦 PersonalInfo groups: ${Object.keys(groupedData).length} (${Object.keys(groupedData).join(', ')})`);
-            Object.entries(groupedData).forEach(([suffix, data]) => {
-              console.log(`       MEN${suffix}: ${Object.keys(data).length} fields - ${Object.keys(data).slice(0, 5).join(', ')}`);
-            });
-            console.log(`    📦 Other schema groups: ${Object.keys(schemaGroups).length} (${Object.keys(schemaGroups).join(', ')})`);
-            Object.entries(schemaGroups).forEach(([groupType, data]) => {
-              console.log(`       ${groupType}: ${Object.keys(data).length} fields`);
-            });
-            
+            Object.entries(groupedData).forEach(([suffix, data]) => {});
+            Object.entries(schemaGroups).forEach(([groupType, data]) => {});
             const timestamp = Date.now();
             let savedCount = 0;
             
             for (const [suffix, data] of Object.entries(groupedData)) {
               const groupKey = `MEN${suffix}_${timestamp}`;
               try {
-                storageAdapter.db.saveDataGroup(
-                  commune,
-                  String(profileName),
-                  groupKey,
-                  `MEN${suffix}`,
-                  data,
-                  false
-                );
-                console.log(`      💾 Saved ${groupKey} with ${Object.keys(data).length} fields`);
+                storageAdapter.db.saveDataGroup(commune, String(profileName), groupKey, `MEN${suffix}`, data, false);
                 savedCount++;
               } catch (saveError) {
-                console.error(`      ❌ Failed to save ${groupKey}:`, saveError.message);
+                console.error(`❌ Failed to save ${groupKey}:`, saveError.message);
               }
             }
             
@@ -2530,64 +2326,34 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               if (Object.keys(data).length === 0) continue;
               const groupKey = `${groupType}_${timestamp}`;
               try {
-                storageAdapter.db.saveDataGroup(
-                  commune,
-                  String(profileName),
-                  groupKey,
-                  groupType,
-                  data,
-                  false
-                );
-                console.log(`      💾 Saved ${groupKey} with ${Object.keys(data).length} fields`);
+                storageAdapter.db.saveDataGroup(commune, String(profileName), groupKey, groupType, data, false);
                 savedCount++;
               } catch (saveError) {
-                console.error(`      ❌ Failed to save ${groupKey}:`, saveError.message);
+                console.error(`❌ Failed to save ${groupKey}:`, saveError.message);
               }
             }
             
             const verifyGroups = storageAdapter.db.getAllDataGroups(commune, String(profileName));
-            console.log(`    🔍 Verification: ${verifyGroups.length} groups now exist`);
-            if (verifyGroups.length > 0) {
-              console.log(`    🔍 Group keys:`, verifyGroups.map(g => g.group_key));
-            }
-            
             if (savedCount > 0) {
               if (isNew) {
                 imported++;
               } else {
                 updated++;
               }
-              console.log(`    ✅ Successfully saved ${savedCount} groups`);
             } else {
-              console.log(`    ❌ No groups were saved`);
               skipped++;
             }
           } else {
-            console.log(`    ⚠️ No data to save, skipping`);
             skipped++;
           }
         } catch (error) {
-          console.error(`    ❌ Error processing row:`, error.message);
+          console.error(`❌ Error processing row:`, error.message);
           console.error(error.stack);
           skipped++;
         }
       });
-      
-      console.log(`\n✓ Sheet "${commune}" complete: ${rowCount} rows processed`);
     }
-    
-    console.log(`\n📊 FINAL SUMMARY:`);
-    console.log(`   Total profiles: ${totalProfiles}`);
-    console.log(`   New: ${imported}`);
-    console.log(`   Updated: ${updated}`);
-    console.log(`   Skipped: ${skipped}`);
-    
-    return {
-      success: true,
-      totalProfiles,
-      imported: imported + updated,
-      skipped
-    };
+    return { success: true, totalProfiles, imported: imported + updated, skipped};
   } catch (error) {
     console.error('❌ Import error:', error);
     console.error(error.stack);
