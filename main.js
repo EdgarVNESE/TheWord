@@ -1138,15 +1138,12 @@ ipcMain.handle("optimize-word-file-mapping-ids", async () => {
 ipcMain.handle("storage-export", async (event, storageType) => {
   try {
     if (!storageAdapter) {initializeStorage();}
-    
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: `Export ${storageType} storage`,
       defaultPath: `theword_${storageType}_${Date.now()}.twdata`,
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
-    
     if (!savePath) {return { success: false, error: 'Cancelled' };}
-
     const profilesData = await storageAdapter.getAllProfilesStructured();
     const profilesMetadata = await storageAdapter.getAllProfileMetadata(); 
     const exportData = {
@@ -1156,7 +1153,6 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       exportedFrom: 'SQLite',
       version: '1.0'
     };
- 
     const encryptedData = encryptData(exportData);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
     return { success: true, exportPath: savePath };
@@ -1189,9 +1185,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
-    
     if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
-    
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
     const data = decryptData(encryptedContent);
@@ -1201,18 +1195,12 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     let importedProfiles = 0;
     let importedGroups = 0;
     let skippedProfiles = 0;
-    
     const txn = storageAdapter.db.transaction(() => {
       for (const [communeName, communeProfiles] of Object.entries(profiles)) {
         for (const [profileName, profileData] of Object.entries(communeProfiles)) {
           try {
             const existingProfile = storageAdapter.db.getProfile(communeName, profileName);
-            
-            if (existingProfile) {
-              skippedProfiles++;
-              continue;
-            }
-  
+            if (existingProfile) {skippedProfiles++; continue;}
             const profileMetadata = metadata[communeName]?.[profileName] || {};
             const createdAt = profileMetadata.createdAt || Date.now();
             const lastUsed = profileMetadata.lastUsed || 0;
@@ -1531,7 +1519,6 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
     for (const schemaName in config.fieldSchemas) {
       const schema = config.fieldSchemas[schemaName];
       const field = schema.fields?.find(f => f.name === fieldName);
-      
       if (field) {
         field.options = options;
         fieldFound = true;
@@ -1550,10 +1537,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
 ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
   try {
     if (!filePath) {throw new Error('File path is required');}
-    const fullPath = path.isAbsolute(filePath) 
-      ? filePath 
-      : path.join(__dirname, filePath);
-
+    const fullPath = path.isAbsolute(filePath) ? filePath : path.join(__dirname, filePath);
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
     const jsonContent = JSON.stringify(data, null, 2);
@@ -1627,7 +1611,6 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
       const rowData = [index + 1];
       placeholders.forEach((placeholder) => {
         let value = processedData[placeholder.name];
-        
         if (value === null || value === undefined) {
           value = '';
         } else if (typeof value === 'object') {
@@ -1714,7 +1697,6 @@ function loadBaseConfigMaps() {
   const fieldLabelMap = {};
   const fieldSchemaMap = {};
   const aliasToMainMap = {};
-  
   try {
     const baseConfigContent = fs.readFileSync(baseConfigPath, 'utf8');
     const baseConfig = JSON.parse(baseConfigContent);
