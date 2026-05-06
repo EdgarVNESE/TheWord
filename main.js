@@ -377,10 +377,7 @@ function createWindow() {
     frame: true,
     show: false,
     titleBarStyle: 'default',
-    webPreferences: { 
-      nodeIntegration: true, 
-      contextIsolation: false
-    },
+    webPreferences: { nodeIntegration: true, contextIsolation: false},
   });
   mainWindow.once('ready-to-show', () => {mainWindow.show();});
   mainWindow.loadFile("index.html");
@@ -506,24 +503,15 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(() => {
-  ensureTemplatesDir();
-  ensureLocalStorage();
-  ensureLandPriceStorage();
-  ensureMeasurementPriceStorage();
-  ensureAddressStorage();
-  ensureBaseConfig();
-  cleanupTempFiles();
-  initializeStorage();
-  createWindow();
+app.whenReady().then(() => {ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
+  ensureAddressStorage(); ensureBaseConfig(); cleanupTempFiles(); initializeStorage(); createWindow();
 });
 
 app.on('before-quit', async (event) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('app-before-quit');
     event.preventDefault();
-    setTimeout(() => {
-      if (storageAdapter) {storageAdapter.close();}
+    setTimeout(() => {if (storageAdapter) {storageAdapter.close();}
       app.exit(0);
     }, 500);
   }
@@ -878,9 +866,7 @@ function getStorageFilePath() {
 function initializeStorage() {
   const dbPath = getStorageFilePath();
   storageAdapter = new StorageAdapter(dbPath);
-  if (storageAdapter.db) {
-    searchAPI = new SearchAPI(storageAdapter.db);
-  }
+  if (storageAdapter.db) { searchAPI = new SearchAPI(storageAdapter.db);}
 }
 
 ipcMain.handle("storage-read", async (event, storageType) => {
@@ -925,14 +911,12 @@ ipcMain.handle("storage-clear-all", async (event) => {
     const communes = await storageAdapter.getAllCommunes();
     let deletedProfiles = 0;
     let deletedGroups = 0;
-    
     for (const communeName of communes) {
       const result = await storageAdapter.getProfiles(communeName);
       if (!result.success) {
         console.warn(`⚠️ Failed to get profiles for commune: ${communeName}`);
         continue;
       }
-      
       const profiles = result.data || [];
       for (const profile of profiles) {
         const groups = storageAdapter.db.getAllDataGroups(communeName, profile.name);
@@ -1134,7 +1118,6 @@ ipcMain.handle("optimize-word-file-mapping-ids", async () => {
   }
 });
 
-
 ipcMain.handle("storage-export", async (event, storageType) => {
   try {
     if (!storageAdapter) {initializeStorage();}
@@ -1206,13 +1189,11 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             const lastUsed = profileMetadata.lastUsed || 0;
             storageAdapter.db.createProfile(communeName, profileName, createdAt, lastUsed);
             importedProfiles++;
-            
             for (const [groupKey, groupData] of Object.entries(profileData)) {
               const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
               storageAdapter.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
               importedGroups++;
             }
-      
             const wordFiles = profileMetadata.wordFiles || {};
             storageAdapter.db.syncWordFileMappings(communeName, profileName, wordFiles);
           } catch (error) {
@@ -1222,21 +1203,14 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         }
       }
     });
-
     txn();
     await storageAdapter.write(data);
-    return { 
-      success: true, 
-      importedProfiles,
-      importedGroups,
-      skippedProfiles,
+    return { success: true, importedProfiles, importedGroups, skippedProfiles,
       message: `Import thành công: ${importedProfiles} profiles, ${importedGroups} data groups${skippedProfiles > 0 ? `, ${skippedProfiles} bị bỏ qua (đã tồn tại)` : ''}`
     };
   } catch (error) {
     console.error('❌ Error in storage-import:', error);
-    if (error.message.includes('decipher') || error.message.includes('decrypt')) {
-      return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };
-    }
+    if (error.message.includes('decipher') || error.message.includes('decrypt')) {return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };}
     return { success: false, error: error.message };
   }
 });
@@ -1295,9 +1269,7 @@ ipcMain.handle("get-stats-by-commune", async (event) => {
     return { success: false, error: error.message };
   }
 });
-
 const ocrService = require('./scripts/ocrService');
-
 ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
   try {
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
@@ -1339,7 +1311,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     } : {};
     await generateDocx(filePath, formData, previewPath, generateOptions);
     if (!fs.existsSync(previewPath)) {throw new Error('Tạo preview thất bại');}
-    
     const result = await mammoth.convertToHtml({ 
       path: previewPath,
       options: {
@@ -1352,7 +1323,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
         ]
       }
     });
-    
     let html = result.value;
     const messages = result.messages;
     html = html
@@ -1363,12 +1333,10 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
       .replace(/<h1>/g, '<h1 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0; text-transform: uppercase;">')
       .replace(/<h2>/g, '<h2 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0;">')
       .replace(/<h3>/g, '<h3 style="text-align: center; font-weight: bold; margin: 12pt 0 6pt 0;">');
-    
     const stats = fs.statSync(previewPath);
     try {
       fs.unlinkSync(previewPath);
     } catch (cleanupError) {}
-
     return { 
       success: true, previewPath: null, fileName: fileName, fileSize: stats.size,
       timestamp: timestamp, html: html, messages: messages
@@ -1399,21 +1367,14 @@ ipcMain.handle("save-base-config", async (event, config) => {
     const baseConfigDir = path.dirname(baseConfigPath);
     const backupPath = baseConfigPath.replace('.json', `.backup.${Date.now()}.json`);
     if (fs.existsSync(baseConfigPath)) {fs.copyFileSync(baseConfigPath, backupPath);}
-    
     const formattedConfig = formatConfig(config);
     fs.writeFileSync(baseConfigPath, formattedConfig, 'utf-8');
-  
     try {
       const files = fs.readdirSync(baseConfigDir);
       const backupFiles = files
         .filter(file => file.startsWith('baseConfig.backup.') && file.endsWith('.json'))
-        .map(file => ({
-          name: file,
-          path: path.join(baseConfigDir, file),
-          timestamp: parseInt(file.match(/baseConfig\.backup\.(\d+)\.json/)?.[1] || '0')
-        }))
+        .map(file => ({ name: file, path: path.join(baseConfigDir, file), timestamp: parseInt(file.match(/baseConfig\.backup\.(\d+)\.json/)?.[1] || '0')}))
         .sort((a, b) => b.timestamp - a.timestamp);
-    
       const maxBackups = 2;
       if (backupFiles.length > maxBackups) {
         const filesToDelete = backupFiles.slice(maxBackups);
@@ -1447,7 +1408,6 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);
     const placeholdersBySchema = {};
-    
     Object.entries(placeholderConfigs).forEach(([placeholder, configData]) => {
       const schema = configData.schema;
       if (!schema || schema === '') {throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/AssetInfo/ContractInfo/PageInfo).`);} 
@@ -1469,7 +1429,6 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
           existingFields.push(fieldDef);
         }
       });
-      
       if (hasChanges) {
         existingFields.sort((a, b) => {
           const orderA = a.order !== undefined ? a.order : 999;
@@ -1479,7 +1438,6 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
         schema.fields = existingFields;
       }
     });
-    
     if (hasChanges) {
       const formattedContent = formatConfig(config);
       fs.writeFileSync(baseConfigPath, formattedContent, 'utf-8');
@@ -1510,12 +1468,10 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
 ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
   try {
     if (!fieldName) {throw new Error('Field name is required');}
-    
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);
     let fieldFound = false;
-    
     for (const schemaName in config.fieldSchemas) {
       const schema = config.fieldSchemas[schemaName];
       const field = schema.fields?.find(f => f.name === fieldName);
@@ -1525,7 +1481,6 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
         break;
       }
     }
-    
     if (!fieldFound) {throw new Error(`Field "${fieldName}" not found in baseConfig`);}
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     return { success: true };
@@ -1572,7 +1527,6 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
     const worksheet = workbook.addWorksheet('Danh sách hồ sơ');
     const headers = ['STT', ...placeholders.map(p => p.label)];
     const headerRow = worksheet.addRow(headers);
-    
     headerRow.font = { bold: true };
     headerRow.fill = {
       type: 'pattern',
@@ -1592,20 +1546,17 @@ ipcMain.handle("export-profiles-to-excel", async (event, { commune, folderName, 
         right: { style: 'thin' }
       };
     });
-    
     const defaultAlignment = {
       wrapText: true,
       vertical: 'middle',
       horizontal: 'center'
     };
-    
     const defaultBorder = {
       top: { style: 'thin' },
       left: { style: 'thin' },
       bottom: { style: 'thin' },
       right: { style: 'thin' }
     };
-    
     profiles.forEach((profile, index) => {
       const processedData = processFormDataForExport(profile.data);
       const rowData = [index + 1];
@@ -1742,7 +1693,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)(?:_\d{8}_\d{6,9})?$/);
     let groupType = '';
     let groupSuffix = '';
-    
     if (groupMatch) {groupType = groupMatch[1]; groupSuffix = groupMatch[2] || '';}
     let dataToProcess = group.data;
     if (group.data.fromProfile && group.data.sourceGroup) {
@@ -1779,7 +1729,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
       if (fieldMatch) {
         const fieldBase = fieldMatch[1];
         const fieldSuffix = fieldMatch[2];
-        
         if (aliasToMainMap[fieldBase]) {
           finalFieldName = aliasToMainMap[fieldBase] + fieldSuffix;
         } else if (groupSuffix && groupType) {
@@ -1833,8 +1782,7 @@ function createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap) {
   fieldArray.forEach(fieldName => {
     const { baseName, suffix } = getBaseNameAndSuffix(fieldName);
     let label = fieldLabelMap[baseName] || fieldLabelMap[fieldName] || fieldName;
-    const schema = fieldSchemaMap[baseName] || fieldSchemaMap[fieldName];
-    
+    const schema = fieldSchemaMap[baseName] || fieldSchemaMap[fieldName]; 
     if (suffix) {
       if (baseName.toLowerCase() === 'name') {
         label = `Họ và tên ${suffix}`;
@@ -1842,7 +1790,6 @@ function createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap) {
         label = `${label} ${suffix}`;
       }
     }
-    
     if (schema === 'PageInfo') {
       if (fieldName === 'GenderPG' || baseName === 'GenderPG') {
         label = `[CQ] ${label}`;
