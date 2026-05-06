@@ -2056,6 +2056,197 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
   }
 });
 
+function processFormDataForImport(data) {
+  const processedData = { ...data };
+  const path = require('path');
+  const fs = require('fs');
+  const baseConfigPath = getBaseConfigPath();
+  let fieldTypeMap = {};
+  try {
+    const baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
+    if (baseConfig.fieldSchemas) {
+      Object.values(baseConfig.fieldSchemas).forEach(schema => {
+        if (schema.fields && Array.isArray(schema.fields)) {
+          schema.fields.forEach(field => {
+            fieldTypeMap[field.name] = field.type;
+            if (field.aliases) {
+              const aliases = field.aliases.split(',').map(a => a.trim());
+              aliases.forEach(alias => {
+                fieldTypeMap[alias] = field.type;
+              });
+            }
+          });
+        }
+      });
+    }
+  } catch (e) {}
+
+  const landTypesPath = path.join(__dirname, 'renderer', 'config', 'land_types.json');
+  let reverseLandTypeMap = {};
+  try {
+    const landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
+    Object.entries(landTypeMap).forEach(([code, name]) => {
+      reverseLandTypeMap[name] = code;
+    });
+  } catch (e) {}
+  
+  const landPricesPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+  let landPricesData = [];
+  try {
+    landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+  } catch (e) {}
+  
+  const getBaseName = (fieldName) => {
+    const match = fieldName.match(/^([A-Za-z_]+?)(\d*)$/);
+    return match ? match[1] : fieldName;
+  };
+  
+  Object.keys(processedData).forEach(key => {
+    const baseName = getBaseName(key);
+    const fieldType = fieldTypeMap[baseName] || fieldTypeMap[key];
+    const value = processedData[key];
+    
+    if (!value || typeof value !== 'string') return;
+    if (fieldType === 'currency') {
+      if (/^[\d,]+$/.test(value.trim())) {
+        processedData[key] = value.replace(/,/g, '');
+      }
+    }
+    
+    else if (fieldType === 'land_type_size') {
+      if (value.includes('m²:')) {
+        try {
+          const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
+          const parsedPairs = pairs.map(pair => {
+            const match = pair.match(/^(\d+(?:\.\d+)?)m²:\s*(.+)$/);
+            if (match) {
+              const area = match[1];
+              const landTypeName = match[2].trim();
+              const code = reverseLandTypeMap[landTypeName] || landTypeName;
+              return `${code}|${area}`;
+            }
+            return pair;
+          });
+          processedData[key] = parsedPairs.join(';');
+        } catch (e) {}
+      }
+    }
+    
+    else if (fieldType === 'land_type_detail') {
+      if (value.includes('Loại đất')) {
+        try {
+          const entries = value.split(';').map(e => e.trim()).filter(Boolean);
+          const parsedEntries = entries.map(entry => {
+            const codeMatch = entry.match(/Loại đất \d+:\s*([A-Z]+):/i);
+            const locationMatch = entry.match(/Vị trí\s+(\d+)/);
+            const areaMatch = entry.match(/Diện tích:\s*(\d+(?:\.\d+)?)m²/);
+            
+            if (codeMatch) {
+              const code = codeMatch[1];
+              const location = locationMatch ? locationMatch[1] : '';
+              const area = areaMatch ? areaMatch[1] : '';
+              return `${code}|${location}|${area}`;
+            }
+            return entry;
+          });
+          processedData[key] = parsedEntries.join(';');
+        } catch (e) {}
+      }
+    }
+    
+    else if (fieldType === 'land_price_ref') {
+      if (value.includes('Vị trí')) {
+        try {
+          const items = value.split(';').map(v => v.trim()).filter(Boolean);
+          const landPriceIds = items.map(item => {
+            const positionMatch = item.match(/Vị trí\s+(\d+)/);
+            const position = positionMatch ? parseInt(positionMatch[1]) : 1;
+            const description = item.replace(/:\s*Vị trí\s+\d+.*$/, '').trim();
+            
+            const matchingLandPrice = landPricesData.find(lp => {
+              const parts = [];
+              if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
+              if (lp.roadFrom && lp.roadFrom.trim() && lp.roadFrom !== '-') {
+                parts.push(`đoạn từ ${lp.roadFrom}`);
+              }
+              if (lp.roadTo && lp.roadTo.trim() && lp.roadTo !== '-') {
+                parts.push(`đến ${lp.roadTo}`);
+              }
+              
+              let text;
+              if (parts.length > 0) {
+                text = parts.join(' ');
+              } else {
+                const landType = lp.landType || '';
+                const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+                text = isRiceLand ? 'Đất NN' : landType;
+              }
+              return text === description;
+            });
+            
+            if (matchingLandPrice) {
+              return { id: matchingLandPrice.id, position };
+            }
+            return null;
+          }).filter(Boolean);
+          if (landPriceIds.length > 0) {
+            processedData[key] = JSON.stringify(landPriceIds);
+          }
+        } catch (e) {}
+      }
+    }
+
+    else if (fieldType === 'price_land') {
+      if (value.includes('Giá đất:')) {
+        try {
+          const priceMatch = value.match(/Giá đất:\s*([\d,]+)\s*đồng\/m²/);
+          if (priceMatch) {
+            const priceInVND = priceMatch[1].replace(/,/g, '');
+            const priceInThousands = Math.round(parseFloat(priceInVND) / 1000);
+            processedData[key] = priceInThousands.toString();
+          }
+        } catch (e) {}
+      }
+    }
+  
+    else if (fieldType === 'htsd_custom') {
+      if (typeof value === 'string' && value.trim()) {
+        if (value.includes('m² Chung') || value.includes('m² Riêng')) {
+          const chungMatch = value.match(/(\d+(?:\.\d+)?)m² Chung/);
+          const riengMatch = value.match(/(\d+(?:\.\d+)?)m² Riêng/);
+          const chung = chungMatch ? chungMatch[1] : '0';
+          const rieng = riengMatch ? riengMatch[1] : '0';
+          processedData[key] = {
+            value: `Sử dụng chung|${chung}|${rieng}`,
+            printMode: 'loai2'
+          };
+        }
+        else {
+          processedData[key] = {
+            value: value.trim(),
+            printMode: 'loai1'
+          };
+        }
+      }
+    }
+    
+    else if (typeof value === 'string' && /^[\d,]+$/.test(value.trim())) {
+      processedData[key] = value.replace(/,/g, '');
+    }
+  });
+
+  delete processedData.CC;
+  Object.keys(processedData).forEach(key => {
+    if (key.match(/^CC\d+$/)) delete processedData[key];
+    if (key.match(/^ThueVND\d*$/)) delete processedData[key];
+    if (key.match(/^SL[A-Z]VND\d*$/)) delete processedData[key];
+    if (key.match(/^SL[A-Z]SUM\d*$/)) delete processedData[key];
+    if (key.match(/VND$/)) delete processedData[key];
+  });
+  
+  return processedData;
+}
+
 ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) => {
   try {
     const ExcelJS = require('exceljs');
@@ -2162,9 +2353,11 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             fieldCount++;
           });
           
+          const cleanedProfileData = processFormDataForImport(profileData);
+          
           if (emptyCount > 0 && fieldCount === 0) {}
           if (fieldCount > 0) {}
-          if (Object.keys(profileData).length > 0) {
+          if (Object.keys(cleanedProfileData).length > 0) {
             const oldGroups = storageAdapter.db.getAllDataGroups(commune, String(profileName));
             let deletedCount = 0;
             oldGroups.forEach(group => {
@@ -2179,12 +2372,12 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             const groupedData = {}; 
             const schemaGroups = {}; 
             const { fieldSchemaMap } = loadBaseConfigMaps();
-            const hasTenPGWithSuffix = Object.keys(profileData).some(f => /^TenPG\d+$/.test(f));
-            const hasGTPGField = 'GTPG' in profileData;
+            const hasTenPGWithSuffix = Object.keys(cleanedProfileData).some(f => /^TenPG\d+$/.test(f));
+            const hasGTPGField = 'GTPG' in cleanedProfileData;
             const treatAsPersonalInfo = hasTenPGWithSuffix;
             if (treatAsPersonalInfo) {}
             
-            Object.entries(profileData).forEach(([fieldName, value]) => {
+            Object.entries(cleanedProfileData).forEach(([fieldName, value]) => {
               const { baseName, suffix } = getBaseNameAndSuffix(fieldName);
               let schema = fieldSchemaMap[baseName] || fieldSchemaMap[fieldName];
               if (treatAsPersonalInfo) {
