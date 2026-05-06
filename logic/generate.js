@@ -28,10 +28,8 @@ function numberToVietnameseWords(number) {
     let ten = Math.floor((n % 100) / 10);
     let unit = n % 10;
     let str = "";
-    
     if (hundred) str += words[hundred] + " trăm";
     else if (n >= 10 && !isHighestOrder) str += "không trăm"; 
-    
     if (ten > 1) {
       str += (str ? " " : "") + words[ten] + " mươi";
       if (unit) {
@@ -51,7 +49,6 @@ function numberToVietnameseWords(number) {
     }
     return str;
   }
-
   let i = 0;
   let result = [];
   while (number > 0) {
@@ -266,10 +263,8 @@ function processDiaChiNgayFields(dataObj) {
     const ngayFullKey = suffix ? `Ngay_Full${suffix}` : 'Ngay_Full';
     const diaChi = dataObj[diaChiKey] ? dataObj[diaChiKey].trim() : '';
     const ngayStr = dataObj[ngayKey] ? dataObj[ngayKey].trim() : '';
-    
     let diaChiPart = diaChi || '............';
     if (diaChi) {diaChiPart = toTitleCase(diaChi);}
-
     let ngayPart = '';
     if (ngayStr) {
       const dateParts = ngayStr.split('/');
@@ -287,7 +282,6 @@ function processDiaChiNgayFields(dataObj) {
       ngayPart = `ngày......tháng.....năm ${currentYear}`;
     }
     dataObj[ngayFullKey] = `${diaChiPart}, ${ngayPart}`;
-    
     if (ngayStr) {
       const dateParts = ngayStr.split('/');
       if (dateParts.length === 3) {
@@ -511,14 +505,12 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
       const match = error.properties.context.match(/\{\{([^}]+)$/);
       if (match) {tagName = match[1].trim();}
     }
-    
     if (tagName) {
       throw new Error(
         `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
         `Phát hiện lỗi ở:\n• {{${tagName}}} (thiếu dấu })`
       );
     }
-    
     throw new Error(
       `Lỗi cú pháp placeholder trong file ${path.basename(templatePath)}:\n\n` +
       `Phát hiện placeholder thiếu dấu đóng }}`
@@ -685,7 +677,6 @@ function processXmlWithTextboxMarkers(xmlString, data, options) {
     (match, placeholders, subgroups, attrs, content) => {
       const placeholderList = placeholders ? placeholders.split(',').filter(Boolean) : [];
       const subgroupList = subgroups ? subgroups.split(',').filter(Boolean) : [];
-      
       if (subgroupList.length > 0) {
         const shouldRemove = checkRemovalPolicy(new Set(subgroupList), placeholderList, options, data);
         if (shouldRemove) return '';
@@ -710,12 +701,10 @@ function processXmlWithTableMarkers(xmlString, data, options) {
       });
       if (allSLEmpty) {return '';}
     }
-    
     if (subgroups.length > 0) {
       const shouldRemove = checkRemovalPolicy(new Set(subgroups), placeholders, options, data);
       if (shouldRemove) return '';
     }
-    
     if (shouldRemoveDuplicateAddressLine(placeholders, data, options.phMapping)) {return '';}
     const contentWithoutMarker = trContent.replace(/^<!--TNG_TR:[^>]*-->/, '');
     return `<w:tr${trAttrs ? ' ' + trAttrs : ''}>${contentWithoutMarker}</w:tr>`;
@@ -909,7 +898,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     Object.keys(data).forEach(key => {
       const value = data[key];
-      
       if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
         let dataArray = [];
         if (value.startsWith('[')) {
@@ -928,7 +916,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         } else if (value.startsWith('lp_')) {
           dataArray = [{ id: value, position: 1 }];
         }
-        
+      
         const landPrices = dataArray.map(item => {
           const lp = landPricesData.find(lp => lp.id === item.id);
           return lp ? { ...lp, position: item.position } : null;
@@ -938,12 +926,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           const formattedWithoutPrice = landPrices.map((landPrice) => {
             const parts = [];
             if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-              parts.push(`đoạn từ ${landPrice.roadFrom}`);
-            }
-            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-              parts.push(`đến ${landPrice.roadTo}`);
-            }
+            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
+            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
             
             let text;
             if (parts.length > 0) {
@@ -953,7 +937,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
               const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
               text = isRiceLand ? 'Đất NN' : landType;
             }
-            
             const position = landPrice.position || 1;
             return `${text}: Vị trí ${position}`;
           }).join('; ');
@@ -961,12 +944,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           const formattedWithPrice = landPrices.map((landPrice) => {
             const parts = [];
             if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-              parts.push(`đoạn từ ${landPrice.roadFrom}`);
-            }
-            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-              parts.push(`đến ${landPrice.roadTo}`);
-            }
+            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
+            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
             
             let text;
             if (parts.length > 0) {
@@ -987,7 +966,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
               const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
               result += `, Giá đất: ${formattedPrice} đồng/m²`;
             }
-            
             return result;
           }).join('; ');
           
@@ -1096,12 +1074,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
             const slVndKey = `${field}VND${suffix}`;
             const slSumKey = `${field}SUM${suffix}`;
             const slVndValue = data[slVndKey];
-            
             if (slValue && slVndValue) {
               const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
               const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
               const result = sl * slVnd;
-              
               if (result > 0) {
                 data[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
               } else {
@@ -1184,7 +1160,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     Object.keys(processedData).forEach(key => {
       const fieldInfo = options.phMapping ? options.phMapping[key] : null;
       const isHTSDCustomField = fieldInfo && fieldInfo.type === 'htsd_custom';
-      
       if (isHTSDCustomField && typeof processedData[key] === 'object' && processedData[key] !== null) {
         const value = processedData[key].value;
         const printMode = processedData[key].printMode;
@@ -1306,7 +1281,9 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     sourceValue = loaiDat;
     sourceType = 'basic';
   }
+
   if (!sourceValue) return;
+
   if (!loaiDat || !loaiDat.trim()) {
     if (sourceType === 'D') {
       data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
@@ -1403,7 +1380,6 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
     loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
   }
-  
   if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {
       const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
@@ -1525,7 +1501,6 @@ function processFormDataForExport(data, phMapping = {}) {
     const suffix = noiCapKey.replace('Noi_cap', '');
     const ccKey = `CC${suffix}`;
     const noiCapValue = processedData[noiCapKey];
-    
     if (noiCapValue && typeof noiCapValue === 'string') {
       const noiCapLower = noiCapValue.toLowerCase().trim();
       if (noiCapLower.includes('cục cảnh sát') || noiCapLower.includes('cục cảnh sát qlhc về ttxh')) {
@@ -1547,7 +1522,6 @@ function processFormDataForExport(data, phMapping = {}) {
     const thueVndKey = `ThueVND${suffix}`;
     const ctdvValue = parseFloat(String(processedData[ctdvKey] || '0').replace(/,/g, '')) || 0;
     const thueValue = parseFloat(String(processedData[thueKey] || '0').replace(/,/g, '')) || 0;
-    
     if (ctdvValue > 0 && thueValue > 0) {
       const thueVndValue = ctdvValue * (thueValue / 100);
       processedData[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -1637,12 +1611,8 @@ function processFormDataForExport(data, phMapping = {}) {
         const formattedWithPrice = landPrices.map((landPrice) => {
           const parts = [];
           if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-            parts.push(`đoạn từ ${landPrice.roadFrom}`);
-          }
-          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-            parts.push(`đến ${landPrice.roadTo}`);
-          }
+          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
+          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
           
           let text;
           if (parts.length > 0) {

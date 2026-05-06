@@ -1790,7 +1790,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           }
         }
       }
-      
       allFields.add(finalFieldName);
       if (!mergedData[finalFieldName] || mergedData[finalFieldName] === null || mergedData[finalFieldName] === undefined || mergedData[finalFieldName] === '') {
         mergedData[finalFieldName] = fieldValue;
@@ -2072,11 +2071,9 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
       
       for (const profile of filteredProfiles) {
         const dataGroups = storageAdapter.db.getAllDataGroups(commune, profile.name);
-        
         if (dataGroups.length === 0) {continue;}
         const { allFields, mergedData } = mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMainMap);
         if (allFields.size === 0) {continue;}
-        
         allFields.forEach(field => allFieldsSet.add(field));
         profilesData.push({profileName: profile.name, createdAt: profile.created_at, data: mergedData});
       }

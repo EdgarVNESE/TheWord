@@ -17152,3 +17152,141 @@ body.dark-mode .create-profile-confirm-footer .btn-secondary:hover {
 /* ========================================
    END CREATE PROFILE CONFIRMATION DIALOG
    ======================================== */
+
+/* Area Suggestion Tooltip Styles */
+.area-suggestion-tooltip {
+  animation: fadeInUp 0.2s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.area-suggestion-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.area-suggestion-icon {
+  font-size: 16px;
+}
+
+.area-suggestion-text {
+  color: #333;
+  font-size: 13px;
+}
+
+.area-suggestion-text strong {
+  color: #4CAF50;
+  font-weight: 600;
+}
+
+.area-suggestion-apply-btn {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.area-suggestion-apply-btn:hover {
+  background: #45a049;
+}
+
+.area-suggestion-close-btn {
+  background: transparent;
+  border: none;
+  color: #999;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.area-suggestion-close-btn:hover {
+  color: #333;
+}
+
+/* Dark Mode for Area Suggestion Tooltip */
+body.dark-mode .area-suggestion-tooltip {
+  background: #2d3348;
+  border-color: #4CAF50;
+}
+
+body.dark-mode .area-suggestion-text {
+  color: #e2e8f0;
+}
+
+body.dark-mode .area-suggestion-text strong {
+  color: #66bb6a;
+}
+
+body.dark-mode .area-suggestion-close-btn {
+  color: #94a3b8;
+}
+
+body.dark-mode .area-suggestion-close-btn:hover {
+  color: #e2e8f0;
+}
+
+/* Area Dropdown Custom Styles */
+.area-suggestion-dropdown-custom {
+  animation: fadeInDown 0.2s ease-out;
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.area-dropdown-option:last-child {
+  border-bottom: none;
+}
+
+.area-dropdown-option.highlight {
+  background: #f0fdf4;
+}
+
+/* Dark Mode for Area Dropdown */
+body.dark-mode .area-suggestion-dropdown-custom {
+  background: #2d3348;
+  border-color: #4CAF50;
+}
+
+body.dark-mode .area-dropdown-option {
+  border-bottom-color: #3d4458;
+}
+
+body.dark-mode .area-dropdown-option:hover {
+  background: #3d4458 !important;
+}
+
+body.dark-mode .area-dropdown-option.highlight {
+  background: #1e3a2f;
+}
+
+body.dark-mode .area-dropdown-option div {
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .area-dropdown-option div:last-child {
+  color: #94a3b8 !important;
+}
