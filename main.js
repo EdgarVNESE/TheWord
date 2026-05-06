@@ -1824,6 +1824,55 @@ function styleHeaderRow(headerRow) {
   });
 }
 
+function formatColumns(worksheet, fieldArray, fieldSchemaMap) {
+  const path = require('path');
+  const fs = require('fs');
+  const baseConfigPath = getBaseConfigPath();
+  let fieldTypeMap = {};
+  
+  try {
+    const baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
+    if (baseConfig.fieldSchemas) {
+      Object.values(baseConfig.fieldSchemas).forEach(schema => {
+        if (schema.fields && Array.isArray(schema.fields)) {
+          schema.fields.forEach(field => {
+            fieldTypeMap[field.name] = field.type;
+          });
+        }
+      });
+    }
+  } catch (e) {}
+  
+  // Fields that should always be text (to preserve leading zeros)
+  const alwaysTextFields = ['CCCD', 'MST', 'SDT', 'Phone', 'Fax', 'S_vaoso', 'GCN_so'];
+  
+  // Start from column 4 (after STT, Tên hồ sơ, Ngày tạo)
+  fieldArray.forEach((fieldName, index) => {
+    const colIndex = index + 4; // +1 for 1-based index, +3 for the first 3 columns
+    const column = worksheet.getColumn(colIndex);
+    
+    const { baseName } = getBaseNameAndSuffix(fieldName);
+    const fieldType = fieldTypeMap[baseName] || fieldTypeMap[fieldName];
+    
+    // Check if this field should always be text
+    const isAlwaysText = alwaysTextFields.some(textField => 
+      baseName === textField || fieldName === textField || baseName.includes(textField)
+    );
+    
+    // Set number format based on field type
+    if (isAlwaysText || fieldType === 'date' || fieldType === 'text' || fieldType === 'textarea' || fieldType === 'select' || fieldType === 'select-or-textarea') {
+      // Force text format to preserve leading zeros and date format
+      column.numFmt = '@'; // @ means text format
+    } else if (fieldType === 'currency' || fieldType === 'number' || fieldType === 'compass') {
+      // Number format with thousand separators
+      column.numFmt = '#,##0';
+    } else {
+      // Default to text format for all other fields
+      column.numFmt = '@';
+    }
+  });
+}
+
 function addDataRows(worksheet, profilesData, fieldArray, processFormDataForExport) {
   const defaultAlignment = {
     wrapText: true,
@@ -1948,6 +1997,7 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
     const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
     const headerRow = worksheet.addRow(headers);
     styleHeaderRow(headerRow);
+    formatColumns(worksheet, fieldArray, fieldSchemaMap);
     addDataRows(worksheet, profilesData, fieldArray, processFormDataForExport);
     autoFitColumns(worksheet, headers);
     const defaultFileName = `${commune}_${new Date().toISOString().split('T')[0]}.xlsx`;
@@ -2028,6 +2078,7 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
       const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
       const headerRow = worksheet.addRow(headers);
       styleHeaderRow(headerRow);
+      formatColumns(worksheet, fieldArray, fieldSchemaMap);
       addDataRows(worksheet, profilesData, fieldArray, processFormDataForExport);
       autoFitColumns(worksheet, headers);
       totalProfiles += profilesData.length;
@@ -2322,6 +2373,13 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               else if (value.text !== undefined) {
                 value = value.text;
               }
+              else if (value instanceof Date) {
+                // Convert Date object to DD/MM/YYYY format
+                const day = String(value.getDate()).padStart(2, '0');
+                const month = String(value.getMonth() + 1).padStart(2, '0');
+                const year = value.getFullYear();
+                value = `${day}/${month}/${year}`;
+              }
               else {
                 value = cell.text || String(value);
               }
@@ -2349,6 +2407,24 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                 fieldName = header;
               }
             }
+            
+            // Handle CCCD and similar ID fields that may have lost leading zeros
+            const { baseName } = getBaseNameAndSuffix(fieldName);
+            const isIDField = ['CCCD', 'MST', 'S_vaoso', 'GCN_so'].includes(baseName);
+            
+            if (isIDField && typeof value === 'number') {
+              // Convert number back to string and pad with zeros if needed
+              value = String(value);
+              // CCCD should be 12 digits, pad if shorter
+              if (baseName === 'CCCD' && value.length < 12) {
+                value = value.padStart(12, '0');
+              }
+              // MST can be 10 or 13 digits
+              else if (baseName === 'MST' && value.length < 10) {
+                value = value.padStart(10, '0');
+              }
+            }
+            
             profileData[fieldName] = value;
             fieldCount++;
           });
@@ -2428,7 +2504,17 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             
             Object.entries(groupedData).forEach(([suffix, data]) => {});
             Object.entries(schemaGroups).forEach(([groupType, data]) => {});
-            const timestamp = Date.now();
+            
+            // Create readable timestamp: YYYYMMDD_HHMMSS
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const timestamp = `${year}${month}${day}_${hours}${minutes}${seconds}`;
+            
             let savedCount = 0;
             
             for (const [suffix, data] of Object.entries(groupedData)) {
