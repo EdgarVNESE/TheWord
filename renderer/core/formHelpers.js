@@ -954,7 +954,31 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const filterProvinces = (query) => window.addressData?.filter(p => p.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => w.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => v.toLowerCase().includes(query.toLowerCase())) || [];
-  const showDropdown = (dropdown, items, onSelect, isVillageDropdown = false) => {
+  
+  // Helper function chung cho việc set value từ dropdown
+  const setInputValueFromDropdown = (input, value, onComplete) => {
+    input._programmaticChange = true;
+    input.value = '';
+    input.value = value;
+    input._selectedFromDropdown = true;
+    setTimeout(() => {
+      input._programmaticChange = false;
+      if (onComplete) onComplete();
+    }, 0);
+  };
+  
+  // Helper function chung cho input event listener
+  const createInputHandler = (input, handler) => {
+    input._selectedFromDropdown = false;
+    input._programmaticChange = false;
+    input.addEventListener('input', (e) => {
+      if (input._programmaticChange) return;
+      input._selectedFromDropdown = false;
+      if (document.activeElement === e.target) handler();
+    });
+  };
+  
+  const showDropdown = (dropdown, items, onSelect, isVillageDropdown = false, isProvinceDropdown = false, isWardDropdown = false) => {
     if (isVillageDropdown && items.length > 0) {
       dropdown.innerHTML = items.map((item, idx) => 
         `<div class="suggestion-item village-item" data-index="${idx}">
@@ -1005,6 +1029,119 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
                 window.notificationManager.error('Không thể xóa thôn');
               } else if (window.showError) {
                 window.showError('Không thể xóa thôn');
+              }
+            }
+          }
+        };
+      });
+    } else if (isProvinceDropdown && items.length > 0) {
+      dropdown.innerHTML = items.map((item, idx) => 
+        `<div class="suggestion-item province-item" data-index="${idx}">
+          <span class="province-name">${typeof item === 'string' ? item : item.name}</span>
+          <button class="province-delete-btn" data-province="${typeof item === 'string' ? item : item.name}" title="Xóa tỉnh này">×</button>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.province-item').forEach((el, idx) => {
+        const nameSpan = el.querySelector('.province-name');
+        const deleteBtn = el.querySelector('.province-delete-btn');
+        nameSpan.onmousedown = () => {provinceInput._selectedFromDropdown = true;};
+        nameSpan.onclick = () => onSelect(items[idx]);
+        deleteBtn.onclick = async (e) => {
+          e.stopPropagation();
+          const provinceName = deleteBtn.getAttribute('data-province');
+          if (!window.notificationManager || !window.notificationManager.confirm) {
+            if (!confirm(`Xóa tỉnh "${provinceName}"?`)) return;
+          } else {
+            const confirmed = await window.notificationManager.confirm(`Xóa tỉnh "${provinceName}"?`);
+            if (!confirmed) return;
+          }
+          if (window.ipcRenderer) {
+            try {
+              const addressData = await window.ipcRenderer.invoke('address-read');
+              const provinceIndex = addressData.findIndex(p => p.name === provinceName);
+              if (provinceIndex !== -1) {
+                addressData.splice(provinceIndex, 1);
+                await window.ipcRenderer.invoke('address-write', addressData);
+                window.addressData = addressData;
+                if (window.notificationManager && window.notificationManager.success) {
+                  window.notificationManager.success(`Đã xóa tỉnh: "${provinceName}"`);
+                } else if (window.showSuccess) {
+                  window.showSuccess(`Đã xóa tỉnh: "${provinceName}"`);
+                }
+                if (provinceInput.value === provinceName) {
+                  provinceInput.value = '';
+                  wardInput.value = '';
+                  villageInput.value = '';
+                  wardInput.disabled = true;
+                  villageInput.disabled = true;
+                  addressSetup.selectedProvince = null;
+                  addressSetup.selectedWard = null;
+                }
+                hideDropdown(dropdown);
+              }
+            } catch (error) {
+              console.error('Error deleting province:', error);
+              if (window.notificationManager && window.notificationManager.error) {
+                window.notificationManager.error('Không thể xóa tỉnh');
+              } else if (window.showError) {
+                window.showError('Không thể xóa tỉnh');
+              }
+            }
+          }
+        };
+      });
+    } else if (isWardDropdown && items.length > 0) {
+      dropdown.innerHTML = items.map((item, idx) => 
+        `<div class="suggestion-item ward-item" data-index="${idx}">
+          <span class="ward-name">${typeof item === 'string' ? item : item.name}</span>
+          <button class="ward-delete-btn" data-ward="${typeof item === 'string' ? item : item.name}" title="Xóa xã này">×</button>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.ward-item').forEach((el, idx) => {
+        const nameSpan = el.querySelector('.ward-name');
+        const deleteBtn = el.querySelector('.ward-delete-btn');
+        nameSpan.onmousedown = () => {wardInput._selectedFromDropdown = true;};
+        nameSpan.onclick = () => onSelect(items[idx]);
+        deleteBtn.onclick = async (e) => {
+          e.stopPropagation();
+          const wardName = deleteBtn.getAttribute('data-ward');
+          if (!window.notificationManager || !window.notificationManager.confirm) {
+            if (!confirm(`Xóa xã "${wardName}"?`)) return;
+          } else {
+            const confirmed = await window.notificationManager.confirm(`Xóa xã "${wardName}"?`);
+            if (!confirmed) return;
+          }
+          if (window.ipcRenderer && addressSetup.selectedProvince) {
+            try {
+              const addressData = await window.ipcRenderer.invoke('address-read');
+              const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+              if (province) {
+                const wardIndex = province.wards.findIndex(w => w.name === wardName);
+                if (wardIndex !== -1) {
+                  province.wards.splice(wardIndex, 1);
+                  await window.ipcRenderer.invoke('address-write', addressData);
+                  window.addressData = addressData;
+                  addressSetup.selectedProvince.wards = province.wards;
+                  if (window.notificationManager && window.notificationManager.success) {
+                    window.notificationManager.success(`Đã xóa xã: "${wardName}"`);
+                  } else if (window.showSuccess) {
+                    window.showSuccess(`Đã xóa xã: "${wardName}"`);
+                  }
+                  if (wardInput.value === wardName) {
+                    wardInput.value = '';
+                    villageInput.value = '';
+                    villageInput.disabled = true;
+                    addressSetup.selectedWard = null;
+                  }
+                  hideDropdown(dropdown);
+                }
+              }
+            } catch (error) {
+              console.error('Error deleting ward:', error);
+              if (window.notificationManager && window.notificationManager.error) {
+                window.notificationManager.error('Không thể xóa xã');
+              } else if (window.showError) {
+                window.showError('Không thể xóa xã');
               }
             }
           }
@@ -1081,22 +1218,19 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     const filtered = filterProvinces(query);
     showDropdown(provinceDropdown, filtered, (province) => {
       addressSetup.selectedProvince = province;
-      provinceInput.value = province.name;
-      provinceInput._selectedFromDropdown = true;
-      wardInput.value = '';
-      wardInput.disabled = false;
-      villageInput.value = '';
-      villageInput.disabled = false;
-      hideDropdown(provinceDropdown);
-      wardInput.focus();
-      setTimeout(() => {wardHandler();}, 100);
-    });
+      setInputValueFromDropdown(provinceInput, province.name, () => {
+        wardInput.value = '';
+        wardInput.disabled = false;
+        villageInput.value = '';
+        villageInput.disabled = false;
+        hideDropdown(provinceDropdown);
+        wardInput.focus();
+        wardHandler();
+      });
+    }, false, true, false);
   };
-  provinceInput._selectedFromDropdown = false;
-  provinceInput.addEventListener('input', (e) => {
-    provinceInput._selectedFromDropdown = false;
-    if (document.activeElement === e.target) provinceHandler();
-  });
+  
+  createInputHandler(provinceInput, provinceHandler);
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
   
@@ -1139,19 +1273,16 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     const filtered = filterWards(query);
     showDropdown(wardDropdown, filtered, (ward) => {
       addressSetup.selectedWard = ward;
-      wardInput.value = ward.name;
-      wardInput._selectedFromDropdown = true;
-      villageInput.value = '';
-      villageInput.disabled = false;
-      hideDropdown(wardDropdown);
-      villageInput.focus();
-    });
+      setInputValueFromDropdown(wardInput, ward.name, () => {
+        villageInput.value = '';
+        villageInput.disabled = false;
+        hideDropdown(wardDropdown);
+        villageInput.focus();
+      });
+    }, false, false, true);
   };
-  wardInput._selectedFromDropdown = false;
-  wardInput.addEventListener('input', (e) => {
-    wardInput._selectedFromDropdown = false;
-    if (document.activeElement === e.target) wardHandler();
-  });
+  
+  createInputHandler(wardInput, wardHandler);
   wardInput.addEventListener('focus', wardHandler);
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
@@ -1191,7 +1322,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     }
   });
   
-  villageInput._selectedFromDropdown = false;
   const villageHandler = () => {
     if (!addressSetup.selectedWard) return;
     const query = villageInput.value.trim();
@@ -1200,17 +1330,18 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     if (allVillages.length > 0) {
       const displayItems = filtered.length > 0 ? filtered : allVillages;
       showDropdown(villageDropdown, displayItems, (village) => {
-        villageInput.value = village;
-        villageInput._selectedFromDropdown = true;
-        hideDropdown(villageDropdown);
-        const nextInput = findNextInput(villageInput);
-        if (nextInput) nextInput.focus();
-      }, true);
+        setInputValueFromDropdown(villageInput, village, () => {
+          hideDropdown(villageDropdown);
+          const nextInput = findNextInput(villageInput);
+          if (nextInput) nextInput.focus();
+        });
+      }, true, false, false);
     } else {
       hideDropdown(villageDropdown);
     }
   };
-  villageInput.addEventListener('input', (e) => {villageInput._selectedFromDropdown = false; if (document.activeElement === e.target) villageHandler();});
+  
+  createInputHandler(villageInput, villageHandler);
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));

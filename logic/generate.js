@@ -1476,6 +1476,39 @@ module.exports = { generateDocx, applyDotPlaceholder, processFormDataForExport }
 
 function processFormDataForExport(data, phMapping = {}) {
   const processedData = { ...data };
+  
+  // Auto-generate Sex, gt, NameT fields for Word export only (not saved to database)
+  Object.keys(processedData).forEach(key => {
+    // Handle GT -> Sex and gt
+    const gtMatch = key.match(/^GT(\d*)$/);
+    if (gtMatch) {
+      const suffix = gtMatch[1] || '';
+      const gtValue = processedData[key];
+      if (gtValue) {
+        const sexKey = suffix ? `Sex${suffix}` : 'Sex';
+        const gtLowerKey = suffix ? `gt${suffix}` : 'gt';
+        if (gtValue === 'Ông' || gtValue === 'ông') {
+          processedData[sexKey] = 'Nam';
+          processedData[gtLowerKey] = 'ông';
+        } else if (gtValue === 'Bà' || gtValue === 'bà') {
+          processedData[sexKey] = 'Nữ';
+          processedData[gtLowerKey] = 'bà';
+        }
+      }
+    }
+    
+    // Handle Name -> NameT
+    const nameMatch = key.match(/^Name(\d+)$/);
+    if (nameMatch) {
+      const number = nameMatch[1];
+      const nameValue = processedData[key];
+      if (nameValue && nameValue.trim()) {
+        const nameTKey = `NameT${number}`;
+        processedData[nameTKey] = toTitleCase(nameValue.trim());
+      }
+    }
+  });
+  
   const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
   let landTypeMap = {};
   try {

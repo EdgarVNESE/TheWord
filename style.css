@@ -4853,19 +4853,25 @@ body.dark-mode .form-subgroup {
 }
 
 /* Village item with delete button */
-.village-item {
+.village-item,
+.province-item,
+.ward-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.village-name {
+.village-name,
+.province-name,
+.ward-name {
   flex: 1;
   cursor: pointer;
 }
 
-.village-delete-btn {
+.village-delete-btn,
+.province-delete-btn,
+.ward-delete-btn {
   background: #ef4444;
   color: white;
   border: none;
@@ -4883,16 +4889,22 @@ body.dark-mode .form-subgroup {
   padding: 0;
 }
 
-.village-delete-btn:hover {
+.village-delete-btn:hover,
+.province-delete-btn:hover,
+.ward-delete-btn:hover {
   background: #dc2626;
   transform: scale(1.1);
 }
 
-body.dark-mode .village-delete-btn {
+body.dark-mode .village-delete-btn,
+body.dark-mode .province-delete-btn,
+body.dark-mode .ward-delete-btn {
   background: #dc2626;
 }
 
-body.dark-mode .village-delete-btn:hover {
+body.dark-mode .village-delete-btn:hover,
+body.dark-mode .province-delete-btn:hover,
+body.dark-mode .ward-delete-btn:hover {
   background: #b91c1c;
 }
 

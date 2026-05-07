@@ -1204,6 +1204,15 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       }
     });
     txn();
+    
+    // Reindex tất cả các bảng sau khi import xong
+    if (importedProfiles > 0) {
+      console.log('🔄 Reindexing database after profile import...');
+      storageAdapter.db.reindexCommunes();
+      storageAdapter.db.reindexProfiles();
+      console.log('✅ Database reindexed successfully');
+    }
+    
     await storageAdapter.write(data);
     return { success: true, importedProfiles, importedGroups, skippedProfiles,
       message: `Import thành công: ${importedProfiles} profiles, ${importedGroups} data groups${skippedProfiles > 0 ? `, ${skippedProfiles} bị bỏ qua (đã tồn tại)` : ''}`
@@ -2570,6 +2579,15 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
         }
       });
     }
+    
+    // Reindex tất cả các bảng sau khi import xong
+    if (imported > 0 || updated > 0) {
+      console.log('🔄 Reindexing database after Excel import...');
+      storageAdapter.db.reindexCommunes();
+      storageAdapter.db.reindexProfiles();
+      console.log('✅ Database reindexed successfully');
+    }
+    
     return { success: true, totalProfiles, imported: imported + updated, skipped};
   } catch (error) {
     console.error('❌ Import error:', error);

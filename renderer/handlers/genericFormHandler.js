@@ -911,17 +911,6 @@ function collectGenericFormData() {
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
           data[placeholder] = person.data[key];
-          if ((key === 'GT') && person.data[key]) {
-            const sexPh = suffix ? `Sex${suffix}` : 'Sex';
-            const gtPh = suffix ? `gt${suffix}` : 'gt';
-            if (person.data[key] === 'Ông' || person.data[key] === 'ông') {
-              data[sexPh] = 'Nam';
-              data[gtPh] = 'ông';
-            } else if (person.data[key] === 'Bà' || person.data[key] === 'bà') {
-              data[sexPh] = 'Nữ';
-              data[gtPh] = 'bà';
-            }
-          }
         });
       }
     }
@@ -961,7 +950,6 @@ function collectGenericFormData() {
       const nameTKey = `NameT${number}`;
       const nameT = window.toTitleCase ? window.toTitleCase(value.trim()) : value.trim();
       if (nameT) {
-        data[nameTKey] = nameT;
         const nameTField = document.querySelector(`[data-ph="${nameTKey}"]`);
         if (nameTField) {nameTField.value = nameT;}
       }
