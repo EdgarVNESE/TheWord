@@ -2327,7 +2327,20 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
       const commune = worksheet.name;
       const headerRow = worksheet.getRow(1);
       const headers = [];
-      headerRow.eachCell((cell, colNumber) => {headers[colNumber] = cell.value;});
+      headerRow.eachCell((cell, colNumber) => {
+        let headerValue = cell.value;
+        // Handle rich text and other cell value types for headers
+        if (headerValue && typeof headerValue === 'object') {
+          if (headerValue.richText) {
+            headerValue = headerValue.richText.map(t => t.text).join('');
+          } else if (headerValue.text !== undefined) {
+            headerValue = headerValue.text;
+          } else {
+            headerValue = cell.text || String(headerValue);
+          }
+        }
+        headers[colNumber] = headerValue;
+      });
       const profileNameCol = headers.indexOf('Tên hồ sơ');
       const createdAtCol = headers.indexOf('Ngày tạo');
       const sttCol = headers.indexOf('STT');
@@ -2348,8 +2361,32 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
           const existingProfile = storageAdapter.db.getProfile(commune, String(profileName));
           let isNew = false;
           if (!existingProfile) {
-            const createdAt = createdAtCol !== -1 ? row.getCell(createdAtCol).value : Date.now();
-            const createdAtTimestamp = createdAt instanceof Date ? createdAt.getTime() : Date.now();
+            let createdAtTimestamp = Date.now();
+            
+            if (createdAtCol !== -1) {
+              const createdAtValue = row.getCell(createdAtCol).value;
+              
+              if (createdAtValue instanceof Date) {
+                // Excel Date object
+                createdAtTimestamp = createdAtValue.getTime();
+              } else if (typeof createdAtValue === 'string' && createdAtValue.trim()) {
+                // Try to parse DD/MM/YYYY format
+                const dateMatch = createdAtValue.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (dateMatch) {
+                  const day = parseInt(dateMatch[1]);
+                  const month = parseInt(dateMatch[2]) - 1; // Month is 0-indexed
+                  const year = parseInt(dateMatch[3]);
+                  const parsedDate = new Date(year, month, day);
+                  if (!isNaN(parsedDate.getTime())) {
+                    createdAtTimestamp = parsedDate.getTime();
+                  }
+                }
+              } else if (typeof createdAtValue === 'number') {
+                // Excel serial date number
+                createdAtTimestamp = createdAtValue;
+              }
+            }
+            
             storageAdapter.db.createProfile(commune, String(profileName), createdAtTimestamp, createdAtTimestamp);
             isNew = true;
           }

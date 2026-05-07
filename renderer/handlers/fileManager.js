@@ -2,6 +2,61 @@
   const BaseModal = window.BaseModal;
   if (!BaseModal) {return;}
 
+  // Excel Loading Modal Helper Functions
+  const ExcelLoadingModal = {
+    show(message = 'Đang xử lý...', subtext = 'Vui lòng đợi trong giây lát') {
+      // Remove existing modal if any
+      const existing = document.getElementById('excelLoadingModal');
+      if (existing) existing.remove();
+
+      const modalHTML = `
+        <div id="excelLoadingModal" class="excel-loading-modal show">
+          <div class="excel-loading-content">
+            <div class="excel-loading-spinner"></div>
+            <div class="excel-loading-text">${message}</div>
+            <div class="excel-loading-subtext">${subtext}</div>
+            <div class="excel-loading-progress">
+              <div class="excel-loading-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+    },
+
+    updateMessage(message, subtext) {
+      const modal = document.getElementById('excelLoadingModal');
+      if (modal) {
+        const textEl = modal.querySelector('.excel-loading-text');
+        const subtextEl = modal.querySelector('.excel-loading-subtext');
+        if (textEl) textEl.textContent = message;
+        if (subtext && subtextEl) subtextEl.textContent = subtext;
+      }
+    },
+
+    updateProgress(percent) {
+      const modal = document.getElementById('excelLoadingModal');
+      if (modal) {
+        const progressBar = modal.querySelector('.excel-loading-progress-bar');
+        if (progressBar) {
+          progressBar.style.width = `${percent}%`;
+        }
+      }
+    },
+
+    hide() {
+      const modal = document.getElementById('excelLoadingModal');
+      if (modal) {
+        modal.classList.remove('show');
+        setTimeout(() => modal.remove(), 300);
+      }
+    }
+  };
+
+  // Make it globally available
+  window.ExcelLoadingModal = ExcelLoadingModal;
+
   class FileManager extends BaseModal {
     constructor() {
       super({
@@ -1219,11 +1274,14 @@
 
     async exportExcelForCommune(commune, fileName, dateFrom, dateTo) {
       try {
-        showInfo('Đang xử lý...');
+        // Show loading modal
+        ExcelLoadingModal.show('Đang xuất Excel...', 'Đang xử lý dữ liệu hồ sơ');
+        
         const profiles = window.profileManager.getCommuneProfiles(commune);
         const metadata = window.profileManager.getProfileMetadata();
 
         if (!profiles || Object.keys(profiles).length === 0) {
+          ExcelLoadingModal.hide();
           showError(`Không có hồ sơ nào trong xã "${commune}"`);
           return;
         }
@@ -1334,9 +1392,13 @@
         });
 
         if (filteredProfiles.length === 0) {
+          ExcelLoadingModal.hide();
           showError(`Không có hồ sơ nào sử dụng file "${fileName}"`);
           return;
         }
+        
+        ExcelLoadingModal.updateMessage('Đang tạo file Excel...', `Đang xử lý ${filteredProfiles.length} hồ sơ`);
+        ExcelLoadingModal.updateProgress(30);
 
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
         const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
@@ -1344,9 +1406,12 @@
         const placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
         
         if (!placeholders || placeholders.length === 0) {
+          ExcelLoadingModal.hide();
           showError(`Không tìm thấy placeholder nào trong file "${fileName}"`);
           return;
         }
+        
+        ExcelLoadingModal.updateProgress(50);
 
         const config = await window.loadFolderConfig(folderPath);
       
@@ -1769,13 +1834,21 @@
           profiles: filteredProfiles,
           placeholders: placeholdersWithData
         });
+        
+        ExcelLoadingModal.updateProgress(90);
 
         if (result.success) {
-          showSuccess(`Đã xuất ${filteredProfiles.length} hồ sơ ra Excel thành công!`);
+          ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang mở thư mục...');
+          setTimeout(() => {
+            ExcelLoadingModal.hide();
+            showSuccess(`Đã xuất ${filteredProfiles.length} hồ sơ ra Excel thành công!`);
+          }, 500);
         } else {
+          ExcelLoadingModal.hide();
           showError(`Không thể xuất Excel: ${result.error}`);
         }
       } catch (error) {
+        ExcelLoadingModal.hide();
         showError(`Lỗi xuất Excel: ${error.message}`);
       }
     }

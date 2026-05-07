@@ -15,16 +15,16 @@
       }
     },
     {
-      "id": "n-bi-n-ng26-04",
-      "filename": "Đơn biến động26-04.docx",
-      "name": "Đơn biến động26-04",
+      "id": "n-bi-n-ng7-5-2026",
+      "filename": "Đơn biến động7-5-2026.docx",
+      "name": "Đơn biến động7-5-2026",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","PAGE","BNUQ","TTHN"],
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
-        "BNUQ": ["MEN11"]
+        "BNUQ": ["MEN20"],
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
       }
     }
   ]

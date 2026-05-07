@@ -11931,6 +11931,11 @@ body.dark-mode .custom-select-dropdown::-webkit-scrollbar-thumb {
   backdrop-filter: blur(4px);
 }
 
+/* Ensure flatpickr calendar appears above modal */
+.flatpickr-calendar {
+  z-index: 100002 !important;
+}
+
 .excel-export-modal-content {
   background: white;
   border-radius: 16px;
@@ -17289,4 +17294,136 @@ body.dark-mode .area-dropdown-option div {
 
 body.dark-mode .area-dropdown-option div:last-child {
   color: #94a3b8 !important;
+}
+
+/* ========================================
+   Excel Loading Modal Styles
+   ======================================== */
+.excel-loading-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100003;
+  backdrop-filter: blur(8px);
+  animation: fadeIn 0.3s ease;
+}
+
+.excel-loading-modal.show {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.excel-loading-content {
+  background: white;
+  border-radius: 20px;
+  padding: 40px 50px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.4s ease;
+  min-width: 320px;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.excel-loading-spinner {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 20px;
+  border: 4px solid #e5e7eb;
+  border-top: 4px solid #10b981;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.excel-loading-text {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.excel-loading-subtext {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.excel-loading-progress {
+  margin-top: 20px;
+  width: 100%;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.excel-loading-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+  border-radius: 3px;
+  animation: progress 2s ease-in-out infinite;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+@keyframes progress {
+  0% {
+    width: 0%;
+  }
+  50% {
+    width: 70%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+/* Dark mode support */
+body.dark-mode .excel-loading-content {
+  background: #1f2937;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .excel-loading-spinner {
+  border-color: #374151;
+  border-top-color: #10b981;
+}
+
+body.dark-mode .excel-loading-text {
+  color: #f9fafb;
+}
+
+body.dark-mode .excel-loading-subtext {
+  color: #9ca3af;
+}
+
+body.dark-mode .excel-loading-progress {
+  background: #374151;
 }

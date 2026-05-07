@@ -1379,38 +1379,56 @@
 
     async exportCommuneToExcel(commune, dateFrom, dateTo) {
       try {
-        showInfo('Đang xử lý...');
+        ExcelLoadingModal.show('Đang xuất Excel...', `Đang xử lý dữ liệu xã "${commune}"`);
+        
         const result = await window.ipcRenderer.invoke('export-commune-to-excel', {
           commune,
           dateFrom,
           dateTo
         });
+        
+        ExcelLoadingModal.updateProgress(90);
 
         if (result.success) {
-          showSuccess(`Đã xuất Excel cho xã "${commune}" thành công!\n\nFile: ${result.filePath}`);
+          ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang mở thư mục...');
+          setTimeout(() => {
+            ExcelLoadingModal.hide();
+            showSuccess(`Đã xuất Excel cho xã "${commune}" thành công!\n\nFile: ${result.filePath}`);
+          }, 500);
         } else {
+          ExcelLoadingModal.hide();
           showError(`Không thể xuất Excel: ${result.error}`);
         }
       } catch (error) {
+        ExcelLoadingModal.hide();
         showError(`Lỗi khi xuất Excel: ${error.message}`);
       }
     }
 
     async exportAllCommunesToExcel(communes, dateFrom, dateTo) {
       try {
-        showInfo('Đang xử lý...');
+        ExcelLoadingModal.show('Đang xuất Excel...', `Đang xử lý ${communes.length} xã`);
+        
         const result = await window.ipcRenderer.invoke('export-all-communes-to-excel', {
           communes,
           dateFrom,
           dateTo
         });
+        
+        ExcelLoadingModal.updateProgress(90);
 
         if (result.success) {
-          showSuccess(`Đã xuất Excel cho tất cả các xã thành công!\n\nFile: ${result.filePath}`);
+          ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang mở thư mục...');
+          setTimeout(() => {
+            ExcelLoadingModal.hide();
+            showSuccess(`Đã xuất Excel cho tất cả các xã thành công!\n\nFile: ${result.filePath}`);
+          }, 500);
         } else {
+          ExcelLoadingModal.hide();
           showError(`Không thể xuất Excel: ${result.error}`);
         }
       } catch (error) {
+        ExcelLoadingModal.hide();
         showError(`Lỗi khi xuất Excel: ${error.message}`);
       }
     }
@@ -1428,20 +1446,30 @@
             const arrayBuffer = await file.arrayBuffer();
             const buffer = Array.from(new Uint8Array(arrayBuffer));
             
-            showInfo('Đang nhập dữ liệu...');
+            ExcelLoadingModal.show('Đang nhập Excel...', 'Đang đọc dữ liệu từ file');
+            ExcelLoadingModal.updateProgress(20);
+            
             const result = await window.ipcRenderer.invoke('import-excel-to-profiles', {
               buffer,
               fileName: file.name
             });
+            
+            ExcelLoadingModal.updateProgress(90);
 
             if (result.success) {
-              showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
-              this.loadProfiles();
-              this.renderProfileList();
+              ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang cập nhật danh sách...');
+              setTimeout(() => {
+                ExcelLoadingModal.hide();
+                showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
+                this.loadProfiles();
+                this.renderProfileList();
+              }, 500);
             } else {
+              ExcelLoadingModal.hide();
               showError(`Không thể nhập Excel: ${result.error}`);
             }
           } catch (error) {
+            ExcelLoadingModal.hide();
             showError(`Lỗi khi nhập Excel: ${error.message}`);
           }
         };
