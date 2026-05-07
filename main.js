@@ -1843,31 +1843,20 @@ function formatColumns(worksheet, fieldArray, fieldSchemaMap) {
     }
   } catch (e) {}
   
-  // Fields that should always be text (to preserve leading zeros)
   const alwaysTextFields = ['CCCD', 'MST', 'SDT', 'Phone', 'Fax', 'S_vaoso', 'GCN_so'];
   
-  // Start from column 4 (after STT, Tên hồ sơ, Ngày tạo)
   fieldArray.forEach((fieldName, index) => {
-    const colIndex = index + 4; // +1 for 1-based index, +3 for the first 3 columns
+    const colIndex = index + 4;
     const column = worksheet.getColumn(colIndex);
-    
     const { baseName } = getBaseNameAndSuffix(fieldName);
     const fieldType = fieldTypeMap[baseName] || fieldTypeMap[fieldName];
+    const isAlwaysText = alwaysTextFields.some(textField => baseName === textField || fieldName === textField || baseName.includes(textField));
     
-    // Check if this field should always be text
-    const isAlwaysText = alwaysTextFields.some(textField => 
-      baseName === textField || fieldName === textField || baseName.includes(textField)
-    );
-    
-    // Set number format based on field type
     if (isAlwaysText || fieldType === 'date' || fieldType === 'text' || fieldType === 'textarea' || fieldType === 'select' || fieldType === 'select-or-textarea') {
-      // Force text format to preserve leading zeros and date format
-      column.numFmt = '@'; // @ means text format
+      column.numFmt = '@';
     } else if (fieldType === 'currency' || fieldType === 'number' || fieldType === 'compass') {
-      // Number format with thousand separators
       column.numFmt = '#,##0';
     } else {
-      // Default to text format for all other fields
       column.numFmt = '@';
     }
   });
@@ -2329,7 +2318,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
       const headers = [];
       headerRow.eachCell((cell, colNumber) => {
         let headerValue = cell.value;
-        // Handle rich text and other cell value types for headers
         if (headerValue && typeof headerValue === 'object') {
           if (headerValue.richText) {
             headerValue = headerValue.richText.map(t => t.text).join('');
@@ -2365,16 +2353,13 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             
             if (createdAtCol !== -1) {
               const createdAtValue = row.getCell(createdAtCol).value;
-              
               if (createdAtValue instanceof Date) {
-                // Excel Date object
                 createdAtTimestamp = createdAtValue.getTime();
               } else if (typeof createdAtValue === 'string' && createdAtValue.trim()) {
-                // Try to parse DD/MM/YYYY format
                 const dateMatch = createdAtValue.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
                 if (dateMatch) {
                   const day = parseInt(dateMatch[1]);
-                  const month = parseInt(dateMatch[2]) - 1; // Month is 0-indexed
+                  const month = parseInt(dateMatch[2]) - 1;
                   const year = parseInt(dateMatch[3]);
                   const parsedDate = new Date(year, month, day);
                   if (!isNaN(parsedDate.getTime())) {
@@ -2382,7 +2367,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                   }
                 }
               } else if (typeof createdAtValue === 'number') {
-                // Excel serial date number
                 createdAtTimestamp = createdAtValue;
               }
             }
@@ -2411,7 +2395,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                 value = value.text;
               }
               else if (value instanceof Date) {
-                // Convert Date object to DD/MM/YYYY format
                 const day = String(value.getDate()).padStart(2, '0');
                 const month = String(value.getMonth() + 1).padStart(2, '0');
                 const year = value.getFullYear();
@@ -2445,18 +2428,12 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               }
             }
             
-            // Handle CCCD and similar ID fields that may have lost leading zeros
             const { baseName } = getBaseNameAndSuffix(fieldName);
             const isIDField = ['CCCD', 'MST', 'S_vaoso', 'GCN_so'].includes(baseName);
             
             if (isIDField && typeof value === 'number') {
-              // Convert number back to string and pad with zeros if needed
               value = String(value);
-              // CCCD should be 12 digits, pad if shorter
-              if (baseName === 'CCCD' && value.length < 12) {
-                value = value.padStart(12, '0');
-              }
-              // MST can be 10 or 13 digits
+              if (baseName === 'CCCD' && value.length < 12) {value = value.padStart(12, '0');}
               else if (baseName === 'MST' && value.length < 10) {
                 value = value.padStart(10, '0');
               }
@@ -2541,8 +2518,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             
             Object.entries(groupedData).forEach(([suffix, data]) => {});
             Object.entries(schemaGroups).forEach(([groupType, data]) => {});
-            
-            // Create readable timestamp: YYYYMMDD_HHMMSS
             const now = new Date();
             const year = now.getFullYear();
             const month = String(now.getMonth() + 1).padStart(2, '0');

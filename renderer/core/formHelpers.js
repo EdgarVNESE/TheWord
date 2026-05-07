@@ -338,7 +338,6 @@ function setupEditableSelectInput(textarea) {
         </div>
       `;
     }).join('');
-    
     dropdown.style.display = 'block';
     selectedIndex = -1;
     dropdown.querySelectorAll('.dropdown-item').forEach(item => {
@@ -382,7 +381,6 @@ function setupCustomSelectInput(input) {
   const options = JSON.parse(input.getAttribute('data-options') || '[]');
   let selectedIndex = -1;
   let isOpen = false;
-  
   input.addEventListener('click', (e) => {
     e.stopPropagation();
     if (isOpen) {
@@ -1614,9 +1612,7 @@ function setupLandTypeSizeInput(container, inputId) {
     e.target.value = value;
   });
 
-  areaInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {e.preventDefault(); addBtn.click();}
-  });
+  areaInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') {e.preventDefault(); addBtn.click();}});
 
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
@@ -1662,7 +1658,6 @@ function setupLandTypeSizeInput(container, inputId) {
   };
 }
 
-// Performance monitoring for debugging lag issues
 window.debugPerformance = function() {
   console.log('=== Performance Debug ===');
   console.log('Event listeners count:', window._formHelperListeners?.length || 0);
@@ -1675,45 +1670,30 @@ window.debugPerformance = function() {
   console.log('Active timers:', Object.keys(window).filter(k => k.includes('timeout') || k.includes('interval')).length);
 };
 
-// Global cleanup system to prevent memory leaks
 window._formHelperListeners = window._formHelperListeners || [];
 window._documentListeners = window._documentListeners || [];
 
 function removeAllFormListeners() {
-  // Remove all tracked listeners
   window._formHelperListeners.forEach(({ element, event, handler }) => {
-    if (element && element.removeEventListener) {
-      element.removeEventListener(event, handler);
-    }
+    if (element && element.removeEventListener) { element.removeEventListener(event, handler);}
   });
   window._formHelperListeners = [];
-  
-  // Remove document listeners
-  window._documentListeners.forEach(({ event, handler, options }) => {
-    document.removeEventListener(event, handler, options);
-  });
+  window._documentListeners.forEach(({ event, handler, options }) => { document.removeEventListener(event, handler, options);});
   window._documentListeners = [];
 }
 
 function addTrackedListener(element, event, handler, options) {
-  // Remove existing listener if any
   element.removeEventListener(event, handler, options);
-  // Add new listener
   element.addEventListener(event, handler, options);
-  // Track it
   window._formHelperListeners.push({ element, event, handler, options });
 }
 
 function addTrackedDocumentListener(event, handler, options) {
-  // Remove existing listener if any
   document.removeEventListener(event, handler, options);
-  // Add new listener
   document.addEventListener(event, handler, options);
-  // Track it
   window._documentListeners.push({ event, handler, options });
 }
 
-// Debounced version of reSetupAllInputs to prevent excessive calls
 let reSetupTimeout;
 function debouncedReSetupAllInputs(delay = 100) {
   clearTimeout(reSetupTimeout);
@@ -1723,9 +1703,7 @@ function debouncedReSetupAllInputs(delay = 100) {
 }
 
 function reSetupAllInputs() {
-  // Clean up existing listeners first
   removeAllFormListeners();
-  
   setupDatePickers();
   setupDatetimeInputs();
   setupAddressSelects();
