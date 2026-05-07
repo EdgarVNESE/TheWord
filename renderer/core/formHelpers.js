@@ -2357,19 +2357,25 @@ window.setupEditableSelectInput = setupEditableSelectInput;
 window.setupCustomSelectInput = setupCustomSelectInput;
 
 function setupTongStAutoUpdate() {
+  if (window._tongStAutoUpdateInitialized) return;
+  window._tongStAutoUpdateInitialized = true;
+  
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLO'];
   const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/;
   
   function updateTongSt(suffix) {
-    const input = document.querySelector(`[data-ph="${suffix ? `Tong_st${suffix}` : 'Tong_st'}"]`);
+    const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
+    const input = document.querySelector(`[data-ph="${tongStKey}"]`);
     if (!input) return;
     
     const values = [];
     slFields.forEach(f => {
-      const el = document.querySelector(`[data-ph="${suffix ? f + suffix : f}"]`);
+      const fieldKey = suffix ? f + suffix : f;
+      const el = document.querySelector(`[data-ph="${fieldKey}"]`);
       if (el?.value) {
-        const v = parseFloat(String(el.value).replace(/,/g, '.')) || 0;
-        if (v > 0) values.push(v);
+        const cleanValue = String(el.value).trim().replace(/,/g, '.');
+        const v = parseFloat(cleanValue);
+        if (!isNaN(v) && v > 0) values.push(v);
       }
     });
     
@@ -2379,23 +2385,32 @@ function setupTongStAutoUpdate() {
       const total = preciseCalc.sum(values);
       input.value = total.toString();
       input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
   
   const handleInput = (e) => {
     const ph = e.target?.getAttribute?.('data-ph');
-    const suffix = extractSuffix(ph, slPattern);
-    if (ph?.match(slPattern)) setTimeout(() => updateTongSt(suffix), 0);
+    if (!ph?.match(slPattern)) return;
+    // Extract numeric suffix only (e.g., SLA2 -> "2", SLA -> "")
+    const match = ph.match(slPattern);
+    const suffix = match ? match[2] || '' : '';
+    setTimeout(() => updateTongSt(suffix), 0);
   };
   
   document.addEventListener('input', handleInput);
-  addTrackedDocumentListener('blur', handleInput, true);
+  document.addEventListener('blur', handleInput, true);
 
   function recalculateAll() {
     const suffixes = new Set();
     document.querySelectorAll('input[data-ph]').forEach(el => {
       const ph = el.getAttribute('data-ph');
-      if (ph?.match(slPattern)) suffixes.add(extractSuffix(ph, slPattern));
+      const match = ph?.match(slPattern);
+      if (match) {
+        // Extract numeric suffix only (e.g., SLA2 -> "2", SLA -> "")
+        const suffix = match[2] || '';
+        suffixes.add(suffix);
+      }
     });
     suffixes.forEach(updateTongSt);
   }

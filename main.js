@@ -1707,6 +1707,7 @@ function getBaseNameAndSuffix(fieldName) {
 function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMainMap = {}) {
   const allFields = new Set();
   const mergedData = {};
+  const suffixCounter = {}; // Track suffix usage for each field base
 
   dataGroups.forEach(group => {
     if (!group.data || typeof group.data !== 'object') return;
@@ -1760,10 +1761,51 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           }
         }
       }
-      allFields.add(finalFieldName);
-      if (!mergedData[finalFieldName] || mergedData[finalFieldName] === null || mergedData[finalFieldName] === undefined || mergedData[finalFieldName] === '') {
-        mergedData[finalFieldName] = fieldValue;
+      
+      // Handle duplicate fields by finding next available suffix
+      if (mergedData[finalFieldName] !== undefined && mergedData[finalFieldName] !== null && mergedData[finalFieldName] !== '') {
+        const baseMatch = finalFieldName.match(/^([A-Za-z_]+?)(\d*)$/);
+        if (baseMatch) {
+          const base = baseMatch[1];
+          const currentSuffix = baseMatch[2];
+          
+          // Initialize counter for this base if not exists
+          if (!suffixCounter[base]) {
+            suffixCounter[base] = new Set();
+            // Add existing suffix
+            if (currentSuffix) suffixCounter[base].add(parseInt(currentSuffix));
+          }
+          
+          // Find next available suffix
+          let nextSuffix = 1;
+          if (currentSuffix) {
+            nextSuffix = parseInt(currentSuffix) + 1;
+          }
+          
+          while (suffixCounter[base].has(nextSuffix) || mergedData[`${base}${nextSuffix}`] !== undefined) {
+            nextSuffix++;
+          }
+          
+          suffixCounter[base].add(nextSuffix);
+          finalFieldName = `${base}${nextSuffix}`;
+        }
+      } else {
+        // Track this suffix as used
+        const baseMatch = finalFieldName.match(/^([A-Za-z_]+?)(\d*)$/);
+        if (baseMatch) {
+          const base = baseMatch[1];
+          const currentSuffix = baseMatch[2];
+          if (!suffixCounter[base]) {
+            suffixCounter[base] = new Set();
+          }
+          if (currentSuffix) {
+            suffixCounter[base].add(parseInt(currentSuffix));
+          }
+        }
       }
+      
+      allFields.add(finalFieldName);
+      mergedData[finalFieldName] = fieldValue;
     });
   });
   return { allFields, mergedData };
