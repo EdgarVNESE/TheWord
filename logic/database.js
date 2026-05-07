@@ -131,36 +131,23 @@ class TheWordDatabase {
     deleteProfile(communeName, profileName) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) return false;
-        
-        // Xóa profile
         const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
         deleteStmt.run(profile.id);
-        
-        // Gọi hàm reindex để cập nhật lại ID
         this.reindexProfiles();
-        
         return true;
     }
     
     deleteCommune(communeName) {
         const commune = this.getCommune(communeName);
         if (!commune) return false;
-        
-        // Xóa commune (cascade sẽ tự động xóa profiles và data_groups)
         const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
         deleteStmt.run(commune.id);
-        
-        // Reindex communes
         this.reindexCommunes();
-        
-        // Gọi hàm reindex để cập nhật lại ID của profiles và data_groups
         this.reindexProfiles();
-        
         return true;
     }
     
     reindexCommunes() {
-        // Lấy tất cả communes còn lại, sắp xếp theo ID
         const remainingCommunes = this.db.prepare(`
             SELECT id, name, created_at 
             FROM communes 
@@ -168,25 +155,16 @@ class TheWordDatabase {
         `).all();
         
         if (remainingCommunes.length > 0) {
-            // Tạm thời disable foreign key
             this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            
-            // Cập nhật ID cho từng commune
             remainingCommunes.forEach((c, index) => {
                 const newId = index + 1;
                 if (c.id !== newId) {
-                    // Update commune ID
                     this.db.prepare('UPDATE communes SET id = ? WHERE id = ?').run(newId, c.id);
-                    
-                    // Update profiles commune_id
                     this.db.prepare('UPDATE profiles SET commune_id = ? WHERE commune_id = ?').run(newId, c.id);
                 }
             });
             
-            // Bật lại foreign key
             this.db.prepare('PRAGMA foreign_keys = ON').run();
-            
-            // Reset sequence trong sqlite_sequence cho communes
             const maxCommuneId = remainingCommunes.length;
             this.db.prepare(`
                 UPDATE sqlite_sequence 
@@ -194,7 +172,6 @@ class TheWordDatabase {
                 WHERE name = 'communes'
             `).run(maxCommuneId);
         } else {
-            // Nếu không còn commune nào, reset sequence về 0
             this.db.prepare(`
                 UPDATE sqlite_sequence 
                 SET seq = 0 
@@ -204,36 +181,23 @@ class TheWordDatabase {
     }
     
     reindexProfiles() {
-        // Lấy tất cả profiles còn lại trong toàn bộ database, sắp xếp theo ID
         const remainingProfiles = this.db.prepare(`
             SELECT id, name, commune_id FROM profiles 
             ORDER BY id ASC
         `).all();
         
-        // Cập nhật lại ID cho các profiles còn lại
         if (remainingProfiles.length > 0) {
-            // Tạm thời disable foreign key để có thể update ID
             this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            
-            // Cập nhật ID cho từng profile
             remainingProfiles.forEach((p, index) => {
                 const newId = index + 1;
                 if (p.id !== newId) {
-                    // Update profile ID
                     this.db.prepare('UPDATE profiles SET id = ? WHERE id = ?').run(newId, p.id);
-                    
-                    // Update data_groups profile_id
                     this.db.prepare('UPDATE data_groups SET profile_id = ? WHERE profile_id = ?').run(newId, p.id);
-                    
-                    // Update word_files_mapping profile_id (nếu có)
                     this.db.prepare('UPDATE word_files_mapping SET profile_id = ? WHERE profile_id = ?').run(newId, p.id);
                 }
             });
             
-            // Bật lại foreign key
             this.db.prepare('PRAGMA foreign_keys = ON').run();
-            
-            // Reset sequence trong sqlite_sequence cho profiles
             const maxProfileId = remainingProfiles.length;
             this.db.prepare(`
                 UPDATE sqlite_sequence 
@@ -241,20 +205,16 @@ class TheWordDatabase {
                 WHERE name = 'profiles'
             `).run(maxProfileId);
         } else {
-            // Nếu không còn profile nào, reset sequence về 0
             this.db.prepare(`
                 UPDATE sqlite_sequence 
                 SET seq = 0 
                 WHERE name = 'profiles'
             `).run();
         }
-        
-        // Reindex data_groups table
         this.reindexDataGroups();
     }
     
     reindexDataGroups() {
-        // Lấy tất cả data_groups còn lại, sắp xếp theo ID
         const remainingDataGroups = this.db.prepare(`
             SELECT id, profile_id, group_key, group_type, data, created_at, updated_at 
             FROM data_groups 
@@ -262,42 +222,34 @@ class TheWordDatabase {
         `).all();
         
         if (remainingDataGroups.length > 0) {
-            // Tạm thời disable foreign key
-            this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            
-            // Cập nhật ID cho từng data_group
-            remainingDataGroups.forEach((dg, index) => {
-                const newId = index + 1;
-                if (dg.id !== newId) {
-                    this.db.prepare('UPDATE data_groups SET id = ? WHERE id = ?').run(newId, dg.id);
-                }
+            const reindex = this.db.transaction(() => {
+                this.db.prepare('PRAGMA foreign_keys = OFF').run();
+                remainingDataGroups.forEach((dg, index) => {
+                    const newId = index + 1;
+                    if (dg.id !== newId) {
+                        this.db.prepare('UPDATE data_groups SET id = ? WHERE id = ?').run(newId, dg.id);
+                    }
+                });
+                this.db.prepare('PRAGMA foreign_keys = ON').run();
+                const maxDataGroupId = remainingDataGroups.length;
+                this.db.prepare(`
+                    UPDATE sqlite_sequence 
+                    SET seq = ? 
+                    WHERE name = 'data_groups'
+                `).run(maxDataGroupId);
             });
             
-            // Bật lại foreign key
-            this.db.prepare('PRAGMA foreign_keys = ON').run();
-            
-            // Reset sequence trong sqlite_sequence cho data_groups
-            const maxDataGroupId = remainingDataGroups.length;
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = ? 
-                WHERE name = 'data_groups'
-            `).run(maxDataGroupId);
+            reindex();
         } else {
-            // Nếu không còn data_group nào, reset sequence về 0
             this.db.prepare(`
                 UPDATE sqlite_sequence 
                 SET seq = 0 
                 WHERE name = 'data_groups'
             `).run();
         }
-        
-        // Reindex word_files_mapping table
-        this.reindexWordFilesMapping();
     }
     
     reindexWordFilesMapping() {
-        // Lấy tất cả word_files_mapping còn lại, sắp xếp theo ID
         const remainingMappings = this.db.prepare(`
             SELECT id, profile_id, word_file, placeholder, group_key 
             FROM word_files_mapping 
@@ -305,21 +257,14 @@ class TheWordDatabase {
         `).all();
         
         if (remainingMappings.length > 0) {
-            // Tạm thời disable foreign key
             this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            
-            // Cập nhật ID cho từng mapping
             remainingMappings.forEach((m, index) => {
                 const newId = index + 1;
                 if (m.id !== newId) {
                     this.db.prepare('UPDATE word_files_mapping SET id = ? WHERE id = ?').run(newId, m.id);
                 }
             });
-            
-            // Bật lại foreign key
             this.db.prepare('PRAGMA foreign_keys = ON').run();
-            
-            // Reset sequence trong sqlite_sequence cho word_files_mapping
             const maxMappingId = remainingMappings.length;
             this.db.prepare(`
                 UPDATE sqlite_sequence 
@@ -327,7 +272,6 @@ class TheWordDatabase {
                 WHERE name = 'word_files_mapping'
             `).run(maxMappingId);
         } else {
-            // Nếu không còn mapping nào, reset sequence về 0
             this.db.prepare(`
                 UPDATE sqlite_sequence 
                 SET seq = 0 
@@ -389,7 +333,9 @@ class TheWordDatabase {
 
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -397,6 +343,7 @@ class TheWordDatabase {
         const result = stmt.run(profile.id, groupKey);
         if (result.changes > 0) {
             this.updateProfileLastUsed(profile.id);
+            this.reindexDataGroups();
             return true;
         }
         console.warn(`⚠️ Data group not found: ${groupKey}`);
@@ -428,14 +375,6 @@ class TheWordDatabase {
             ...row,
             data: JSON.parse(row.data)
         }));
-    }
-
-    deleteDataGroup(communeName, profileName, groupKey) {
-        const profile = this.getProfile(communeName, profileName);
-        if (!profile) return false;
-        const stmt = this.db.prepare('DELETE FROM data_groups WHERE profile_id = ? AND group_key = ?');
-        const result = stmt.run(profile.id, groupKey);
-        return result.changes > 0;
     }
 
     saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {

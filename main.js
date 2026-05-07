@@ -973,6 +973,21 @@ ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) =>
   }
 });
 
+ipcMain.handle("reload-session-data", async (event) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const currentProfile = storageAdapter.getCurrentProfile();
+    if (currentProfile && currentProfile.commune && currentProfile.profile) {
+      const profileData = await storageAdapter.getProfileData(currentProfile.commune, currentProfile.profile);
+      return { success: true, data: profileData };
+    }
+    return { success: true, data: {} };
+  } catch (error) {
+    console.error('❌ Error in reload-session-data handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("delete-profile", async (event, commune, profile) => {
   try {
     if (!storageAdapter) {initializeStorage();}
@@ -1205,12 +1220,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     });
     txn();
     
-    // Reindex tất cả các bảng sau khi import xong
     if (importedProfiles > 0) {
-      console.log('🔄 Reindexing database after profile import...');
       storageAdapter.db.reindexCommunes();
       storageAdapter.db.reindexProfiles();
-      console.log('✅ Database reindexed successfully');
     }
     
     await storageAdapter.write(data);
@@ -2580,12 +2592,9 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
       });
     }
     
-    // Reindex tất cả các bảng sau khi import xong
     if (imported > 0 || updated > 0) {
-      console.log('🔄 Reindexing database after Excel import...');
       storageAdapter.db.reindexCommunes();
       storageAdapter.db.reindexProfiles();
-      console.log('✅ Database reindexed successfully');
     }
     
     return { success: true, totalProfiles, imported: imported + updated, skipped};

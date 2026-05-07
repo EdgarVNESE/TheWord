@@ -112,8 +112,26 @@ function setFieldValue(field, value) {
 }
 
 function refreshAllReuseDropdowns() {
-  if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {window.sessionStorageManager.refreshCache();}
+  if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {
+    window.sessionStorageManager.refreshCache();
+  }
   
+  if (window.ipcRenderer) {
+    window.ipcRenderer.invoke('reload-session-data').then(() => {
+      if (window.sessionStorageManager && window.sessionStorageManager.refreshCache) {
+        window.sessionStorageManager.refreshCache();
+      }
+      updateDropdownsUI();
+    }).catch(err => {
+      console.error('Error reloading session data:', err);
+      updateDropdownsUI();
+    });
+  } else {
+    updateDropdownsUI();
+  }
+}
+
+function updateDropdownsUI() {
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
   const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');

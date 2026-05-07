@@ -695,8 +695,7 @@
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) { closeModal();}
         });
-        
-        // Event listener cho nút xuất Excel từng xã
+
         const exportBtns = document.querySelectorAll('.stat-export-btn');
         exportBtns.forEach(btn => {
           btn.addEventListener('click', async (e) => {
@@ -704,17 +703,12 @@
             e.preventDefault();
             const commune = btn.getAttribute('data-commune');
             
-            // Đóng modal stats trước
             overlay.remove();
             
-            // Delay một chút trước khi mở modal mới
-            setTimeout(async () => {
-              await this.showDateRangeModal([commune], false);
-            }, 100);
+            setTimeout(async () => { await this.showDateRangeModal([commune], false);}, 100);
           });
         });
         
-        // Event listener cho nút xuất tất cả
         const exportAllBtn = document.getElementById('exportAllBtn');
         if (exportAllBtn) {
           exportAllBtn.addEventListener('click', () => {
@@ -723,7 +717,6 @@
           });
         }
         
-        // Event listener cho nút nhập Excel
         const importExcelBtn = document.getElementById('importExcelBtn');
         if (importExcelBtn) {
           importExcelBtn.addEventListener('click', () => {
@@ -1458,8 +1451,6 @@
 
             if (result.success) {
               ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang cập nhật danh sách...');
-              
-              // Invalidate cache và reload từ database
               if (window.profileManager) {
                 window.profileManager.invalidateCache();
                 await window.profileManager.ensureCache();
@@ -1468,15 +1459,9 @@
               setTimeout(async () => {
                 ExcelLoadingModal.hide();
                 showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
-                
-                // Reload profiles từ database
                 this.loadProfiles();
                 this.renderProfileList();
-                
-                // Cập nhật profile indicator
-                if (window.updateProfileIndicator) {
-                  window.updateProfileIndicator();
-                }
+                if (window.updateProfileIndicator) {window.updateProfileIndicator();}
               }, 500);
             } else {
               ExcelLoadingModal.hide();

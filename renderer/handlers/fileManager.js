@@ -2,10 +2,8 @@
   const BaseModal = window.BaseModal;
   if (!BaseModal) {return;}
 
-  // Excel Loading Modal Helper Functions
   const ExcelLoadingModal = {
     show(message = 'Đang xử lý...', subtext = 'Vui lòng đợi trong giây lát') {
-      // Remove existing modal if any
       const existing = document.getElementById('excelLoadingModal');
       if (existing) existing.remove();
 
@@ -54,7 +52,6 @@
     }
   };
 
-  // Make it globally available
   window.ExcelLoadingModal = ExcelLoadingModal;
 
   class FileManager extends BaseModal {
@@ -1274,9 +1271,7 @@
 
     async exportExcelForCommune(commune, fileName, dateFrom, dateTo) {
       try {
-        // Show loading modal
         ExcelLoadingModal.show('Đang xuất Excel...', 'Đang xử lý dữ liệu hồ sơ');
-        
         const profiles = window.profileManager.getCommuneProfiles(commune);
         const metadata = window.profileManager.getProfileMetadata();
 

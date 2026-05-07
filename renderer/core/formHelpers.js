@@ -21,8 +21,6 @@ function sortLandTypeKeys(keys) {
 }
 
 const extractSuffix = (ph, pattern) => ph?.match(pattern)?.[2] || ph?.match(pattern)?.[1] || '';
-
-// Precise decimal calculation helper (supports up to 4 decimal places)
 const preciseCalc = {
   multiplier: 10000,
   add: (a, b) => (Math.round(a * preciseCalc.multiplier) + Math.round(b * preciseCalc.multiplier)) / preciseCalc.multiplier,
@@ -2444,8 +2442,6 @@ function setupAreaComparisonAutoUpdate() {
       return;
     }
     
-    // Fix floating point precision: convert to integers (multiply by 10000 for 4 decimal places)
-    // This handles up to 4 decimal places accurately
     const multiplier = 10000;
     const dtichInt = Math.round(dtichVal * multiplier);
     const sInt = Math.round(sVal * multiplier);

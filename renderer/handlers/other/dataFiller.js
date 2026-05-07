@@ -237,8 +237,6 @@ function fillAddressField(placeholder, addressString) {
   const wardInput = addressGroup.querySelector('input[data-level="ward"]');
   const villageInput = addressGroup.querySelector('input[data-level="village"]')
   if (!window.addressData) return;
-  
-  // Tìm tỉnh (phần tử cuối cùng)
   const provinceName = parts[parts.length - 1];
   const cleanProvinceName = provinceName.replace(/^(T\.|TP\.|Tỉnh|Thành phố)\s*/i, '').trim();
   const province = window.addressData.find(p => {
@@ -257,8 +255,7 @@ function fillAddressField(placeholder, addressString) {
   
   setTimeout(() => {
     if (parts.length < 2) return;
-    
-    // Tìm huyện/quận (phần tử có prefix "huyện|quận|thành phố|thị xã")
+  
     let wardName = null;
     let wardIndex = -1;
     for (let i = 0; i < parts.length - 1; i++) {
@@ -270,7 +267,6 @@ function fillAddressField(placeholder, addressString) {
       }
     }
     
-    // Nếu không tìm thấy prefix huyện/quận, tìm xã/phường (fallback cho địa chỉ 3 cấp)
     if (!wardName) {
       for (let i = 0; i < parts.length - 1; i++) {
         const part = parts[i];
@@ -282,42 +278,26 @@ function fillAddressField(placeholder, addressString) {
       }
     }
     
-    // Nếu vẫn không tìm thấy, fallback về logic cũ (phần tử thứ 2 từ cuối)
     if (!wardName && parts.length >= 2) {
       wardName = parts[parts.length - 2];
       wardIndex = parts.length - 2;
     }
     
     if (!wardName) return;
-    
-    // Tìm ward chính xác (bao gồm cả prefix để tránh nhầm lẫn giữa "xã Ea Kar" và "huyện Ea Kar")
     const ward = province.wards?.find(w => {
-      // So sánh chính xác tên đầy đủ (có prefix)
-      if (w.name.toLowerCase() === wardName.toLowerCase()) {
-        return true;
-      }
-      
-      // Nếu không match chính xác, thử clean prefix và so sánh
+      if (w.name.toLowerCase() === wardName.toLowerCase()) {return true;}
       const cleanWardName = wardName.replace(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
       const cleanWName = w.name.replace(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
-      
-      // Chỉ match nếu cả hai đều có cùng loại prefix (huyện với huyện, xã với xã)
       const wardPrefix = wardName.match(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i)?.[0] || '';
       const wPrefix = w.name.match(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i)?.[0] || '';
-      
       const wardPrefixType = wardPrefix.toLowerCase().replace(/\./g, '').trim();
       const wPrefixType = wPrefix.toLowerCase().replace(/\./g, '').trim();
-      
-      // Nhóm các prefix cùng loại
       const districtPrefixes = ['huyện', 'quận', 'thành phố', 'thị xã', 'tp', 'tx', 'h', 'q'];
       const wardPrefixes = ['xã', 'phường', 'thị trấn', 'tt', 'p', 'x'];
-      
       const wardIsDistrict = districtPrefixes.includes(wardPrefixType);
       const wIsDistrict = districtPrefixes.includes(wPrefixType);
       const wardIsWard = wardPrefixes.includes(wardPrefixType);
       const wIsWard = wardPrefixes.includes(wPrefixType);
-      
-      // Chỉ match nếu cùng loại prefix
       if ((wardIsDistrict && wIsDistrict) || (wardIsWard && wIsWard) || (!wardPrefix && !wPrefix)) {
         return cleanWName.toLowerCase().includes(cleanWardName.toLowerCase()) || cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
       }
@@ -332,25 +312,12 @@ function fillAddressField(placeholder, addressString) {
     wardInput.dispatchEvent(new Event('change', { bubbles: true }));
     if (wardInput._addressSetup) {wardInput._addressSetup.selectedWard = ward;}
     if (villageInput) {villageInput.disabled = false;}
-    
-    // Lấy tất cả phần KHÔNG phải huyện và tỉnh → ghép lại thành village
-    // Bao gồm: phần trước huyện + phần giữa huyện và tỉnh (xã nếu có)
     if (villageInput) {
       setTimeout(() => {
         const villageParts = [];
-        
-        // Thêm phần trước huyện (thôn/buôn)
-        for (let i = 0; i < wardIndex; i++) {
-          villageParts.push(parts[i]);
-        }
-        
-        // Thêm phần giữa huyện và tỉnh (xã nếu có)
-        for (let i = wardIndex + 1; i < parts.length - 1; i++) {
-          villageParts.push(parts[i]);
-        }
-        
+        for (let i = 0; i < wardIndex; i++) { villageParts.push(parts[i]);}
+        for (let i = wardIndex + 1; i < parts.length - 1; i++) { villageParts.push(parts[i]);}
         const fullAddress = villageParts.join(', ');
-        
         if (ward.villages && ward.villages.length > 0 && villageParts.length > 0) {
           const lastPart = villageParts[villageParts.length - 1] || '';
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
