@@ -20,174 +20,135 @@ function sortLandTypeKeys(keys) {
   });
 }
 
+const extractSuffix = (ph, pattern) => ph?.match(pattern)?.[2] || ph?.match(pattern)?.[1] || '';
+
+// Precise decimal calculation helper (supports up to 4 decimal places)
+const preciseCalc = {
+  multiplier: 10000,
+  add: (a, b) => (Math.round(a * preciseCalc.multiplier) + Math.round(b * preciseCalc.multiplier)) / preciseCalc.multiplier,
+  subtract: (a, b) => (Math.round(a * preciseCalc.multiplier) - Math.round(b * preciseCalc.multiplier)) / preciseCalc.multiplier,
+  multiply: (a, b) => (Math.round(a * preciseCalc.multiplier) * Math.round(b * preciseCalc.multiplier)) / (preciseCalc.multiplier * preciseCalc.multiplier),
+  divide: (a, b) => b === 0 ? 0 : (Math.round(a * preciseCalc.multiplier) / Math.round(b * preciseCalc.multiplier)),
+  sum: (numbers) => numbers.reduce((acc, n) => preciseCalc.add(acc, n), 0)
+};
 function cleanDecimalValue(value) {
-  if (!value || value === '') return '';
+  if (!value) return '';
   let cleaned = value.replace(/[^\d.,]/g, '').replace(/,/g, '.');
   const parts = cleaned.split('.');
-  if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
-  return cleaned;
+  return parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
 }
 
 function cleanNumberValue(value) {
-  if (!value || value === '') return '';
+  if (!value) return '';
   let cleaned = value.replace(/[^\d.,]/g, '');
-  const hasComma = cleaned.includes(',');
-  const hasDot = cleaned.includes('.');
-  if (hasComma && hasDot) {
-    const commaPos = cleaned.indexOf(',');
-    const dotPos = cleaned.indexOf('.');
-    if (commaPos < dotPos) {
-      cleaned = cleaned.replace(/,/g, '');
-    } else {
-      cleaned = cleaned.replace(/\./g, '');
-    }
-  }
+  const hasComma = cleaned.includes(','), hasDot = cleaned.includes('.');
+  if (hasComma && hasDot) cleaned = cleaned.indexOf(',') < cleaned.indexOf('.') ? cleaned.replace(/,/g, '') : cleaned.replace(/\./g, '');
   const parts = cleaned.split(/[.,]/);
   if (parts.length > 2) {
-    const separator = hasComma && !hasDot ? ',' : (hasDot && !hasComma ? '.' : (cleaned.indexOf(',') < cleaned.indexOf('.') ? '.' : ','));
-    cleaned = parts[0] + separator + parts.slice(1).join('');
+    const sep = hasComma && !hasDot ? ',' : hasDot && !hasComma ? '.' : cleaned.indexOf(',') < cleaned.indexOf('.') ? '.' : ',';
+    cleaned = parts[0] + sep + parts.slice(1).join('');
   }
   return cleaned;
 }
 
 function setupDecimalInputHandlers(el, onBlurCallback) {
-  const handleInput = (e) => {e.target.value = cleanDecimalValue(e.target.value);};
-  const handleBlur = (e) => {
-    let rawValue = cleanDecimalValue(e.target.value);
-    if (!rawValue || rawValue === '.') {e.target.value = ''; onBlurCallback?.(''); return;}
-    if (rawValue.endsWith('.')) rawValue = rawValue.slice(0, -1);
-    e.target.value = rawValue;
-    onBlurCallback?.(rawValue);
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("focus", handleInput);
-  el.addEventListener("blur", handleBlur);
+  el.addEventListener("input", (e) => e.target.value = cleanDecimalValue(e.target.value));
+  el.addEventListener("focus", (e) => e.target.value = cleanDecimalValue(e.target.value));
+  el.addEventListener("blur", (e) => {
+    let val = cleanDecimalValue(e.target.value);
+    if (!val || val === '.') { e.target.value = ''; onBlurCallback?.(''); return; }
+    if (val.endsWith('.')) val = val.slice(0, -1);
+    e.target.value = val;
+    onBlurCallback?.(val);
+  });
 }
 
 function setupNumberOnlyInput(el) {
-  const handleInput = (e) => {e.target.value = cleanNumberValue(e.target.value);};
-  const handleBlur = (e) => {
-    let rawValue = cleanNumberValue(e.target.value);
-    if (!rawValue || rawValue === '.' || rawValue === ',') {e.target.value = ''; return;}
-    if (rawValue.endsWith('.') || rawValue.endsWith(',')) {rawValue = rawValue.slice(0, -1);}
-    e.target.value = rawValue;
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("blur", handleBlur);
+  el.addEventListener("input", (e) => e.target.value = cleanNumberValue(e.target.value));
+  el.addEventListener("blur", (e) => {
+    let val = cleanNumberValue(e.target.value);
+    if (!val || val === '.' || val === ',') { e.target.value = ''; return; }
+    e.target.value = val.replace(/[.,]$/, '');
+  });
 }
 
 function setupNumericInput(el, maxLength) {
-  const handleInput = (e) => {
+  el.addEventListener("input", (e) => {
     const v = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, maxLength);
     if (e.target.value !== v) {
-      const pos = e.target.selectionStart - (e.target.value.length - v.length);
+      const pos = Math.max(0, e.target.selectionStart - (e.target.value.length - v.length));
       e.target.value = v;
-      e.target.selectionStart = e.target.selectionEnd = Math.max(0, pos);
+      e.target.selectionStart = e.target.selectionEnd = pos;
     }
-  };
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, maxLength);
-    document.execCommand("insertText", false, text);
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("paste", handlePaste);
-}
-
-function setInputValidation(el, isValid, message) {
-  if (isValid) {
-    el.style.borderColor = '';
-    el.style.borderWidth = '';
-    el.title = '';
-  } else {
-    el.style.borderColor = '#dc3545';
-    el.style.borderWidth = '2px';
-    el.title = message;
-  }
-}
-
-function setInputWarning(el, message) { el.style.borderColor = '#ffa500'; el.title = message;}
-function clearInputStyle(el) {el.style.borderColor = ''; el.title = '';}
-function isValidEmail(email) {return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
-function setupCCCDInput(el) {
-  const handleInput = (e) => {
-    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 12);
-    e.target.value = value;
-    if (value.length > 0 && !window.REGEX.CCCD_PATTERN.test(value)) {
-      setInputWarning(e.target, 'CCCD phải là 9 hoặc 12 số');
-    } else {
-      clearInputStyle(e.target);
-    }
-  };
-  const handleFocus = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
-  const handleBlur = (e) => {
-    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 12);
-    if (!value) return;
-    if (!window.REGEX.CCCD_PATTERN.test(value)) {
-      setInputValidation(e.target, false, 'CCCD phải là 9 hoặc 12 số');
-      return;
-    }
-    e.target.value = window.formatCCCD?.(value) || value;
-    clearInputStyle(e.target);
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("focus", handleFocus);
-  el.addEventListener("blur", handleBlur);
+  });
   el.addEventListener("paste", (e) => {
     e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, 12);
-    document.execCommand("insertText", false, text);
+    document.execCommand("insertText", false, window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, maxLength));
+  });
+}
+
+const setInputValidation = (el, isValid, msg) => {
+  el.style.borderColor = isValid ? '' : '#dc3545';
+  el.style.borderWidth = isValid ? '' : '2px';
+  el.title = isValid ? '' : msg;
+};
+const setInputWarning = (el, msg) => { el.style.borderColor = '#ffa500'; el.title = msg; };
+const clearInputStyle = (el) => { el.style.borderColor = ''; el.title = ''; };
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+function setupCCCDInput(el) {
+  const clean = (v) => window.REGEX_HELPERS.removeNonDigits(v).slice(0, 12);
+  el.addEventListener("input", (e) => {
+    const val = clean(e.target.value);
+    e.target.value = val;
+    val.length > 0 && !window.REGEX.CCCD_PATTERN.test(val) ? setInputWarning(e.target, 'CCCD phải là 9 hoặc 12 số') : clearInputStyle(e.target);
+  });
+  el.addEventListener("focus", (e) => e.target.value = clean(e.target.value));
+  el.addEventListener("blur", (e) => {
+    const val = clean(e.target.value);
+    if (!val) return;
+    if (!window.REGEX.CCCD_PATTERN.test(val)) { setInputValidation(e.target, false, 'CCCD phải là 9 hoặc 12 số'); return; }
+    e.target.value = window.formatCCCD?.(val) || val;
+    clearInputStyle(e.target);
+  });
+  el.addEventListener("paste", (e) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, clean((e.clipboardData || window.clipboardData).getData("text")));
   });
 }
 
 function setupPhoneInput(el) {
-  const handleInput = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);};
-  const handleFocus = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
-  const handleBlur = (e) => {
-    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value).slice(0, 10);
-    if (!value) return;
-    e.target.value = (window.REGEX.PHONE_PATTERN.test(value) && window.formatPhoneNumber) ? window.formatPhoneNumber(value) || value : value;
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("focus", handleFocus);
-  el.addEventListener("blur", handleBlur);
+  const clean = (v) => window.REGEX_HELPERS.removeNonDigits(v).slice(0, 10);
+  el.addEventListener("input", (e) => e.target.value = clean(e.target.value));
+  el.addEventListener("focus", (e) => e.target.value = clean(e.target.value));
+  el.addEventListener("blur", (e) => {
+    const val = clean(e.target.value);
+    if (val) e.target.value = window.REGEX.PHONE_PATTERN.test(val) && window.formatPhoneNumber ? window.formatPhoneNumber(val) || val : val;
+  });
   el.addEventListener("paste", (e) => {
     e.preventDefault();
-    const text = window.REGEX_HELPERS.removeNonDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, 10);
-    document.execCommand("insertText", false, text);
+    document.execCommand("insertText", false, clean((e.clipboardData || window.clipboardData).getData("text")));
   });
 }
 
 function setupMSTInput(el) {
-  const getRawValue = (value) => window.REGEX_HELPERS.removeNonDigits(value).slice(0, 13);
-  const handleInput = (e) => {
-    let rawValue = getRawValue(e.target.value);
-    e.target.value = rawValue;
-    if (rawValue.length > 0 && !window.REGEX.MST_PATTERN.test(rawValue)) {
-      setInputWarning(e.target, 'MST phải là 10, 12 hoặc 13 số');
-    } else {
-      clearInputStyle(e.target);
-    }
-  };
-
-  const handleBlur = (e) => {
-    let rawValue = getRawValue(e.target.value);
-    if (!rawValue) return;
-    if (!window.REGEX.MST_PATTERN.test(rawValue)) {
-      setInputValidation(e.target, false, 'MST phải là 10, 12 hoặc 13 số');
-      e.target.value = rawValue;
-      return;
-    }
-    e.target.value = window.formatMST?.(rawValue) || rawValue;
+  const clean = (v) => window.REGEX_HELPERS.removeNonDigits(v).slice(0, 13);
+  el.addEventListener("input", (e) => {
+    const val = clean(e.target.value);
+    e.target.value = val;
+    val.length > 0 && !window.REGEX.MST_PATTERN.test(val) ? setInputWarning(e.target, 'MST phải là 10, 12 hoặc 13 số') : clearInputStyle(e.target);
+  });
+  el.addEventListener("focus", (e) => e.target.value = clean(e.target.value));
+  el.addEventListener("blur", (e) => {
+    const val = clean(e.target.value);
+    if (!val) return;
+    if (!window.REGEX.MST_PATTERN.test(val)) { setInputValidation(e.target, false, 'MST phải là 10, 12 hoặc 13 số'); return; }
+    e.target.value = window.formatMST?.(val) || val;
     clearInputStyle(e.target);
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("focus", (e) => e.target.value = getRawValue(e.target.value));
-  el.addEventListener("blur", handleBlur);
+  });
   el.addEventListener("paste", (e) => {
     e.preventDefault();
-    const text = getRawValue((e.clipboardData || window.clipboardData).getData("text"));
-    document.execCommand("insertText", false, text);
+    document.execCommand("insertText", false, clean((e.clipboardData || window.clipboardData).getData("text")));
   });
 }
 
@@ -201,50 +162,30 @@ function setupEmailInput(el) {
   });
 }
 
+const setupUppercaseInput = (el, updateCallback) => {
+  el.addEventListener("input", (e) => {
+    const start = e.target.selectionStart, end = e.target.selectionEnd, upper = e.target.value.toUpperCase();
+    if (e.target.value !== upper) {
+      e.target.value = upper;
+      try { e.target.selectionStart = start; e.target.selectionEnd = end; } catch {}
+    }
+    updateCallback?.(upper);
+  });
+};
+
 function setupNameInput(el) {
   const ph = el.getAttribute('data-ph');
-  el.addEventListener("input", (e) => {
-    const input = e.target;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const upper = input.value.toUpperCase();
-    if (input.value !== upper) {
-      input.value = upper;
-      try {
-        input.selectionStart = start;
-        input.selectionEnd = end;
-      } catch (err) {}
-    }
-  });
   const nameMatch = ph?.match(/^Name(\d+)$/);
-  if (nameMatch) {
-    const nameTKey = `NameT${nameMatch[1]}`;
-    const updateNameT = (value) => {
-      const nameTField = document.querySelector(`[data-ph="${nameTKey}"]`);
-      if (nameTField) {
-        nameTField.value = (value && window.toTitleCase) ? window.toTitleCase(value) : '';
-      }
-    };
-    el.addEventListener('input', (e) => updateNameT(e.target.value.trim()));
-    el.addEventListener('blur', (e) => updateNameT(e.target.value.trim()));
-  }
+  const updateNameT = nameMatch ? (val) => {
+    const field = document.querySelector(`[data-ph="NameT${nameMatch[1]}"]`);
+    if (field) field.value = val && window.toTitleCase ? window.toTitleCase(val) : '';
+  } : null;
+  
+  setupUppercaseInput(el, updateNameT ? (v) => updateNameT(v.trim()) : null);
+  if (updateNameT) el.addEventListener('blur', (e) => updateNameT(e.target.value.trim()));
 }
 
-function setupDiaChiInput(el) {
-  el.addEventListener("input", (e) => {
-    const input = e.target;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const upper = input.value.toUpperCase();
-    if (input.value !== upper) {
-      input.value = upper;
-      try {
-        input.selectionStart = start;
-        input.selectionEnd = end;
-      } catch (err) {}
-    }
-  });
-}
+function setupDiaChiInput(el) { setupUppercaseInput(el); }
 
 function setupEditableSelectInput(textarea) {
   const wrapper = textarea.closest('.editable-select-wrapper');
@@ -463,115 +404,80 @@ function setupCustomSelectInput(input) {
   }
 }
 
+const getOrCreateHiddenField = (key) => {
+  let field = document.querySelector(`[data-ph="${key}"]`);
+  if (!field) {
+    field = document.createElement('input');
+    field.type = 'hidden';
+    field.setAttribute('data-ph', key);
+    field.className = 'input-field';
+    document.body.appendChild(field);
+  }
+  return field;
+};
+
 function setupCurrencyLikeInput(el, textKey) {
-  const handleInput = (e) => {e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value);};
-  const handleBlur = (e) => {
-    let value = window.REGEX_HELPERS.removeNonDigits(e.target.value);
+  el.addEventListener("input", (e) => e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value));
+  el.addEventListener("focus", (e) => e.target.value = window.REGEX_HELPERS.removeNonDigits(e.target.value));
+  el.addEventListener("blur", (e) => {
+    const val = window.REGEX_HELPERS.removeNonDigits(e.target.value);
     const textField = document.querySelector(`[data-ph="${textKey}"]`);
-    if (!value) {if (textField) textField.value = ""; return;}
-    e.target.value = window.formatWithCommas?.(value) || value;
-    if (window.numberToVietnameseWords) {
-      const moneyText = window.numberToVietnameseWords(value);
-      if (textField && moneyText) {textField.value = moneyText;}
+    if (!val) { if (textField) textField.value = ""; return; }
+    e.target.value = window.formatWithCommas?.(val) || val;
+    if (window.numberToVietnameseWords && textField) {
+      const text = window.numberToVietnameseWords(val);
+      if (text) textField.value = text;
     }
-  };
-  el.addEventListener("input", handleInput);
-  el.addEventListener("focus", handleInput);
-  el.addEventListener("blur", handleBlur);
+  });
 }
 
 function setupCurrencyInput(el) {
   const ph = el.getAttribute('data-ph');
   const textKey = `${ph}TXT`;
-  let textField = document.querySelector(`[data-ph="${textKey}"]`);
-  if (!textField) {
-    textField = document.createElement('input');
-    textField.type = 'hidden';
-    textField.setAttribute('data-ph', textKey);
-    textField.className = 'input-field';
-    document.body.appendChild(textField);
-  }
-  
+  getOrCreateHiddenField(textKey);
   setupCurrencyLikeInput(el, textKey);
+  
   const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const fieldDef = phMapping[ph];
-  if (fieldDef && fieldDef.aliases) {
-    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
-    const suffix = match ? match[2] : '';
+  if (fieldDef?.aliases) {
+    const suffix = ph.match(/^([A-Za-z_]+?)(\d*)$/)?.[2] || '';
     const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-    let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
-    if (!aliasTextField) {
-      aliasTextField = document.createElement('input');
-      aliasTextField.type = 'hidden';
-      aliasTextField.setAttribute('data-ph', aliasTextKey);
-      aliasTextField.className = 'input-field';
-      document.body.appendChild(aliasTextField);
-    }
-    el.addEventListener('blur', () => {if (textField && aliasTextField) {aliasTextField.value = textField.value;}});
+    const aliasTextField = getOrCreateHiddenField(aliasTextKey);
+    const textField = document.querySelector(`[data-ph="${textKey}"]`);
+    el.addEventListener('blur', () => { if (textField && aliasTextField) aliasTextField.value = textField.value; });
   }
 }
 
 function setupMoneyInput(el) {
-  const ph = el.getAttribute('data-ph');
-  const match = ph?.match(/^Money(\d*)$/);
-  const suffix = match ? match[1] : '';
-  const moneyTextKey = suffix ? `MoneyText${suffix}` : 'MoneyText';
-  setupCurrencyLikeInput(el, moneyTextKey);
+  const suffix = el.getAttribute('data-ph')?.match(/^Money(\d*)$/)?.[1] || '';
+  setupCurrencyLikeInput(el, suffix ? `MoneyText${suffix}` : 'MoneyText');
 }
 
 function setupCompassInput(el) {
   const ph = el.getAttribute('data-ph');
   const textKey = `${ph}TXT`;
-  let textField = document.querySelector(`[data-ph="${textKey}"]`);
-  if (!textField) {
-    textField = document.createElement('input');
-    textField.type = 'hidden';
-    textField.setAttribute('data-ph', textKey);
-    textField.className = 'input-field';
-    document.body.appendChild(textField);
-  }
+  const textField = getOrCreateHiddenField(textKey);
   
   setupDecimalInputHandlers(el, (value) => {
-    if (value && window.numberToAreaWords) {
-      const areaText = window.numberToAreaWords(value);
-      if (areaText) {textField.value = areaText;}
-    } else {
-      textField.value = '';
-    }
+    textField.value = value && window.numberToAreaWords ? window.numberToAreaWords(value) || '' : '';
     
     const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
     const fieldDef = phMapping[ph];
-    if (fieldDef && fieldDef.aliases) {
-      const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
-      const suffix = match ? match[2] : '';
-      const aliasTextKey = `${fieldDef.aliases}${suffix}TXT`;
-      let aliasTextField = document.querySelector(`[data-ph="${aliasTextKey}"]`);
-      if (!aliasTextField) {
-        aliasTextField = document.createElement('input');
-        aliasTextField.type = 'hidden';
-        aliasTextField.setAttribute('data-ph', aliasTextKey);
-        aliasTextField.className = 'input-field';
-        document.body.appendChild(aliasTextField);
-      }
+    if (fieldDef?.aliases) {
+      const suffix = ph.match(/^([A-Za-z_]+?)(\d*)$/)?.[2] || '';
+      const aliasTextField = getOrCreateHiddenField(`${fieldDef.aliases}${suffix}TXT`);
       aliasTextField.value = textField.value;
     }
   });
 }
 
 function setupSFieldInput(el) {
-  const ph = el.getAttribute('data-ph');
-  const match = ph?.match(/^S(\d*)$/);
-  const suffix = match ? match[1] : '';
+  const suffix = el.getAttribute('data-ph')?.match(/^S(\d*)$/)?.[1] || '';
   const sTextKey = suffix ? `S_Text${suffix}` : 'S_Text';
-  setupDecimalInputHandlers(el, (rawValue) => {
-    const sTextField = document.querySelector(`[data-ph="${sTextKey}"]`);
-    if (!sTextField) return;
-    if (!rawValue) {sTextField.value = ""; return;}
-    const numericValue = parseFloat(rawValue);
-    if (!isNaN(numericValue)) {
-      const sText = window.numberToAreaWords?.(rawValue) || "";
-      if (sText) sTextField.value = sText;
-    }
+  setupDecimalInputHandlers(el, (val) => {
+    const field = document.querySelector(`[data-ph="${sTextKey}"]`);
+    if (!field) return;
+    field.value = val && !isNaN(parseFloat(val)) ? window.numberToAreaWords?.(val) || "" : "";
   });
 }
 
@@ -954,8 +860,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const filterProvinces = (query) => window.addressData?.filter(p => p.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => w.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => v.toLowerCase().includes(query.toLowerCase())) || [];
-  
-  // Helper function chung cho việc set value từ dropdown
   const setInputValueFromDropdown = (input, value, onComplete) => {
     input._programmaticChange = true;
     input.value = '';
@@ -966,8 +870,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       if (onComplete) onComplete();
     }, 0);
   };
-  
-  // Helper function chung cho input event listener
+
   const createInputHandler = (input, handler) => {
     input._selectedFromDropdown = false;
     input._programmaticChange = false;
@@ -1475,14 +1378,16 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
   return { updateDropdown, handleKeydown, getSelectedIndex: () => selectedIndex };
 }
 
-function setupLandTypeDetailInput(container, inputId) {
+function setupLandTypeTagInput(container, inputId, hasLocation) {
   const typeInput = document.getElementById(`${inputId}_type`);
-  const locationInput = document.getElementById(`${inputId}_location`);
+  const locationInput = hasLocation ? document.getElementById(`${inputId}_location`) : null;
   const areaInput = document.getElementById(`${inputId}_area`);
   const dropdown = document.getElementById(`${inputId}_dropdown`);
   const addBtn = document.getElementById(`${inputId}_addBtn`);
   const tagsWrapper = document.getElementById(`${inputId}_tags`);
-  if (!typeInput || !locationInput || !areaInput || !dropdown || !addBtn || !tagsWrapper) return;
+  
+  if (!typeInput || !areaInput || !dropdown || !addBtn || !tagsWrapper || (hasLocation && !locationInput)) return;
+  
   let tags = [];
   let currentTagIndex = -1;
   const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {
@@ -1492,61 +1397,69 @@ function setupLandTypeDetailInput(container, inputId) {
     setTimeout(() => nextFocus?.focus(), 50);
   });
 
-  function showAllInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    inputWrapper?.classList.add('show');
-    if (locationWrapper) locationWrapper.style.display = 'block';
-    if (areaWrapper) areaWrapper.style.display = 'block';
-    addBtn.style.display = 'inline-flex';
-  }
+  const toggleWrapper = (wrapperId, show) => {
+    const wrapper = document.getElementById(wrapperId);
+    if (wrapper) wrapper.style.display = show ? 'block' : 'none';
+  };
 
-  function hideExtraInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const locationWrapper = document.getElementById(`${inputId}_location_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    inputWrapper?.classList.add('show');
-    if (locationWrapper) locationWrapper.style.display = 'none';
-    if (areaWrapper) areaWrapper.style.display = 'none';
+  const showAllInputs = () => {
+    document.getElementById(`${inputId}_input_wrapper`)?.classList.add('show');
+    if (hasLocation) toggleWrapper(`${inputId}_location_wrapper`, true);
+    toggleWrapper(`${inputId}_area_wrapper`, true);
+    addBtn.style.display = 'inline-flex';
+  };
+
+  const hideExtraInputs = () => {
+    document.getElementById(`${inputId}_input_wrapper`)?.classList.add('show');
+    if (hasLocation) toggleWrapper(`${inputId}_location_wrapper`, false);
+    toggleWrapper(`${inputId}_area_wrapper`, false);
     addBtn.style.display = 'none';
-    locationInput.value = '';
+    if (locationInput) locationInput.value = '';
     areaInput.value = '';
     typeInput.value = '';
     currentTagIndex = -1;
     document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
-  }
+  };
 
-  function renderTags() {
+  const renderTags = () => {
     tagsWrapper.innerHTML = '';
     tags.forEach((tag, idx) => {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
+      
       const codeSpan = document.createElement('span');
       codeSpan.className = 'tag-code';
       codeSpan.textContent = tag.code;
-      const locationSpan = document.createElement('span');
-      locationSpan.className = 'tag-location';
-      locationSpan.textContent = tag.location ? ` - Vị trí ${tag.location}` : '';
-      const areaSpan = document.createElement('span');
-      areaSpan.className = 'tag-area';
-      areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';
+      tagEl.appendChild(codeSpan);
+      
+      if (hasLocation && tag.location) {
+        const locationSpan = document.createElement('span');
+        locationSpan.className = 'tag-location';
+        locationSpan.textContent = ` - Vị trí ${tag.location}`;
+        tagEl.appendChild(locationSpan);
+      }
+      
+      if (tag.area) {
+        const areaSpan = document.createElement('span');
+        areaSpan.className = 'tag-area';
+        areaSpan.textContent = ` - ${tag.area}m²`;
+        tagEl.appendChild(areaSpan);
+      }
+      
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'tag-delete';
       deleteBtn.innerHTML = '×';
       deleteBtn.title = 'Xóa';
       deleteBtn.onclick = (e) => {e.stopPropagation(); tags.splice(idx, 1); renderTags(); updateHiddenValue();};
-      tagEl.appendChild(codeSpan);
-      tagEl.appendChild(locationSpan);
-      tagEl.appendChild(areaSpan);
       tagEl.appendChild(deleteBtn);
+      
       tagEl.onclick = (e) => {
         if (e.target === deleteBtn || e.target.parentElement === deleteBtn) return;
         currentTagIndex = idx;
         showAllInputs();
         typeInput.value = tag.code;
-        locationInput.value = tag.location || '';
+        if (locationInput) locationInput.value = tag.location || '';
         areaInput.value = tag.area || '';
         typeInput.focus();
         dropdownHelper.updateDropdown(tag.code, tags.map(t => t.code));
@@ -1556,237 +1469,112 @@ function setupLandTypeDetailInput(container, inputId) {
       tagsWrapper.appendChild(tagEl);
     });
     updateHiddenValue();
-  }
+  };
 
-  function updateHiddenValue() {
+  const updateHiddenValue = () => {
     const hiddenInput = document.getElementById(inputId);
     if (!hiddenInput) return;
-    hiddenInput.value = tags.length === 0 ? '' : tags.map(t => `${t.code}|${t.location || ''}|${t.area || ''}`).join(';');
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(t => 
+      hasLocation ? `${t.code}|${t.location || ''}|${t.area || ''}` : `${t.code}|${t.area || ''}`
+    ).join(';');
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+  };
+
+  const nextInput = hasLocation ? locationInput : areaInput;
   typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
   typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
-  typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, locationInput);});
+  typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, nextInput);});
+  
   dropdown.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (e.target.classList.contains('suggestion-item')) {
-      const key = e.target.dataset.key;
-      typeInput.value = key;
+      typeInput.value = e.target.dataset.key;
       dropdown.style.display = 'none';
       showAllInputs();
-      setTimeout(() => locationInput.focus(), 50);
+      setTimeout(() => nextInput.focus(), 50);
     }
   });
-  locationInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      areaInput.focus();
-    }
-  });
+  
+  if (locationInput) {
+    locationInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {e.preventDefault(); areaInput.focus();}
+    });
+  }
+  
   areaInput.addEventListener('input', (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
     const parts = value.split('.');
     if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
     e.target.value = value;
   });
-  areaInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addBtn.click();
-    }
-  });
+  areaInput.addEventListener('keydown', (e) => {if (e.key === 'Enter') {e.preventDefault(); addBtn.click();}});
+
   addBtn.addEventListener('click', () => {
     const code = typeInput.value.trim().toUpperCase();
-    const location = locationInput.value.trim();
+    const location = locationInput?.value.trim() || '';
     const area = areaInput.value.trim();
     if (!code) {typeInput.focus(); return;}
+    
+    const tag = hasLocation ? { code, location, area } : { code, area };
     if (currentTagIndex >= 0) {
-      tags[currentTagIndex] = { code, location, area };
+      tags[currentTagIndex] = tag;
       currentTagIndex = -1;
     } else {
-      tags.push({ code, location, area });
+      tags.push(tag);
     }
     renderTags();
     hideExtraInputs();
     dropdown.style.display = 'none';
   });
 
-  const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
-  document.addEventListener('click', handleClickOutside);
+  document.addEventListener('click', (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';});
+  
   const hiddenInput = document.getElementById(inputId);
   if (hiddenInput?.value) {
     hiddenInput.value.trim().split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
-      const [code, location, area] = part.split('|');
-      if (code) {tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });}
+      const parts = part.split('|');
+      if (parts[0]) {
+        const tag = hasLocation 
+          ? { code: parts[0].trim(), location: parts[1]?.trim() || '', area: parts[2]?.trim() || '' }
+          : { code: parts[0].trim(), area: parts[1]?.trim() || '' };
+        tags.push(tag);
+      }
     });
     renderTags();
   }
 
-  container.reloadLandTypeDetailValue = function() {
+  const reloadFn = function() {
     tags.length = 0;
     const currentValue = hiddenInput.value.trim();
     if (currentValue) {
       currentValue.split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
-        const [code, location, area] = part.split('|');
-        if (code) {tags.push({ code: code.trim(), location: location?.trim() || '', area: area?.trim() || '' });}
-      });
-    }
-    renderTags();
-    locationInput.value = '';
-    areaInput.value = '';
-    typeInput.value = '';
-    currentTagIndex = -1;
-  };
-}
-
-function setupLandTypeSizeInput(container, inputId) {
-  const typeInput = document.getElementById(`${inputId}_type`);
-  const areaInput = document.getElementById(`${inputId}_area`);
-  const dropdown = document.getElementById(`${inputId}_dropdown`);
-  const addBtn = document.getElementById(`${inputId}_addBtn`);
-  const tagsWrapper = document.getElementById(`${inputId}_tags`);
-  if (!typeInput || !areaInput || !dropdown || !addBtn || !tagsWrapper) return;
-  let tags = [];
-  let currentTagIndex = -1;
-  const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {
-    typeInput.value = key;
-    dropdown.style.display = 'none';
-    showAllInputs();
-    setTimeout(() => nextFocus?.focus(), 50);
-  });
-
-  function showAllInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    inputWrapper?.classList.add('show');
-    if (areaWrapper) areaWrapper.style.display = 'block';
-    addBtn.style.display = 'inline-flex';
-  }
-
-  function hideExtraInputs() {
-    const inputWrapper = document.getElementById(`${inputId}_input_wrapper`);
-    const areaWrapper = document.getElementById(`${inputId}_area_wrapper`);
-    inputWrapper?.classList.add('show');
-    if (areaWrapper) areaWrapper.style.display = 'none';
-    addBtn.style.display = 'none';
-    areaInput.value = '';
-    typeInput.value = '';
-    currentTagIndex = -1;
-    document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
-  }
-
-  function renderTags() {
-    tagsWrapper.innerHTML = '';
-    tags.forEach((tag, idx) => {
-      const tagEl = document.createElement('div');
-      tagEl.className = 'land-type-tag';
-      tagEl.dataset.tagIndex = idx;
-      const codeSpan = document.createElement('span');
-      codeSpan.className = 'tag-code';
-      codeSpan.textContent = tag.code;
-      const areaSpan = document.createElement('span');
-      areaSpan.className = 'tag-area';
-      areaSpan.textContent = tag.area ? ` - ${tag.area}m²` : '';
-      const deleteBtn = document.createElement('button');
-      deleteBtn.className = 'tag-delete';
-      deleteBtn.innerHTML = '×';
-      deleteBtn.title = 'Xóa';
-      deleteBtn.onclick = (e) => {e.stopPropagation(); tags.splice(idx, 1); renderTags(); updateHiddenValue();};
-      tagEl.appendChild(codeSpan);
-      tagEl.appendChild(areaSpan);
-      tagEl.appendChild(deleteBtn);
-      tagEl.onclick = (e) => {
-        if (e.target === deleteBtn || e.target.parentElement === deleteBtn) return;
-        currentTagIndex = idx;
-        showAllInputs();
-        typeInput.value = tag.code;
-        areaInput.value = tag.area || '';
-        typeInput.focus();
-        dropdownHelper.updateDropdown(tag.code, tags.map(t => t.code));
-        document.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
-        tagEl.classList.add('editing');
-      };
-      tagsWrapper.appendChild(tagEl);
-    });
-    updateHiddenValue();
-  }
-
-  function updateHiddenValue() {
-    const hiddenInput = document.getElementById(inputId);
-    if (!hiddenInput) return;
-    hiddenInput.value = tags.length === 0 ? '' : tags.map(t => `${t.code}|${t.area || ''}`).join(';');
-    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
-  typeInput.addEventListener('input', (e) => {dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));});
-  typeInput.addEventListener('focus', () => {dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));});
-  typeInput.addEventListener('keydown', (e) => {dropdownHelper.handleKeydown(e, areaInput);});
-  dropdown.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.target.classList.contains('suggestion-item')) {
-      const key = e.target.dataset.key;
-      typeInput.value = key;
-      dropdown.style.display = 'none';
-      showAllInputs();
-      setTimeout(() => areaInput.focus(), 50);
-    }
-  });
-
-  areaInput.addEventListener('input', (e) => {
-    let value = e.target.value.replace(/[^\d.]/g, '');
-    const parts = value.split('.');
-    if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
-    e.target.value = value;
-  });
-
-  areaInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') {e.preventDefault(); addBtn.click();}});
-
-  addBtn.addEventListener('click', () => {
-    const code = typeInput.value.trim().toUpperCase();
-    const area = areaInput.value.trim();
-    if (!code) {typeInput.focus(); return;}
-    if (currentTagIndex >= 0) {
-      tags[currentTagIndex] = { code, area };
-      currentTagIndex = -1;
-    } else {
-      tags.push({ code, area });
-    }
-    renderTags();
-    hideExtraInputs();
-    dropdown.style.display = 'none';
-  });
-
-  const handleClickOutside = (e) => {if (!container.contains(e.target)) dropdown.style.display = 'none';};
-  document.addEventListener('click', handleClickOutside);
-  const hiddenInput = document.getElementById(inputId);
-  if (hiddenInput?.value) {
-    hiddenInput.value.trim().split(';').map(p => p.trim()).filter(Boolean).forEach(part => {
-      const [code, area] = part.split('|');
-      if (code) {tags.push({ code: code.trim(), area: area?.trim() || '' });}
-    });
-    renderTags();
-  }
-  container.reloadLandTypeSizeValue = function() {
-    tags.length = 0;
-    const currentValue = hiddenInput.value.trim();
-    if (currentValue) {
-    const parts = currentValue.split(';').map(p => p.trim()).filter(Boolean);
-      parts.forEach(part => {
-        const [code, area] = part.split('|');
-        if (code) {
-          tags.push({ code: code.trim(), area: area?.trim() || '' });
+        const parts = part.split('|');
+        if (parts[0]) {
+          const tag = hasLocation 
+            ? { code: parts[0].trim(), location: parts[1]?.trim() || '', area: parts[2]?.trim() || '' }
+            : { code: parts[0].trim(), area: parts[1]?.trim() || '' };
+          tags.push(tag);
         }
       });
     }
     renderTags();
+    if (locationInput) locationInput.value = '';
     areaInput.value = '';
     typeInput.value = '';
     currentTagIndex = -1;
   };
+  
+  container[hasLocation ? 'reloadLandTypeDetailValue' : 'reloadLandTypeSizeValue'] = reloadFn;
+}
+
+function setupLandTypeDetailInput(container, inputId) {
+  setupLandTypeTagInput(container, inputId, true);
+}
+
+function setupLandTypeSizeInput(container, inputId) {
+  setupLandTypeTagInput(container, inputId, false);
 }
 
 window.debugPerformance = function() {
@@ -2584,75 +2372,50 @@ window.setupCustomSelectInput = setupCustomSelectInput;
 
 function setupTongStAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLO'];
+  const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/;
+  
   function updateTongSt(suffix) {
-    const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
-    const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
-    if (!tongStInput) return;
-    let total = 0;
-    let hasAnyValue = false;
+    const input = document.querySelector(`[data-ph="${suffix ? `Tong_st${suffix}` : 'Tong_st'}"]`);
+    if (!input) return;
     
-    slFields.forEach(field => {
-      const fieldKey = suffix ? `${field}${suffix}` : field;
-      const input = document.querySelector(`[data-ph="${fieldKey}"]`);
-      
-      if (input && input.value) {
-        const value = parseFloat(String(input.value).replace(/,/g, '.')) || 0;
-        if (value > 0) {
-          total += value;
-          hasAnyValue = true;
-        }
+    const values = [];
+    slFields.forEach(f => {
+      const el = document.querySelector(`[data-ph="${suffix ? f + suffix : f}"]`);
+      if (el?.value) {
+        const v = parseFloat(String(el.value).replace(/,/g, '.')) || 0;
+        if (v > 0) values.push(v);
       }
     });
     
-    if (hasAnyValue && total > 0) {
-      tongStInput.value = total.toString();
-      tongStInput.dispatchEvent(new Event('input', { bubbles: true }));
+    if (values.length === 0) {
+      input.value = '';
     } else {
-      tongStInput.value = '';
+      const total = preciseCalc.sum(values);
+      input.value = total.toString();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
   
-  document.addEventListener('input', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
-    if (match) {
-      const suffix = match[2] || '';
-      setTimeout(() => updateTongSt(suffix), 0);
-    }
-  });
+  const handleInput = (e) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    const suffix = extractSuffix(ph, slPattern);
+    if (ph?.match(slPattern)) setTimeout(() => updateTongSt(suffix), 0);
+  };
   
-  addTrackedDocumentListener('blur', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
-    if (match) {
-      const suffix = match[2] || '';
-      updateTongSt(suffix);
-    }
-  }, true);
+  document.addEventListener('input', handleInput);
+  addTrackedDocumentListener('blur', handleInput, true);
 
-  function recalculateAllTongSt() {
-    const allInputs = document.querySelectorAll('input[data-ph]');
+  function recalculateAll() {
     const suffixes = new Set();
-    allInputs.forEach(input => {
-      const ph = input.getAttribute('data-ph');
-      if (!ph) return;
-      const match = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/);
-      if (match) {
-        const suffix = match[2] || '';
-        suffixes.add(suffix);
-      }
+    document.querySelectorAll('input[data-ph]').forEach(el => {
+      const ph = el.getAttribute('data-ph');
+      if (ph?.match(slPattern)) suffixes.add(extractSuffix(ph, slPattern));
     });
-    suffixes.forEach(suffix => updateTongSt(suffix));
+    suffixes.forEach(updateTongSt);
   }
 
-  window.addEventListener('form-rendered', recalculateAllTongSt);
-  window.addEventListener('subgroup-added', recalculateAllTongSt);
-  window.addEventListener('data-filled', recalculateAllTongSt);
-  setTimeout(recalculateAllTongSt, 100);
+  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => window.addEventListener(e, recalculateAll));
+  setTimeout(recalculateAll, 100);
 }
 
 if (document.readyState === 'loading') {
@@ -2664,112 +2427,70 @@ if (document.readyState === 'loading') {
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
 
 function setupAreaComparisonAutoUpdate() {
-  function compareAndUpdateAreas(suffix) {
-    const dtichDatCKey = suffix ? `DTich_dat_c${suffix}` : 'DTich_dat_c';
-    const sKey = suffix ? `S${suffix}` : 'S';
-    const tangGiamDTKey = suffix ? `Tang_giamDT${suffix}` : 'Tang_giamDT';
-    const dtichTgiamKey = suffix ? `DTich_Tgiam${suffix}` : 'DTich_Tgiam';
+  const dtichPattern = /^DTich_dat_c(\d*)$/;
+  const sPattern = /^S(\d*)$/;
+  
+  const compareAndUpdateAreas = (suffix) => {
+    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
+    const [dtichDatC, s, tangGiamDT, dtichTgiam] = ['DTich_dat_c', 'S', 'Tang_giamDT', 'DTich_Tgiam'].map(getField);
     
-    const dtichDatCInput = document.querySelector(`[data-ph="${dtichDatCKey}"]`);
-    const sInput = document.querySelector(`[data-ph="${sKey}"]`);
-    const tangGiamDTInput = document.querySelector(`[data-ph="${tangGiamDTKey}"]`);
-    const dtichTgiamInput = document.querySelector(`[data-ph="${dtichTgiamKey}"]`);
+    if (!dtichDatC || !s || !tangGiamDT || !dtichTgiam) return;
     
-    if (!dtichDatCInput || !sInput || !tangGiamDTInput || !dtichTgiamInput) return;
+    const dtichVal = parseFloat(String(dtichDatC.value || '0').replace(/,/g, ''));
+    const sVal = parseFloat(String(s.value || '0').replace(/,/g, ''));
     
-    const dtichDatCValue = parseFloat(String(dtichDatCInput.value || '0').replace(/,/g, ''));
-    const sValue = parseFloat(String(sInput.value || '0').replace(/,/g, ''));
-    
-    if (!dtichDatCValue || !sValue || dtichDatCValue === 0 || sValue === 0) {
-      tangGiamDTInput.value = '';
-      dtichTgiamInput.value = '';
+    if (!dtichVal || !sVal) {
+      tangGiamDT.value = dtichTgiam.value = '';
       return;
     }
     
-    if (dtichDatCValue > sValue) {
-      tangGiamDTInput.value = 'Giảm';
-      dtichTgiamInput.value = (dtichDatCValue - sValue).toString();
-    } else if (dtichDatCValue < sValue) {
-      tangGiamDTInput.value = 'Tăng';
-      dtichTgiamInput.value = (sValue - dtichDatCValue).toString();
+    // Fix floating point precision: convert to integers (multiply by 10000 for 4 decimal places)
+    // This handles up to 4 decimal places accurately
+    const multiplier = 10000;
+    const dtichInt = Math.round(dtichVal * multiplier);
+    const sInt = Math.round(sVal * multiplier);
+    const diffInt = dtichInt - sInt;
+    
+    if (diffInt === 0) {
+      tangGiamDT.value = dtichTgiam.value = '';
+    } else if (diffInt > 0) {
+      tangGiamDT.value = 'Giảm';
+      dtichTgiam.value = (diffInt / multiplier).toString();
     } else {
-      tangGiamDTInput.value = '';
-      dtichTgiamInput.value = '';
+      tangGiamDT.value = 'Tăng';
+      dtichTgiam.value = (-diffInt / multiplier).toString();
     }
     
-    tangGiamDTInput.dispatchEvent(new Event('input', { bubbles: true }));
-    dtichTgiamInput.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+    tangGiamDT.dispatchEvent(new Event('input', { bubbles: true }));
+    dtichTgiam.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   
-  document.addEventListener('input', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
+  const handleEvent = (e, delay = 0) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    if (!ph) return;
     
-    const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
-    if (dtichMatch) {
-      const suffix = dtichMatch[1] || '';
-      setTimeout(() => compareAndUpdateAreas(suffix), 0);
-      return;
+    const match = ph.match(dtichPattern) || (ph.match(sPattern) && !ph.match(/^S[A-Z]/) ? ph.match(sPattern) : null);
+    if (match) {
+      const update = () => compareAndUpdateAreas(match[1] || '');
+      delay ? setTimeout(update, delay) : update();
     }
-    
-    const sMatch = ph.match(/^S(\d*)$/);
-    if (sMatch && !ph.match(/^S[A-Z]/)) {
-      const suffix = sMatch[1] || '';
-      setTimeout(() => compareAndUpdateAreas(suffix), 0);
-      return;
-    }
-  });
+  };
   
-  addTrackedDocumentListener('blur', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    
-    const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
-    if (dtichMatch) {
-      const suffix = dtichMatch[1] || '';
-      compareAndUpdateAreas(suffix);
-      return;
-    }
-    
-    const sMatch = ph.match(/^S(\d*)$/);
-    if (sMatch && !ph.match(/^S[A-Z]/)) {
-      const suffix = sMatch[1] || '';
-      compareAndUpdateAreas(suffix);
-      return;
-    }
-  }, true);
+  document.addEventListener('input', (e) => handleEvent(e, 0));
+  addTrackedDocumentListener('blur', handleEvent, true);
 
-  function recalculateAllAreaComparisons() {
-    const allInputs = document.querySelectorAll('input[data-ph]');
+  const recalculateAll = () => {
     const suffixes = new Set();
-    
-    allInputs.forEach(input => {
-      const ph = input.getAttribute('data-ph');
-      if (!ph) return;
-      
-      const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
-      if (dtichMatch) {
-        const suffix = dtichMatch[1] || '';
-        suffixes.add(suffix);
-        return;
-      }
-      
-      const sMatch = ph.match(/^S(\d*)$/);
-      if (sMatch && !ph.match(/^S[A-Z]/)) {
-        const suffix = sMatch[1] || '';
-        suffixes.add(suffix);
-      }
+    document.querySelectorAll('input[data-ph]').forEach(el => {
+      const ph = el.getAttribute('data-ph');
+      const match = ph?.match(dtichPattern) || (ph?.match(sPattern) && !ph.match(/^S[A-Z]/) ? ph.match(sPattern) : null);
+      if (match) suffixes.add(match[1] || '');
     });
-    
-    suffixes.forEach(suffix => compareAndUpdateAreas(suffix));
-  }
+    suffixes.forEach(compareAndUpdateAreas);
+  };
 
-  window.addEventListener('form-rendered', recalculateAllAreaComparisons);
-  window.addEventListener('subgroup-added', recalculateAllAreaComparisons);
-  window.addEventListener('data-filled', recalculateAllAreaComparisons);
-  setTimeout(recalculateAllAreaComparisons, 100);
+  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => window.addEventListener(e, recalculateAll));
+  setTimeout(recalculateAll, 100);
 }
 
 if (document.readyState === 'loading') {
@@ -2781,37 +2502,33 @@ if (document.readyState === 'loading') {
 window.setupAreaComparisonAutoUpdate = setupAreaComparisonAutoUpdate;
 function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-  function updateMeasurementPrices(suffix) {
-    if (!window.measurementPriceManager) {
-      console.warn('measurementPriceManager not available');
+  const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/;
+  
+  const updateMeasurementPrices = (suffix) => {
+    if (!window.measurementPriceManager?.priceData) {
+      console.warn('measurementPriceManager or price data not available');
       return;
     }
     
-    if (!window.measurementPriceManager.priceData) {
-      console.warn('Price data not loaded yet');
-      return;
-    }
-    
+    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
     const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
     const addressAltKey = suffix ? `Dchi_dat${suffix}` : 'Dchi_dat';
-    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || document.querySelector(`.address-group[data-ph="${addressAltKey}"]`);
-    if (!addressGroup) {
-      const groupId = addressDKey.replace(/[^a-zA-Z0-9]/g, '_');
-      addressGroup = document.getElementById(`${groupId}_address_group`);
-    }
+    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || 
+                       document.querySelector(`.address-group[data-ph="${addressAltKey}"]`) ||
+                       document.getElementById(`${addressDKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     
-    if (!addressGroup) {return;}
+    if (!addressGroup) return;
     
     const groupId = addressGroup.id.replace('_address_group', '');
     const wardInput = document.getElementById(`${groupId}_ward`);
-    if (!wardInput || !wardInput.value) {return;}
-    const addressValue = wardInput.value;
-    const hskvKey = suffix ? `HSKV${suffix}` : 'HSKV';
-    const hskvInput = document.querySelector(`[data-ph="${hskvKey}"]`);
+    if (!wardInput?.value) return;
     
-    if (hskvInput && window.measurementPriceManager.priceData) {
-      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => addressValue && addressValue.includes(area.name));
-      if (areaInfo && areaInfo.HSKV) {
+    const addressValue = wardInput.value;
+    const hskvInput = getField('HSKV');
+    
+    if (hskvInput) {
+      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => addressValue?.includes(area.name));
+      if (areaInfo?.HSKV) {
         hskvInput.value = areaInfo.HSKV;
         hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
       }
@@ -2821,172 +2538,128 @@ function setupMeasurementPriceAutoUpdate() {
     let hasAnyQuantity = false;
     
     slFields.forEach(field => {
-      const fieldKey = suffix ? `${field}${suffix}` : field;
-      const input = document.querySelector(`[data-ph="${fieldKey}"]`);
-      if (input && input.value) {
-        const value = parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0;
-        quantityData[field] = value;
-        if (value > 0) hasAnyQuantity = true;
-      } else {
-        quantityData[field] = 0;
-      }
+      const input = getField(field);
+      const value = input?.value ? parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0 : 0;
+      quantityData[field] = value;
+      if (value > 0) hasAnyQuantity = true;
     });
     
-    if (!hasAnyQuantity) {return;}
+    if (!hasAnyQuantity) return;
     
     const result = window.measurementPriceManager.calculatePaymentValue(addressValue, quantityData);
-    if (!result) {return;}
-    const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
-    const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
+    if (!result) return;
+    
+    const ctdvInput = getField('CTDV');
     if (ctdvInput) {
       const rawValue = result.CTDV.toString();
       ctdvInput.value = rawValue;
-      const blurEvent = new Event('blur', { bubbles: true });
-      ctdvInput.dispatchEvent(blurEvent);
-      const ctdvTxtKey = suffix ? `CTDVTXT${suffix}` : 'CTDVTXT';
-      const ctdvTxtInput = document.querySelector(`[data-ph="${ctdvTxtKey}"]`);
-      if (ctdvTxtInput && window.numberToVietnameseWords) {ctdvTxtInput.value = window.numberToVietnameseWords(rawValue);}
+      ctdvInput.dispatchEvent(new Event('blur', { bubbles: true }));
+      
+      const ctdvTxtInput = getField('CTDVTXT');
+      if (ctdvTxtInput && window.numberToVietnameseWords) {
+        ctdvTxtInput.value = window.numberToVietnameseWords(rawValue);
+      }
       calculateGTTTFromCTDV(suffix);
     }
     
-    const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
-    const tongStInput = document.querySelector(`[data-ph="${tongStKey}"]`);
+    const tongStInput = getField('Tong_st');
     if (tongStInput && result.Tong_st !== undefined) {
       tongStInput.value = result.Tong_st;
       tongStInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
-  }
+  };
   
-  function calculateGTTTFromCTDV(suffix = '') {
-    const ctdvKey = suffix ? `CTDV${suffix}` : 'CTDV';
-    const thueKey = suffix ? `Thue${suffix}` : 'Thue';
-    const gtttKey = suffix ? `GTTT${suffix}` : 'GTTT';
-    const thueVndKey = suffix ? `ThueVND${suffix}` : 'ThueVND';
-    const ctdvInput = document.querySelector(`[data-ph="${ctdvKey}"]`);
-    const thueInput = document.querySelector(`[data-ph="${thueKey}"]`);
-    const gtttInput = document.querySelector(`[data-ph="${gtttKey}"]`);
-    const thueVndInput = document.querySelector(`[data-ph="${thueVndKey}"]`);
-    if (!ctdvInput || !gtttInput) return;
-    const ctdvValue = parseFloat((ctdvInput.value || '0').replace(/,/g, ''));
-    const thueValue = parseFloat((thueInput?.value || '0').replace(/,/g, '')) / 100;
-    const thueVndValue = ctdvValue * thueValue;
-    const gtttValue = ctdvValue + thueVndValue;
+  const calculateGTTTFromCTDV = (suffix = '') => {
+    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
+    const [ctdv, thue, gttt, thueVnd] = ['CTDV', 'Thue', 'GTTT', 'ThueVND'].map(getField);
+    
+    if (!ctdv || !gttt) return;
+    
+    const ctdvValue = parseFloat((ctdv.value || '0').replace(/,/g, ''));
+    const thuePercent = parseFloat((thue?.value || '0').replace(/,/g, ''));
+    const thueValue = preciseCalc.divide(thuePercent, 100);
+    const thueVndValue = preciseCalc.multiply(ctdvValue, thueValue);
+    const gtttValue = preciseCalc.add(ctdvValue, thueVndValue);
   
-    if (thueVndInput && thueVndValue > 0) {
-      thueVndInput.value = thueVndValue.toString();
-      const blurEvent = new Event('blur', { bubbles: true });
-      thueVndInput.dispatchEvent(blurEvent);
-      const thueVndTxtKey = suffix ? `ThueVNDTXT${suffix}` : 'ThueVNDTXT';
-      const thueVndTxtInput = document.querySelector(`[data-ph="${thueVndTxtKey}"]`);
-      if (thueVndTxtInput && window.numberToVietnameseWords) {
-        thueVndTxtInput.value = window.numberToVietnameseWords(thueVndValue.toString());
+    if (thueVnd && thueVndValue > 0) {
+      thueVnd.value = thueVndValue.toString();
+      thueVnd.dispatchEvent(new Event('blur', { bubbles: true }));
+      
+      const thueVndTxt = getField('ThueVNDTXT');
+      if (thueVndTxt && window.numberToVietnameseWords) {
+        thueVndTxt.value = window.numberToVietnameseWords(thueVndValue.toString());
       }
     }
     
-    if (gtttInput) {
-      gtttInput.value = gtttValue.toString();
-      const blurEvent = new Event('blur', { bubbles: true });
-      gtttInput.dispatchEvent(blurEvent);
-      const gtttTxtKey = suffix ? `GTTTTXT${suffix}` : 'GTTTTXT';
-      const gtttTxtInput = document.querySelector(`[data-ph="${gtttTxtKey}"]`);
-      if (gtttTxtInput && window.numberToVietnameseWords) {
-        gtttTxtInput.value = window.numberToVietnameseWords(gtttValue.toString());
-      }
+    gttt.value = gtttValue.toString();
+    gttt.dispatchEvent(new Event('blur', { bubbles: true }));
+    
+    const gtttTxt = getField('GTTTTXT');
+    if (gtttTxt && window.numberToVietnameseWords) {
+      gtttTxt.value = window.numberToVietnameseWords(gtttValue.toString());
     }
-  }
+  };
   
-  document.addEventListener('input', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
+  const handleInputEvent = (e) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    if (!ph) return;
+    
+    const slMatch = ph.match(slPattern);
     if (slMatch) {
-      const suffix = slMatch[2] || '';
-      setTimeout(() => updateMeasurementPrices(suffix), 100);
+      setTimeout(() => updateMeasurementPrices(slMatch[2] || ''), 100);
       return;
     }
   
     const thueMatch = ph.match(/^Thue(\d*)$/);
     if (thueMatch) {
-      const suffix = thueMatch[1] || '';
-      setTimeout(() => calculateGTTTFromCTDV(suffix), 100);
-      return;
+      setTimeout(() => calculateGTTTFromCTDV(thueMatch[1] || ''), 100);
     }
-  });
+  };
   
-  document.addEventListener('input', function(e) {
+  const handleAddressChange = (e, delay = 200) => {
     const target = e.target;
-    if (!target || !target.id) return;
-    if (target.id.endsWith('_ward')) {
-      const groupId = target.id.replace('_ward', '');
+    if (!target?.id) return;
+    
+    const match = target.id.match(/^(.+)_(province|district|ward)$/);
+    if (match) {
+      const groupId = match[1];
       const addressGroup = document.getElementById(`${groupId}_address_group`);
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
-        const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
-        const suffix = match ? (match[2] || '') : '';
-        setTimeout(() => updateMeasurementPrices(suffix), 200);
+        const phMatch = ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+        const suffix = phMatch ? (phMatch[2] || '') : '';
+        setTimeout(() => updateMeasurementPrices(suffix), delay);
       }
     }
-  });
+  };
   
-  document.addEventListener('change', function(e) {
-    const target = e.target;
-    if (!target || !target.id) return;
-    if (target.id.endsWith('_province') || target.id.endsWith('_district') || target.id.endsWith('_ward')) {
-      const groupId = target.id.replace(/_province$|_district$|_ward$/, '');
-      const addressGroup = document.getElementById(`${groupId}_address_group`);
-      if (addressGroup) {
-        const ph = addressGroup.getAttribute('data-ph');
-        const match = ph ? ph.match(/^(AddressD|Dchi_dat)(\d*)$/) : null;
-        const suffix = match ? (match[2] || '') : '';
-        const delay = target.id.endsWith('_ward') ? 200 : 500;
-        setTimeout(() => {updateMeasurementPrices(suffix);}, delay);
-      }
-    }
-  });
+  document.addEventListener('input', handleInputEvent);
+  document.addEventListener('input', (e) => e.target?.id?.endsWith('_ward') && handleAddressChange(e, 200));
+  document.addEventListener('change', (e) => handleAddressChange(e, e.target?.id?.endsWith('_ward') ? 200 : 500));
   
-  addTrackedDocumentListener('blur', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
-    const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
-    if (slMatch || addressMatch) {
-      const suffix = (slMatch || addressMatch)[2] || '';
-      updateMeasurementPrices(suffix);
-    }
+  addTrackedDocumentListener('blur', (e) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    const match = ph?.match(slPattern) || ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+    if (match) updateMeasurementPrices(match[2] || match[1] || '');
   }, true);
   
-  function recalculateAllMeasurementPrices() {
-    const allInputs = document.querySelectorAll('input[data-ph]');
+  const recalculateAll = () => {
     const suffixes = new Set();
-    allInputs.forEach(input => {
-      const ph = input.getAttribute('data-ph');
-      if (!ph) return;
-      const slMatch = ph.match(/^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/);
-      const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
-      if (slMatch || addressMatch) {
-        const suffix = (slMatch || addressMatch)[2] || '';
-        suffixes.add(suffix);
-      }
+    document.querySelectorAll('input[data-ph]').forEach(el => {
+      const ph = el.getAttribute('data-ph');
+      const match = ph?.match(slPattern) || ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+      if (match) suffixes.add(match[2] || match[1] || '');
     });
-    suffixes.forEach(suffix => updateMeasurementPrices(suffix));
-  }
+    suffixes.forEach(updateMeasurementPrices);
+  };
   
-  window.addEventListener('form-rendered', recalculateAllMeasurementPrices);
-  window.addEventListener('subgroup-added', recalculateAllMeasurementPrices);
-  window.addEventListener('data-filled', recalculateAllMeasurementPrices);
-  document.addEventListener('change', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
-    const ph = target.getAttribute('data-ph');
-    const addressMatch = ph.match(/^(AddressD|Dchi_dat)(\d*)$/);
-    if (addressMatch) {
-      const suffix = addressMatch[2] || '';
-      setTimeout(() => updateMeasurementPrices(suffix), 200);
-    }
+  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => window.addEventListener(e, recalculateAll));
+  document.addEventListener('change', (e) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    const match = ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+    if (match) setTimeout(() => updateMeasurementPrices(match[2] || ''), 200);
   });
-  setTimeout(recalculateAllMeasurementPrices, 500);
+  setTimeout(recalculateAll, 500);
 }
 
 if (document.readyState === 'loading') {
@@ -2998,80 +2671,62 @@ if (document.readyState === 'loading') {
 window.setupMeasurementPriceAutoUpdate = setupMeasurementPriceAutoUpdate;
 
 function setupPriceLandAutoUpdate() {
-  function updatePriceLandField(landPriceRefPh, suffix = '') {
-    if (!window.landPriceManager) {
-      console.warn('landPriceManager not available');
-      return;
-    }
-    const baseName = landPriceRefPh.replace(suffix, '');
-    const match = baseName.match(/^[A-Z]+_(.+)$/);
-    if (!match) return;
-    const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
-    updatePriceFromLandPriceRef(landPriceRefPh, priceLandPh);
-  }
+  const formatPriceChip = (lp) => {
+    const position = lp.position || 1;
+    const price = lp[`vt${position}`] || 0;
+    const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+    return {
+      text: `VT${position}:${formattedPrice}`,
+      html: `<div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
+        <span style="font-weight: 600;">VT${position}:</span>
+        <span style="font-weight: 500;">${formattedPrice}</span>
+      </div>`
+    };
+  };
   
-  function updatePriceFromLandPriceRef(landPriceRefPh, priceLandPh) {
-    const landPriceRefInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
-    const displayContainer = landPriceRefInput ? document.getElementById(`${landPriceRefInput.id}_display`) : null;
-    if (!landPriceRefInput || !displayContainer) return;
-    const landPriceRefSourceInput = document.querySelector(`[data-ph="${landPriceRefPh}"]`);
-    if (!landPriceRefSourceInput) return;
-    const landPriceData = landPriceRefSourceInput.dataset.landPriceData;
-    if (!landPriceData) {
-      landPriceRefInput.value = '';
+  const updatePriceDisplay = (landPrices, input, displayContainer) => {
+    if (!landPrices?.length) {
+      input.value = '';
       displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
       return;
     }
     
+    const chips = landPrices.map(formatPriceChip);
+    input.value = chips.map(c => c.text).join('|');
+    displayContainer.innerHTML = chips.map(c => c.html).join('');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  
+  const updatePriceFromLandPriceRef = (landPriceRefPh, priceLandPh) => {
+    const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
+    const displayContainer = priceLandInput ? document.getElementById(`${priceLandInput.id}_display`) : null;
+    if (!priceLandInput || !displayContainer) return;
+    
+    const landPriceRefInput = document.querySelector(`[data-ph="${landPriceRefPh}"]`);
+    if (!landPriceRefInput) return;
+    
     try {
-      const landPrices = JSON.parse(landPriceData);
-      if (!landPrices || landPrices.length === 0) {
-        landPriceRefInput.value = '';
-        displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
-        return;
-      }
-      
-      const priceTexts = landPrices.map(lp => {
-        const position = lp.position || 1;
-        const priceField = `vt${position}`;
-        const price = lp[priceField] || 0;
-        const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-        return `VT${position}:${formattedPrice}`;
-      });
-      
-      landPriceRefInput.value = priceTexts.join('|');
-      const chipsHtml = landPrices.map(lp => {
-        const position = lp.position || 1;
-        const priceField = `vt${position}`;
-        const price = lp[priceField] || 0;
-        const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-        
-        return `
-          <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
-            <span style="font-weight: 600;">VT${position}:</span>
-            <span style="font-weight: 500;">${formattedPrice}</span>
-          </div>
-        `;
-      }).join('');
-      displayContainer.innerHTML = chipsHtml;
-      landPriceRefInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const landPrices = landPriceRefInput.dataset.landPriceData ? JSON.parse(landPriceRefInput.dataset.landPriceData) : null;
+      updatePriceDisplay(landPrices, priceLandInput, displayContainer);
     } catch (e) {
       console.error('Error updating price_land field:', e);
-      landPriceRefInput.value = '';
-      displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Chưa có giá</span>';
+      updatePriceDisplay(null, priceLandInput, displayContainer);
     }
-  }
+  };
+  
+  const updatePriceLandField = (landPriceRefPh, suffix = '') => {
+    if (!window.landPriceManager) return console.warn('landPriceManager not available');
+    const match = landPriceRefPh.replace(suffix, '').match(/^[A-Z]+_(.+)$/);
+    if (match) updatePriceFromLandPriceRef(landPriceRefPh, suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`);
+  };
   
   const observer = new MutationObserver((mutations) => {
     mutations.forEach(mutation => {
       if (mutation.type === 'attributes' && mutation.attributeName === 'data-land-price-data') {
-        const input = mutation.target;
-        const ph = input.getAttribute('data-ph');
+        const ph = mutation.target.getAttribute('data-ph');
         if (ph) {
           const match = ph.match(/^(.+?)(\d*)$/);
-          const baseName = match ? match[1] : ph;
-          const suffix = match ? match[2] : '';
-          updatePriceLandField(ph, suffix);
+          updatePriceLandField(ph, match?.[2] || '');
         }
       }
     });
@@ -3082,42 +2737,32 @@ function setupPriceLandAutoUpdate() {
     const ph = input.getAttribute('data-ph');
     if (ph && input.dataset.landPriceData) {
       const match = ph.match(/^(.+?)(\d*)$/);
-      const baseName = match ? match[1] : ph;
-      const suffix = match ? match[2] : '';
-      updatePriceLandField(ph, suffix);
+      updatePriceLandField(ph, match?.[2] || '');
     }
   });
   
-  document.addEventListener('change', function(e) {
-    const target = e.target;
-    if (!target || !target.hasAttribute || !target.hasAttribute('data-type')) return;
-    const dataType = target.getAttribute('data-type');
-    if (dataType === 'land_price_ref') {
-      const ph = target.getAttribute('data-ph');
+  document.addEventListener('change', (e) => {
+    if (e.target?.getAttribute?.('data-type') === 'land_price_ref') {
+      const ph = e.target.getAttribute('data-ph');
       if (ph) {
         const match = ph.match(/^(.+?)(\d*)$/);
-        const baseName = match ? match[1] : ph;
-        const suffix = match ? match[2] : '';
-        setTimeout(() => updatePriceLandField(ph, suffix), 100);
+        setTimeout(() => updatePriceLandField(ph, match?.[2] || ''), 100);
       }
     }
   });
   
-  function recalculateAllPriceLand() {
+  const recalculateAll = () => {
     document.querySelectorAll('input[data-type="land_price_ref"]').forEach(input => {
       const ph = input.getAttribute('data-ph');
       if (ph && input.dataset.landPriceData) {
         const match = ph.match(/^(.+?)(\d*)$/);
-        const baseName = match ? match[1] : ph;
-        const suffix = match ? match[2] : '';
-        updatePriceLandField(ph, suffix);
+        updatePriceLandField(ph, match?.[2] || '');
       }
     });
-  }
-  window.addEventListener('form-rendered', recalculateAllPriceLand);
-  window.addEventListener('subgroup-added', recalculateAllPriceLand);
-  window.addEventListener('data-filled', recalculateAllPriceLand);
-  setTimeout(recalculateAllPriceLand, 500);
+  };
+  
+  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => window.addEventListener(e, recalculateAll));
+  setTimeout(recalculateAll, 500);
 }
 
 if (document.readyState === 'loading') {
@@ -3129,102 +2774,92 @@ if (document.readyState === 'loading') {
 window.setupPriceLandAutoUpdate = setupPriceLandAutoUpdate; 
 
 function restoreLandPriceDisplays() {
+  const formatPriceChip = (lp) => {
+    const position = lp.position || 1;
+    const price = lp[`vt${position}`] || 0;
+    const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+    return `VT${position}:${formattedPrice}`;
+  };
+  
+  const createPriceChipHtml = (lp) => {
+    const position = lp.position || 1;
+    const price = lp[`vt${position}`] || 0;
+    const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+    return `<div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
+      <span style="font-weight: 600;">VT${position}:</span>
+      <span style="font-weight: 500;">${formattedPrice}</span>
+    </div>`;
+  };
+  
+  const placeholder = (type) => `<span class="${type}-placeholder" style="color: var(--text-secondary); font-size: 0.${type === 'land-price-ref' ? '8' : '9'}em;">${type === 'land-price-ref' ? 'Click để chọn từ bảng giá đất...' : 'Chưa có giá'}</span>`;
+  
   document.querySelectorAll('input[data-type="land_price_ref"]').forEach(input => {
-    const id = input.id;
-    const displayContainer = document.getElementById(`${id}_display`);
-    if (displayContainer && input.value) {
-      try {
-        let dataArray = [];
-        if (input.value.startsWith('[')) {
-          const parsed = JSON.parse(input.value);
-          if (parsed.length > 0) {
-            if (typeof parsed[0] === 'string') {
-              dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
-            } else if (parsed[0].id) {
-              dataArray = parsed;
-            }
-          }
-        } else if (input.value.startsWith('lp_')) {
-          dataArray = [{ id: input.value, position: 1 }];
+    const displayContainer = document.getElementById(`${input.id}_display`);
+    if (!displayContainer || !input.value) return;
+    
+    try {
+      let dataArray = [];
+      if (input.value.startsWith('[')) {
+        const parsed = JSON.parse(input.value);
+        if (parsed.length > 0) {
+          dataArray = typeof parsed[0] === 'string' 
+            ? parsed.map((id, index) => ({ id, position: index + 1 }))
+            : parsed[0].id ? parsed : [];
         }
-        const landPrices = dataArray.map(item => {
-          const lp = window.landPriceManager?.getLandPriceById(item.id);
-          return lp ? { ...lp, position: item.position } : null;
-        }).filter(Boolean);
-        if (landPrices.length > 0) {
-          input.dataset.landPriceData = JSON.stringify(landPrices);
-          const chipsHtml = landPrices.map((lp, index) => {
-            const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
-            const position = lp.position || 1;
-            return `
-              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
-                <span style="font-weight: 600;">VT${position}:</span>
-                <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-                <button 
-                  onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${id}', ${index})" 
-                  style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
-                  title="Xóa vị trí này"
-                >×</button>
-              </div>
-            `;
-          }).join('');
-          displayContainer.innerHTML = chipsHtml;
-        } else {
-          displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
-        }
-      } catch (e) {
-        displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>';
+      } else if (input.value.startsWith('lp_')) {
+        dataArray = [{ id: input.value, position: 1 }];
       }
+      
+      const landPrices = dataArray.map(item => {
+        const lp = window.landPriceManager?.getLandPriceById(item.id);
+        return lp ? { ...lp, position: item.position } : null;
+      }).filter(Boolean);
+      
+      if (landPrices.length > 0) {
+        input.dataset.landPriceData = JSON.stringify(landPrices);
+        displayContainer.innerHTML = landPrices.map((lp, index) => {
+          const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
+          const position = lp.position || 1;
+          return `<div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+            <span style="font-weight: 600;">VT${position}:</span>
+            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
+            <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${input.id}', ${index})" style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;" title="Xóa vị trí này">×</button>
+          </div>`;
+        }).join('');
+      } else {
+        displayContainer.innerHTML = placeholder('land-price-ref');
+      }
+    } catch (e) {
+      displayContainer.innerHTML = placeholder('land-price-ref');
     }
   });
   
   document.querySelectorAll('input[data-type="land_price_ref"]').forEach(landPriceRefInput => {
     const ph = landPriceRefInput.getAttribute('data-ph');
-    if (ph && landPriceRefInput.dataset.landPriceData) {
-      const baseName = ph.replace(/\d*$/, '');
-      const match = baseName.match(/^[A-Z]+_(.+)$/);
-      if (!match) return;
-      const suffix = ph.match(/\d*$/)?.[0] || '';
-      const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
-      const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
-      const displayContainer = priceLandInput ? document.getElementById(`${priceLandInput.id}_display`) : null;
-      if (!priceLandInput || !displayContainer) return;
-      
-      try {
-        const landPrices = JSON.parse(landPriceRefInput.dataset.landPriceData);
-        if (!landPrices || landPrices.length === 0) {
-          priceLandInput.value = '';
-          displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Chưa có giá</span>';
-          return;
-        }
-        
-        const priceTexts = landPrices.map(lp => {
-          const position = lp.position || 1;
-          const priceField = `vt${position}`;
-          const price = lp[priceField] || 0;
-          const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-          return `VT${position}:${formattedPrice}`;
-        });
-        
-        priceLandInput.value = priceTexts.join('|');
-        const chipsHtml = landPrices.map(lp => {
-          const position = lp.position || 1;
-          const priceField = `vt${position}`;
-          const price = lp[priceField] || 0;
-          const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-          
-          return `
-            <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
-              <span style="font-weight: 600;">VT${position}:</span>
-              <span style="font-weight: 500;">${formattedPrice}</span>
-            </div>
-          `;
-        }).join('');
-        displayContainer.innerHTML = chipsHtml;
-      } catch (e) {
+    if (!ph || !landPriceRefInput.dataset.landPriceData) return;
+    
+    const match = ph.replace(/\d*$/, '').match(/^[A-Z]+_(.+)$/);
+    if (!match) return;
+    
+    const suffix = ph.match(/\d*$/)?.[0] || '';
+    const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
+    const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
+    const displayContainer = priceLandInput ? document.getElementById(`${priceLandInput.id}_display`) : null;
+    if (!priceLandInput || !displayContainer) return;
+    
+    try {
+      const landPrices = JSON.parse(landPriceRefInput.dataset.landPriceData);
+      if (!landPrices?.length) {
         priceLandInput.value = '';
-        displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Chưa có giá</span>';
+        displayContainer.innerHTML = placeholder('price-land');
+        return;
       }
+      
+      priceLandInput.value = landPrices.map(formatPriceChip).join('|');
+      displayContainer.innerHTML = landPrices.map(createPriceChipHtml).join('');
+    } catch (e) {
+      priceLandInput.value = '';
+      displayContainer.innerHTML = placeholder('price-land');
     }
   });
 }
@@ -3356,7 +2991,7 @@ function setupAutoCalculation() {
       const stienDcocValue = stienDcocInput.value || '0';
       const slan = parseFloat(slanValue.replace(/,/g, '')) || 0;
       const stienDcoc = parseFloat(stienDcocValue.replace(/,/g, '')) || 0;
-      const result = slan * stienDcoc;
+      const result = preciseCalc.multiply(slan, stienDcoc);
     
       if (result > 0) {
         const formatted = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
