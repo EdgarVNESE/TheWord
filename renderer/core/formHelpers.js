@@ -1575,18 +1575,6 @@ function setupLandTypeSizeInput(container, inputId) {
   setupLandTypeTagInput(container, inputId, false);
 }
 
-window.debugPerformance = function() {
-  console.log('=== Performance Debug ===');
-  console.log('Event listeners count:', window._formHelperListeners?.length || 0);
-  console.log('Document listeners count:', window._documentListeners?.length || 0);
-  console.log('Memory usage:', performance.memory ? {
-    used: Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB',
-    total: Math.round(performance.memory.totalJSHeapSize / 1024 / 1024) + 'MB',
-    limit: Math.round(performance.memory.jsHeapSizeLimit / 1024 / 1024) + 'MB'
-  } : 'Not available');
-  console.log('Active timers:', Object.keys(window).filter(k => k.includes('timeout') || k.includes('interval')).length);
-};
-
 window._formHelperListeners = window._formHelperListeners || [];
 window._documentListeners = window._documentListeners || [];
 
