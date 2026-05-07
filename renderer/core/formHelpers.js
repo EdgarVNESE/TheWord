@@ -1084,6 +1084,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     showDropdown(provinceDropdown, filtered, (province) => {
       addressSetup.selectedProvince = province;
       provinceInput.value = province.name;
+      provinceInput._selectedFromDropdown = true;
       wardInput.value = '';
       wardInput.disabled = false;
       villageInput.value = '';
@@ -1093,9 +1094,47 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       setTimeout(() => {wardHandler();}, 100);
     });
   };
-  provinceInput.addEventListener('input', (e) => {if (document.activeElement === e.target) provinceHandler();});
+  provinceInput._selectedFromDropdown = false;
+  provinceInput.addEventListener('input', (e) => {
+    provinceInput._selectedFromDropdown = false;
+    if (document.activeElement === e.target) provinceHandler();
+  });
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
+  
+  provinceInput.addEventListener('blur', async () => {
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const enteredValue = provinceInput.value.trim();
+    if (!enteredValue || provinceInput._selectedFromDropdown) {
+      provinceInput._selectedFromDropdown = false;
+      return;
+    }
+    const existingProvince = window.addressData?.find(p => p.name.toLowerCase() === enteredValue.toLowerCase());
+    if (existingProvince) {
+      addressSetup.selectedProvince = existingProvince;
+      provinceInput.value = existingProvince.name;
+      return;
+    }
+    if (addressSetup.selectedProvince?.name.toLowerCase() === enteredValue.toLowerCase()) return;
+    if (window.ipcRenderer) {
+      try {
+        const addressData = await window.ipcRenderer.invoke('address-read');
+        if (!addressData.some(p => p.name.toLowerCase() === enteredValue.toLowerCase())) {
+          const newProvince = { name: enteredValue, wards: [] };
+          addressData.push(newProvince);
+          await window.ipcRenderer.invoke('address-write', addressData);
+          window.addressData = addressData;
+          addressSetup.selectedProvince = newProvince;
+          if (window.showSuccess) window.showSuccess(`Đã lưu tỉnh mới: "${enteredValue}"`);
+          wardInput.disabled = false;
+        }
+      } catch (error) {
+        console.error('Error saving province:', error);
+        if (window.showError) window.showError('Không thể lưu tỉnh mới');
+      }
+    }
+  });
+  
   const wardHandler = () => {
     if (!addressSetup.selectedProvince) return;
     const query = wardInput.value.trim();
@@ -1103,16 +1142,57 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     showDropdown(wardDropdown, filtered, (ward) => {
       addressSetup.selectedWard = ward;
       wardInput.value = ward.name;
+      wardInput._selectedFromDropdown = true;
       villageInput.value = '';
       villageInput.disabled = false;
       hideDropdown(wardDropdown);
       villageInput.focus();
     });
-  };  
-  wardInput.addEventListener('input', (e) => {if (document.activeElement === e.target) wardHandler();});
+  };
+  wardInput._selectedFromDropdown = false;
+  wardInput.addEventListener('input', (e) => {
+    wardInput._selectedFromDropdown = false;
+    if (document.activeElement === e.target) wardHandler();
+  });
   wardInput.addEventListener('focus', wardHandler);
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
+  
+  wardInput.addEventListener('blur', async () => {
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const enteredValue = wardInput.value.trim();
+    if (!enteredValue || !addressSetup.selectedProvince || wardInput._selectedFromDropdown) {
+      wardInput._selectedFromDropdown = false;
+      return;
+    }
+    const existingWard = addressSetup.selectedProvince.wards?.find(w => w.name.toLowerCase() === enteredValue.toLowerCase());
+    if (existingWard) {
+      addressSetup.selectedWard = existingWard;
+      wardInput.value = existingWard.name;
+      return;
+    }
+    if (addressSetup.selectedWard?.name.toLowerCase() === enteredValue.toLowerCase()) return;
+    if (window.ipcRenderer) {
+      try {
+        const addressData = await window.ipcRenderer.invoke('address-read');
+        const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+        if (province && !province.wards.some(w => w.name.toLowerCase() === enteredValue.toLowerCase())) {
+          const newWard = { name: enteredValue, villages: [] };
+          province.wards.push(newWard);
+          await window.ipcRenderer.invoke('address-write', addressData);
+          window.addressData = addressData;
+          addressSetup.selectedProvince.wards = province.wards;
+          addressSetup.selectedWard = newWard;
+          if (window.showSuccess) window.showSuccess(`Đã lưu phường/xã mới: "${enteredValue}"`);
+          villageInput.disabled = false;
+        }
+      } catch (error) {
+        console.error('Error saving ward:', error);
+        if (window.showError) window.showError('Không thể lưu phường/xã mới');
+      }
+    }
+  });
+  
   villageInput._selectedFromDropdown = false;
   const villageHandler = () => {
     if (!addressSetup.selectedWard) return;
