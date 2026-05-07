@@ -2531,6 +2531,123 @@ if (document.readyState === 'loading') {
 }
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
+
+function setupAreaComparisonAutoUpdate() {
+  function compareAndUpdateAreas(suffix) {
+    const dtichDatCKey = suffix ? `DTich_dat_c${suffix}` : 'DTich_dat_c';
+    const sKey = suffix ? `S${suffix}` : 'S';
+    const tangGiamDTKey = suffix ? `Tang_giamDT${suffix}` : 'Tang_giamDT';
+    const dtichTgiamKey = suffix ? `DTich_Tgiam${suffix}` : 'DTich_Tgiam';
+    
+    const dtichDatCInput = document.querySelector(`[data-ph="${dtichDatCKey}"]`);
+    const sInput = document.querySelector(`[data-ph="${sKey}"]`);
+    const tangGiamDTInput = document.querySelector(`[data-ph="${tangGiamDTKey}"]`);
+    const dtichTgiamInput = document.querySelector(`[data-ph="${dtichTgiamKey}"]`);
+    
+    if (!dtichDatCInput || !sInput || !tangGiamDTInput || !dtichTgiamInput) return;
+    
+    const dtichDatCValue = parseFloat(String(dtichDatCInput.value || '0').replace(/,/g, ''));
+    const sValue = parseFloat(String(sInput.value || '0').replace(/,/g, ''));
+    
+    if (!dtichDatCValue || !sValue || dtichDatCValue === 0 || sValue === 0) {
+      tangGiamDTInput.value = '';
+      dtichTgiamInput.value = '';
+      return;
+    }
+    
+    if (dtichDatCValue > sValue) {
+      tangGiamDTInput.value = 'Giảm';
+      dtichTgiamInput.value = (dtichDatCValue - sValue).toString();
+    } else if (dtichDatCValue < sValue) {
+      tangGiamDTInput.value = 'Tăng';
+      dtichTgiamInput.value = (sValue - dtichDatCValue).toString();
+    } else {
+      tangGiamDTInput.value = '';
+      dtichTgiamInput.value = '';
+    }
+    
+    tangGiamDTInput.dispatchEvent(new Event('input', { bubbles: true }));
+    dtichTgiamInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  
+  document.addEventListener('input', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    const ph = target.getAttribute('data-ph');
+    
+    const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
+    if (dtichMatch) {
+      const suffix = dtichMatch[1] || '';
+      setTimeout(() => compareAndUpdateAreas(suffix), 0);
+      return;
+    }
+    
+    const sMatch = ph.match(/^S(\d*)$/);
+    if (sMatch && !ph.match(/^S[A-Z]/)) {
+      const suffix = sMatch[1] || '';
+      setTimeout(() => compareAndUpdateAreas(suffix), 0);
+      return;
+    }
+  });
+  
+  addTrackedDocumentListener('blur', function(e) {
+    const target = e.target;
+    if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
+    const ph = target.getAttribute('data-ph');
+    
+    const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
+    if (dtichMatch) {
+      const suffix = dtichMatch[1] || '';
+      compareAndUpdateAreas(suffix);
+      return;
+    }
+    
+    const sMatch = ph.match(/^S(\d*)$/);
+    if (sMatch && !ph.match(/^S[A-Z]/)) {
+      const suffix = sMatch[1] || '';
+      compareAndUpdateAreas(suffix);
+      return;
+    }
+  }, true);
+
+  function recalculateAllAreaComparisons() {
+    const allInputs = document.querySelectorAll('input[data-ph]');
+    const suffixes = new Set();
+    
+    allInputs.forEach(input => {
+      const ph = input.getAttribute('data-ph');
+      if (!ph) return;
+      
+      const dtichMatch = ph.match(/^DTich_dat_c(\d*)$/);
+      if (dtichMatch) {
+        const suffix = dtichMatch[1] || '';
+        suffixes.add(suffix);
+        return;
+      }
+      
+      const sMatch = ph.match(/^S(\d*)$/);
+      if (sMatch && !ph.match(/^S[A-Z]/)) {
+        const suffix = sMatch[1] || '';
+        suffixes.add(suffix);
+      }
+    });
+    
+    suffixes.forEach(suffix => compareAndUpdateAreas(suffix));
+  }
+
+  window.addEventListener('form-rendered', recalculateAllAreaComparisons);
+  window.addEventListener('subgroup-added', recalculateAllAreaComparisons);
+  window.addEventListener('data-filled', recalculateAllAreaComparisons);
+  setTimeout(recalculateAllAreaComparisons, 100);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupAreaComparisonAutoUpdate);
+} else {
+  setupAreaComparisonAutoUpdate();
+}
+
+window.setupAreaComparisonAutoUpdate = setupAreaComparisonAutoUpdate;
 function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   function updateMeasurementPrices(suffix) {
