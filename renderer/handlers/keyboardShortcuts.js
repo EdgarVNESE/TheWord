@@ -22,7 +22,7 @@
 
     if (isInputField) {return;}
 
-    if (event.ctrlKey && event.key === 'r') {
+    if (event.ctrlKey && event.key === 'a') {
       event.preventDefault();
       handleResetForm();
       return;

@@ -1103,7 +1103,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
   
   provinceInput.addEventListener('blur', async () => {
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise(resolve => setTimeout(resolve, 100));
     const enteredValue = provinceInput.value.trim();
     if (!enteredValue || provinceInput._selectedFromDropdown) {
       provinceInput._selectedFromDropdown = false;
@@ -1159,7 +1159,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
   
   wardInput.addEventListener('blur', async () => {
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await new Promise(resolve => setTimeout(resolve, 100));
     const enteredValue = wardInput.value.trim();
     if (!enteredValue || !addressSetup.selectedProvince || wardInput._selectedFromDropdown) {
       wardInput._selectedFromDropdown = false;
@@ -1662,7 +1662,70 @@ function setupLandTypeSizeInput(container, inputId) {
   };
 }
 
+// Performance monitoring for debugging lag issues
+window.debugPerformance = function() {
+  console.log('=== Performance Debug ===');
+  console.log('Event listeners count:', window._formHelperListeners?.length || 0);
+  console.log('Document listeners count:', window._documentListeners?.length || 0);
+  console.log('Memory usage:', performance.memory ? {
+    used: Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB',
+    total: Math.round(performance.memory.totalJSHeapSize / 1024 / 1024) + 'MB',
+    limit: Math.round(performance.memory.jsHeapSizeLimit / 1024 / 1024) + 'MB'
+  } : 'Not available');
+  console.log('Active timers:', Object.keys(window).filter(k => k.includes('timeout') || k.includes('interval')).length);
+};
+
+// Global cleanup system to prevent memory leaks
+window._formHelperListeners = window._formHelperListeners || [];
+window._documentListeners = window._documentListeners || [];
+
+function removeAllFormListeners() {
+  // Remove all tracked listeners
+  window._formHelperListeners.forEach(({ element, event, handler }) => {
+    if (element && element.removeEventListener) {
+      element.removeEventListener(event, handler);
+    }
+  });
+  window._formHelperListeners = [];
+  
+  // Remove document listeners
+  window._documentListeners.forEach(({ event, handler, options }) => {
+    document.removeEventListener(event, handler, options);
+  });
+  window._documentListeners = [];
+}
+
+function addTrackedListener(element, event, handler, options) {
+  // Remove existing listener if any
+  element.removeEventListener(event, handler, options);
+  // Add new listener
+  element.addEventListener(event, handler, options);
+  // Track it
+  window._formHelperListeners.push({ element, event, handler, options });
+}
+
+function addTrackedDocumentListener(event, handler, options) {
+  // Remove existing listener if any
+  document.removeEventListener(event, handler, options);
+  // Add new listener
+  document.addEventListener(event, handler, options);
+  // Track it
+  window._documentListeners.push({ event, handler, options });
+}
+
+// Debounced version of reSetupAllInputs to prevent excessive calls
+let reSetupTimeout;
+function debouncedReSetupAllInputs(delay = 100) {
+  clearTimeout(reSetupTimeout);
+  reSetupTimeout = setTimeout(() => {
+    reSetupAllInputs();
+  }, delay);
+}
+
 function reSetupAllInputs() {
+  // Clean up existing listeners first
+  removeAllFormListeners();
+  
   setupDatePickers();
   setupDatetimeInputs();
   setupAddressSelects();
@@ -1876,6 +1939,9 @@ if (typeof window !== 'undefined') {
   window.setupLandTypeDetailInput = setupLandTypeDetailInput;
   window.setupLandTypeSizeInput = setupLandTypeSizeInput;
   window.reSetupAllInputs = reSetupAllInputs;
+  window.debouncedReSetupAllInputs = debouncedReSetupAllInputs;
+  window.removeAllFormListeners = removeAllFormListeners;
+  window.debugPerformance = window.debugPerformance;
   window.formatInputValue = formatInputValue;
   window.fillHTSDField = fillHTSDField;
 }
@@ -2448,7 +2514,7 @@ function setupTongStAutoUpdate() {
     }
   });
   
-  document.addEventListener('blur', function(e) {
+  addTrackedDocumentListener('blur', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
     const ph = target.getAttribute('data-ph');
@@ -2653,7 +2719,7 @@ function setupMeasurementPriceAutoUpdate() {
     }
   });
   
-  document.addEventListener('blur', function(e) {
+  addTrackedDocumentListener('blur', function(e) {
     const target = e.target;
     if (!target || !target.hasAttribute || !target.hasAttribute('data-ph')) return;
     const ph = target.getAttribute('data-ph');
