@@ -1216,17 +1216,13 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
-    if (!filePaths || filePaths.length === 0) {
-      return { success: false, error: 'Cancelled' };
-    }
+    if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
     
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
     const data = decryptData(encryptedContent);
     
-    if (!storageAdapter) {
-      initializeStorage();
-    }
+    if (!storageAdapter) {initializeStorage();}
     
     if (!data.metadata || data.metadata.version !== '2.0') {
       return { 
@@ -1267,9 +1263,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
           return { success: false, error: 'Không tìm thấy xã trong file import' };
         }
         
-        const importProfile = importDb.prepare(
-          'SELECT * FROM profiles WHERE commune_id = ? AND name = ?'
-        ).get(importCommune.id, profileName);
+        const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
         
         if (!importProfile) {
           importDb.close();
@@ -1303,9 +1297,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         if (mappings.length > 0) {
           const wordFiles = {};
           for (const mapping of mappings) {
-            if (!wordFiles[mapping.word_file]) {
-              wordFiles[mapping.word_file] = {};
-            }
+            if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
             wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
           }
           storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
@@ -1377,9 +1369,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               if (mappings.length > 0) {
                 const wordFiles = {};
                 for (const mapping of mappings) {
-                  if (!wordFiles[mapping.word_file]) {
-                    wordFiles[mapping.word_file] = {};
-                  }
+                  if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
                   wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
                 }
                 storageAdapter.db.syncWordFileMappings(commune.name, profile.name, wordFiles);
@@ -1406,9 +1396,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                    `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
         };
       } catch (error) {
-        if (fs.existsSync(tempDbPath)) {
-          fs.unlinkSync(tempDbPath);
-        }
+        if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
         throw error;
       }
     } else {
