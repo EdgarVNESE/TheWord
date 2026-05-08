@@ -1011,24 +1011,9 @@
 
     async handleExportProfile(commune, profileName) {
       try {
-        const profileData = window.profileManager.getProfileData(commune, profileName);
-        const metadata = window.profileManager.getProfileMetadata();
-        const exportData = {
-          theword_profiles: {
-            [commune]: {
-              [profileName]: profileData
-            }
-          },
-          theword_profiles_metadata: {
-            [commune]: {
-              [profileName]: metadata[commune]?.[profileName] || {}
-            }
-          }
-        };
-
         const result = await window.ipcRenderer.invoke('profile-export', {
-          profileId: `${commune}_${profileName}`,
-          exportData: exportData
+          commune: commune,
+          profileName: profileName
         });
 
         if (result.success) {

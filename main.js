@@ -1142,15 +1142,23 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {return { success: false, error: 'Cancelled' };}
-    const profilesData = await storageAdapter.getAllProfilesStructured();
-    const profilesMetadata = await storageAdapter.getAllProfileMetadata(); 
-    const exportData = {
-      theword_profiles: profilesData,
-      theword_profiles_metadata: profilesMetadata,
+    
+    const dbPath = storageAdapter.db.dbPath;
+    if (!fs.existsSync(dbPath)) { throw new Error('Database file not found');}
+    
+    const dbBuffer = fs.readFileSync(dbPath);
+    const metadata = {
       exportedAt: Date.now(),
       exportedFrom: 'SQLite',
-      version: '1.0'
+      version: '2.0',
+      dbSize: dbBuffer.length
     };
+
+    const exportData = {
+      metadata: metadata,
+      database: dbBuffer.toString('base64')
+    };
+    
     const encryptedData = encryptData(exportData);
     fs.writeFileSync(savePath, encryptedData, 'utf8');
     return { success: true, exportPath: savePath };
@@ -1160,18 +1168,43 @@ ipcMain.handle("storage-export", async (event, storageType) => {
   }
 });
 
-ipcMain.handle("profile-export", async (event, { profileId, exportData }) => {
+ipcMain.handle("profile-export", async (event, { commune, profileName }) => {
   try {
-    const { filePath: savePath } = await dialog.showSaveDialog({
-      title: `Xuất hồ sơ ${profileId}`,
-      defaultPath: `ho_so_${profileId}_${new Date().toISOString().split('T')[0]}.twdata`,
-      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
-    });
-    if (!savePath) {return { success: false, error: 'Cancelled' };}
-    const encryptedData = encryptData(exportData);
-    fs.writeFileSync(savePath, encryptedData, 'utf8');
-    return { success: true, exportPath: savePath };
+    if (!storageAdapter) {initializeStorage();}
+    const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
+    
+    try {
+      const dbBuffer = fs.readFileSync(tempDbPath);
+      const exportData = {
+        metadata: {
+          exportedAt: Date.now(),
+          exportedFrom: 'SQLite',
+          version: '2.0',
+          type: 'single-profile',
+          commune: commune,
+          profileName: profileName,
+          dbSize: dbBuffer.length
+        },
+        database: dbBuffer.toString('base64')
+      };
+      
+      fs.unlinkSync(tempDbPath);
+      const { filePath: savePath } = await dialog.showSaveDialog({
+        title: `Xuất hồ sơ ${profileName}`,
+        defaultPath: `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`,
+        filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
+      });
+      
+      if (!savePath) {return { success: false, error: 'Cancelled' };}
+      const encryptedData = encryptData(exportData);
+      fs.writeFileSync(savePath, encryptedData, 'utf8');
+      return { success: true, exportPath: savePath };
+    } catch (error) {
+      if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
+      throw error;
+    }
   } catch (error) {
+    console.error('❌ Error in profile-export:', error);
     return { success: false, error: error.message };
   }
 });
@@ -1183,55 +1216,212 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
-    if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
+    if (!filePaths || filePaths.length === 0) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
     const importPath = filePaths[0];
     const encryptedContent = fs.readFileSync(importPath, 'utf8');
     const data = decryptData(encryptedContent);
-    if (!storageAdapter) {initializeStorage();}
-    const profiles = data.theword_profiles || {};
-    const metadata = data.theword_profiles_metadata || {};
-    let importedProfiles = 0;
-    let importedGroups = 0;
-    let skippedProfiles = 0;
-    const txn = storageAdapter.db.transaction(() => {
-      for (const [communeName, communeProfiles] of Object.entries(profiles)) {
-        for (const [profileName, profileData] of Object.entries(communeProfiles)) {
-          try {
-            const existingProfile = storageAdapter.db.getProfile(communeName, profileName);
-            if (existingProfile) {skippedProfiles++; continue;}
-            const profileMetadata = metadata[communeName]?.[profileName] || {};
-            const createdAt = profileMetadata.createdAt || Date.now();
-            const lastUsed = profileMetadata.lastUsed || 0;
-            storageAdapter.db.createProfile(communeName, profileName, createdAt, lastUsed);
-            importedProfiles++;
-            for (const [groupKey, groupData] of Object.entries(profileData)) {
-              const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
-              storageAdapter.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
-              importedGroups++;
-            }
-            const wordFiles = profileMetadata.wordFiles || {};
-            storageAdapter.db.syncWordFileMappings(communeName, profileName, wordFiles);
-          } catch (error) {
-            console.error(`❌ Error importing profile ${communeName}/${profileName}:`, error);
-            skippedProfiles++;
-          }
-        }
-      }
-    });
-    txn();
     
-    if (importedProfiles > 0) {
-      storageAdapter.db.reindexCommunes();
-      storageAdapter.db.reindexProfiles();
+    if (!storageAdapter) {
+      initializeStorage();
     }
     
-    await storageAdapter.write(data);
-    return { success: true, importedProfiles, importedGroups, skippedProfiles,
-      message: `Import thành công: ${importedProfiles} profiles, ${importedGroups} data groups${skippedProfiles > 0 ? `, ${skippedProfiles} bị bỏ qua (đã tồn tại)` : ''}`
-    };
+    if (!data.metadata || data.metadata.version !== '2.0') {
+      return { 
+        success: false, 
+        error: 'File không đúng định dạng. Chỉ hỗ trợ file .twdata định dạng' 
+      };
+    }
+
+    if (data.metadata.type === 'single-profile') {
+      const { commune, profileName } = data.metadata;
+      if (!data.database) {
+        return {
+          success: false,
+          error: 'File không đúng định dạng. Thiếu dữ liệu database.'
+        };
+      }
+      
+      const dbBuffer = Buffer.from(data.database, 'base64');
+      const tempDbPath = storageAdapter.db.dbPath + '.import.' + Date.now();
+      fs.writeFileSync(tempDbPath, dbBuffer);
+      
+      try {
+        const existingProfile = storageAdapter.db.getProfile(commune, profileName);
+        if (existingProfile) {
+          fs.unlinkSync(tempDbPath);
+          return {
+            success: false,
+            error: `Profile "${profileName}" đã tồn tại trong xã "${commune}". Vui lòng xóa profile cũ trước khi import.`
+          };
+        }
+        
+        const Database = require('better-sqlite3');
+        const importDb = new Database(tempDbPath, { readonly: true });
+        const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(commune);
+        if (!importCommune) {
+          importDb.close();
+          fs.unlinkSync(tempDbPath);
+          return { success: false, error: 'Không tìm thấy xã trong file import' };
+        }
+        
+        const importProfile = importDb.prepare(
+          'SELECT * FROM profiles WHERE commune_id = ? AND name = ?'
+        ).get(importCommune.id, profileName);
+        
+        if (!importProfile) {
+          importDb.close();
+          fs.unlinkSync(tempDbPath);
+          return { success: false, error: 'Không tìm thấy profile trong file import' };
+        }
+        
+        storageAdapter.db.createProfile(
+          commune,
+          profileName,
+          importProfile.created_at,
+          importProfile.last_used
+        );
+        
+        const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
+        
+        for (const group of dataGroups) {
+          const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
+          storageAdapter.db.saveDataGroup(
+            commune,
+            profileName,
+            group.group_key,
+            group.group_type,
+            groupData,
+            false
+          );
+        }
+        
+        const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
+        
+        if (mappings.length > 0) {
+          const wordFiles = {};
+          for (const mapping of mappings) {
+            if (!wordFiles[mapping.word_file]) {
+              wordFiles[mapping.word_file] = {};
+            }
+            wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+          }
+          storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
+        }
+        
+        importDb.close();
+        fs.unlinkSync(tempDbPath);
+        storageAdapter.db.reindexCommunes();
+        storageAdapter.db.reindexProfiles();
+        return {
+          success: true,
+          importedProfiles: 1,
+          message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${dataGroups.length}`
+        };
+      } catch (error) {
+        if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
+        console.error('❌ Error importing single profile:', error);
+        throw error;
+      }
+    } else if (data.database) {
+      const dbBuffer = Buffer.from(data.database, 'base64');
+      const tempDbPath = storageAdapter.db.dbPath + '.import.' + Date.now();
+      fs.writeFileSync(tempDbPath, dbBuffer);
+      
+      try {
+        const Database = require('better-sqlite3');
+        const importDb = new Database(tempDbPath, { readonly: true });
+        
+        let importedProfiles = 0;
+        let skippedProfiles = 0;
+        let importedGroups = 0;
+        
+        const importCommunes = importDb.prepare('SELECT * FROM communes').all();
+        const txn = storageAdapter.db.transaction(() => {
+          for (const commune of importCommunes) {
+            const importProfiles = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ?').all(commune.id);
+            
+            for (const profile of importProfiles) {
+              const existingProfile = storageAdapter.db.getProfile(commune.name, profile.name);
+              if (existingProfile) {
+                skippedProfiles++;
+                continue;
+              }
+              
+              storageAdapter.db.createProfile(
+                commune.name,
+                profile.name,
+                profile.created_at,
+                profile.last_used
+              );
+              importedProfiles++;
+              
+              const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
+              for (const group of dataGroups) {
+                const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
+                storageAdapter.db.saveDataGroup(
+                  commune.name,
+                  profile.name,
+                  group.group_key,
+                  group.group_type,
+                  groupData,
+                  false
+                );
+                importedGroups++;
+              }
+              
+              const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
+              
+              if (mappings.length > 0) {
+                const wordFiles = {};
+                for (const mapping of mappings) {
+                  if (!wordFiles[mapping.word_file]) {
+                    wordFiles[mapping.word_file] = {};
+                  }
+                  wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+                }
+                storageAdapter.db.syncWordFileMappings(commune.name, profile.name, wordFiles);
+              }
+            }
+          }
+        });
+        
+        txn();
+        importDb.close();
+        fs.unlinkSync(tempDbPath);
+        if (importedProfiles > 0) {
+          storageAdapter.db.reindexCommunes();
+          storageAdapter.db.reindexProfiles();
+        }
+        
+        return {
+          success: true,
+          importedProfiles,
+          importedGroups,
+          skippedProfiles,
+          message: `Import database thành công!\n\n` +
+                   `✅ Đã import: ${importedProfiles} profiles\n\n` +
+                   `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
+        };
+      } catch (error) {
+        if (fs.existsSync(tempDbPath)) {
+          fs.unlinkSync(tempDbPath);
+        }
+        throw error;
+      }
+    } else {
+      return {
+        success: false,
+        error: 'File không đúng định dạng. Thiếu dữ liệu database hoặc profile.'
+      };
+    }
   } catch (error) {
     console.error('❌ Error in storage-import:', error);
-    if (error.message.includes('decipher') || error.message.includes('decrypt')) {return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };}
+    if (error.message.includes('decipher') || error.message.includes('decrypt')) {
+      return { success: false, error: 'File không hợp lệ hoặc đã bị hỏng' };
+    }
     return { success: false, error: error.message };
   }
 });
@@ -1707,7 +1897,7 @@ function getBaseNameAndSuffix(fieldName) {
 function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMainMap = {}) {
   const allFields = new Set();
   const mergedData = {};
-  const suffixCounter = {}; // Track suffix usage for each field base
+  const suffixCounter = {};
 
   dataGroups.forEach(group => {
     if (!group.data || typeof group.data !== 'object') return;
@@ -1762,24 +1952,15 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
         }
       }
       
-      // Handle duplicate fields by finding next available suffix
       if (mergedData[finalFieldName] !== undefined && mergedData[finalFieldName] !== null && mergedData[finalFieldName] !== '') {
         const baseMatch = finalFieldName.match(/^([A-Za-z_]+?)(\d*)$/);
         if (baseMatch) {
           const base = baseMatch[1];
           const currentSuffix = baseMatch[2];
           
-          // Initialize counter for this base if not exists
-          if (!suffixCounter[base]) {
-            suffixCounter[base] = new Set();
-          }
+          if (!suffixCounter[base]) { suffixCounter[base] = new Set();}
+          if (currentSuffix && currentSuffix !== '') { suffixCounter[base].add(parseInt(currentSuffix));}
           
-          // Add existing suffix to counter
-          if (currentSuffix && currentSuffix !== '') {
-            suffixCounter[base].add(parseInt(currentSuffix));
-          }
-          
-          // Find next available suffix
           let nextSuffix = 1;
           if (currentSuffix && currentSuffix !== '') {
             const parsedSuffix = parseInt(currentSuffix);
@@ -1796,7 +1977,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           finalFieldName = `${base}${nextSuffix}`;
         }
       } else {
-        // Track this suffix as used
         const baseMatch = finalFieldName.match(/^([A-Za-z_]+?)(\d*)$/);
         if (baseMatch) {
           const base = baseMatch[1];

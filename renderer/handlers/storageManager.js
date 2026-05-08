@@ -77,12 +77,17 @@ class StorageManagerUI {
   }
 
   async import(storageType) {
-    const confirmed = await window.notificationManager.confirm('Import sẽ hợp nhất với dữ liệu hiện tại.\n\nNếu có profile trùng tên, profile cũ sẽ được giữ lại.\n\nBạn có chắc chắn?');
+    const confirmed = await window.notificationManager.confirm(
+      'Import sẽ kết hợp với dữ liệu hiện tại.\n\n' +
+      'Nếu có profile trùng tên, profile cũ sẽ được giữ lại.\n\n' +
+      'Hệ thống sẽ tự động tạo backup trước khi import.\n\n' +
+      'Bạn có chắc chắn?'
+    );
     if (!confirmed) {return;}
     try {
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
       if (result.success) {
-        const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles, ${result.importedGroups || 0} data groups`;
+        const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles`;
         window.notificationManager.show(
           `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
           'success'
@@ -94,31 +99,6 @@ class StorageManagerUI {
     } catch (error) {
       window.notificationManager.show(`Lỗi khi import: ${error.message}`, 'error');
     }
-  }
-
-  mergeStorageData(currentData, importedData) {
-    const merged = { ...currentData };
-    if (importedData.theword_profiles) {
-      if (!merged.theword_profiles) {merged.theword_profiles = {};}
-      merged.theword_profiles = {
-        ...merged.theword_profiles,
-        ...importedData.theword_profiles
-      };
-    }
-    if (importedData.theword_profiles_metadata) {
-      if (!merged.theword_profiles_metadata) {merged.theword_profiles_metadata = {};}
-      merged.theword_profiles_metadata = {
-        ...merged.theword_profiles_metadata,
-        ...importedData.theword_profiles_metadata
-      };
-    }
-    
-    for (const key in importedData) {
-      if (key !== 'theword_profiles' && key !== 'theword_profiles_metadata') {
-        merged[key] = importedData[key];
-      }
-    }
-    return merged;
   }
 
   async clear(storageType) {

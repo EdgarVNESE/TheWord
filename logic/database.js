@@ -29,7 +29,11 @@ class TheWordDatabase {
     }
 
     createTables() {
-        const schema = `
+        this.db.exec(this.getSchemaSQL());
+    }
+
+    getSchemaSQL() {
+        return `
             CREATE TABLE IF NOT EXISTS communes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL UNIQUE,
@@ -70,7 +74,6 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_data_groups_type ON data_groups(group_type);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
         `;
-        this.db.exec(schema);
     }
 
     getOrCreateCommune(communeName) {
@@ -323,11 +326,8 @@ class TheWordDatabase {
     saveDataGroup(communeName, profileName, groupKey, groupType, data, shouldUpdateLastUsed = true) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-        
-        // Trim all string values before saving
         const trimmedData = this.trimDataObject(data);
         const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
-        
         const now = Date.now();
         const checkStmt = this.db.prepare(`
             SELECT id FROM data_groups 
@@ -631,6 +631,74 @@ class TheWordDatabase {
     transaction(callback) {
         const txn = this.db.transaction(callback);
         return txn;
+    }
+
+    exportProfileToDatabase(communeName, profileName) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) {
+            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
+        }
+
+        const tempDbPath = this.dbPath + '.export.' + Date.now() + '.db';
+        const exportDb = new Database(tempDbPath);
+
+        try {
+            exportDb.exec(this.getSchemaSQL());
+            const insertCommune = exportDb.prepare('INSERT INTO communes (name, created_at) VALUES (?, ?)');
+            insertCommune.run(communeName, Date.now());
+            const communeId = exportDb.prepare('SELECT last_insert_rowid()').pluck().get();
+            const insertProfile = exportDb.prepare(
+                'INSERT INTO profiles (commune_id, name, created_at, last_used) VALUES (?, ?, ?, ?)'
+            );
+            insertProfile.run(communeId, profileName, profile.created_at, profile.last_used);
+            const profileId = exportDb.prepare('SELECT last_insert_rowid()').pluck().get();
+            const dataGroups = this.db.prepare(
+                'SELECT * FROM data_groups WHERE profile_id = ?'
+            ).all(profile.id);
+
+            if (dataGroups.length > 0) {
+                const insertDataGroup = exportDb.prepare(
+                    'INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+                );
+
+                for (const group of dataGroups) {
+                    insertDataGroup.run(
+                        profileId,
+                        group.group_key,
+                        group.group_type,
+                        group.data,
+                        group.created_at,
+                        group.updated_at
+                    );
+                }
+            }
+
+            const mappings = this.db.prepare(
+                'SELECT * FROM word_files_mapping WHERE profile_id = ?'
+            ).all(profile.id);
+
+            if (mappings.length > 0) {
+                const insertMapping = exportDb.prepare(
+                    'INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key) VALUES (?, ?, ?, ?)'
+                );
+
+                for (const mapping of mappings) {
+                    insertMapping.run(profileId, mapping.word_file, mapping.placeholder, mapping.group_key);
+                }
+            }
+
+            exportDb.close();
+            return tempDbPath;
+        } catch (error) {
+            try {
+                exportDb.close();
+            } catch (e) {
+            }
+            if (fs.existsSync(tempDbPath)) {
+                fs.unlinkSync(tempDbPath);
+            }
+            throw error;
+        }
     }
 }
 
