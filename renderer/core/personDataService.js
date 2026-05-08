@@ -88,10 +88,20 @@
       return person || null;
     }
 
+    trimData(data) {
+      const trimmed = {};
+      Object.keys(data).forEach(key => {
+        const value = data[key];
+        trimmed[key] = typeof value === 'string' ? value.trim() : value;
+      });
+      return trimmed;
+    }
+
     async addPerson(data) {
       const newId = this.generatePersonId();
       const newName = this.generatePersonName();
-      const newPerson = {id: newId, name: newName, data: { ...data }};
+      const trimmedData = this.trimData(data);
+      const newPerson = {id: newId, name: newName, data: trimmedData};
       this.people.push(newPerson);
       const success = await this.savePeople(this.people);
       return success ? newPerson : null;
@@ -100,7 +110,8 @@
     async updatePerson(id, newData) {
       const person = this.getPerson(id);
       if (!person) {return false;}
-      person.data = { ...person.data, ...newData };
+      const trimmedData = this.trimData(newData);
+      person.data = { ...person.data, ...trimmedData };
       return await this.savePeople(this.people);
     }
 

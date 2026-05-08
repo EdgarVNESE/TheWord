@@ -1772,14 +1772,20 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           // Initialize counter for this base if not exists
           if (!suffixCounter[base]) {
             suffixCounter[base] = new Set();
-            // Add existing suffix
-            if (currentSuffix) suffixCounter[base].add(parseInt(currentSuffix));
+          }
+          
+          // Add existing suffix to counter
+          if (currentSuffix && currentSuffix !== '') {
+            suffixCounter[base].add(parseInt(currentSuffix));
           }
           
           // Find next available suffix
           let nextSuffix = 1;
-          if (currentSuffix) {
-            nextSuffix = parseInt(currentSuffix) + 1;
+          if (currentSuffix && currentSuffix !== '') {
+            const parsedSuffix = parseInt(currentSuffix);
+            if (!isNaN(parsedSuffix)) {
+              nextSuffix = parsedSuffix + 1;
+            }
           }
           
           while (suffixCounter[base].has(nextSuffix) || mergedData[`${base}${nextSuffix}`] !== undefined) {
@@ -1798,8 +1804,11 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           if (!suffixCounter[base]) {
             suffixCounter[base] = new Set();
           }
-          if (currentSuffix) {
-            suffixCounter[base].add(parseInt(currentSuffix));
+          if (currentSuffix && currentSuffix !== '') {
+            const parsedSuffix = parseInt(currentSuffix);
+            if (!isNaN(parsedSuffix)) {
+              suffixCounter[base].add(parsedSuffix);
+            }
           }
         }
       }

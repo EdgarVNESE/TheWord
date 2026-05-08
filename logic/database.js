@@ -304,10 +304,30 @@ class TheWordDatabase {
         return false;
     }
 
+    trimDataObject(data) {
+        if (typeof data !== 'object' || data === null) return data;
+        const trimmed = {};
+        Object.keys(data).forEach(key => {
+            const value = data[key];
+            if (typeof value === 'string') {
+                trimmed[key] = value.trim();
+            } else if (typeof value === 'object' && value !== null) {
+                trimmed[key] = this.trimDataObject(value);
+            } else {
+                trimmed[key] = value;
+            }
+        });
+        return trimmed;
+    }
+
     saveDataGroup(communeName, profileName, groupKey, groupType, data, shouldUpdateLastUsed = true) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-        const dataJson = typeof data === 'string' ? data : JSON.stringify(data);
+        
+        // Trim all string values before saving
+        const trimmedData = this.trimDataObject(data);
+        const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
+        
         const now = Date.now();
         const checkStmt = this.db.prepare(`
             SELECT id FROM data_groups 

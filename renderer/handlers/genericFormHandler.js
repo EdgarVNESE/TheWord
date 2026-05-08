@@ -910,7 +910,9 @@ function collectGenericFormData() {
         localStoragePersonIds[groupKey] = personId;
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
-          data[placeholder] = person.data[key];
+          // Trim string values from localStorage
+          const value = person.data[key];
+          data[placeholder] = typeof value === 'string' ? value.trim() : value;
         });
       }
     }

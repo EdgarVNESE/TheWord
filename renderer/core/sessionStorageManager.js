@@ -10,6 +10,12 @@
     Object.keys(data).forEach((key) => {
       let value = data[key];
       if (isEmpty(value)) return;
+      
+      // Trim string values to remove leading/trailing whitespace
+      if (typeof value === "string") {
+        value = value.trim();
+      }
+      
       if (key.includes("CCCD") && typeof value === "string") {
         value = value.replace(/\./g, "");
       } else if (key.includes("Money") && typeof value === "string") {

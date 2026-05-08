@@ -2427,6 +2427,33 @@ if (document.readyState === 'loading') {
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
 
+// Global trim handler for all text inputs
+function setupGlobalTrimHandler() {
+  document.addEventListener('blur', (e) => {
+    const target = e.target;
+    // Only trim text inputs, textareas, and non-special input types
+    if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && 
+        target.type !== 'checkbox' && 
+        target.type !== 'radio' && 
+        target.type !== 'file' &&
+        target.type !== 'hidden' &&
+        typeof target.value === 'string') {
+      const trimmed = target.value.trim();
+      if (target.value !== trimmed) {
+        target.value = trimmed;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }, true);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupGlobalTrimHandler);
+} else {
+  setupGlobalTrimHandler();
+}
+
 function setupAreaComparisonAutoUpdate() {
   const dtichPattern = /^DTich_dat_c(\d*)$/;
   const sPattern = /^S(\d*)$/;
