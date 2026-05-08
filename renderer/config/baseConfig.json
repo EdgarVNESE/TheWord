@@ -135,7 +135,7 @@
         {"name":"B_Sao","label":"Bản sao GCN","type":"number","order":61,"required":false},
         {"name":"D_T_N_Bac","label":"Phương hướng","type":"select","order":62,"required":false,"options":["Đông","Tây","Nam","Bắc"]},
         {"name":"Csau_Ttu_VTdat","order":63,"label":"Csâu-từ Vtrí: 1,2,3,4","type":"textarea","required":false},
-        {"name":"SPHLH","order":64,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
+        {"name":"SPHQH","order":64,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
         {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":65,"required":false},
         {"name":"AddressD","order":66,"label":"Địa chỉ thửa đất(mới)","type":"address-select","required":false,"aliases":"Dchi_dat"},
         {"name":"Note","order":67,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}

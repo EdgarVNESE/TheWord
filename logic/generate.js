@@ -1047,7 +1047,12 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           }
         }
       });
-      if (hasAnyValue && total > 0) {data[tongStKey] = total.toString();}
+      
+      // Chỉ ghi đè Tong_st khi có ít nhất một trường SL* có giá trị
+      if (hasAnyValue) {
+        data[tongStKey] = total.toString();
+      }
+      // Nếu không có trường SL* nào có giá trị, giữ nguyên Tong_st từ dữ liệu gốc
     });
     
     Object.keys(phMapping).forEach(ph => {

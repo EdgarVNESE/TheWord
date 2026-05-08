@@ -603,6 +603,7 @@
       suffixes.forEach(suffix => {
         let total = 0;
         let hasAnyValue = false;
+        
         slFields.forEach(field => {
           const fieldKey = `${field}${suffix}`;
           if (filteredFormData[fieldKey]) {
@@ -614,10 +615,12 @@
           }
         });
         
+        // Chỉ ghi đè Tong_st khi có ít nhất một trường SL* có giá trị
         if (hasAnyValue && total > 0) {
           const tongStKey = `Tong_st${suffix}`;
           filteredFormData[tongStKey] = total.toString();
         }
+        // Nếu không có trường SL* nào có giá trị, giữ nguyên Tong_st từ dữ liệu gốc
       });
       
       const allDataGroups = getAllSessionData();

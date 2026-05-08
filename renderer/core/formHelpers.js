@@ -2369,24 +2369,27 @@ function setupTongStAutoUpdate() {
     if (!input) return;
     
     const values = [];
+    let hasAnyFieldWithValue = false;
+    
     slFields.forEach(f => {
       const fieldKey = suffix ? f + suffix : f;
       const el = document.querySelector(`[data-ph="${fieldKey}"]`);
-      if (el?.value) {
+      if (el && el.value) {
+        hasAnyFieldWithValue = true;
         const cleanValue = String(el.value).trim().replace(/,/g, '.');
         const v = parseFloat(cleanValue);
         if (!isNaN(v) && v > 0) values.push(v);
       }
     });
     
-    if (values.length === 0) {
-      input.value = '';
-    } else {
-      const total = preciseCalc.sum(values);
-      input.value = total.toString();
+    // Chỉ tự động tính toán khi có ít nhất một trường SL* có giá trị
+    if (hasAnyFieldWithValue) {
+      const total = values.length > 0 ? preciseCalc.sum(values) : 0;
+      input.value = total > 0 ? total.toString() : '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    // Nếu không có trường SL* nào có giá trị, giữ nguyên Tong_st (dữ liệu từ SQLite)
   }
   
   const handleInput = (e) => {
