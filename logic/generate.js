@@ -248,6 +248,156 @@ function formatCurrency(value) {
   return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+function parseLandPriceSelection(value) {
+  if (typeof value !== 'string') return [];
+  if (value.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        if (typeof parsed[0] === 'string') {
+          return parsed.map((id, index) => ({ id, position: index + 1 }));
+        }
+        if (parsed[0] && parsed[0].id) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+  if (value.startsWith('lp_')) {
+    return [{ id: value, position: 1 }];
+  }
+  return [];
+}
+
+function formatLandPriceItems(landPrices, withPrice = false) {
+  return landPrices.map((landPrice) => {
+    const parts = [];
+    if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
+    if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') parts.push(`đoạn từ ${landPrice.roadFrom}`);
+    if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') parts.push(`đến ${landPrice.roadTo}`);
+    let text;
+    if (parts.length > 0) {
+      text = parts.join(' ');
+    } else {
+      const landType = landPrice.landType || '';
+      const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
+      text = isRiceLand ? 'Đất NN' : landType;
+    }
+    const position = landPrice.position || 1;
+    let result = `${text}: Vị trí ${position}`;
+    if (withPrice) {
+      const priceField = `vt${position}`;
+      const price = landPrice[priceField] || 0;
+      if (price > 0) {
+        const priceInVND = price * 1000;
+        const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        result += `, Giá đất: ${formattedPrice} đồng/m²`;
+      }
+    }
+    return result;
+  }).join('; ');
+}
+
+function applyLandPriceFormatting(data, landPricesData) {
+  Object.keys(data).forEach(key => {
+    const value = data[key];
+    const selections = parseLandPriceSelection(value);
+    if (selections.length === 0) return;
+    const landPrices = selections
+      .map(item => {
+        const lp = landPricesData.find(price => price.id === item.id);
+        return lp ? { ...lp, position: item.position } : null;
+      })
+      .filter(Boolean);
+    if (landPrices.length === 0) return;
+    data[key] = formatLandPriceItems(landPrices, false);
+    data[`${key}VND`] = formatLandPriceItems(landPrices, true);
+  });
+}
+
+function computeCtdvTaxValues(data) {
+  Object.keys(data).forEach(ctdvKey => {
+    const match = ctdvKey.match(/^CTDV(\d*)$/);
+    if (!match) return;
+    const suffix = match[1];
+    const thueKey = `Thue${suffix}`;
+    const thueVndKey = `ThueVND${suffix}`;
+    const ctdvValue = parseFloat(String(data[ctdvKey] || '0').replace(/,/g, '')) || 0;
+    const thueValue = parseFloat(String(data[thueKey] || '0').replace(/,/g, '')) || 0;
+    if (ctdvValue > 0 && thueValue > 0) {
+      const thueVndValue = ctdvValue * (thueValue / 100);
+      data[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    } else {
+      data[thueVndKey] = '';
+    }
+  });
+}
+
+function computeSlSumValues(data, slFieldNames) {
+  const processedSlSuffixes = new Set();
+  slFieldNames.forEach(field => {
+    Object.keys(data).forEach(key => {
+      const match = key.match(new RegExp(`^${field}(\\d*)$`));
+      if (!match) return;
+      const suffix = match[1];
+      const slKey = `${field}${suffix}`;
+      if (processedSlSuffixes.has(slKey)) return;
+      processedSlSuffixes.add(slKey);
+      const slValue = data[slKey];
+      const slVndKey = `${field}VND${suffix}`;
+      const slSumKey = `${field}SUM${suffix}`;
+      const slVndValue = data[slVndKey];
+      if (slValue && slVndValue) {
+        const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
+        const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
+        const result = sl * slVnd;
+        data[slSumKey] = result > 0 ? result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+      }
+    });
+  });
+}
+
+function collectLoaiDatSuffixes(data) {
+  const suffixes = new Set(['']);
+  Object.keys(data).forEach(k => {
+    const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
+    if (numericMatch && numericMatch[1]) { suffixes.add(numericMatch[1]); }
+    const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
+    if (letterMatch) {
+      const letter = letterMatch[1];
+      const number = letterMatch[2] || '';
+      suffixes.add(`_${letter}${number}`);
+    }
+  });
+  return suffixes;
+}
+
+function getLoaiDatFieldNames(suffix) {
+  if (suffix.startsWith('_')) {
+    const match = suffix.match(/^_([A-Z])(\d*)$/);
+    if (match) {
+      const letter = match[1];
+      const number = match[2];
+      return {
+        loaiDatKey: `MDSD_dat_${letter}${number}`,
+        loaiDatSKey: `MDSD_dat_${letter}_S${number}`,
+        loaiDatDKey: `MDSD_dat_${letter}_D${number}`
+      };
+    }
+    return {
+      loaiDatKey: `MDSD_dat${suffix}`,
+      loaiDatSKey: `MDSD_dat${suffix}_S`,
+      loaiDatDKey: `MDSD_dat${suffix}_D`
+    };
+  }
+  return {
+    loaiDatKey: suffix ? `MDSD_dat${suffix}` : 'MDSD_dat',
+    loaiDatSKey: suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S',
+    loaiDatDKey: suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D'
+  };
+}
+
 function processDiaChiNgayFields(dataObj) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
@@ -855,21 +1005,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
     });
     
-    const ctdvKeys = Object.keys(data).filter(k => k.match(/^CTDV(\d*)$/));
-    ctdvKeys.forEach(ctdvKey => {
-      const suffix = ctdvKey.replace('CTDV', '');
-      const thueKey = `Thue${suffix}`;
-      const thueVndKey = `ThueVND${suffix}`;
-      const ctdvValue = parseFloat(String(data[ctdvKey] || '0').replace(/,/g, '')) || 0;
-      const thueValue = parseFloat(String(data[thueKey] || '0').replace(/,/g, '')) || 0;
-      
-      if (ctdvValue > 0 && thueValue > 0) {
-        const thueVndValue = ctdvValue * (thueValue / 100);
-        data[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      } else {
-        data[thueVndKey] = '';
-      }
-    });
+    computeCtdvTaxValues(data);
     
     const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
     let landTypeMap = {};
@@ -878,17 +1014,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     } catch (e) {}
     
     const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
-    const suffixes = new Set(['']);
-    loaiDatKeys.forEach(k => {
-      const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
-      if (numericMatch && numericMatch[1]) {suffixes.add(numericMatch[1]);}
-      const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
-      if (letterMatch) {
-        const letter = letterMatch[1];
-        const number = letterMatch[2] || '';
-        suffixes.add(`_${letter}${number}`);
-      }
-    });
+    const suffixes = collectLoaiDatSuffixes(data);
     
     const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
     let landPricesData = [];
@@ -896,85 +1022,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
     } catch (e) {}
     
-    Object.keys(data).forEach(key => {
-      const value = data[key];
-      if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
-        let dataArray = [];
-        if (value.startsWith('[')) {
-          try {
-            const parsed = JSON.parse(value);
-            if (parsed.length > 0) {
-              if (typeof parsed[0] === 'string') {
-                dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
-              } else if (parsed[0].id) {
-                dataArray = parsed;
-              }
-            }
-          } catch (e) {
-            dataArray = [];
-          }
-        } else if (value.startsWith('lp_')) {
-          dataArray = [{ id: value, position: 1 }];
-        }
-      
-        const landPrices = dataArray.map(item => {
-          const lp = landPricesData.find(lp => lp.id === item.id);
-          return lp ? { ...lp, position: item.position } : null;
-        }).filter(Boolean);
-        
-        if (landPrices.length > 0) {
-          const formattedWithoutPrice = landPrices.map((landPrice) => {
-            const parts = [];
-            if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
-            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
-            
-            let text;
-            if (parts.length > 0) {
-              text = parts.join(' ');
-            } else {
-              const landType = landPrice.landType || '';
-              const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
-              text = isRiceLand ? 'Đất NN' : landType;
-            }
-            const position = landPrice.position || 1;
-            return `${text}: Vị trí ${position}`;
-          }).join('; ');
-          
-          const formattedWithPrice = landPrices.map((landPrice) => {
-            const parts = [];
-            if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-            if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
-            if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
-            
-            let text;
-            if (parts.length > 0) {
-              text = parts.join(' ');
-            } else {
-              const landType = landPrice.landType || '';
-              const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
-              text = isRiceLand ? 'Đất NN' : landType;
-            }
-            
-            const position = landPrice.position || 1;
-            const priceField = `vt${position}`;
-            const price = landPrice[priceField] || 0;
-            
-            let result = `${text}: Vị trí ${position}`;
-            if (price > 0) {
-              const priceInVND = price * 1000;
-              const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-              result += `, Giá đất: ${formattedPrice} đồng/m²`;
-            }
-            return result;
-          }).join('; ');
-          
-          data[key] = formattedWithoutPrice;
-          const vndKey = `${key}VND`;
-          data[vndKey] = formattedWithPrice;
-        }
-      }
-    });
+    applyLandPriceFormatting(data, landPricesData);
     
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
@@ -1102,50 +1150,10 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDiaChiNgayFields(fullData);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
-    const ctdvKeysForFullData = Object.keys(fullData).filter(k => k.match(/^CTDV(\d*)$/));
-    ctdvKeysForFullData.forEach(ctdvKey => {
-      const suffix = ctdvKey.replace('CTDV', '');
-      const thueKey = `Thue${suffix}`;
-      const thueVndKey = `ThueVND${suffix}`;
-      const ctdvValue = parseFloat(String(fullData[ctdvKey] || '0').replace(/,/g, '')) || 0;
-      const thueValue = parseFloat(String(fullData[thueKey] || '0').replace(/,/g, '')) || 0;
-      
-      if (ctdvValue > 0 && thueValue > 0) {
-        const thueVndValue = ctdvValue * (thueValue / 100);
-        fullData[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      } else {
-        fullData[thueVndKey] = '';
-      }
-    });
+    computeCtdvTaxValues(fullData);
 
     const slFieldNamesForFullData = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-    const processedSlSuffixesForFullData = new Set();
-    slFieldNamesForFullData.forEach(field => {
-      Object.keys(fullData).forEach(key => {
-        const match = key.match(new RegExp(`^${field}(\\d*)$`));
-        if (match) {
-          const suffix = match[1];
-          const slKey = `${field}${suffix}`;
-          if (!processedSlSuffixesForFullData.has(slKey)) {
-            processedSlSuffixesForFullData.add(slKey);
-            const slValue = fullData[slKey];
-            const slVndKey = `${field}VND${suffix}`;
-            const slSumKey = `${field}SUM${suffix}`;
-            const slVndValue = fullData[slVndKey];
-            if (slValue && slVndValue) {
-              const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
-              const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-              const result = sl * slVnd;
-              if (result > 0) {
-                fullData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-              } else {
-                fullData[slSumKey] = '';
-              }
-            }
-          }
-        }
-      });
-    });
+    computeSlSumValues(fullData, slFieldNamesForFullData);
     
     processSLFields(fullData);
     processCurrencyFields(fullData, options.phMapping);
@@ -1548,144 +1556,16 @@ function processFormDataForExport(data, phMapping = {}) {
     }
   });
   
-  const ctdvKeysForExcel = Object.keys(processedData).filter(k => k.match(/^CTDV(\d*)$/));
-  ctdvKeysForExcel.forEach(ctdvKey => {
-    const suffix = ctdvKey.replace('CTDV', '');
-    const thueKey = `Thue${suffix}`;
-    const thueVndKey = `ThueVND${suffix}`;
-    const ctdvValue = parseFloat(String(processedData[ctdvKey] || '0').replace(/,/g, '')) || 0;
-    const thueValue = parseFloat(String(processedData[thueKey] || '0').replace(/,/g, '')) || 0;
-    if (ctdvValue > 0 && thueValue > 0) {
-      const thueVndValue = ctdvValue * (thueValue / 100);
-      processedData[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    } else {
-      processedData[thueVndKey] = '';
-    }
-  });
-  
+  computeCtdvTaxValues(processedData);
+
   processMeasurementPriceFields(processedData);
   const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-  const processedSlSuffixes = new Set();
+  computeSlSumValues(processedData, slFieldNames);
   
-  slFieldNames.forEach(field => {
-    Object.keys(processedData).forEach(key => {
-      const match = key.match(new RegExp(`^${field}(\\d*)$`));
-      if (match) {
-        const suffix = match[1];
-        const slKey = `${field}${suffix}`;
-        if (!processedSlSuffixes.has(slKey)) {
-          processedSlSuffixes.add(slKey);
-          const slValue = processedData[slKey];
-          const slVndKey = `${field}VND${suffix}`;
-          const slSumKey = `${field}SUM${suffix}`;
-          const slVndValue = processedData[slVndKey];
-          if (slValue && slVndValue) {
-            const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
-            const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-            const result = sl * slVnd;
-            if (result > 0) {
-              processedData[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            } else {
-              processedData[slSumKey] = '';
-            }
-          }
-        }
-      }
-    });
-  });
-  
-  Object.keys(processedData).forEach(key => {
-    const value = processedData[key];
-    if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('lp_'))) {
-      let dataArray = [];
-      if (value.startsWith('[')) {
-        try {
-          const parsed = JSON.parse(value);
-          if (parsed.length > 0) {
-            if (typeof parsed[0] === 'string') {
-              dataArray = parsed.map((id, index) => ({ id, position: index + 1 }));
-            } else if (parsed[0].id) {
-              dataArray = parsed;
-            }
-          }
-        } catch (e) {
-          dataArray = [];
-        }
-      } else if (value.startsWith('lp_')) {
-        dataArray = [{ id: value, position: 1 }];
-      }
-      const landPrices = dataArray.map(item => {
-        const lp = landPricesData.find(lp => lp.id === item.id);
-        return lp ? { ...lp, position: item.position } : null;
-      }).filter(Boolean);
-      
-      if (landPrices.length > 0) {
-        const formattedWithoutPrice = landPrices.map((landPrice) => {
-          const parts = [];
-          if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {
-            parts.push(`đoạn từ ${landPrice.roadFrom}`);
-          }
-          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {
-            parts.push(`đến ${landPrice.roadTo}`);
-          }
-          let text;
-          if (parts.length > 0) {
-            text = parts.join(' ');
-          } else {
-            const landType = landPrice.landType || '';
-            const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
-            text = isRiceLand ? 'Đất NN' : landType;
-          }
-          const position = landPrice.position || 1;
-          return `${text}: Vị trí ${position}`;
-        }).join('; ');
-        
-        const formattedWithPrice = landPrices.map((landPrice) => {
-          const parts = [];
-          if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
-          if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') {parts.push(`đoạn từ ${landPrice.roadFrom}`);}
-          if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') {parts.push(`đến ${landPrice.roadTo}`);}
-          
-          let text;
-          if (parts.length > 0) {
-            text = parts.join(' ');
-          } else {
-            const landType = landPrice.landType || '';
-            const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
-            text = isRiceLand ? 'Đất NN' : landType;
-          }
-          
-          const position = landPrice.position || 1;
-          const priceField = `vt${position}`;
-          const price = landPrice[priceField] || 0;
-          let result = `${text}: Vị trí ${position}`;
-          if (price > 0) {
-            const priceInVND = price * 1000;
-            const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            result += `, Giá đất: ${formattedPrice} đồng/m²`;
-          }
-          return result;
-        }).join('; ');
-        processedData[key] = formattedWithoutPrice;
-        const vndKey = `${key}VND`;
-        processedData[vndKey] = formattedWithPrice;
-      }
-    }
-  });
+  applyLandPriceFormatting(processedData, landPricesData);
   
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
-  const suffixes = new Set(['']);
-  loaiDatKeys.forEach(k => {
-    const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
-    if (numericMatch && numericMatch[1]) {suffixes.add(numericMatch[1]);}
-    const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
-    if (letterMatch) {
-      const letter = letterMatch[1];
-      const number = letterMatch[2] || '';
-      suffixes.add(`_${letter}${number}`);
-    }
-  });
+  const suffixes = collectLoaiDatSuffixes(processedData);
   suffixes.forEach(suffix => {
     generateLandTypeFormatsForSuffix(processedData, suffix);
     processLoaiDatFieldsForExcel(processedData, suffix, landTypeMap);
