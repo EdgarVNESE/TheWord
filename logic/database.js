@@ -388,7 +388,7 @@ class TheWordDatabase {
         const stmt = this.db.prepare(`
             SELECT * FROM data_groups 
             WHERE profile_id = ?
-            ORDER BY group_key
+            ORDER BY created_at ASC, group_key ASC
         `);
         const results = stmt.all(profile.id);
         return results.map(row => ({
