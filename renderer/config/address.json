@@ -69,7 +69,7 @@
       {"name": "xã Sơn Hải", "villages": []},
       {"name": "xã Sơn Kiên", "villages": []},
       {"name": "xã Tân An", "villages": []},
-      {"name": "phường Tân Châu", "villages": ["khu 16"]},
+      {"name": "phường Tân Châu", "villages": []},
       {"name": "xã Tân Hiệp", "villages": []},
       {"name": "xã Tân Hội", "villages": []},
       {"name": "xã Tân Thạnh", "villages": []},
@@ -276,7 +276,7 @@
     "wards": [
       {"name": "xã An Trạch", "villages": []},
       {"name": "phường An Xuyên", "villages": []},
-      {"name": "phường Bạc Liêu", "villages": ["thôn 2"]},
+      {"name": "phường Bạc Liêu", "villages": []},
       {"name": "xã Biển Bạch", "villages": []},
       {"name": "xã Cái Đôi Vàm", "villages": []},
       {"name": "xã Cái Nước", "villages": []},
@@ -578,7 +578,7 @@
       {"name": "xã Ea Hiao", "villages": []},
       {"name": "xã Ea H’leo", "villages": []},
       {"name": "phường Ea Kao", "villages": []},
-      {"name": "xã Ea Kar", "villages": ["thôn 9 Ea Đar","thôn 10","thôn 2","thôn 9"]},
+      {"name": "xã Ea Kar", "villages": ["thôn 9 Ea Đar","thôn 10","thôn 2"]},
       {"name": "xã Ea Khăl", "villages": []},
       {"name": "xã Ea Kiết", "villages": []},
       {"name": "xã Ea Kly", "villages": []},
@@ -1501,7 +1501,7 @@
       {"name": "phường Thái Bình", "villages": []},
       {"name": "xã Thái Ninh", "villages": []},
       {"name": "xã Thái Thụy", "villages": []},
-      {"name": "xã Thần Khê", "villages": ["khu 19","khu 20"]},
+      {"name": "xã Thần Khê", "villages": []},
       {"name": "xã Thụy Anh", "villages": []},
       {"name": "phường Thượng Hồng", "villages": []},
       {"name": "xã Thư Trì", "villages": []},
@@ -3489,12 +3489,6 @@
       {"name": "xã Vinh Kim", "villages": []},
       {"name": "xã Vĩnh Thành", "villages": []},
       {"name": "xã Vĩnh Xuân", "villages": []}
-    ]
-  },
-  {
-    "name": "Đ",
-    "wards": [
-      
     ]
   }
 ]
