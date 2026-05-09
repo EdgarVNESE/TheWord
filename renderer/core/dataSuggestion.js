@@ -202,9 +202,9 @@
     let displayFields;
     let additionalInfo = '';
     if (matchField === 'Name') {
-      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
+      displayFields = ['Name', 'GT', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt_c', 'Noi_tt_m'];
     } else if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-      displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', 'Noi_capG', 'Ngay_capG', 'Dchi_dat_m', 'Dchi_dat_c', 'TDCSPL'];
+      displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', 'Noi_capG', 'Ngay_capG', 'Dchi_dat_c', 'Dchi_dat_m', 'TDCSPL'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
       displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
@@ -461,7 +461,7 @@
 
   function getFieldLabel(field) {
     const labels = {
-      Name: 'Họ và tên', GT: 'Giới tính', Date: 'Ngày sinh', CCCD: 'Số CCCD', Noi_cap: 'Nơi cấp', Ngay_cap: 'Ngày cấp', Noi_tt: 'Địa chỉ thường trú',
+      Name: 'Họ và tên', GT: 'Giới tính', Date: 'Ngày sinh', CCCD: 'Số CCCD', Noi_cap: 'Nơi cấp', Ngay_cap: 'Ngày cấp', Noi_tt_c: 'Địa chỉ thường trú cũ', Noi_tt_m: 'Địa chỉ thường trú hiện tại',
       GCN_so: 'Quyền sử dụng', S_vaoso: 'Số vào sổ', Noi_capG: 'Nơi cấp giấy', Ngay_capG: 'Ngày cấp giấy', TDCSPL: 'Thay đổi cơ sở pháp lý',
       TDS: 'Thửa số', TBD: 'Tờ bản đồ', S: 'Diện tích', THSD_dat: 'Thời hạn sử dụng đất', MDSD_dat: 'Mục đích sử dụng đất(Loại đất)', 
       Dchi_dat_m: 'Địa chỉ thửa đất (mới)', Dchi_dat_c: 'Địa chỉ thửa đất (cũ)',

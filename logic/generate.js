@@ -216,7 +216,6 @@ function processMeasurementPriceFields(dataObj) {
   });
 
   suffixes.forEach(suffix => {
-    // Ưu tiên lấy địa chỉ mới, fallback sang địa chỉ cũ
     const addressMKey = `Dchi_dat_m${suffix}`;
     const addressCKey = `Dchi_dat_c${suffix}`;
     const addressD = dataObj[addressMKey] || dataObj[addressCKey];
@@ -713,7 +712,6 @@ function processDuplicateAddresses(data, phMapping = {}) {
   const groupedAddresses = new Map();
   
   Object.keys(data).forEach(key => {
-    // Chỉ xử lý trường ảo Noi_tt (đã được kết hợp từ _c và _m)
     const match = key.match(/^(Noi_tt)(\d+)$/);
     if (!match) return;
     const value = data[key] && data[key].trim ? data[key].trim() : '';
@@ -1074,24 +1072,18 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const oldKey = old + suffix;
         const newKey = newField + suffix;
         const mainKey = main + suffix;
-        
         const oldValue = data[oldKey]?.trim?.() || '';
         const newValue = data[newKey]?.trim?.() || '';
         
-        // Chỉ ghi đè trường chính khi có ít nhất một trong hai giá trị _c hoặc _m
         if (oldValue || newValue) {
           if (oldValue && newValue) {
-            // Cả 2 đều có giá trị: "cũ, nay là mới"
             data[mainKey] = `${oldValue}, nay là ${newValue}`;
           } else if (oldValue) {
-            // Chỉ có giá trị cũ
             data[mainKey] = oldValue;
           } else if (newValue) {
-            // Chỉ có giá trị mới
             data[mainKey] = newValue;
           }
         }
-        // Nếu không có _c và _m, giữ nguyên giá trị của trường chính
       });
     });
     
@@ -1529,10 +1521,7 @@ module.exports = { generateDocx, applyDotPlaceholder, processFormDataForExport }
 
 function processFormDataForExport(data, phMapping = {}) {
   const processedData = { ...data };
-  
-  // Auto-generate Sex, gt, NameT fields for Word export only (not saved to database)
   Object.keys(processedData).forEach(key => {
-    // Handle GT -> Sex and gt
     const gtMatch = key.match(/^GT(\d*)$/);
     if (gtMatch) {
       const suffix = gtMatch[1] || '';
@@ -1549,8 +1538,7 @@ function processFormDataForExport(data, phMapping = {}) {
         }
       }
     }
-    
-    // Handle Name -> NameT
+
     const nameMatch = key.match(/^Name(\d+)$/);
     if (nameMatch) {
       const number = nameMatch[1];

@@ -1887,8 +1887,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
   const mergedData = {};
   const suffixCounter = {};
 
-  // Data groups are already sorted by created_at in SQL query (getAllDataGroups)
-  // No need to sort again in JavaScript
   dataGroups.forEach(group => {
     if (!group.data || typeof group.data !== 'object') return;
     const groupKey = group.group_key || '';
