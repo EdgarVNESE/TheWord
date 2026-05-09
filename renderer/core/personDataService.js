@@ -154,7 +154,8 @@
       }
       
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Address'];
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'SDT', 'Noi_tt_m', 'Cong_tac'];
+      
       personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .forEach(fieldDef => {

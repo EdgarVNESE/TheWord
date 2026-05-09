@@ -1076,12 +1076,21 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const hideDropdown = (dropdown) => {dropdown.style.display = 'none';};
   const createNavigationHandler = (dropdown, input, nextInput) => {
     let selectedIndex = -1;
+    
     return (e) => {
       const items = dropdown.querySelectorAll('.suggestion-item');
+      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
+        selectedIndex = -1;
+      }
+      
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         if (items.length > 0) {
-          selectedIndex = (selectedIndex + 1) % items.length;
+          if (selectedIndex === -1) {
+            selectedIndex = 0;
+          } else {
+            selectedIndex = (selectedIndex + 1) % items.length;
+          }
           items.forEach((item, i) => {
             item.classList.toggle('selected', i === selectedIndex);
             if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
@@ -1090,7 +1099,11 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (items.length > 0) {
-          selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
+          if (selectedIndex === -1) {
+            selectedIndex = items.length - 1;
+          } else {
+            selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
+          }
           items.forEach((item, i) => {
             item.classList.toggle('selected', i === selectedIndex);
             if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
@@ -1098,12 +1111,24 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
         }
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (selectedIndex >= 0 && items[selectedIndex]) {
-          const nameSpan = items[selectedIndex].querySelector('.village-name');
-          if (nameSpan) {
-            nameSpan.click();
-          } else {
-            items[selectedIndex].click();
+        const isDropdownVisible = dropdown.style.display !== 'none' && items.length > 0;
+        
+        if (isDropdownVisible) {
+          let targetItem = null;
+          if (selectedIndex >= 0 && items[selectedIndex]) {
+            targetItem = items[selectedIndex];
+          } else if (items.length > 0) {
+            targetItem = items[0];
+          }
+          
+          if (targetItem) {
+            const nameSpan = targetItem.querySelector('.village-name, .ward-name, .province-name');
+            if (nameSpan && nameSpan.onclick) {
+              nameSpan.onclick();
+            } else if (targetItem.onclick) {
+              targetItem.onclick();
+            }
+            selectedIndexvalue;
           }
         } else if (input.value.trim() && nextInput) {
           hideDropdown(dropdown);
@@ -1111,6 +1136,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
         }
       } else if (e.key === 'Escape' || e.key === 'Tab') {
         hideDropdown(dropdown);
+        selectedIndex = -1;
       }
     };
   };
@@ -2382,20 +2408,17 @@ function setupTongStAutoUpdate() {
       }
     });
     
-    // Chỉ tự động tính toán khi có ít nhất một trường SL* có giá trị
     if (hasAnyFieldWithValue) {
       const total = values.length > 0 ? preciseCalc.sum(values) : 0;
       input.value = total > 0 ? total.toString() : '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    // Nếu không có trường SL* nào có giá trị, giữ nguyên Tong_st (dữ liệu từ SQLite)
   }
   
   const handleInput = (e) => {
     const ph = e.target?.getAttribute?.('data-ph');
     if (!ph?.match(slPattern)) return;
-    // Extract numeric suffix only (e.g., SLA2 -> "2", SLA -> "")
     const match = ph.match(slPattern);
     const suffix = match ? match[2] || '' : '';
     setTimeout(() => updateTongSt(suffix), 0);
@@ -2410,7 +2433,6 @@ function setupTongStAutoUpdate() {
       const ph = el.getAttribute('data-ph');
       const match = ph?.match(slPattern);
       if (match) {
-        // Extract numeric suffix only (e.g., SLA2 -> "2", SLA -> "")
         const suffix = match[2] || '';
         suffixes.add(suffix);
       }
@@ -2430,11 +2452,9 @@ if (document.readyState === 'loading') {
 
 window.setupTongStAutoUpdate = setupTongStAutoUpdate;
 
-// Global trim handler for all text inputs
 function setupGlobalTrimHandler() {
   document.addEventListener('blur', (e) => {
     const target = e.target;
-    // Only trim text inputs, textareas, and non-special input types
     if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && 
         target.type !== 'checkbox' && 
         target.type !== 'radio' && 

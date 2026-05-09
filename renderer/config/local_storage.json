@@ -10,7 +10,8 @@
         "CCCD": "051.085.017.813",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "24/11/2023",
-        "Noi_tt": "thôn Ea Sô 1, xã Ea Knốp, tỉnh Đắk Lắk",
+        "SDT":"",
+        "Noi_tt_m": "thôn Ea Sô 1, xã Ea Knốp, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
       }
     },
@@ -24,7 +25,8 @@
         "CCCD": "066.192.004.803",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "24/11/2023",
-        "Noi_tt": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk",
+        "SDT":"",
+        "Noi_tt_m": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
       }
     },
@@ -38,8 +40,9 @@
         "CCCD": "066.193.013.570",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "27/12/2021",
-        "Noi_tt": "thôn 2, xã Ea Knốp, tỉnh Đắk Lắk",
-         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
+        "SDT":"",
+        "Noi_tt_m": "thôn 2, xã Ea Knốp, tỉnh Đắk Lắk",
+        "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
       }
     }
   ]

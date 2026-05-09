@@ -58,27 +58,22 @@ async function renderGenericForm(placeholders, config, folderPath) {
     }
   });
   
-  // Xử lý các trường kết hợp: Noi_tt, Dchi_dat
-  // Khi phát hiện Noi_tt1 => tự động tạo Noi_tt_c1 và Noi_tt_m1
   resolvedPlaceholders.forEach(ph => {
     const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)$/);
     if (combinableMatch) {
       const baseField = combinableMatch[1];
       const suffix = combinableMatch[2];
       
-      // Tạo trường _c (cũ)
       const oldFieldKey = `${baseField}_c${suffix}`;
       if (!expandedPlaceholders.includes(oldFieldKey)) {
         expandedPlaceholders.push(oldFieldKey);
       }
       
-      // Tạo trường _m (mới)
       const newFieldKey = `${baseField}_m${suffix}`;
       if (!expandedPlaceholders.includes(newFieldKey)) {
         expandedPlaceholders.push(newFieldKey);
       }
       
-      // Trường chính vẫn giữ để mapping (sẽ hidden)
       if (!expandedPlaceholders.includes(ph)) {
         expandedPlaceholders.push(ph);
       }
@@ -938,7 +933,6 @@ function collectGenericFormData() {
         localStoragePersonIds[groupKey] = personId;
         Object.keys(person.data).forEach(key => {
           const placeholder = suffix ? `${key}${suffix}` : key;
-          // Trim string values from localStorage
           const value = person.data[key];
           data[placeholder] = typeof value === 'string' ? value.trim() : value;
         });

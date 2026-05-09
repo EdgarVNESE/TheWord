@@ -32,7 +32,8 @@
         return '';
       }
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'SDT', 'Noi_tt_m', 'Cong_tac'];
+      
       const fields = personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .map(fieldDef => {
@@ -44,7 +45,7 @@
             required: fieldDef.required || false
           };
           if (fieldDef.type === 'select' && fieldDef.options) {field.options = fieldDef.options.map(opt => ({value: opt,label: opt}));}
-          if (fieldDef.name === 'Noi_tt') {field.fullWidth = true;}
+           if (fieldDef.name === 'Cong_tac') {field.fullWidth = true;}
           return field;
         });
       return fields.map(field => this.buildField(field)).join('');
@@ -73,7 +74,8 @@
         return data;
       }
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
-      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'Noi_tt'];
+      const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'SDT', 'Noi_tt_m', 'Cong_tac'];
+      
       personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .forEach(fieldDef => {

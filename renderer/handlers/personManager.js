@@ -85,7 +85,7 @@
         return `
           <div class="person-item">
             <div class="person-item-header">
-              <div class="person-item-title">${person.id} - ${person.name}</div>
+              <div class="person-item-title">${person.name}</div>
               <div class="person-item-actions">
                 <button class="person-edit-btn" data-person-id="${person.id}">
                   ✏️ Sửa
@@ -125,15 +125,14 @@
       const container = this.querySelector('#personListContainer');
       if (!container) return;
       const formHtml = window.FormBuilder.buildPersonForm('edit', person.data, person.id);
-      container.insertAdjacentHTML('afterbegin', formHtml);
+      container.innerHTML = formHtml;
       container.scrollTop = 0;
       if (window.FormBuilder.setupDatePickers) {window.FormBuilder.setupDatePickers('edit');}
     }
 
     cancelEdit() {
       this.currentEditId = null;
-      const formContainer = window.stateManager.querySelector('.person-form-container');
-      if (formContainer) {formContainer.remove();}
+      this.renderPersonList();
     }
 
     async saveEdit() {
@@ -188,7 +187,7 @@
       const container = this.querySelector('#personListContainer');
       if (!container) return;
       const formHtml = window.FormBuilder.buildPersonForm('add');
-      container.insertAdjacentHTML('afterbegin', formHtml);
+      container.innerHTML = formHtml;
       container.scrollTop = 0;
       if (window.FormBuilder.setupDatePickers) {
         window.FormBuilder.setupDatePickers('add');
@@ -196,8 +195,7 @@
     }
 
     cancelAdd() {
-      const formContainer = window.stateManager.querySelector('.person-form-container');
-      if (formContainer) {formContainer.remove();}
+      this.renderPersonList();
     }
 
     async saveAdd() {
@@ -210,7 +208,7 @@
       const newPerson = await window.personDataService.addPerson(newData);
       if (newPerson) {
         await window.personDataService.loadPeople();
-        showSuccess(`Đã thêm thành công: ${newPerson.id} - ${newPerson.name}`);
+        showSuccess(`Đã thêm thành công: ${newPerson.name}`);
         this.renderPersonList();
       } else {
         window.FormBuilder.showFormError('Không thể lưu dữ liệu. Vui lòng thử lại.');
