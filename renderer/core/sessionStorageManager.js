@@ -579,12 +579,22 @@
   function saveFormData(fileName, formData, reusedGroups, reusedGroupSources, config) {
     try {
       const filteredFormData = {};
+      
+      // Lấy phMapping để kiểm tra trường hidden
+      const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
+      
       Object.keys(formData).forEach(key => {
+        // Loại bỏ các trường tự động sinh
         if (key.endsWith('TXT')) return;
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
         if (key === 'Dia_chi' || key.match(/^Dia_chi\d+$/)) return;
         if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
         if (key === 'Ngay' || key.match(/^Ngay\d+$/)) return;
+        
+        // Loại bỏ các trường hidden (trường ảo như Noi_tt, Dchi_dat)
+        const fieldDef = phMapping[key];
+        if (fieldDef && (fieldDef.hidden === true || fieldDef.hidden === "true")) return;
+        
         filteredFormData[key] = formData[key];
       });
       const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
