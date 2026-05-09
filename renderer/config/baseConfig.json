@@ -58,9 +58,9 @@
         {"name":"Ndung_cket","label":"Nội dung cam kết","type":"number","order":28,"required":false},
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
-        {"name":"Noi_tt_c","order":31,"label":"Thường trú tại cũ","type":"address-select","required":false},
-        {"name":"Noi_tt_m","order":31,"label":"Thường trú tại mới","type":"address-select","required":false},
-        {"name":"Noi_tt","order":32,"hidden":true,"label":"Thường trú tại","type":"address-select","required":false},
+        {"name":"Noi_tt","order":31,"hidden":true,"label":"Địa chỉ thường trú","type":"address-select","required":false},
+        {"name":"Noi_tt_c","order":31,"label":"Địa chỉ thường trú cũ","type":"address-select","required":false},
+        {"name":"Noi_tt_m","order":31,"label":"Địa chỉ thường trú hiện tại","type":"address-select","required":false},
         {"name":"Cong_tac","order":33,"label":"Hiện công tác tại","type":"text","required":"false"}
       ]
     },
