@@ -1128,7 +1128,7 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
             } else if (targetItem.onclick) {
               targetItem.onclick();
             }
-            selectedIndexvalue;
+            selectedIndex = -1; // Reset sau khi chọn
           }
         } else if (input.value.trim() && nextInput) {
           hideDropdown(dropdown);
