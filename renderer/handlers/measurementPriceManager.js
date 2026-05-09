@@ -354,7 +354,8 @@
     }
 
     autoCalculateOnChange(formData) {
-      const addressD = formData.AddressD || formData.Diachidat;
+      // Ưu tiên lấy địa chỉ mới, fallback sang địa chỉ cũ
+      const addressD = formData.Dchi_dat_m || formData.Dchi_dat_c;
       if (!addressD) return null;
       const areaData = {SLA: formData.SLA, SLB: formData.SLB, SLC: formData.SLC, SLD: formData.SLD,
         SLE: formData.SLE, SLF: formData.SLF, SLG: formData.SLG, SLH: formData.SLH, SLQ: formData.SLQ,

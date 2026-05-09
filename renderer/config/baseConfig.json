@@ -59,7 +59,8 @@
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
         {"name":"Noi_tt_c","order":31,"label":"Thường trú tại cũ","type":"address-select","required":false},
-        {"name":"Noi_tt","order":32,"label":"Thường trú tại","type":"address-select","required":true},
+        {"name":"Noi_tt_m","order":31,"label":"Thường trú tại mới","type":"address-select","required":false},
+        {"name":"Noi_tt","order":32,"hidden":true,"label":"Thường trú tại","type":"address-select","required":false},
         {"name":"Cong_tac","order":33,"label":"Hiện công tác tại","type":"text","required":"false"}
       ]
     },
@@ -138,7 +139,8 @@
         {"name":"Csau_Ttu_VTdat","order":63,"label":"Csâu-từ Vtrí: 1,2,3,4","type":"textarea","required":false},
         {"name":"SPHQH","order":64,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
         {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":65,"required":false},
-        {"name":"AddressD","order":66,"label":"Địa chỉ thửa đất(mới)","type":"address-select","required":false,"aliases":"Dchi_dat"},
+        {"name":"Dchi_dat_m","order":66,"label":"Địa chỉ thửa đất (mới)","type":"address-select","required":false},
+        {"name":"Dchi_dat","order":66,"hidden":true,"label":"Địa chỉ thửa đất","type":"address-select","required":false},
         {"name":"Note","order":67,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },

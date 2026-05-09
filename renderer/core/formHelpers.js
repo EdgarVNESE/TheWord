@@ -2540,11 +2540,10 @@ function setupMeasurementPriceAutoUpdate() {
     }
     
     const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
-    const addressDKey = suffix ? `AddressD${suffix}` : 'AddressD';
-    const addressAltKey = suffix ? `Dchi_dat${suffix}` : 'Dchi_dat';
-    let addressGroup = document.querySelector(`.address-group[data-ph="${addressDKey}"]`) || 
-                       document.querySelector(`.address-group[data-ph="${addressAltKey}"]`) ||
-                       document.getElementById(`${addressDKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
+    const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
+    
+    let addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) ||
+                       document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     
     if (!addressGroup) return;
     
@@ -2655,7 +2654,7 @@ function setupMeasurementPriceAutoUpdate() {
       const addressGroup = document.getElementById(`${groupId}_address_group`);
       if (addressGroup) {
         const ph = addressGroup.getAttribute('data-ph');
-        const phMatch = ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+        const phMatch = ph?.match(/^(Dchi_dat_m)(\d*)$/);
         const suffix = phMatch ? (phMatch[2] || '') : '';
         setTimeout(() => updateMeasurementPrices(suffix), delay);
       }
@@ -2668,7 +2667,7 @@ function setupMeasurementPriceAutoUpdate() {
   
   addTrackedDocumentListener('blur', (e) => {
     const ph = e.target?.getAttribute?.('data-ph');
-    const match = ph?.match(slPattern) || ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+    const match = ph?.match(slPattern) || ph?.match(/^(Dchi_dat_m)(\d*)$/);
     if (match) updateMeasurementPrices(match[2] || match[1] || '');
   }, true);
   
@@ -2676,7 +2675,7 @@ function setupMeasurementPriceAutoUpdate() {
     const suffixes = new Set();
     document.querySelectorAll('input[data-ph]').forEach(el => {
       const ph = el.getAttribute('data-ph');
-      const match = ph?.match(slPattern) || ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+      const match = ph?.match(slPattern) || ph?.match(/^(Dchi_dat_m)(\d*)$/);
       if (match) suffixes.add(match[2] || match[1] || '');
     });
     suffixes.forEach(updateMeasurementPrices);
@@ -2685,7 +2684,7 @@ function setupMeasurementPriceAutoUpdate() {
   ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => window.addEventListener(e, recalculateAll));
   document.addEventListener('change', (e) => {
     const ph = e.target?.getAttribute?.('data-ph');
-    const match = ph?.match(/^(AddressD|Dchi_dat)(\d*)$/);
+    const match = ph?.match(/^(Dchi_dat_m)(\d*)$/);
     if (match) setTimeout(() => updateMeasurementPrices(match[2] || ''), 200);
   });
   setTimeout(recalculateAll, 500);

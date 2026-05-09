@@ -57,6 +57,34 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!expandedPlaceholders.includes(GTKey)) {expandedPlaceholders.push(GTKey);}
     }
   });
+  
+  // Xử lý các trường kết hợp: Noi_tt, Dchi_dat
+  // Khi phát hiện Noi_tt1 => tự động tạo Noi_tt_c1 và Noi_tt_m1
+  resolvedPlaceholders.forEach(ph => {
+    const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)$/);
+    if (combinableMatch) {
+      const baseField = combinableMatch[1];
+      const suffix = combinableMatch[2];
+      
+      // Tạo trường _c (cũ)
+      const oldFieldKey = `${baseField}_c${suffix}`;
+      if (!expandedPlaceholders.includes(oldFieldKey)) {
+        expandedPlaceholders.push(oldFieldKey);
+      }
+      
+      // Tạo trường _m (mới)
+      const newFieldKey = `${baseField}_m${suffix}`;
+      if (!expandedPlaceholders.includes(newFieldKey)) {
+        expandedPlaceholders.push(newFieldKey);
+      }
+      
+      // Trường chính vẫn giữ để mapping (sẽ hidden)
+      if (!expandedPlaceholders.includes(ph)) {
+        expandedPlaceholders.push(ph);
+      }
+    }
+  });
+  
   resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
   const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
   baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});

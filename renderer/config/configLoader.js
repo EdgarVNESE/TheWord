@@ -170,6 +170,66 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
 
     sortedPlaceholders.forEach(placeholder => {
       if (mapping[placeholder]) return;
+      
+      // Xử lý các trường kết hợp: Noi_tt, Dchi_dat
+      // Khi phát hiện Noi_tt1 => tự động tạo Noi_tt_c1 và Noi_tt_m1
+      const combinableFieldsPattern = /^(Noi_tt|Dchi_dat)(\d*)$/;
+      const combinableMatch = placeholder.match(combinableFieldsPattern);
+      if (combinableMatch) {
+        const baseField = combinableMatch[1]; // Noi_tt hoặc Dchi_dat
+        const suffix = combinableMatch[2]; // số suffix hoặc rỗng
+        
+        // Tìm group/subgroup từ baseConfig
+        let fieldConfig = null;
+        if (config.fieldSchemas) {
+          for (const schema of Object.values(config.fieldSchemas)) {
+            if (schema.fields) {
+              const found = schema.fields.find(f => f.name === baseField);
+              if (found) {
+                fieldConfig = found;
+                break;
+              }
+            }
+          }
+        }
+        
+        // Tạo trường _c (cũ)
+        const oldFieldKey = `${baseField}_c${suffix}`;
+        if (!mapping[oldFieldKey]) {
+          mapping[oldFieldKey] = {
+            type: 'address-select',
+            label: `${fieldConfig?.label || baseField} (cũ)${suffix ? ` ${suffix}` : ''}`,
+            group: baseField === 'Noi_tt' ? 'MEN' : 'LAND',
+            subgroup: baseField === 'Noi_tt' ? 'INFO' : 'INFO',
+            required: false
+          };
+        }
+        
+        // Tạo trường _m (mới)
+        const newFieldKey = `${baseField}_m${suffix}`;
+        if (!mapping[newFieldKey]) {
+          mapping[newFieldKey] = {
+            type: 'address-select',
+            label: `${fieldConfig?.label || baseField} (mới)${suffix ? ` ${suffix}` : ''}`,
+            group: baseField === 'Noi_tt' ? 'MEN' : 'LAND',
+            subgroup: baseField === 'Noi_tt' ? 'INFO' : 'INFO',
+            required: false
+          };
+        }
+        
+        // Trường chính (ảo) - hidden
+        mapping[placeholder] = {
+          type: 'address-select',
+          label: fieldConfig?.label || baseField,
+          group: baseField === 'Noi_tt' ? 'MEN' : 'LAND',
+          subgroup: baseField === 'Noi_tt' ? 'INFO' : 'INFO',
+          required: false,
+          hidden: true
+        };
+        
+        return;
+      }
+      
       const baseName = placeholder.replace(/\d+$/, '');
       if (baseName === 'gt') {
         const suffix = placeholder.replace('gt', '');

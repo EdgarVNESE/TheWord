@@ -211,14 +211,15 @@ function processMeasurementPriceFields(dataObj) {
 
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
-    const match = key.match(/^(AddressD|Dchi_dat)(\d+)$/);
+    const match = key.match(/^(Dchi_dat_[cm])(\d+)$/);
     if (match && match[2]) suffixes.add(match[2]);
   });
 
   suffixes.forEach(suffix => {
-    const addressKey = `AddressD${suffix}`;
-    const addressAltKey = `Dchi_dat${suffix}`;
-    const addressD = dataObj[addressKey] || dataObj[addressAltKey];
+    // Ưu tiên lấy địa chỉ mới, fallback sang địa chỉ cũ
+    const addressMKey = `Dchi_dat_m${suffix}`;
+    const addressCKey = `Dchi_dat_c${suffix}`;
+    const addressD = dataObj[addressMKey] || dataObj[addressCKey];
     if (!addressD) return;
     const wardMatch = addressD.match(/(xã|phường)\s+([^,]+)/i);
     const wardName = wardMatch ? wardMatch[0].trim() : addressD;
@@ -710,7 +711,9 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 function processDuplicateAddresses(data, phMapping = {}) {
   if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
   const groupedAddresses = new Map();
+  
   Object.keys(data).forEach(key => {
+    // Chỉ xử lý trường ảo Noi_tt (đã được kết hợp từ _c và _m)
     const match = key.match(/^(Noi_tt)(\d+)$/);
     if (!match) return;
     const value = data[key] && data[key].trim ? data[key].trim() : '';
@@ -1048,11 +1051,48 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }
       });
       
-      // Chỉ ghi đè Tong_st khi có ít nhất một trường SL* có giá trị
       if (hasAnyValue) {
         data[tongStKey] = total.toString();
       }
-      // Nếu không có trường SL* nào có giá trị, giữ nguyên Tong_st từ dữ liệu gốc
+    });
+    
+    const combinableFields = [
+      { old: 'Noi_tt_c', new: 'Noi_tt_m', main: 'Noi_tt' },
+      { old: 'Dchi_dat_c', new: 'Dchi_dat_m', main: 'Dchi_dat' }
+    ];
+    
+    combinableFields.forEach(({ old, new: newField, main }) => {
+      const suffixes = new Set(['']);
+      Object.keys(data).forEach(key => {
+        const matchOld = key.match(new RegExp(`^${old.replace('_', '_')}(\\d*)$`));
+        const matchNew = key.match(new RegExp(`^${newField.replace('_', '_')}(\\d*)$`));
+        if (matchOld && matchOld[1]) suffixes.add(matchOld[1]);
+        if (matchNew && matchNew[1]) suffixes.add(matchNew[1]);
+      });
+      
+      suffixes.forEach(suffix => {
+        const oldKey = old + suffix;
+        const newKey = newField + suffix;
+        const mainKey = main + suffix;
+        
+        const oldValue = data[oldKey]?.trim?.() || '';
+        const newValue = data[newKey]?.trim?.() || '';
+        
+        // Chỉ ghi đè trường chính khi có ít nhất một trong hai giá trị _c hoặc _m
+        if (oldValue || newValue) {
+          if (oldValue && newValue) {
+            // Cả 2 đều có giá trị: "cũ, nay là mới"
+            data[mainKey] = `${oldValue}, nay là ${newValue}`;
+          } else if (oldValue) {
+            // Chỉ có giá trị cũ
+            data[mainKey] = oldValue;
+          } else if (newValue) {
+            // Chỉ có giá trị mới
+            data[mainKey] = newValue;
+          }
+        }
+        // Nếu không có _c và _m, giữ nguyên giá trị của trường chính
+      });
     });
     
     Object.keys(phMapping).forEach(ph => {

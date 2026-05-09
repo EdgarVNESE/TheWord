@@ -89,7 +89,7 @@
       if (!config || !config.fieldSchemas) {
         console.warn('[SessionStorage] Config not available, using fallback core fields');
         return {
-          'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD', 'S'],
+          'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'Dchi_dat_m', 'Dchi_dat_c', 'S'],
           'MEN': ['Name', 'CCCD', 'Date', 'Ngay_cap'],
           'CONTRACT': ['CTDV', 'Money', 'Tong_st', 'GTTT'],
           'ASSET': ['TSGLVD', 'MDSD_nha','Loai_ctrong', 'Csau_vt_CMD'],
@@ -127,7 +127,7 @@
     } catch (error) {
       console.error('[SessionStorage] Error extracting core fields:', error);
       return {
-        'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'AddressD'],
+        'INFO': ['GCN_so', 'S_vaoso','TDS', 'TBD', 'Dchi_dat_m', 'Dchi_dat_c'],
         'MEN': ['Name', 'CCCD', 'Date'],
         'CONTRACT': ['CTDV', 'Money'],
         'ASSET': ['Ten_TS', 'Loai_TS'],
