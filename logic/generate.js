@@ -254,19 +254,13 @@ function parseLandPriceSelection(value) {
     try {
       const parsed = JSON.parse(value);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        if (typeof parsed[0] === 'string') {
-          return parsed.map((id, index) => ({ id, position: index + 1 }));
-        }
-        if (parsed[0] && parsed[0].id) {
-          return parsed;
-        }
+        if (typeof parsed[0] === 'string') { return parsed.map((id, index) => ({ id, position: index + 1 }));}
+        if (parsed[0] && parsed[0].id) { return parsed;}
       }
     } catch (e) {}
     return [];
   }
-  if (value.startsWith('lp_')) {
-    return [{ id: value, position: 1 }];
-  }
+  if (value.startsWith('lp_')) { return [{ id: value, position: 1 }];}
   return [];
 }
 
@@ -609,11 +603,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         );
       }
       
-      const unclosedTagErrors = errorsArray.filter(e => 
-        (e.message && e.message.includes('Unclosed tag')) ||
-        (e.explanation && e.explanation.includes('unclosed')) ||
-        (e.properties?.id === 'unclosed_tag')
-      );
+      const unclosedTagErrors = errorsArray.filter(e => (e.message && e.message.includes('Unclosed tag')) || (e.explanation && e.explanation.includes('unclosed')) || (e.properties?.id === 'unclosed_tag'));
       
       if (unclosedTagErrors.length > 0) {
         const unclosedTags = [];
@@ -710,7 +700,6 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 function processDuplicateAddresses(data, phMapping = {}) {
   if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
   const groupedAddresses = new Map();
-  
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Noi_tt)(\d+)$/);
     if (!match) return;
@@ -926,7 +915,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const docXml = zip.files["word/document.xml"].asText();
     const optionsWithAlias = { ...options, aliasMap };
-    
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
     markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
@@ -1007,7 +995,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     computeCtdvTaxValues(data);
-    
     const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
     let landTypeMap = {};
     try {
@@ -1016,7 +1003,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
     const suffixes = collectLoaiDatSuffixes(data);
-    
     const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
     let landPricesData = [];
     try {
@@ -1024,7 +1010,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     } catch (e) {}
     
     applyLandPriceFormatting(data, landPricesData);
-    
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
       processLoaiDatFields(data, suffix, landTypeMap);
@@ -1048,10 +1033,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           }
         }
       });
-      
-      if (hasAnyValue) {
-        data[tongStKey] = total.toString();
-      }
+      if (hasAnyValue) { data[tongStKey] = total.toString();}
     });
     
     const combinableFields = [
@@ -1188,10 +1170,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     computeCtdvTaxValues(fullData);
-
     const slFieldNamesForFullData = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
     computeSlSumValues(fullData, slFieldNamesForFullData);
-    
     processSLFields(fullData);
     processCurrencyFields(fullData, options.phMapping);
     sanitizeDataStrings(fullData);
@@ -1328,7 +1308,6 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   }
 
   if (!sourceValue) return;
-
   if (!loaiDat || !loaiDat.trim()) {
     if (sourceType === 'D') {
       data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
@@ -1425,6 +1404,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
     loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     loaiDatDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
   }
+
   if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {
       const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
@@ -1590,13 +1570,10 @@ function processFormDataForExport(data, phMapping = {}) {
   });
   
   computeCtdvTaxValues(processedData);
-
   processMeasurementPriceFields(processedData);
   const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   computeSlSumValues(processedData, slFieldNames);
-  
   applyLandPriceFormatting(processedData, landPricesData);
-  
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = collectLoaiDatSuffixes(processedData);
   suffixes.forEach(suffix => {

@@ -1,7 +1,5 @@
 class SearchAPI {
-    constructor(database) {
-        this.db = database;
-    }
+    constructor(database) { this.db = database;}
 
     searchProfiles(query, options = {}) {
         const {
@@ -34,7 +32,6 @@ class SearchAPI {
 
         sql += ` ORDER BY ${sortBy} ${sortOrder} LIMIT ? OFFSET ?`;
         params.push(limit, offset);
-
         return this.db.db.prepare(sql).all(...params);
     }
 
@@ -127,7 +124,6 @@ class SearchAPI {
         `;
 
         const params = [...groupTypes];
-
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
@@ -156,7 +152,6 @@ class SearchAPI {
             GROUP BY c.id
             ORDER BY profile_count DESC
         `;
-
         return this.db.db.prepare(sql).all();
     }
 
@@ -194,5 +189,4 @@ class SearchAPI {
         return this.db.db.prepare(sql).all();
     }
 }
-
 module.exports = SearchAPI;

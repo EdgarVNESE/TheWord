@@ -12,10 +12,7 @@ class StorageAdapter {
 
     async read() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-            
+            if (!this.db) { throw new Error('Database not initialized');}
             const data = this.db.exportToJSON();
             return { success: true, data: data };
         } catch (error) {
@@ -26,10 +23,7 @@ class StorageAdapter {
 
     async write(data) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profiles = data.theword_profiles || {};
             const metadata = data.theword_profiles_metadata || {};
             const txn = this.db.transaction(() => {
@@ -39,16 +33,11 @@ class StorageAdapter {
                         const profileMetadata = metadata[communeName]?.[profileName] || {};
                         const createdAt = profileMetadata.createdAt || Date.now();
                         const lastUsed = profileMetadata.lastUsed || 0;
-                        
-                        if (!profile) {
-                            this.db.createProfile(communeName, profileName, createdAt, lastUsed);
-                        }
-                        
+                        if (!profile) {this.db.createProfile(communeName, profileName, createdAt, lastUsed);}
                         for (const [groupKey, groupData] of Object.entries(profileData)) {
                             const groupType = this.extractGroupType(groupKey);
                             this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }
-
                         const wordFiles = profileMetadata.wordFiles || {};
                         this.db.syncWordFileMappings(communeName, profileName, wordFiles);
                     }
@@ -62,26 +51,15 @@ class StorageAdapter {
         }
     }
 
-
     async readProfile(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profile = this.db.getProfile(communeName, profileName);
-            if (!profile) {
-                return { success: false, error: 'Profile not found', data: null };
-            }
-
+            if (!profile) { return { success: false, error: 'Profile not found', data: null };}
             const dataGroups = this.db.getAllDataGroups(communeName, profileName);
             const wordFiles = this.db.getWordFileMappings(communeName, profileName);
-
             const profileData = {};
-            dataGroups.forEach(group => {
-                profileData[group.group_key] = group.data;
-            });
-
+            dataGroups.forEach(group => { profileData[group.group_key] = group.data;});
             return {
                 success: true,
                 data: {
@@ -101,29 +79,19 @@ class StorageAdapter {
 
     async writeProfile(communeName, profileName, profileData, metadata) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
+            if (!this.db) { throw new Error('Database not initialized');}
             const txn = this.db.transaction(() => {
                 let profile = this.db.getProfile(communeName, profileName);
                 const createdAt = metadata?.createdAt || Date.now();
                 const lastUsed = metadata?.lastUsed || 0;
-
-                if (!profile) {
-                    this.db.createProfile(communeName, profileName, createdAt, lastUsed);
-                }
-
+                if (!profile) {this.db.createProfile(communeName, profileName, createdAt, lastUsed);}
                 for (const [groupKey, groupData] of Object.entries(profileData)) {
                     const groupType = this.extractGroupType(groupKey);
                     this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                 }
-                if (metadata?.wordFiles) {
-                    this.db.syncWordFileMappings(communeName, profileName, metadata.wordFiles);
-                }
+                if (metadata?.wordFiles) { this.db.syncWordFileMappings(communeName, profileName, metadata.wordFiles);}
             });
-            
             txn();
-
             return { success: true };
         } catch (error) {
             console.error('❌ Error writing profile:', error);
@@ -133,10 +101,7 @@ class StorageAdapter {
 
     async deleteProfile(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.deleteProfile(communeName, profileName);
             return { success: result };
         } catch (error) {
@@ -147,10 +112,7 @@ class StorageAdapter {
 
     async renameProfile(communeName, oldProfileName, newProfileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.renameProfile(communeName, oldProfileName, newProfileName);
             return { success: result };
         } catch (error) {
@@ -161,10 +123,7 @@ class StorageAdapter {
 
     async moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.moveProfile(fromCommune, profileName, toCommune, newProfileName);
             return { success: result };
         } catch (error) {
@@ -175,10 +134,7 @@ class StorageAdapter {
 
     async deleteDataGroup(communeName, profileName, groupKey) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.deleteDataGroup(communeName, profileName, groupKey);
             return { success: result };
         } catch (error) {
@@ -189,10 +145,7 @@ class StorageAdapter {
 
     async getCommunes() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const communes = this.db.getAllCommunes();
             return { success: true, data: communes };
         } catch (error) {
@@ -203,10 +156,7 @@ class StorageAdapter {
 
     async getProfiles(communeName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profiles = this.db.getProfilesByCommune(communeName);
             return { success: true, data: profiles };
         } catch (error) {
@@ -217,10 +167,7 @@ class StorageAdapter {
 
     async backup(backupPath = null) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const path = this.db.backup(backupPath);
             return { success: true, path: path };
         } catch (error) {
@@ -230,9 +177,7 @@ class StorageAdapter {
     }
 
     close() {
-        if (this.db) {
-            this.db.close();
-        }
+        if (this.db) { this.db.close();}
     }
 
     extractGroupType(groupKey) {
@@ -242,29 +187,19 @@ class StorageAdapter {
 
     async getAllProfilesStructured() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const communes = this.db.getAllCommunes();
             const result = {};
-
             for (const commune of communes) {
                 const profiles = this.db.getProfilesByCommune(commune.name);
                 result[commune.name] = {};
-
                 for (const profile of profiles) {
                     const dataGroups = this.db.getAllDataGroups(commune.name, profile.name);
                     const profileData = {};
-                    
-                    dataGroups.forEach(group => {
-                        profileData[group.group_key] = group.data;
-                    });
-
+                    dataGroups.forEach(group => {profileData[group.group_key] = group.data;});
                     result[commune.name][profile.name] = profileData;
                 }
             }
-
             return result;
         } catch (error) {
             console.error('❌ Error getting all profiles structured:', error);
@@ -274,22 +209,12 @@ class StorageAdapter {
 
     async getProfileData(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) {throw new Error('Database not initialized');}
             const profile = this.db.getProfile(communeName, profileName);
-            if (!profile) {
-                return {};
-            }
-
+            if (!profile) {return {};}
             const dataGroups = this.db.getAllDataGroups(communeName, profileName);
             const profileData = {};
-            
-            dataGroups.forEach(group => {
-                profileData[group.group_key] = group.data;
-            });
-
+            dataGroups.forEach(group => { profileData[group.group_key] = group.data;});
             return profileData;
         } catch (error) {
             console.error('❌ Error getting profile data:', error);
@@ -299,10 +224,7 @@ class StorageAdapter {
 
     async getAllCommunes() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const communes = this.db.getAllCommunes();
             return communes.map(c => c.name);
         } catch (error) {
@@ -313,24 +235,15 @@ class StorageAdapter {
 
     async getCommuneProfiles(communeName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profiles = this.db.getProfilesByCommune(communeName);
             const result = {};
-
             for (const profile of profiles) {
                 const dataGroups = this.db.getAllDataGroups(communeName, profile.name);
                 const profileData = {};
-                
-                dataGroups.forEach(group => {
-                    profileData[group.group_key] = group.data;
-                });
-
+                dataGroups.forEach(group => { profileData[group.group_key] = group.data;});
                 result[profile.name] = profileData;
             }
-
             return result;
         } catch (error) {
             console.error('❌ Error getting commune profiles:', error);
@@ -340,20 +253,14 @@ class StorageAdapter {
 
     async getAllProfileMetadata() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) {throw new Error('Database not initialized');}
             const communes = this.db.getAllCommunes();
             const metadata = {};
-
             for (const commune of communes) {
                 const profiles = this.db.getProfilesByCommune(commune.name);
                 metadata[commune.name] = {};
-
                 for (const profile of profiles) {
                     const wordFiles = this.db.getWordFileMappings(commune.name, profile.name);
-                    
                     metadata[commune.name][profile.name] = {
                         createdAt: profile.created_at,
                         lastUsed: profile.last_used,
@@ -361,7 +268,6 @@ class StorageAdapter {
                     };
                 }
             }
-
             return metadata;
         } catch (error) {
             console.error('❌ Error getting all profile metadata:', error);
@@ -371,15 +277,9 @@ class StorageAdapter {
 
     async createProfile(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const existing = this.db.getProfile(communeName, profileName);
-            if (existing) {
-                return { success: false, error: 'Profile already exists' };
-            }
-
+            if (existing) { return { success: false, error: 'Profile already exists' };}
             this.db.createProfile(communeName, profileName);
             return { success: true };
         } catch (error) {
@@ -390,15 +290,9 @@ class StorageAdapter {
 
     async updateProfileLastUsed(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profile = this.db.getProfile(communeName, profileName);
-            if (!profile) {
-                return { success: false, error: 'Profile not found' };
-            }
-
+            if (!profile) { return { success: false, error: 'Profile not found' };}
             this.db.updateProfileLastUsed(profile.id, Date.now());
             return { success: true };
         } catch (error) {
@@ -409,10 +303,7 @@ class StorageAdapter {
 
     async profileExists(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const profile = this.db.getProfile(communeName, profileName);
             return profile !== null && profile !== undefined;
         } catch (error) {
@@ -423,10 +314,7 @@ class StorageAdapter {
 
     async getWordFileMappingsWithId(communeName, profileName) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const mappings = this.db.getWordFileMappingsWithId(communeName, profileName);
             return { success: true, data: mappings };
         } catch (error) {
@@ -437,10 +325,7 @@ class StorageAdapter {
 
     async getWordFileMappingsByFile(communeName, profileName, wordFile) {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const mappings = this.db.getWordFileMappingsByFile(communeName, profileName, wordFile);
             return { success: true, data: mappings };
         } catch (error) {
@@ -451,10 +336,7 @@ class StorageAdapter {
 
     async optimizeWordFileMappingIds() {
         try {
-            if (!this.db) {
-                throw new Error('Database not initialized');
-            }
-
+            if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.optimizeWordFileMappingIds();
             return result;
         } catch (error) {
@@ -463,5 +345,4 @@ class StorageAdapter {
         }
     }
 }
-
 module.exports = StorageAdapter;

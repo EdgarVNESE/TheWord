@@ -41,13 +41,11 @@ const xmlUtils = {
                      const phDef = options.phMapping[ph];
                      return phDef && phDef.subgroup === subgroupId;
                  });
-                 
                  if (subgroupGroup) {
                      const groupKey = options.phMapping[subgroupGroup].group;
                      belongsToDisabledGroup = !enabledGroups.has(groupKey);
                  }
              }
-             
              const isVisible = options.visibleSubgroups.has(subgroupId);
              const subgroupPhs = placeholders.filter(ph => {
                  if (ph.endsWith('TXT') || ph.endsWith('VND')) {
@@ -59,7 +57,6 @@ const xmlUtils = {
                     }
                     if (basePhDef) {return basePhDef.subgroup === subgroupId;}
                  }
-                 
                  let phDef = options.phMapping[ph];
                  if (!phDef && options.aliasMap && options.aliasMap[ph]) {
                     const resolvedPh = options.aliasMap[ph];

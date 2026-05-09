@@ -28,9 +28,7 @@ class TheWordDatabase {
         }
     }
 
-    createTables() {
-        this.db.exec(this.getSchemaSQL());
-    }
+    createTables() { this.db.exec(this.getSchemaSQL());}
 
     getSchemaSQL() {
         return `
