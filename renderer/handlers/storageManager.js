@@ -86,40 +86,25 @@ class StorageManagerUI {
     if (!confirmed) {return;}
     try {
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
-      
       if (result.success) {
         const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles`;
-        
-        // Nếu chỉ import 1 profile, lưu thông tin để tự động chọn sau khi reload
         if (result.importedProfiles === 1 && result.profiles && result.profiles.length === 1) {
           const profile = result.profiles[0];
           const commune = profile.commune;
           const profileName = profile.profileName;
-          
           if (commune && profileName) {
-            // Lưu vào localStorage (không bị mất khi reload)
             const autoSelectData = {
               commune: commune,
               profileName: profileName,
               timestamp: Date.now()
             };
             localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
-            
-            window.notificationManager.show(
-              `${message}\n\nSẽ tự động chọn hồ sơ: ${profileName}\n\nĐang reload hệ thống...`,
-              'success'
-            );
+            window.notificationManager.show(`${message}\n\nSẽ tự động chọn hồ sơ: ${profileName}\n\nĐang reload hệ thống...`,'success');
           } else {
-            window.notificationManager.show(
-              `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
-              'success'
-            );
+            window.notificationManager.show(`${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,'success');
           }
         } else {
-          window.notificationManager.show(
-            `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
-            'success'
-          );
+          window.notificationManager.show(`${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,'success');
         }
         
         setTimeout(() => {window.location.reload();}, 2000);
@@ -147,10 +132,7 @@ class StorageManagerUI {
           'success'
         );
       } else {
-        window.notificationManager.show(
-          `Đã xóa dữ liệu memory nhưng có lỗi khi xóa SQLite:\n${result.error}\n\nĐang reload...`, 
-          'warning'
-        );
+        window.notificationManager.show(`Đã xóa dữ liệu memory nhưng có lỗi khi xóa SQLite:\n${result.error}\n\nĐang reload...`, 'warning');
       }
       setTimeout(() => {window.location.reload();}, 2000);
     } catch (error) {

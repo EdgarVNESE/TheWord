@@ -782,7 +782,6 @@ class MainApp {
 
   async handleSaveProfile() {
     try {
-      // Bước 1: Lưu dữ liệu form vào session storage (giống CTRL + S)
       if (this.selectedFile) {
         const formData = this.collectFormData();
         const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
@@ -837,7 +836,6 @@ class MainApp {
         }
       }
 
-      // Bước 2: Xuất hồ sơ ra file
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile || !currentProfile.commune || !currentProfile.profile) {
         window.notificationManager.show('Chưa chọn hồ sơ để lưu', 'error');
@@ -1115,8 +1113,6 @@ class MainApp {
     if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
-    
-    // Enable nút Lưu khi có hồ sơ được chọn
     if (saveProfileBtn) {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       saveProfileBtn.disabled = !currentProfile || !currentProfile.commune || !currentProfile.profile;
