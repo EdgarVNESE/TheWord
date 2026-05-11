@@ -17548,3 +17548,212 @@ body.dark-mode .excel-loading-subtext {
 body.dark-mode .excel-loading-progress {
   background: #374151;
 }
+
+
+/* Backup Reminder Modal Styles */
+.backup-reminder-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: fadeIn 0.3s ease;
+}
+
+.backup-reminder-content {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  max-width: 500px;
+  width: 90%;
+  animation: slideDown 0.4s ease;
+}
+
+.backup-reminder-header {
+  padding: 2rem 2rem 1rem;
+  text-align: center;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.backup-reminder-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  animation: pulse 2s ease infinite;
+}
+
+.backup-reminder-header .modal-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.backup-reminder-modal .modal-body {
+  padding: 2rem;
+  text-align: center;
+}
+
+.backup-reminder-message {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #f59e0b;
+  margin-bottom: 1rem;
+}
+
+.backup-reminder-description {
+  font-size: 0.95rem;
+  color: #6b7280;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+.backup-reminder-question {
+  font-size: 1rem;
+  color: #1f2937;
+  margin-bottom: 0;
+}
+
+.backup-reminder-footer {
+  padding: 1.5rem 2rem 2rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.backup-reminder-footer .btn {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.backup-reminder-no {
+  background: #e5e7eb;
+  color: #4b5563;
+  border: 2px solid #d1d5db;
+}
+
+.backup-reminder-no:hover {
+  background: #d1d5db;
+  color: #1f2937;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.backup-reminder-yes {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: 2px solid #2563eb;
+}
+
+.backup-reminder-yes:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+}
+
+/* Dark mode support */
+body.dark-mode .backup-reminder-content {
+  background: #1e293b;
+}
+
+body.dark-mode .backup-reminder-header {
+  border-bottom: 2px solid #334155;
+}
+
+body.dark-mode .backup-reminder-header .modal-title {
+  color: #f1f5f9;
+}
+
+body.dark-mode .backup-reminder-message {
+  color: #fbbf24;
+}
+
+body.dark-mode .backup-reminder-description {
+  color: #94a3b8;
+}
+
+body.dark-mode .backup-reminder-question {
+  color: #e2e8f0;
+}
+
+body.dark-mode .backup-reminder-no {
+  background: #334155;
+  color: #cbd5e1;
+  border: 2px solid #475569;
+}
+
+body.dark-mode .backup-reminder-no:hover {
+  background: #475569;
+  color: #f1f5f9;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .backup-reminder-content {
+    width: 95%;
+    max-width: none;
+  }
+  
+  .backup-reminder-header {
+    padding: 1.5rem 1.5rem 1rem;
+  }
+  
+  .backup-reminder-icon {
+    font-size: 3rem;
+  }
+  
+  .backup-reminder-header .modal-title {
+    font-size: 1.25rem;
+  }
+  
+  .backup-reminder-modal .modal-body {
+    padding: 1.5rem;
+  }
+  
+  .backup-reminder-footer {
+    flex-direction: column;
+    padding: 1rem 1.5rem 1.5rem;
+  }
+  
+  .backup-reminder-footer .btn {
+    width: 100%;
+  }
+}

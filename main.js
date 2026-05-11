@@ -1138,8 +1138,8 @@ ipcMain.handle("storage-export", async (event, storageType) => {
     if (!storageAdapter) {initializeStorage();}
     const { filePath: savePath } = await dialog.showSaveDialog({
       title: `Export ${storageType} storage`,
-      defaultPath: `theword_${storageType}_${Date.now()}.twdata`,
-      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
+      defaultPath: `Data_BackUp_${Date.now()}.twdata`,
+      filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {return { success: false, error: 'Cancelled' };}
     
@@ -1192,7 +1192,7 @@ ipcMain.handle("profile-export", async (event, { commune, profileName }) => {
       const { filePath: savePath } = await dialog.showSaveDialog({
         title: `Xuất hồ sơ ${profileName}`,
         defaultPath: `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`,
-        filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }]
+        filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }]
       });
       
       if (!savePath) {return { success: false, error: 'Cancelled' };}
@@ -1213,7 +1213,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
   try {
     const { filePaths } = await dialog.showOpenDialog({
       title: `Import ${storageType} storage`,
-      filters: [{ name: 'TheWord Encrypted Data', extensions: ['twdata'] }],
+      filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }],
       properties: ['openFile']
     });
     if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
