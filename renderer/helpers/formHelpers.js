@@ -31,9 +31,7 @@ async function confirmAction(message) {
 }
 
 const SKIP_FIELD_TYPES = new Set(['htsd_custom', 'land_type_detail', 'land_type_size', 'land_type', 'land_price_ref', 'price_land']);
-
 function shouldSkipField(fieldType) {return SKIP_FIELD_TYPES.has(fieldType);}
-
 function clearFieldValue(field) {
   if (!field) return;
   const fieldType = field.getAttribute('data-type');
@@ -44,7 +42,6 @@ function clearFieldValue(field) {
     if (chipsContainer) {chipsContainer.innerHTML = '';}
     return;
   }
-  
   if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
     field.value = '';
     if (field._flatpickr) {field._flatpickr.clear();}
