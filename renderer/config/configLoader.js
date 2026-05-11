@@ -1,7 +1,6 @@
 const { ipcRenderer } = require("electron");
 const path = require("path");
 const fs = require("fs");
-
 let configCache = {};
 let baseConfig = null;
 
@@ -170,16 +169,11 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
 
     sortedPlaceholders.forEach(placeholder => {
       if (mapping[placeholder]) return;
-      
-      // Xử lý các trường kết hợp: Noi_tt, Dchi_dat
-      // Khi phát hiện Noi_tt1 => tự động tạo Noi_tt_c1 và Noi_tt_m1
       const combinableFieldsPattern = /^(Noi_tt|Dchi_dat)(\d*)$/;
       const combinableMatch = placeholder.match(combinableFieldsPattern);
       if (combinableMatch) {
-        const baseField = combinableMatch[1]; // Noi_tt hoặc Dchi_dat
-        const suffix = combinableMatch[2]; // số suffix hoặc rỗng
-        
-        // Tìm group/subgroup từ baseConfig
+        const baseField = combinableMatch[1];
+        const suffix = combinableMatch[2];
         let fieldConfig = null;
         if (config.fieldSchemas) {
           for (const schema of Object.values(config.fieldSchemas)) {
@@ -193,7 +187,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           }
         }
         
-        // Tạo trường _c (cũ)
         const oldFieldKey = `${baseField}_c${suffix}`;
         if (!mapping[oldFieldKey]) {
           mapping[oldFieldKey] = {
@@ -205,7 +198,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           };
         }
         
-        // Tạo trường _m (mới)
         const newFieldKey = `${baseField}_m${suffix}`;
         if (!mapping[newFieldKey]) {
           mapping[newFieldKey] = {
@@ -217,7 +209,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           };
         }
         
-        // Trường chính (ảo) - hidden
         mapping[placeholder] = {
           type: 'address-select',
           label: fieldConfig?.label || baseField,
@@ -226,7 +217,6 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           required: false,
           hidden: true
         };
-        
         return;
       }
       
@@ -269,25 +259,12 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           }
         }
         if (!mapping[GTKey]) {
-          mapping[GTKey] = {
-            type: 'select',
-            options: ['Ông', 'Bà'],
-            defaultValue: 'Ông',
-            label: 'Giới tính',
-            group: targetGroup,
-            subgroup: targetSubgroup,
-            subgroupLabel: targetSubgroupLabel,
-            required: true
+          mapping[GTKey] = {type: 'select', options: ['Ông', 'Bà'], defaultValue: 'Ông', label: 'Giới tính',
+            group: targetGroup, subgroup: targetSubgroup, subgroupLabel: targetSubgroupLabel, required: true
           };
         }
-        mapping[placeholder] = {
-          type: 'text',
-          label: 'Giới tính (chữ thường)',
-          group: targetGroup,
-          subgroup: targetSubgroup,
-          subgroupLabel: targetSubgroupLabel,
-          required: false,
-          hidden: true
+        mapping[placeholder] = {type: 'text', label: 'Giới tính (chữ thường)', group: targetGroup,
+          subgroup: targetSubgroup, subgroupLabel: targetSubgroupLabel, required: false, hidden: true
         };
         return;
       }
@@ -355,14 +332,10 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
         if (placeholder.endsWith('TXT') || placeholder.endsWith('VND')) {
           const basePlaceholder = placeholder.slice(0, -3);
           if (mapping[basePlaceholder]) {
-            mapping[placeholder] = {
-              type: 'text',
+            mapping[placeholder] = { type: 'text',
               label: placeholder.endsWith('TXT') ? `${basePlaceholder} (Text)` : `${basePlaceholder} (VND)`,
-              group: mapping[basePlaceholder].group,
-              subgroup: mapping[basePlaceholder].subgroup,
-              subgroupLabel: mapping[basePlaceholder].subgroupLabel,
-              required: false,
-              hidden: true
+              group: mapping[basePlaceholder].group, subgroup: mapping[basePlaceholder].subgroup,
+              subgroupLabel: mapping[basePlaceholder].subgroupLabel, required: false, hidden: true
             };
             foundMatch = true;
           }
@@ -401,13 +374,8 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 const number = placeholder.match(/^NameT(\d+)$/)[1];
                 const namePlaceholder = `Name${number}`;
                 const nameMapping = mapping[namePlaceholder];
-                mapping[placeholder] = {
-                  type: 'text',
-                  label: `Tên ${number} (Title Case)`,
-                  group: nameMapping ? nameMapping.group : 'UNKNOWN',
-                  subgroup: nameMapping ? nameMapping.subgroup : 'INFO',
-                  required: false,
-                  hidden: true
+                mapping[placeholder] = {type: 'text', label: `Tên ${number} (Title Case)`, group: nameMapping ? nameMapping.group : 'UNKNOWN',
+                  subgroup: nameMapping ? nameMapping.subgroup : 'INFO', required: false, hidden: true
                 };
               } else {
                 let autoLabel = placeholder;
@@ -427,12 +395,8 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
                 }
                 mapping[placeholder] = {
                   type: placeholder.includes("Noi_tt") ? "address-select" : "text",
-                  label: autoLabel,
-                  group: group,
-                  subgroup: subgroup,
-                  subgroupLabel: subgroupLabel,
-                  required: false,
-                  hidden: placeholder.endsWith('TXT')
+                  label: autoLabel, group: group, subgroup: subgroup,
+                  subgroupLabel: subgroupLabel, required: false, hidden: placeholder.endsWith('TXT')
                 };
               }
             }
@@ -466,20 +430,12 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const nameKey = suffix ? `Name${suffix}` : 'Name';
           let targetGroup = gtMapping.group;
           let targetSubgroup = gtMapping.subgroup;
-
           if (mapping[nameKey]) {
             targetGroup = mapping[nameKey].group;
             targetSubgroup = mapping[nameKey].subgroup;
           }
-
-          mapping[GTKey] = {
-            type: 'select',
-            options: ['Ông', 'Bà'],
-            defaultValue: 'Ông',
-            label: 'Giới tính',
-            group: targetGroup,
-            subgroup: targetSubgroup,
-            subgroupLabel: mapping[nameKey]?.subgroupLabel || gtMapping.subgroupLabel,
+          mapping[GTKey] = {type: 'select', options: ['Ông', 'Bà'], defaultValue: 'Ông', label: 'Giới tính',
+            group: targetGroup, subgroup: targetSubgroup, subgroupLabel: mapping[nameKey]?.subgroupLabel || gtMapping.subgroupLabel,
             required: true
           };
         }
@@ -494,9 +450,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
 function getGroupLabels(config) {
   if (!config || !config.groups) return {};
   const labels = {};
-  if (Array.isArray(config.groups)) {
-    config.groups.forEach(group => {if (group.id && group.label) {labels[group.id] = group.label;}});
-  } 
+  if (Array.isArray(config.groups)) { config.groups.forEach(group => {if (group.id && group.label) {labels[group.id] = group.label;}});} 
   else if (typeof config.groups === 'object') {
     Object.keys(config.groups).forEach(groupId => {labels[groupId] = config.groups[groupId].label || groupId;});
   }
@@ -521,9 +475,7 @@ function getSubgroupLabels(config) {
     });
   }
   
-  if (config.subgroupLabels) {
-    Object.keys(config.subgroupLabels).forEach(subgroupId => {labels[subgroupId] = config.subgroupLabels[subgroupId];});
-  }
+  if (config.subgroupLabels) { Object.keys(config.subgroupLabels).forEach(subgroupId => {labels[subgroupId] = config.subgroupLabels[subgroupId];});}
   return labels;
 }
 

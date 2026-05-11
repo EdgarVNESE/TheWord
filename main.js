@@ -214,8 +214,7 @@ function deepMergeConfig(oldObj, newObj) {
       result[key] = JSON.parse(JSON.stringify(newObj[key]));
     } else if (Array.isArray(newObj[key]) && Array.isArray(result[key])) {
       result[key] = mergeArrays(result[key], newObj[key]);
-    } else if (typeof newObj[key] === 'object' && newObj[key] !== null && typeof result[key] === 'object' && result[key] !== null &&
-               !Array.isArray(newObj[key])) {
+    } else if (typeof newObj[key] === 'object' && newObj[key] !== null && typeof result[key] === 'object' && result[key] !== null && !Array.isArray(newObj[key])) {
       result[key] = deepMergeConfig(result[key], newObj[key]);
     }
   }
@@ -293,9 +292,7 @@ function ensureAddressStorage() {
     let defaultPath;
     if (app.isPackaged) {
       defaultPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'address.json');
-      if (!fs.existsSync(defaultPath)) {
-        defaultPath = path.join(process.resourcesPath, 'renderer', 'config', 'address.json');
-      }
+      if (!fs.existsSync(defaultPath)) { defaultPath = path.join(process.resourcesPath, 'renderer', 'config', 'address.json');}
     } else {
       defaultPath = path.join(__dirname, 'renderer', 'config', 'address.json');
     }
@@ -369,15 +366,8 @@ function cleanupTempFiles() {
 
 let mainWindow = null;
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 900,
-    icon: path.join(__dirname, 'icon.ico'),
-    autoHideMenuBar: true,
-    frame: true,
-    show: false,
-    titleBarStyle: 'default',
-    webPreferences: { nodeIntegration: true, contextIsolation: false},
+  mainWindow = new BrowserWindow({width: 1100, height: 900, icon: path.join(__dirname, 'icon.ico'), autoHideMenuBar: true,
+    frame: true, show: false, titleBarStyle: 'default', webPreferences: { nodeIntegration: true, contextIsolation: false},
   });
   mainWindow.once('ready-to-show', () => {mainWindow.show();});
   mainWindow.loadFile("index.html");

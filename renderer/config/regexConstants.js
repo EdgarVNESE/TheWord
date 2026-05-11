@@ -37,12 +37,11 @@ function formatThousands(str) {return str.replace(THOUSANDS_PATTERN, ',');}
 function cleanSpaces(str) {return str.replace(MULTIPLE_SPACES_PATTERN, ' ');}
 function toBackslash(str) {return str.replace(FORWARD_SLASH_PATTERN, '\\');}
 function toSafeId(str) {return str.replace(SAFE_ID_PATTERN, '_');}
+
 function toSlug(str) {
-  return str
-    .toLowerCase()
-    .replace(SLUG_NON_ALPHANUMERIC_PATTERN, '-')
-    .replace(SLUG_TRIM_PATTERN, '');
+  return str.toLowerCase().replace(SLUG_NON_ALPHANUMERIC_PATTERN, '-').replace(SLUG_TRIM_PATTERN, '');
 }
+
 function cleanNoi_ttPrefix(str) {
   return str
     .replace(ADDRESS_PREFIX_T_PATTERN, '')
@@ -56,6 +55,7 @@ function cleanNoi_ttPrefix(str) {
     .replace(ADDRESS_PREFIX_THON_PATTERN, '')
     .replace(ADDRESS_PREFIX_BUON_PATTERN, '');
 }
+
 if (typeof window !== 'undefined') {
   window.REGEX = {
     CCCD_PATTERN,

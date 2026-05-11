@@ -197,7 +197,6 @@ class TheWordDatabase {
                     this.db.prepare('UPDATE word_files_mapping SET profile_id = ? WHERE profile_id = ?').run(newId, p.id);
                 }
             });
-            
             this.db.prepare('PRAGMA foreign_keys = ON').run();
             const maxProfileId = remainingProfiles.length;
             this.db.prepare(`

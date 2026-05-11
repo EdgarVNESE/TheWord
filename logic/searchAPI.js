@@ -1,6 +1,5 @@
 class SearchAPI {
     constructor(database) { this.db = database;}
-
     searchProfiles(query, options = {}) {
         const {
             commune = null,
@@ -22,14 +21,11 @@ class SearchAPI {
             JOIN communes c ON p.commune_id = c.id
             WHERE p.name LIKE ?
         `;
-
         const params = [`%${query}%`];
-
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-
         sql += ` ORDER BY ${sortBy} ${sortOrder} LIMIT ? OFFSET ?`;
         params.push(limit, offset);
         return this.db.db.prepare(sql).all(...params);
@@ -41,11 +37,7 @@ class SearchAPI {
             fields = ['Name', 'NameT'],
             limit = 50
         } = options;
-
-        const fieldConditions = fields.map(field => 
-            `json_extract(dg.data, '$.${field}') LIKE ?`
-        ).join(' OR ');
-
+        const fieldConditions = fields.map(field => `json_extract(dg.data, '$.${field}') LIKE ?`).join(' OR ');
         let sql = `
             SELECT 
                 p.id as profile_id,
@@ -61,19 +53,14 @@ class SearchAPI {
         `;
 
         const params = fields.map(() => `%${query}%`);
-
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-
         sql += ` LIMIT ?`;
         params.push(limit);
         const results = this.db.db.prepare(sql).all(...params);
-        return results.map(row => ({
-            ...row,
-            data: JSON.parse(row.data)
-        }));
+        return results.map(row => ({...row, data: JSON.parse(row.data)}));
     }
 
     searchByDateRange(startDate, endDate, options = {}) {
@@ -91,14 +78,11 @@ class SearchAPI {
             JOIN communes c ON p.commune_id = c.id
             WHERE p.${dateField} BETWEEN ? AND ?
         `;
-
         const params = [startDate, endDate];
-
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-
         sql += ` ORDER BY p.${dateField} DESC LIMIT ?`;
         params.push(limit);
         return this.db.db.prepare(sql).all(...params);
@@ -110,7 +94,6 @@ class SearchAPI {
             matchAll = true,
             limit = 50
         } = options;
-
         const placeholders = groupTypes.map(() => '?').join(',');
         let sql = `
             SELECT 
