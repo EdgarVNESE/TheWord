@@ -29,15 +29,11 @@ class MainApp {
   }
 
   showProfileSelectionModal() {
-    // Kiểm tra xem có cần tự động chọn hồ sơ sau khi import không
     const autoSelectProfileStr = localStorage.getItem('autoSelectProfile');
     if (autoSelectProfileStr) {
       console.log('Found autoSelectProfile in localStorage:', autoSelectProfileStr);
-      // Nếu có hồ sơ cần auto-select, không hiện modal, chọn luôn
       try {
         const profileInfo = JSON.parse(autoSelectProfileStr);
-        
-        // Kiểm tra timestamp để tránh dữ liệu cũ (chỉ áp dụng trong 10 giây)
         const now = Date.now();
         if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
           localStorage.removeItem('autoSelectProfile');
@@ -49,7 +45,6 @@ class MainApp {
               window.updateProfileIndicator();
             }
             
-            // Hiển thị thông báo
             setTimeout(() => {
               if (window.notificationManager) {
                 window.notificationManager.show(
@@ -59,9 +54,8 @@ class MainApp {
               }
             }, 500);
           }
-          return; // Không hiện modal
+          return;
         } else {
-          // Dữ liệu quá cũ, xóa đi
           console.log('autoSelectProfile data is too old, removing...');
           localStorage.removeItem('autoSelectProfile');
         }
@@ -788,14 +782,68 @@ class MainApp {
 
   async handleSaveProfile() {
     try {
-      // Lấy thông tin hồ sơ hiện tại
+      // Bước 1: Lưu dữ liệu form vào session storage (giống CTRL + S)
+      if (this.selectedFile) {
+        const formData = this.collectFormData();
+        const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
+        const defaultValues = {
+          'GT': ['Ông', 'Bà'],
+          'GenderPG': ['ông', 'bà'],
+          'Sex': ['Nam', 'Nữ'],
+          'gt': ['ông', 'bà']
+        };
+
+        const groupedData = {};
+        Object.keys(formData).forEach(key => {
+          const value = formData[key];
+          if (value === null || value === undefined || value === '') {return; }
+          const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
+          const fieldName = match ? match[1] : key;
+          const suffix = match ? match[2] : '';
+          if (!groupedData[suffix]) {groupedData[suffix] = {};}
+          groupedData[suffix][key] = { value, fieldName };
+        });
+
+        const filteredData = {};
+        Object.keys(groupedData).forEach(suffix => {
+          const groupFields = groupedData[suffix];
+          const hasNonGTInGroup = Object.values(groupFields).some(field => {return !genderFields.includes(field.fieldName);});
+          Object.keys(groupFields).forEach(key => {
+            const { value, fieldName } = groupFields[key];
+            if (genderFields.includes(fieldName) && defaultValues[fieldName] && defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
+            if (fieldName === 'Ngay_Full') {
+              const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
+              const ngay = formData.Ngay ? formData.Ngay.trim() : '';
+              if (!diaChi && !ngay) {return;}
+            }
+            filteredData[key] = value;
+          });
+        });
+
+        if (Object.keys(filteredData).length > 0) {
+          const hasRealData = Object.keys(filteredData).some(key => {
+            const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
+            const fieldName = match ? match[1] : key;
+            return !genderFields.includes(fieldName);
+          });
+          
+          if (hasRealData && window.sessionStorageManager && window.sessionStorageManager.saveFormData) {
+            const renderParams = window.stateManager?.getRenderParams?.();
+            const config = renderParams?.config;
+            const reusedGroups = window.stateManager?.getReusedGroups?.();
+            const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
+            window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
+          }
+        }
+      }
+
+      // Bước 2: Xuất hồ sơ ra file
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile || !currentProfile.commune || !currentProfile.profile) {
         window.notificationManager.show('Chưa chọn hồ sơ để lưu', 'error');
         return;
       }
 
-      // Xuất hồ sơ
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile
@@ -803,7 +851,7 @@ class MainApp {
 
       if (result.success) {
         window.notificationManager.show(
-          `Đã lưu hồ sơ thành công!\nFile: ${result.exportPath}`,
+          `Đã lưu dữ liệu và xuất hồ sơ thành công!\nFile: ${result.exportPath}`,
           'success'
         );
       } else {
