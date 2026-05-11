@@ -29,6 +29,48 @@ class MainApp {
   }
 
   showProfileSelectionModal() {
+    // Kiểm tra xem có cần tự động chọn hồ sơ sau khi import không
+    const autoSelectProfileStr = localStorage.getItem('autoSelectProfile');
+    if (autoSelectProfileStr) {
+      console.log('Found autoSelectProfile in localStorage:', autoSelectProfileStr);
+      // Nếu có hồ sơ cần auto-select, không hiện modal, chọn luôn
+      try {
+        const profileInfo = JSON.parse(autoSelectProfileStr);
+        
+        // Kiểm tra timestamp để tránh dữ liệu cũ (chỉ áp dụng trong 10 giây)
+        const now = Date.now();
+        if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
+          localStorage.removeItem('autoSelectProfile');
+          
+          if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
+            console.log('Auto-selecting imported profile:', profileInfo.profileName);
+            window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
+            if (window.updateProfileIndicator) {
+              window.updateProfileIndicator();
+            }
+            
+            // Hiển thị thông báo
+            setTimeout(() => {
+              if (window.notificationManager) {
+                window.notificationManager.show(
+                  `Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,
+                  'success'
+                );
+              }
+            }, 500);
+          }
+          return; // Không hiện modal
+        } else {
+          // Dữ liệu quá cũ, xóa đi
+          console.log('autoSelectProfile data is too old, removing...');
+          localStorage.removeItem('autoSelectProfile');
+        }
+      } catch (error) {
+        console.error('Error auto-selecting profile:', error);
+        localStorage.removeItem('autoSelectProfile');
+      }
+    }
+    
     const modal = document.createElement('div');
     modal.className = 'profile-selection-modal';
     modal.innerHTML = `
@@ -157,8 +199,12 @@ class MainApp {
   setupEventListeners() {
     const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
+    const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
+    
     if (checkBtn) {checkBtn.addEventListener('click', () => this.handleCheck());}
     if (exportBtn) {exportBtn.addEventListener('click', () => this.handleExport());}
+    if (saveProfileBtn) {saveProfileBtn.addEventListener('click', () => this.handleSaveProfile());}
+    
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
@@ -740,6 +786,34 @@ class MainApp {
     }
   }
 
+  async handleSaveProfile() {
+    try {
+      // Lấy thông tin hồ sơ hiện tại
+      const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+      if (!currentProfile || !currentProfile.commune || !currentProfile.profile) {
+        window.notificationManager.show('Chưa chọn hồ sơ để lưu', 'error');
+        return;
+      }
+
+      // Xuất hồ sơ
+      const result = await window.ipcRenderer.invoke('profile-export', {
+        commune: currentProfile.commune,
+        profileName: currentProfile.profile
+      });
+
+      if (result.success) {
+        window.notificationManager.show(
+          `Đã lưu hồ sơ thành công!\nFile: ${result.exportPath}`,
+          'success'
+        );
+      } else {
+        throw new Error(result.error || 'Export failed');
+      }
+    } catch (error) {
+      window.notificationManager.show(`Lỗi khi lưu hồ sơ: ${error.message}`, 'error');
+    }
+  }
+
   createSessionFormData(formData) {
     const sessionFormData = {};
     Object.keys(formData).forEach(key => {
@@ -987,10 +1061,18 @@ class MainApp {
   updateExportButton() {
     const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
+    const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
     const loadHistoryBtn = window.stateManager.getElement('loadHistoryBtn');
+    
     if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    
+    // Enable nút Lưu khi có hồ sơ được chọn
+    if (saveProfileBtn) {
+      const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+      saveProfileBtn.disabled = !currentProfile || !currentProfile.commune || !currentProfile.profile;
+    }
   }
 
   showFormLoading() {

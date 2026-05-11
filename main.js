@@ -1310,6 +1310,10 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         return {
           success: true,
           importedProfiles: 1,
+          profiles: [{
+            commune: commune,
+            profileName: profileName
+          }],
           message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${dataGroups.length}`
         };
       } catch (error) {
@@ -1329,6 +1333,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         let importedProfiles = 0;
         let skippedProfiles = 0;
         let importedGroups = 0;
+        const importedProfilesList = [];
         
         const importCommunes = importDb.prepare('SELECT * FROM communes').all();
         const txn = storageAdapter.db.transaction(() => {
@@ -1349,6 +1354,10 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                 profile.last_used
               );
               importedProfiles++;
+              importedProfilesList.push({
+                commune: commune.name,
+                profileName: profile.name
+              });
               
               const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
               for (const group of dataGroups) {
@@ -1391,6 +1400,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
           importedProfiles,
           importedGroups,
           skippedProfiles,
+          profiles: importedProfilesList,
           message: `Import database thành công!\n\n` +
                    `✅ Đã import: ${importedProfiles} profiles\n\n` +
                    `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`

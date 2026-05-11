@@ -24,20 +24,20 @@ class StorageManagerUI {
                 <div class="action-icon">📤</div>
                 <div class="action-content">
                   <h4 class="action-title">Export</h4>
-                  <p class="action-desc">Xuất dữ liệu ra file</p>
+                  <p class="action-desc">Xuất dữ liệu ra twdata</p>
                 </div>
                 <button class="btn btn-success btn-action" onclick="window.storageManagerUI.export('session')">
-                  Xuất File
+                  Xuất Data
                 </button>
               </div>
               <div class="storage-action-card import-card">
                 <div class="action-icon">📥</div>
                 <div class="action-content">
                   <h4 class="action-title">Import</h4>
-                  <p class="action-desc">Nhập dữ liệu từ file</p>
+                  <p class="action-desc">Nhập dữ liệu từ file twdata</p>
                 </div>
                 <button class="btn btn-warning btn-action" onclick="window.storageManagerUI.import('session')">
-                  Nhập File
+                  Nhập Data
                 </button>
               </div>
               <div class="storage-action-card delete-card">
@@ -47,7 +47,7 @@ class StorageManagerUI {
                   <p class="action-desc">Xóa toàn bộ dữ liệu</p>
                 </div>
                 <button class="btn btn-danger btn-action" onclick="window.storageManagerUI.clear('session')">
-                  Xóa Hết
+                  Clean Data
                 </button>
               </div>
             </div>
@@ -86,17 +86,48 @@ class StorageManagerUI {
     if (!confirmed) {return;}
     try {
       const result = await window.ipcRenderer.invoke('storage-import', storageType);
+      
       if (result.success) {
         const message = result.message || `Import thành công: ${result.importedProfiles || 0} profiles`;
-        window.notificationManager.show(
-          `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
-          'success'
-        );
+        
+        // Nếu chỉ import 1 profile, lưu thông tin để tự động chọn sau khi reload
+        if (result.importedProfiles === 1 && result.profiles && result.profiles.length === 1) {
+          const profile = result.profiles[0];
+          const commune = profile.commune;
+          const profileName = profile.profileName;
+          
+          if (commune && profileName) {
+            // Lưu vào localStorage (không bị mất khi reload)
+            const autoSelectData = {
+              commune: commune,
+              profileName: profileName,
+              timestamp: Date.now()
+            };
+            localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
+            
+            window.notificationManager.show(
+              `${message}\n\nSẽ tự động chọn hồ sơ: ${profileName}\n\nĐang reload hệ thống...`,
+              'success'
+            );
+          } else {
+            window.notificationManager.show(
+              `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
+              'success'
+            );
+          }
+        } else {
+          window.notificationManager.show(
+            `${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,
+            'success'
+          );
+        }
+        
         setTimeout(() => {window.location.reload();}, 2000);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Import thất bại: ${result.error}`,'error');
       }
     } catch (error) {
+      console.error('Import error:', error);
       window.notificationManager.show(`Lỗi khi import: ${error.message}`, 'error');
     }
   }
