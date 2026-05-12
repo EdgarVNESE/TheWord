@@ -209,6 +209,14 @@ function fillFormWithMenData(groupData, targetSuffix) {
             thsdInput.setAttribute('data-manual-filled', 'true');
           }
         }
+        if (key.match(/^THan_canXnhan[A-Z]*$/)) {
+          const thanCanXnhanPh = targetSuffix ? `${key}${targetSuffix}` : key;
+          const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
+          if (thanCanXnhanInput && groupData[key]) {
+            thanCanXnhanInput.value = groupData[key];
+            thanCanXnhanInput.setAttribute('data-manual-filled', 'true');
+          }
+        }
       });
     }, 100);
     

@@ -1181,7 +1181,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   createInputHandler(provinceInput, provinceHandler);
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
-  
   provinceInput.addEventListener('blur', async () => {
     await new Promise(resolve => setTimeout(resolve, 100));
     const enteredValue = provinceInput.value.trim();
@@ -1234,7 +1233,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   wardInput.addEventListener('focus', wardHandler);
   wardInput.addEventListener('click', wardHandler);
   wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
-  
   wardInput.addEventListener('blur', async () => {
     await new Promise(resolve => setTimeout(resolve, 100));
     const enteredValue = wardInput.value.trim();
