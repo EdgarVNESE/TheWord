@@ -1926,5 +1926,6 @@ ISC License - Xem file LICENSE để biết chi tiết
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
 ---
+git checkout origin/main -- logic/generate.js renderer/config/regexConstants.js renderer/core/formHelpers.js renderer/core/utils.js git checkout origin/main -- renderer/handlers/genericFormHandler.js renderer/handlers/other/inputFields.js
 
 **Made with ❤️ by LuuTung0102**

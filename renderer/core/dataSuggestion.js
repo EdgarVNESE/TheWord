@@ -212,7 +212,7 @@
       displayFields = ['GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'MDSD_dat', 'THSD_dat', 'Dchi_dat_c', 'Dchi_dat_m'];
       additionalInfo = `<div class="suggestion-additional-info" id="bcn-bncn-${index}" style="display:none;"></div>`;
     } else if (matchField === 'NamePG') {
-      displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN', 'Dia_Chi'];
+      displayFields = ['NamePG', 'GenderPG', 'Chuc_Vu', 'Noi_XN'];
     } else {
       displayFields = Object.keys(data).slice(0, 7);
     }
@@ -470,7 +470,7 @@
       GCN_so: 'Quyền sử dụng', S_vaoso: 'Số vào sổ',
       TDS: 'Thửa số', TBD: 'Tờ bản đồ', S: 'Diện tích', THSD_dat: 'Thời hạn sử dụng đất', MDSD_dat: 'Mục đích sử dụng đất(Loại đất)', 
       Dchi_dat_m: 'Địa chỉ thửa đất (mới)', Dchi_dat_c: 'Địa chỉ thửa đất (cũ)',
-      NamePG: 'Họ và tên', GenderPG: 'Giới tính', Chuc_Vu: 'Chức vụ', Noi_XN: 'Nơi xác nhận', Dia_Chi: 'Địa chỉ'
+      NamePG: 'Họ và tên', GenderPG: 'Giới tính', Chuc_Vu: 'Chức vụ', Noi_XN: 'Nơi xác nhận'
     };
     return labels[field] || field;
   }
