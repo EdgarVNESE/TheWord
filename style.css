@@ -17408,55 +17408,6 @@ body.dark-mode .area-suggestion-close-btn:hover {
   color: #e2e8f0;
 }
 
-/* Area Dropdown Custom Styles */
-.area-suggestion-dropdown-custom {
-  animation: fadeInDown 0.2s ease-out;
-}
-
-@keyframes fadeInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.area-dropdown-option:last-child {
-  border-bottom: none;
-}
-
-.area-dropdown-option.highlight {
-  background: #f0fdf4;
-}
-
-/* Dark Mode for Area Dropdown */
-body.dark-mode .area-suggestion-dropdown-custom {
-  background: #2d3348;
-  border-color: #4CAF50;
-}
-
-body.dark-mode .area-dropdown-option {
-  border-bottom-color: #3d4458;
-}
-
-body.dark-mode .area-dropdown-option:hover {
-  background: #3d4458 !important;
-}
-
-body.dark-mode .area-dropdown-option.highlight {
-  background: #1e3a2f;
-}
-
-body.dark-mode .area-dropdown-option div {
-  color: #e2e8f0 !important;
-}
-
-body.dark-mode .area-dropdown-option div:last-child {
-  color: #94a3b8 !important;
-}
 
 /* ========================================
    Excel Loading Modal Styles
