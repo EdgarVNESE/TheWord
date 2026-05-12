@@ -61,6 +61,9 @@ class PreviewHandler {
             <button class="btn btn-secondary" onclick="window.previewHandler.closePreview()">
               ❌ Đóng
             </button>
+            <button class="btn btn-warning btn-save-profile" onclick="window.mainAppInstance?.handleSaveProfile()">
+              💾 Lưu
+            </button>
             <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">
               ✅ Xuất Word
             </button>

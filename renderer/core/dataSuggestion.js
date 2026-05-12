@@ -105,7 +105,12 @@
       wrapper.className = 'input-with-icon';
       inputElement.parentNode.insertBefore(wrapper, inputElement);
       wrapper.appendChild(inputElement);
+      const computedStyle = window.getComputedStyle(inputElement);
+      if (computedStyle.display === 'block') {
+        wrapper.style.display = 'block';
+      }
     }
+    
     const icon = document.createElement('span');
     icon.className = 'data-suggestion-icon';
     icon.innerHTML = '💡';
