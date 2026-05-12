@@ -355,13 +355,23 @@ function computeSlSumValues(data, slFieldNames) {
 function collectLoaiDatSuffixes(data) {
   const suffixes = new Set(['']);
   Object.keys(data).forEach(k => {
+    // Collect numeric suffixes from MDSD_dat fields
     const numericMatch = k.match(/^MDSD_dat(?:_[SD])?(\d+)$/);
     if (numericMatch && numericMatch[1]) { suffixes.add(numericMatch[1]); }
+    
+    // Collect letter+number suffixes from MDSD_dat fields
     const letterMatch = k.match(/^MDSD_dat_([A-Z])(?:_[SD])?(\d*)$/);
     if (letterMatch) {
       const letter = letterMatch[1];
       const number = letterMatch[2] || '';
       suffixes.add(`_${letter}${number}`);
+    }
+    
+    // Collect suffixes from other fields (CMND, TDCSPL, etc.)
+    // Match pattern: FieldName + number (e.g., CMND1, TDCSPL2, Name1, etc.)
+    const otherFieldMatch = k.match(/^[A-Za-z_]+?(\d+)$/);
+    if (otherFieldMatch && otherFieldMatch[1]) {
+      suffixes.add(otherFieldMatch[1]);
     }
   });
   return suffixes;
@@ -1010,10 +1020,15 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     } catch (e) {}
     
     applyLandPriceFormatting(data, landPricesData);
+    
+    // Process CMND without suffix
+    processCMNDField(data, '');
+    
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
       processLoaiDatFields(data, suffix, landTypeMap);
       processTDCSPLField(data, suffix);
+      processCMNDField(data, suffix);
     });
     
     const tongStSlFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG'];
@@ -1452,6 +1467,13 @@ function processTDCSPLField(data, suffix) {
   const tdcsplKey = suffix ? `TDCSPL${suffix}` : 'TDCSPL';
   if (data[tdcsplKey] && data[tdcsplKey].trim()) {
     data[tdcsplKey] = `. Thay đổi cơ sở pháp lý ngày ${data[tdcsplKey].trim()}`;
+  }
+}
+
+function processCMNDField(data, suffix) {
+  const cmndKey = suffix ? `CMND${suffix}` : 'CMND';
+  if (data[cmndKey]) {
+    data[cmndKey] = `Chứng minh nhân dân số: ${data[cmndKey]}`;
   }
 }
 

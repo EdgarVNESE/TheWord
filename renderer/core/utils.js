@@ -84,6 +84,13 @@ function formatCCCD(number) {
   return "";
 }
 
+function formatCMND(number) {
+  if (!number) return "";
+  if (number.length === 9 && /^\d{9}$/.test(number)) {return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}`;}
+  if (number.length === 12 && /^\d{12}$/.test(number)) {return `${number.slice(0, 3)}.${number.slice(3, 6)}.${number.slice(6, 9)}.${number.slice(9, 12)}`;}
+  return "";
+}
+
 function formatPhoneNumber(phoneNumber) {
   if (!phoneNumber || phoneNumber.length !== 10 || !/^\d{10}$/.test(phoneNumber)) return "";
   return `${phoneNumber.slice(0, 4)}.${phoneNumber.slice(4, 7)}.${phoneNumber.slice(7, 10)}`;
@@ -268,6 +275,7 @@ function toTitleCase(str) {
 
 window.expandLandType = expandLandType;
 window.formatCCCD = formatCCCD;
+window.formatCMND = formatCMND;
 window.formatPhoneNumber = formatPhoneNumber;
 window.formatMST = formatMST;
 window.formatMSTForWord = formatMSTForWord;

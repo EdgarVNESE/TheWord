@@ -1072,6 +1072,10 @@ function collectGenericFormData() {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
       if (window.REGEX.CCCD_PATTERN.test(digits)) {value = window.formatCCCD ? window.formatCCCD(digits) : digits;}
     }
+    if (ph.includes('CMND') && value) {
+      const digits = window.REGEX_HELPERS.removeNonDigits(value);
+      if (window.REGEX.CMND_PATTERN.test(digits)) {value = window.formatCMND ? window.formatCMND(digits) : digits;}
+    }
     if (ph.includes('SDT') && value) {
       const digits = window.REGEX_HELPERS.removeNonDigits(value);
       if (window.REGEX.PHONE_PATTERN.test(digits)) {value = window.formatPhoneNumber ? window.formatPhoneNumber(digits) : digits;}

@@ -115,6 +115,27 @@ function setupCCCDInput(el) {
   });
 }
 
+function setupCMNDInput(el) {
+  const clean = (v) => window.REGEX_HELPERS.removeNonDigits(v).slice(0, 12);
+  el.addEventListener("input", (e) => {
+    const val = clean(e.target.value);
+    e.target.value = val;
+    val.length > 0 && !window.REGEX.CMND_PATTERN.test(val) ? setInputWarning(e.target, 'CMND phải là 9 hoặc 12 số') : clearInputStyle(e.target);
+  });
+  el.addEventListener("focus", (e) => e.target.value = clean(e.target.value));
+  el.addEventListener("blur", (e) => {
+    const val = clean(e.target.value);
+    if (!val) return;
+    if (!window.REGEX.CMND_PATTERN.test(val)) { setInputValidation(e.target, false, 'CMND phải là 9 hoặc 12 số'); return; }
+    e.target.value = window.formatCMND?.(val) || val;
+    clearInputStyle(e.target);
+  });
+  el.addEventListener("paste", (e) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, clean((e.clipboardData || window.clipboardData).getData("text")));
+  });
+}
+
 function setupPhoneInput(el) {
   const clean = (v) => window.REGEX_HELPERS.removeNonDigits(v).slice(0, 10);
   el.addEventListener("input", (e) => e.target.value = clean(e.target.value));
@@ -1653,6 +1674,10 @@ function reSetupAllInputs() {
     input.removeAttribute('maxlength');
     setupCCCDInput(input);
   });
+  document.querySelectorAll('input[data-ph*="CMND"]').forEach(input => {
+    input.removeAttribute('maxlength');
+    setupCMNDInput(input);
+  });
 
   document.querySelectorAll('input[data-ph*="SDT"], input[data-ph*="Phone"]').forEach(input => {setupPhoneInput(input);});
   document.querySelectorAll('input[data-ph*="MST"]').forEach(input => {
@@ -1824,6 +1849,13 @@ function formatInputValue(value, ph, map) {
       } else {
         formatted = digits;
       }
+    } else if (ph.includes('CMND') && value) {
+      const digits = window.REGEX_HELPERS.removeNonDigits(value);
+      if (window.REGEX.CMND_PATTERN.test(digits)) {
+        formatted = window.formatCMND?.(digits) || digits;
+      } else {
+        formatted = digits;
+      }
     }
   }
   return formatted;
@@ -1833,6 +1865,7 @@ if (typeof window !== 'undefined') {
   window.cleanupAllEventListeners = cleanupAllEventListeners;
   window.setupNumericInput = setupNumericInput;
   window.setupCCCDInput = setupCCCDInput;
+  window.setupCMNDInput = setupCMNDInput;
   window.setupPhoneInput = setupPhoneInput;
   window.setupMSTInput = setupMSTInput;
   window.setupEmailInput = setupEmailInput;

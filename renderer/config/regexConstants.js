@@ -1,4 +1,5 @@
 const CCCD_PATTERN = /^\d{9}$|^\d{12}$/;
+const CMND_PATTERN = /^\d{9}$|^\d{12}$/;
 const PHONE_PATTERN = /^\d{10}$/;
 const MST_PATTERN = /^\d{10}$|^\d{12}$|^\d{13}$/;
 const LAND_CODE_PATTERN = /^([A-Z]+)/i;
@@ -59,6 +60,7 @@ function cleanNoi_ttPrefix(str) {
 if (typeof window !== 'undefined') {
   window.REGEX = {
     CCCD_PATTERN,
+    CMND_PATTERN,
     PHONE_PATTERN,
     MST_PATTERN,
     LAND_CODE_PATTERN,
@@ -97,6 +99,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     REGEX: {
       CCCD_PATTERN,
+      CMND_PATTERN,
       PHONE_PATTERN,
       MST_PATTERN,
       LAND_CODE_PATTERN,

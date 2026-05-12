@@ -99,8 +99,9 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   }  else if (type === "number") {
     const maxLength = fieldDef.maxLength || '';
     const isCCCD = fieldDef.name === 'CCCD';
-    const inputClass = isCCCD ? 'input-field cccd-input number-only' : 'input-field number-only';
-    const inputMaxLength = isCCCD ? '12' : maxLength;
+    const isCMND = fieldDef.name === 'CMND';
+    const inputClass = isCCCD ? 'input-field cccd-input number-only' : isCMND ? 'input-field cmnd-input number-only' : 'input-field number-only';
+    const inputMaxLength = (isCCCD || isCMND) ? '12' : maxLength;
     inputHtml = `
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
