@@ -1931,5 +1931,5 @@ git checkout origin/main -- renderer/handlers/other/landTypeHandlers.js renderer
 git checkout origin/main -- renderer/handlers/genericFormHandler.js renderer/core/formHelpers.js main.js logic/generate.js
 git checkout origin/main -- index.html renderer/core/placeholderAnalyzer.js renderer/core/sessionStorageManager.js 
 git checkout origin/main -- renderer/handlers/keyboardShortcuts.js renderer/handlers/other/subgroupRenderer.js 
-git checkout origin/main -- renderer/handlers/previewHandler.js
+git checkout origin/main -- renderer/handlers/previewHandler.js renderer\mainApp.js
 **Made with ❤️ by LuuTung0102**
