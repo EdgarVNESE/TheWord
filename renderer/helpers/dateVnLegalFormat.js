@@ -1,6 +1,5 @@
 (function (root) {
   'use strict';
-
   const MONTH_WORDS = ['một', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười', 'mười một', 'mười hai'];
   const DIGIT_WORDS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
 
@@ -27,7 +26,6 @@
     return 'ba mươi ' + (u ? DIGIT_WORDS[u] : '').trim();
   }
 
-  /** Năm 1000–9999 dạng đọc số (vd 2026 → "hai ngàn không trăm hai mươi sáu"). */
   function yearToVietnameseWords(y) {
     const w = DIGIT_WORDS;
     const yi = Math.floor(Number(y));
@@ -38,11 +36,9 @@
     const r = yi % 1000;
     let out = `${w[th]} ngàn`;
     if (r === 0) return out;
-
     const h = Math.floor(r / 100);
     const t = Math.floor((r % 100) / 10);
     const u = r % 10;
-
     if (h > 0) {
       out += ` ${w[h]} trăm`;
       if (t === 0 && u === 0) return out;
@@ -148,10 +144,6 @@
     processDateVnLegalExport
   };
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = api;
-  }
-  if (typeof window !== 'undefined') {
-    window.DateVnLegalFormat = api;
-  }
+  if (typeof module !== 'undefined' && module.exports) {module.exports = api;}
+  if (typeof window !== 'undefined') {window.DateVnLegalFormat = api;}
 })(typeof globalThis !== 'undefined' ? globalThis : this);
