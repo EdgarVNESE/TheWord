@@ -136,14 +136,7 @@
     });
   }
 
-  const api = {
-    parseFlexibleDateVnLegal,
-    formatDateVnLegalNumeric,
-    formatDateVnLegalWords,
-    formatDateVnLegalWordsFromRaw,
-    processDateVnLegalExport
-  };
-
+  const api = {parseFlexibleDateVnLegal, formatDateVnLegalNumeric, formatDateVnLegalWords, formatDateVnLegalWordsFromRaw, processDateVnLegalExport};
   if (typeof module !== 'undefined' && module.exports) {module.exports = api;}
   if (typeof window !== 'undefined') {window.DateVnLegalFormat = api;}
 })(typeof globalThis !== 'undefined' ? globalThis : this);
