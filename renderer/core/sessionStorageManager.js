@@ -78,7 +78,6 @@
 
   function extractCoreFieldsFromConfig() {
     const coreFields = {};
-    
     try {
       const config = window.stateManager?.getRenderParams?.()?.config;
       if (!config || !config.fieldSchemas) {
@@ -103,21 +102,14 @@
       for (const [schemaName, schemaData] of Object.entries(config.fieldSchemas)) {
         const groupType = schemaToGroupType[schemaName];
         if (!groupType) continue;
-        
-        const requiredFields = schemaData.fields
-          .filter(field => field.required === true)
-          .map(field => field.name);
+        const requiredFields = schemaData.fields.filter(field => field.required === true).map(field => field.name);
         if (requiredFields.length === 0) {
-          const importantFields = schemaData.fields
-            .filter(field => !field.hidden && field.order <= 5)
-            .slice(0, 3)
-            .map(field => field.name);
+          const importantFields = schemaData.fields.filter(field => !field.hidden && field.order <= 5).slice(0, 3).map(field => field.name);
           coreFields[groupType] = importantFields;
         } else {
           coreFields[groupType] = requiredFields;
         }
       }
-      
       return coreFields;
     } catch (error) {
       console.error('[SessionStorage] Error extracting core fields:', error);
@@ -142,16 +134,11 @@
 
   function isSameEntity(data1, data2, groupType) {
     const CORE_IDENTITY_FIELDS = extractCoreFieldsFromConfig();
-    
-    if (!groupType || !CORE_IDENTITY_FIELDS[groupType]) {
-      return false;
-    }
-
+    if (!groupType || !CORE_IDENTITY_FIELDS[groupType]) {return false;}
     const coreFields = CORE_IDENTITY_FIELDS[groupType];
     const normalized1 = normalizeDataForComparison(data1 || {});
     const normalized2 = normalizeDataForComparison(data2 || {});
     let hasAnyCommonValue = false;
-    
     for (const field of coreFields) {
       const val1 = normalized1[field];
       const val2 = normalized2[field];
@@ -170,7 +157,6 @@
     const normalizedNew = normalizeDataForComparison(newData || {});
     let hasAdditions = false;
     let hasChanges = false;
-    
     for (const key of Object.keys(normalizedNew)) {
       if (excludeSpecialFields) {
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
@@ -198,7 +184,6 @@
     const normalizedNew = normalizeDataForComparison(newData || {});
     let hasSpecialFieldChange = false;
     let hasNormalFieldChange = false;
-    
     for (const key of Object.keys(normalizedNew)) {
       if (normalizedOld[key] === normalizedNew[key]) continue;
       const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
@@ -220,7 +205,6 @@
     const suffixToGroupMap = {};
     const fieldToGroupMap = {};
     const schemaToSuffixMap = {};
-    
     if (config?.fieldMappings) {
       config.fieldMappings.forEach((mapping) => {
         if (mapping.subgroups) {
@@ -255,12 +239,10 @@
     Object.keys(formData).forEach((key) => {
       let groupKey = null;
       let storageKey = key;
-      
       if (key.match(/^MDSD_dat_[SD]_[SD]/) || key.match(/^MDSD_dat_[A-Z]_[SD]_[SD]/)) {
         console.warn(`[parseFormDataToGroups] Skipping invalid variant of variant: ${key}`);
         return;
       }
-      
       const exactFieldSchemas = fieldToGroupMap[key];
       if (exactFieldSchemas && exactFieldSchemas.length > 0) {
         for (const fieldSchema of exactFieldSchemas) {
@@ -278,7 +260,6 @@
           const variant = letterSizeDetailMatch[2];
           const suffix = letterSizeDetailMatch[3];
           storageKey = `${baseField}_${variant}`;
-          
           const fieldSchemas = fieldToGroupMap[baseField];
           if (fieldSchemas && fieldSchemas.length > 0) {
             for (const fieldSchema of fieldSchemas) {
@@ -288,7 +269,6 @@
               }
             }
           }
-          
           if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
             for (const groupInfo of suffixToGroupMap[suffix]) {
               if (groupInfo.schema === 'AssetInfo') {
@@ -297,7 +277,6 @@
               }
             }
           }
-          
           if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][storageKey] = formData[key];
@@ -309,7 +288,6 @@
           const baseField = letterNumberMatch[1];
           const suffix = letterNumberMatch[2];
           storageKey = baseField;
-          
           const fieldSchemas = fieldToGroupMap[baseField];
           if (fieldSchemas && fieldSchemas.length > 0) {
             for (const fieldSchema of fieldSchemas) {
@@ -319,7 +297,6 @@
               }
             }
           }
-          
           if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
             for (const groupInfo of suffixToGroupMap[suffix]) {
               if (groupInfo.schema && fieldToGroupMap[baseField]) {
@@ -332,7 +309,6 @@
             }
             if (!groupKey) {groupKey = suffixToGroupMap[suffix][0].groupId;}
           }
-          
           if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][storageKey] = formData[key];
@@ -344,7 +320,6 @@
           const variant = variantNumberMatch[1];
           const suffix = variantNumberMatch[2];
           storageKey = key;
-          
           const baseField = 'MDSD_dat';
           const fieldSchemas = fieldToGroupMap[baseField];
           if (fieldSchemas && fieldSchemas.length > 0) {
@@ -355,7 +330,6 @@
               }
             }
           }
-          
           if (!groupKey) {
             if (suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
               for (const groupInfo of suffixToGroupMap[suffix]) {
@@ -366,7 +340,6 @@
               }
             }
           }
-          
           if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][storageKey] = formData[key];
@@ -387,7 +360,6 @@
               }
             }
           }
-          
           if (!groupKey) {groupKey = "INFO";}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][storageKey] = formData[key];
@@ -408,14 +380,8 @@
               }
             }
           }
-          
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-            groupKey = suffixToGroupMap[suffix][0].groupId;
-          }
-          
-          if (!groupKey) {
-            groupKey = `UNKNOWN_${suffix}`;
-          }
+          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
+          if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][storageKey] = formData[key];
           return;
@@ -427,7 +393,6 @@
           const suffix = match[2];
           if (fieldName === 'MDSD_dat_S' || fieldName === 'MDSD_dat_D') {return;}
           const fieldSchemas = fieldToGroupMap[key];
-          
           if (fieldSchemas && fieldSchemas.length > 0) {
             for (const fieldSchema of fieldSchemas) {
               if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
@@ -436,13 +401,8 @@
               }
             }
             
-            if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-              groupKey = suffixToGroupMap[suffix][0].groupId;
-            }
-            
-            if (!groupKey) {
-              groupKey = `UNKNOWN_${suffix}`;
-            }
+            if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
+            if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
             if (!groups[groupKey]) groups[groupKey] = {};
             groups[groupKey][key] = formData[key];
             return;
@@ -458,12 +418,8 @@
             }
           }
           
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-            groupKey = suffixToGroupMap[suffix][0].groupId;
-          }
-          if (!groupKey) {
-            groupKey = `UNKNOWN_${suffix}`;
-          }
+          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
+          if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][fieldName] = formData[key];
         } else {
@@ -482,9 +438,7 @@
               groupKey = suffixToGroupMap[""][0].groupId;
             }
           }
-          if (!groupKey) {
-            groupKey = "OTHER";
-          }
+          if (!groupKey) { groupKey = "OTHER";}
           if (!groups[groupKey]) groups[groupKey] = {};
           groups[groupKey][key] = formData[key];
         }
@@ -575,7 +529,6 @@
     try {
       const filteredFormData = {};
       const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
-      
       Object.keys(formData).forEach(key => {
         if (key.endsWith('TXT')) return;
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
@@ -602,7 +555,6 @@
       suffixes.forEach(suffix => {
         let total = 0;
         let hasAnyValue = false;
-        
         slFields.forEach(field => {
           const fieldKey = `${field}${suffix}`;
           if (filteredFormData[fieldKey]) {
@@ -613,7 +565,6 @@
             }
           }
         });
-        
         if (hasAnyValue && total > 0) {
           const tongStKey = `Tong_st${suffix}`;
           filteredFormData[tongStKey] = total.toString();
@@ -624,7 +575,6 @@
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
       const actuallyReusedLocalStorageGroups = new Set();
       const allSubgroupsToExclude = new Set();
-      
       if (reusedGroups && reusedGroups.size > 0) {
         reusedGroups.forEach((reusedKey) => {
           if (reusedKey.startsWith("localStorage:")) {
@@ -647,7 +597,6 @@
       actuallyReusedLocalStorageGroups.forEach(groupId => {if (dataGroups[groupId]) {delete dataGroups[groupId];}});
       const currentProfileId = window.profileManager?.getSelectedProfileId?.();
       const processedGroups = new Set(); 
-      
       if (reusedGroups && reusedGroups.size > 0) {
         reusedGroups.forEach((reusedKey) => {
           const isFromLocalStorage = reusedKey.startsWith("localStorage:");
@@ -657,19 +606,15 @@
             processedGroups.add(groupKey);
             return;
           }
-          
           const groupKey = reusedKey;
           const sourceInfo = reusedGroupSources?.get?.(reusedKey);
-          
           if (!sourceInfo || !sourceInfo.sourceData) {
             processedGroups.add(groupKey);
             return;
           }
-          
           let sourceData = sourceInfo.sourceData;
           let sourceGroupKey = sourceInfo.sourceGroupKey;
           let sourceFileName = sourceInfo.sourceFileName;
-          
           if (typeof sourceFileName === 'object' && sourceFileName !== null) {
             if (sourceFileName.commune && sourceFileName.profile) {
               sourceFileName = `${sourceFileName.commune}/${sourceFileName.profile}`;
@@ -677,7 +622,6 @@
               sourceFileName = JSON.stringify(sourceFileName);
             }
           }
-          
           if (sourceData.fromProfile && sourceData.sourceGroup) {
             const refProfile = sourceData.fromProfile;
             const refGroup = sourceData.sourceGroup;
@@ -690,7 +634,6 @@
             sourceFileName = `${refProfile.commune}/${refProfile.profile}`;
             sourceGroupKey = refGroup;
           }
-      
           if (!sourceData) {processedGroups.add(groupKey); return;}
           const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId.commune}/${currentProfileId.profile}`;
           const newData = dataGroups[groupKey];
@@ -699,10 +642,8 @@
             processedGroups.add(groupKey);
             return;
           }
-
           const comparisonResult = isSameProfile ? compareData(sourceData, newData, false) : compareData(sourceData, newData, true);  
           const onlySpecialChanged = onlySpecialFieldsChanged(sourceData, newData);
-          
           if (isSameProfile) {
             if (comparisonResult === "IDENTICAL") {
               delete dataGroups[groupKey];
@@ -738,7 +679,6 @@
                   sourceGroup: sourceGroupKey
                 };
               }
-              
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else if (comparisonResult === "IDENTICAL") {
@@ -879,7 +819,6 @@
           if (window.profileManager.updateLastUsed) {
             window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
           }
-          
           return true;
         }
       }
@@ -905,13 +844,11 @@
     const allData = getAllSessionData();
     const available = [];
     const currentProfileId = window.profileManager?.getSelectedProfileId?.();
-    
     Object.keys(allData).forEach((groupKey) => {
       const groupData = allData[groupKey];
       if (!groupData || typeof groupData !== "object") return;
       let displayData = groupData;
       let isReference = false;
-      
       if (groupData.fromProfile && groupData.sourceGroup) {
         isReference = true;
         const sourceProfile = groupData.fromProfile;
@@ -925,10 +862,8 @@
         }
         if (sourceData) {displayData = sourceData;}
       }
-      
       const timestampMatch = groupKey.match(/^(.+)_(\d{8}_\d{6,9})$/);
       let displayName;
-      
       if (timestampMatch) {
         const baseKey = timestampMatch[1];
         const timestamp = timestampMatch[2];
@@ -971,7 +906,6 @@
           displayName = groupKey;
         }
       }
-      
       if (isReference) {displayName += " 🔗";}
       available.push({
         groupKey, 
@@ -983,7 +917,6 @@
         isReference: isReference
       });
     });
-    
     available.sort((a, b) => {
       if (a.timestamp && b.timestamp) {return b.timestamp.localeCompare(a.timestamp);}
       if (a.timestamp) return -1;
@@ -1034,7 +967,6 @@
   }
 
   if (typeof window !== "undefined") {
-    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, 
-      getMenGroupData, clearAllSessionData, hasPersistedSession,};
+    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, getMenGroupData, clearAllSessionData, hasPersistedSession,};
   }
 })();
