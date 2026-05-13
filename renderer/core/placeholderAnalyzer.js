@@ -13,7 +13,7 @@
       const expandedPlaceholders = [...placeholders];
       if (placeholders.includes('Ngay_Full')) {
         if (!expandedPlaceholders.includes('Dia_Chi')) {expandedPlaceholders.push('Dia_Chi');}
-        if (!expandedPlaceholders.includes('Ngay')) {expandedPlaceholders.push('Ngay');}
+        if (!expandedPlaceholders.includes('Ngay_Xnhan')) {expandedPlaceholders.push('Ngay_Xnhan');}
       }
       const patterns = this.identifyPatterns(expandedPlaceholders);
       const groups = this.groupPlaceholders(expandedPlaceholders);

@@ -84,12 +84,9 @@
         {"name":"MDSD_dat_C_D","label":"MDSD đất theo GCN chi tiết","type":"land_type_detail","order":11,"required":false},
         {"name":"DTich_dat_c","label":"Diện tích theo GCN","type":"compass","order":12,"required":false},
         {"name":"HTSD_datC","order":13,"label":"H-thức Sdụng theo GCN","type":"htsd_custom","options":["Sử dụng chung","Sử dụng riêng"]},
-        {"name":"THSD_datC","order":13,"label":"T-hạn Sdụng theo GCN","type":"textarea","required":false,"placeholder":"Nhập thời hạn sử dụng"},
-        {"name":"NGSD_dat_c","label":"N-gốc Sdụng theo GCN","type":"select-or-textarea","order":13,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê","Công nhận QSĐ như giao đất không thu tiền sử dụng đất"],"placeholder":"Chọn hoặc nhập tay..."},
-        {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":14,"required":false},
-        {"name":"Dchi_dat_m","order":15,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
-        {"name":"Dchi_dat","order":16,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
-        {"name":"Tluc_so","label":"Số trích lục","type":"text","order":17,"required":false},
+        {"name":"THSD_datC","order":14,"label":"T-hạn Sdụng theo GCN","type":"textarea","required":false,"placeholder":"Nhập thời hạn sử dụng"},
+        {"name":"NGSD_dat_c","label":"N-gốc Sdụng theo GCN","type":"select-or-textarea","order":15,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê","Công nhận QSĐ như giao đất không thu tiền sử dụng đất"],"placeholder":"Chọn hoặc nhập tay..."},
+        {"name":"Tluc_so","label":"Số trích lục","type":"text","order":16,"required":false},
         {"name":"Cquan_capTL","label":"Nơi cấp trích lục","type":"select-or-textarea","order":17,"required":false,"options":["Chi nhánh khu vực Ea Kar- Văn phòng Đăng ký đất đai tỉnh Đắk Lắk"]},
         {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":18,"required":false},
         {"name":"Cnhat_CG_Gthong","label":"Cập nhật CG giao thông","type":"select-or-textarea","order":19,"required":false,"options":["theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;"]},
@@ -153,8 +150,11 @@
         {"name":"D_T_N_Bac","label":"Phương hướng","type":"select","order":66,"required":false,"options":["Đông","Tây","Nam","Bắc"]},
         {"name":"Csau_Ttu_VTdat","order":66,"label":"Csâu-từ Vtrí: 1,2,3,4","type":"textarea","required":false},
         {"name":"SPHQH","order":67,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
-        {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":68,"required":false},
-        {"name":"Note","order":69,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
+        {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":68,"required":false},
+        {"name":"Dchi_dat_m","order":69,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
+        {"name":"Dchi_dat","order":69,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
+        {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":70,"required":false},
+        {"name":"Note","order":70,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
       ]
     },
     "AssetInfo": {
@@ -205,6 +205,7 @@
         {"name":"Tong_st","label":"Tổng số thửa","type":"number","order":3,"required":false,"readonly":true},
         {"name":"HSKV","label":"Hệ số khu vực","type":"number","order":4,"required":false,"readonly":true},
         {"name":"CTDV","label":"Chi trả dịch vụ","type":"currency","order":5,"required":false},
+        {"name":"Ngay","label":"Ngày","type":"date","order":5,"required":false},
         {"name":"Thue","label":"Thuế (%)","type":"number","order":6,"required":false,"placeholder":"VD: 10","exportWord":false},
         {"name":"GTTT","label":"Giá trị thanh toán","type":"currency","order":7,"required":false,"readonly":true},
         {"name":"So_tienTT","label":"Số tiền thỏa thận","type":"currency","order":8,"required":false},
@@ -226,7 +227,7 @@
       "fields": [
         {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"select-or-textarea","dotPlaceholder":"...........................................................................................................","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk","UBND phường Tây Hồ, TP. Hà Nội"]},
         {"name":"Dia_Chi","order":2,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"...............","aliases":"Ten_xa"},
-        {"name":"Ngay","order":3,"label":"Ngày tháng năm","type":"date"},
+        {"name":"Ngay_Xnhan","order":3,"label":"Ngày xác nhận","type":"date"},
         {"name":"Chuc_Vu","order":4,"label":"Chức vụ","type":"select-or-textarea","dotPlaceholder":".........................................................................","options":["Giám đốc Trung tâm hành chính công xã Ea Knốp","Giám đốc Trung tâm hành chính công xã Ea Kar","Giám đốc Trung tâm hành chính công xã Ea Păl","Giám đốc Trung tâm hành chính công xã Ea Ô","Giám đốc Trung tâm hành chính công xã Cư Yang","Phó Giám đốc Trung tâm hành chính công xã Ea Knốp","Phó Giám đốc Trung tâm hành chính công xã Ea Kar","Phó Giám đốc Trung tâm hành chính công xã Ea Păl","Phó Giám đốc Trung tâm hành chính công xã Ea Ô","Phó Giám đốc Trung tâm hành chính công xã Cư Yang"]},
         {"name":"Noi_XN","order":5,"label":"Nơi xác nhận","type":"select-or-textarea","dotPlaceholder":".......................................................................................................................","options":["Trung tâm hành chính công xã Ea Knốp, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Kar, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Păl, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Ô, tỉnh Đắk Lắk","Trung tâm hành chính công xã Cư Yang, tỉnh Đắk Lắk","Trung tâm hành chính công xã Ea Knốp,tỉnh Đắk Lắk"]},
         {"name":"GenderPG","order":6,"label":"Giới tính","type":"select","options":["ông","bà"],"dotPlaceholder":"..........","aliases":"GTPG"},

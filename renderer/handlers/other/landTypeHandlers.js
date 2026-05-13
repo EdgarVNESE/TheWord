@@ -1,6 +1,177 @@
+const THAN_CAN_XNHAN_SKIP_CODES = new Set(['ONT', 'ODT']);
+
+/** Bỏ ONT/ODT; ghép "diện tích m² mã + …" và một hậu tố "đến ngày". */
+function formatThanCanXnhanValue(entries) {
+  const filtered = entries.filter(e => e.code && !THAN_CAN_XNHAN_SKIP_CODES.has(e.code));
+  if (filtered.length === 0) return '';
+  const parts = filtered.map(entry =>
+    entry.area ? `${entry.area}m² ${entry.code}` : entry.code
+  );
+  return `${parts.join(' + ')} đến ngày    `;
+}
+
+function thanCanXnhanPlaceholderFromSuffix(suffix) {
+  if (!suffix) return 'THan_canXnhan';
+  if (suffix.startsWith('_')) return `THan_canXnhan${suffix.replace('_', '')}`;
+  return `THan_canXnhan${suffix}`;
+}
+
+function landCodesFromDetailValue(detailValue) {
+  if (!detailValue) return [];
+  return detailValue.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+    const parts = entry.split('|');
+    return parts[0] ? parts[0].trim() : '';
+  }).filter(Boolean);
+}
+
+function landCodesFromSizeValue(sizeValue) {
+  if (!sizeValue) return [];
+  return sizeValue.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+    const match = entry.match(/^([A-Z]+)/);
+    return match ? match[1] : '';
+  }).filter(Boolean);
+}
+
+function landCodesFromBasicValue(basicValue) {
+  if (!basicValue) return [];
+  return basicValue.split('+').map(c => c.trim()).filter(Boolean);
+}
+
+function collectLandCodesDetailSizeBasic(loaiDatDInput, loaiDatSInput, loaiDatInput) {
+  let landCodes = [];
+  if (loaiDatDInput?.value) {
+    landCodes = landCodesFromDetailValue(loaiDatDInput.value);
+  }
+  if (landCodes.length === 0 && loaiDatSInput?.value) {
+    landCodes = landCodesFromSizeValue(loaiDatSInput.value);
+  }
+  if (landCodes.length === 0 && loaiDatInput?.value) {
+    landCodes = landCodesFromBasicValue(loaiDatInput.value);
+  }
+  return landCodes;
+}
+
+function collectLandCodesSizeBasic(loaiDatSInput, loaiDatInput) {
+  let landCodes = [];
+  if (loaiDatSInput?.value) {
+    landCodes = landCodesFromSizeValue(loaiDatSInput.value);
+  }
+  if (landCodes.length === 0 && loaiDatInput?.value) {
+    landCodes = landCodesFromBasicValue(loaiDatInput.value);
+  }
+  return landCodes;
+}
+
+function formatThsdValueFromLandCodes(landCodes) {
+  const landTypes = window.landTypeMap || {};
+  return landCodes.map(code => {
+    const name = landTypes[code];
+    if (code === 'ONT' || code === 'ODT') {
+      return name ? `${name}: lâu dài` : `${code}: lâu dài`;
+    }
+    return name ? `${name}:     ` : `${code}:     `;
+  }).join('; ');
+}
+
+function writeThsdField(thsdPh, landCodes, { isDataFilling, gateOnDataFilling }) {
+  const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+  if (!thsdInput) return;
+  if (thsdInput.getAttribute('data-manual-filled') === 'true') return;
+  if (gateOnDataFilling && isDataFilling && thsdInput.value && thsdInput.value.trim()) return;
+  if (!landCodes.length) {
+    thsdInput.value = '';
+    return;
+  }
+  thsdInput.value = formatThsdValueFromLandCodes(landCodes);
+  thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
+  thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function parseDetailFormatToThanEntries(detailValue) {
+  if (!detailValue) return [];
+  return detailValue.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+    const parts = entry.split('|');
+    const code = parts[0] ? parts[0].trim() : '';
+    const area = parts[2] ? parts[2].trim() : '';
+    return { code, area };
+  }).filter(e => e.code);
+}
+
+function parseSizeFormatToThanEntries(sizeValue) {
+  if (!sizeValue) return [];
+  return sizeValue.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+    const match = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
+    if (match) return { code: match[1], area: match[2] };
+    const codeMatch = entry.match(/^([A-Z]+)$/);
+    return { code: codeMatch ? codeMatch[1] : '', area: '' };
+  }).filter(e => e.code);
+}
+
+function parseBasicFormatToThanEntries(basicValue) {
+  if (!basicValue) return [];
+  return basicValue.split('+').map(c => c.trim()).filter(Boolean).map(code => ({ code, area: '' }));
+}
+
+function collectThanEntriesDetailSizeBasic(loaiDatDInput, loaiDatSInput, loaiDatInput) {
+  let entries = [];
+  if (loaiDatDInput?.value) {
+    entries = parseDetailFormatToThanEntries(loaiDatDInput.value);
+  }
+  if (entries.length === 0 && loaiDatSInput?.value) {
+    entries = parseSizeFormatToThanEntries(loaiDatSInput.value);
+  }
+  if (entries.length === 0 && loaiDatInput?.value) {
+    entries = parseBasicFormatToThanEntries(loaiDatInput.value);
+  }
+  return entries;
+}
+
+function collectThanEntriesSizeBasic(loaiDatSInput, loaiDatInput) {
+  let entries = [];
+  if (loaiDatSInput?.value) {
+    entries = parseSizeFormatToThanEntries(loaiDatSInput.value);
+  }
+  if (entries.length === 0 && loaiDatInput?.value) {
+    entries = parseBasicFormatToThanEntries(loaiDatInput.value);
+  }
+  return entries;
+}
+
+function writeThanCanXnhanField({ suffix, isDataFilling, entries }) {
+  const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPlaceholderFromSuffix(suffix)}"]`);
+  if (!thanCanXnhanInput) return;
+  if (thanCanXnhanInput.getAttribute('data-manual-filled') === 'true') return;
+  if (isDataFilling && thanCanXnhanInput.value && thanCanXnhanInput.value.trim()) return;
+  if (!entries.length) {
+    thanCanXnhanInput.value = '';
+    return;
+  }
+  thanCanXnhanInput.value = formatThanCanXnhanValue(entries);
+  thanCanXnhanInput.dispatchEvent(new Event('input', { bubbles: true }));
+  thanCanXnhanInput.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function clearThsdAndThanManualFlags(thsdPh, suffix) {
+  const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+  if (thsdInput) thsdInput.removeAttribute('data-manual-filled');
+  const thanInput = document.querySelector(`[data-ph="${thanCanXnhanPlaceholderFromSuffix(suffix)}"]`);
+  if (thanInput) thanInput.removeAttribute('data-manual-filled');
+}
+
+function attachLandTypeDerivedFieldListeners(element, { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling }) {
+  if (!element) return;
+  const syncToTHSD = () => writeThsdField(thsdPh, getLandCodes(), { isDataFilling, gateOnDataFilling: gateThsdOnDataFilling });
+  const syncToTHanCanXnhan = () => writeThanCanXnhanField({ suffix, isDataFilling, entries: getThanEntries() });
+  const clearManual = () => clearThsdAndThanManualFlags(thsdPh, suffix);
+  element.addEventListener('input', syncToTHSD);
+  element.addEventListener('change', syncToTHSD);
+  element.addEventListener('input', clearManual);
+  element.addEventListener('input', syncToTHanCanXnhan);
+  element.addEventListener('change', syncToTHanCanXnhan);
+}
+
 function setupLandTypeSync() {
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
-  const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
   const allLoaiDatDInputs = document.querySelectorAll('input[data-type="land_type_detail"]');
   
   let isDataFilling = false;
@@ -80,168 +251,12 @@ function setupLandTypeSync() {
       loaiDatSInput.addEventListener('change', syncFtoBasic);
     }
     
-    const syncToTHSD = (event) => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (!thsdInput) return;
-      if (thsdInput.getAttribute('data-manual-filled') === 'true') {return;}
-      if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
-      let landCodes = [];
-      if (loaiDatDInput && loaiDatDInput.value) {
-        const entries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        landCodes = entries.map(entry => {
-          const parts = entry.split('|');
-          return parts[0] ? parts[0].trim() : '';
-        }).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0 && loaiDatSInput && loaiDatSInput.value) {
-        const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        landCodes = entries.map(entry => {
-          const match = entry.match(/^([A-Z]+)/);
-          return match ? match[1] : '';
-        }).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0 && loaiDatInput && loaiDatInput.value) {
-        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0) {
-        thsdInput.value = '';
-        return;
-      }
-      
-      const landTypes = window.landTypeMap || {};
-      const landNames = landCodes.map(code => {
-        const name = landTypes[code];
-        if (code === 'ONT' || code === 'ODT') {
-          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
-        }
-        return name ? `${name}:     ` : `${code}:     `;
-      });
-      
-      thsdInput.value = landNames.join('; ');
-      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    
-    const syncToTHanCanXnhan = (event) => {
-      // Determine THan_canXnhan placeholder based on suffix
-      let thanCanXnhanPh = 'THan_canXnhan';
-      if (suffix && suffix.startsWith('_')) {
-        thanCanXnhanPh = `THan_canXnhan${suffix.replace('_', '')}`;
-      } else if (suffix) {
-        thanCanXnhanPh = `THan_canXnhan${suffix}`;
-      }
-      
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (!thanCanXnhanInput) return;
-      if (thanCanXnhanInput.getAttribute('data-manual-filled') === 'true') {return;}
-      if (isDataFilling && thanCanXnhanInput.value && thanCanXnhanInput.value.trim()) {return;}
-      
-      let entries = [];
-      
-      // Get data from MDSD_dat_D (detail format with area)
-      if (loaiDatDInput && loaiDatDInput.value) {
-        const detailEntries = loaiDatDInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        entries = detailEntries.map(entry => {
-          const parts = entry.split('|');
-          const code = parts[0] ? parts[0].trim() : '';
-          const area = parts[2] ? parts[2].trim() : '';
-          return { code, area };
-        }).filter(e => e.code);
-      }
-      
-      // Fallback to MDSD_dat_S (size format)
-      if (entries.length === 0 && loaiDatSInput && loaiDatSInput.value) {
-        const sizeEntries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        entries = sizeEntries.map(entry => {
-          const match = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
-          if (match) {
-            return { code: match[1], area: match[2] };
-          }
-          const codeMatch = entry.match(/^([A-Z]+)$/);
-          return { code: codeMatch ? codeMatch[1] : '', area: '' };
-        }).filter(e => e.code);
-      }
-      
-      // Fallback to MDSD_dat (basic format, no area)
-      if (entries.length === 0 && loaiDatInput && loaiDatInput.value) {
-        const codes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-        entries = codes.map(code => ({ code, area: '' }));
-      }
-      
-      if (entries.length === 0) {
-        thanCanXnhanInput.value = '';
-        return;
-      }
-      
-      const result = entries.map(entry => {
-        if (entry.area) {
-          return `${entry.area}m² ${entry.code} đến ngày    `;
-        }
-        return `${entry.code} đến ngày    `;
-      });
-      
-      thanCanXnhanInput.value = result.join('; ');
-      thanCanXnhanInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thanCanXnhanInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    
-    loaiDatDInput.addEventListener('input', syncToTHSD);
-    loaiDatDInput.addEventListener('change', syncToTHSD);
-    loaiDatDInput.addEventListener('input', () => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (thsdInput) {
-        thsdInput.removeAttribute('data-manual-filled');
-      }
-      const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (thanCanXnhanInput) {
-        thanCanXnhanInput.removeAttribute('data-manual-filled');
-      }
-    });
-    
-    loaiDatDInput.addEventListener('input', syncToTHanCanXnhan);
-    loaiDatDInput.addEventListener('change', syncToTHanCanXnhan);
-    
-    if (loaiDatSInput) {
-      loaiDatSInput.addEventListener('input', syncToTHSD);
-      loaiDatSInput.addEventListener('change', syncToTHSD);
-      loaiDatSInput.addEventListener('input', () => {
-        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-        if (thsdInput) {
-          thsdInput.removeAttribute('data-manual-filled');
-        }
-        const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-        const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-        if (thanCanXnhanInput) {
-          thanCanXnhanInput.removeAttribute('data-manual-filled');
-        }
-      });
-      
-      loaiDatSInput.addEventListener('input', syncToTHanCanXnhan);
-      loaiDatSInput.addEventListener('change', syncToTHanCanXnhan);
-    }
-    
-    if (loaiDatInput) {
-      loaiDatInput.addEventListener('input', syncToTHSD);
-      loaiDatInput.addEventListener('change', syncToTHSD);
-      loaiDatInput.addEventListener('input', () => {
-        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-        if (thsdInput) {
-          thsdInput.removeAttribute('data-manual-filled');
-        }
-        const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-        const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-        if (thanCanXnhanInput) {
-          thanCanXnhanInput.removeAttribute('data-manual-filled');
-        }
-      });
-      
-      loaiDatInput.addEventListener('input', syncToTHanCanXnhan);
-      loaiDatInput.addEventListener('change', syncToTHanCanXnhan);
-    }
+    const getLandCodes = () => collectLandCodesDetailSizeBasic(loaiDatDInput, loaiDatSInput, loaiDatInput);
+    const getThanEntries = () => collectThanEntriesDetailSizeBasic(loaiDatDInput, loaiDatSInput, loaiDatInput);
+    const syncOpts = { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling: true };
+    attachLandTypeDerivedFieldListeners(loaiDatDInput, syncOpts);
+    if (loaiDatSInput) attachLandTypeDerivedFieldListeners(loaiDatSInput, syncOpts);
+    if (loaiDatInput) attachLandTypeDerivedFieldListeners(loaiDatInput, syncOpts);
   });
   setupStandaloneLandTypeToTHSD();
 }
@@ -291,129 +306,11 @@ function setupStandaloneLandTypeToTHSD() {
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     if (loaiDatDInput) {return;}
     const loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
-    const syncToTHSD = (event) => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (!thsdInput) {return;}
-      if (thsdInput.getAttribute('data-manual-filled') === 'true') {return;}
-      if (isDataFilling && thsdInput.value && thsdInput.value.trim()) {return;}
-      let landCodes = [];
-
-      if (loaiDatSInput && loaiDatSInput.value) {
-        const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        landCodes = entries.map(entry => {
-          const match = entry.match(/^([A-Z]+)/);
-          return match ? match[1] : '';
-        }).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0 && loaiDatInput && loaiDatInput.value) {
-        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0) {
-        thsdInput.value = '';
-        return;
-      }
-      
-      const landTypes = window.landTypeMap || {};
-      const landNames = landCodes.map(code => {
-        const name = landTypes[code];
-        if (code === 'ONT' || code === 'ODT') {
-          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
-        }
-        return name ? `${name}:     ` : `${code}:     `;
-      });
-      thsdInput.value = landNames.join('; ');
-      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    
-    const syncToTHanCanXnhan = (event) => {
-      // Determine THan_canXnhan placeholder based on suffix
-      let thanCanXnhanPh = 'THan_canXnhan';
-      if (suffix && suffix.startsWith('_')) {
-        thanCanXnhanPh = `THan_canXnhan${suffix.replace('_', '')}`;
-      } else if (suffix) {
-        thanCanXnhanPh = `THan_canXnhan${suffix}`;
-      }
-      
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (!thanCanXnhanInput) return;
-      if (thanCanXnhanInput.getAttribute('data-manual-filled') === 'true') {return;}
-      if (isDataFilling && thanCanXnhanInput.value && thanCanXnhanInput.value.trim()) {return;}
-      
-      let entries = [];
-      
-      // Get data from MDSD_dat_S (size format)
-      if (loaiDatSInput && loaiDatSInput.value) {
-        const sizeEntries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
-        entries = sizeEntries.map(entry => {
-          const match = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/);
-          if (match) {
-            return { code: match[1], area: match[2] };
-          }
-          const codeMatch = entry.match(/^([A-Z]+)$/);
-          return { code: codeMatch ? codeMatch[1] : '', area: '' };
-        }).filter(e => e.code);
-      }
-      
-      // Fallback to MDSD_dat (basic format, no area)
-      if (entries.length === 0 && loaiDatInput && loaiDatInput.value) {
-        const codes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-        entries = codes.map(code => ({ code, area: '' }));
-      }
-      
-      if (entries.length === 0) {
-        thanCanXnhanInput.value = '';
-        return;
-      }
-      
-      const result = entries.map(entry => {
-        if (entry.area) {
-          return `${entry.area}m² ${entry.code} đến ngày    `;
-        }
-        return `${entry.code} đến ngày    `;
-      });
-      
-      thanCanXnhanInput.value = result.join('; ');
-      thanCanXnhanInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thanCanXnhanInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    loaiDatSInput.addEventListener('input', syncToTHSD);
-    loaiDatSInput.addEventListener('change', syncToTHSD);
-    loaiDatSInput.addEventListener('input', () => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (thsdInput) {
-        thsdInput.removeAttribute('data-manual-filled');
-      }
-      const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (thanCanXnhanInput) {
-        thanCanXnhanInput.removeAttribute('data-manual-filled');
-      }
-    });
-    
-    loaiDatSInput.addEventListener('input', syncToTHanCanXnhan);
-    loaiDatSInput.addEventListener('change', syncToTHanCanXnhan);
-    
-    if (loaiDatInput) {
-      loaiDatInput.addEventListener('input', syncToTHSD);
-      loaiDatInput.addEventListener('change', syncToTHSD);
-      loaiDatInput.addEventListener('input', () => {
-        const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-        if (thsdInput) {
-          thsdInput.removeAttribute('data-manual-filled');
-        }
-        const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-        const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-        if (thanCanXnhanInput) {
-          thanCanXnhanInput.removeAttribute('data-manual-filled');
-        }
-      });
-      
-      loaiDatInput.addEventListener('input', syncToTHanCanXnhan);
-      loaiDatInput.addEventListener('change', syncToTHanCanXnhan);
-    }
+    const getLandCodes = () => collectLandCodesSizeBasic(loaiDatSInput, loaiDatInput);
+    const getThanEntries = () => collectThanEntriesSizeBasic(loaiDatSInput, loaiDatInput);
+    const syncOpts = { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling: true };
+    attachLandTypeDerivedFieldListeners(loaiDatSInput, syncOpts);
+    if (loaiDatInput) attachLandTypeDerivedFieldListeners(loaiDatInput, syncOpts);
     loaiDatSInput.dataset.thsdSetup = 'true';
   });
   
@@ -444,89 +341,14 @@ function setupStandaloneLandTypeToTHSD() {
     const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
     if (loaiDatDInput || loaiDatSInput) return;
     
-    const syncToTHSD = (event) => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (!thsdInput) return;
-      if (thsdInput.getAttribute('data-manual-filled') === 'true') {return;}
-      let landCodes = [];
-      if (loaiDatInput && loaiDatInput.value) {
-        landCodes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-      }
-      
-      if (landCodes.length === 0) {thsdInput.value = ''; return;}
-      
-      const landTypes = window.landTypeMap || {};
-      const landNames = landCodes.map(code => {
-        const name = landTypes[code];
-        if (code === 'ONT' || code === 'ODT') {
-          return name ? `${name}: lâu dài` : `${code}: lâu dài`;
-        }
-        return name ? `${name}:     ` : `${code}:     `;
-      });
-      
-      thsdInput.value = landNames.join('; ');
-      thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    
-    const syncToTHanCanXnhan = (event) => {
-      // Determine THan_canXnhan placeholder based on suffix
-      let thanCanXnhanPh = 'THan_canXnhan';
-      if (suffix && suffix.startsWith('_')) {
-        thanCanXnhanPh = `THan_canXnhan${suffix.replace('_', '')}`;
-      } else if (suffix) {
-        thanCanXnhanPh = `THan_canXnhan${suffix}`;
-      }
-      
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (!thanCanXnhanInput) return;
-      if (thanCanXnhanInput.getAttribute('data-manual-filled') === 'true') {return;}
-      if (isDataFilling && thanCanXnhanInput.value && thanCanXnhanInput.value.trim()) {return;}
-      
-      let entries = [];
-      
-      // Get data from MDSD_dat (basic format, no area)
-      if (loaiDatInput && loaiDatInput.value) {
-        const codes = loaiDatInput.value.split('+').map(c => c.trim()).filter(Boolean);
-        entries = codes.map(code => ({ code, area: '' }));
-      }
-      
-      if (entries.length === 0) {
-        thanCanXnhanInput.value = '';
-        return;
-      }
-      
-      const result = entries.map(entry => {
-        if (entry.area) {
-          return `${entry.area}m² ${entry.code} đến ngày    `;
-        }
-        return `${entry.code} đến ngày    `;
-      });
-      
-      thanCanXnhanInput.value = result.join('; ');
-      thanCanXnhanInput.dispatchEvent(new Event('input', { bubbles: true }));
-      thanCanXnhanInput.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    loaiDatInput.addEventListener('input', syncToTHSD);
-    loaiDatInput.addEventListener('change', syncToTHSD);
-    loaiDatInput.addEventListener('input', () => {
-      const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
-      if (thsdInput) {
-        thsdInput.removeAttribute('data-manual-filled');
-      }
-      const thanCanXnhanPh = suffix && suffix.startsWith('_') ? `THan_canXnhan${suffix.replace('_', '')}` : (suffix ? `THan_canXnhan${suffix}` : 'THan_canXnhan');
-      const thanCanXnhanInput = document.querySelector(`[data-ph="${thanCanXnhanPh}"]`);
-      if (thanCanXnhanInput) {
-        thanCanXnhanInput.removeAttribute('data-manual-filled');
-      }
-    });
-    
-    loaiDatInput.addEventListener('input', syncToTHanCanXnhan);
-    loaiDatInput.addEventListener('change', syncToTHanCanXnhan);
+    const getLandCodes = () => (loaiDatInput.value ? landCodesFromBasicValue(loaiDatInput.value) : []);
+    const getThanEntries = () => (loaiDatInput.value ? parseBasicFormatToThanEntries(loaiDatInput.value) : []);
+    const syncOpts = { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling: false };
+    attachLandTypeDerivedFieldListeners(loaiDatInput, syncOpts);
 
     if (loaiDatInput.value && loaiDatInput.value.trim()) {
-      syncToTHSD();
-      syncToTHanCanXnhan();
+      writeThsdField(thsdPh, getLandCodes(), { isDataFilling, gateOnDataFilling: false });
+      writeThanCanXnhanField({ suffix, isDataFilling, entries: getThanEntries() });
     }
   });
 }
@@ -636,12 +458,7 @@ function convertLoaiDatDtoS(loaiDatD) {
 }
 
 function convertLoaiDatDtoBasic(loaiDatD) {
-  const entries = loaiDatD.split(';').map(e => e.trim()).filter(Boolean);
-  const codes = entries.map(entry => {
-    const parts = entry.split('|');
-    return parts[0] ? parts[0].trim() : '';
-  }).filter(Boolean);
-  return codes.join('+');
+  return landCodesFromDetailValue(loaiDatD).join('+');
 }
 
 function convertLoaiDatStoD(loaiDatS) {

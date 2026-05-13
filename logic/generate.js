@@ -407,13 +407,13 @@ function processDiaChiNgayFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
     const diaChiMatch = key.match(/^Dia_Chi(\d+)$/);
     if (diaChiMatch) suffixes.add(diaChiMatch[1]);
-    const ngayMatch = key.match(/^Ngay(\d+)$/);
+    const ngayMatch = key.match(/^Ngay_Xnhan(\d+)$/);
     if (ngayMatch) suffixes.add(ngayMatch[1]);
   });
   
   suffixes.forEach(suffix => {
     const diaChiKey = suffix ? `Dia_Chi${suffix}` : 'Dia_Chi';
-    const ngayKey = suffix ? `Ngay${suffix}` : 'Ngay';
+    const ngayKey = suffix ? `Ngay_Xnhan${suffix}` : 'Ngay_Xnhan';
     const ngayFullKey = suffix ? `Ngay_Full${suffix}` : 'Ngay_Full';
     const diaChi = dataObj[diaChiKey] ? dataObj[diaChiKey].trim() : '';
     const ngayStr = dataObj[ngayKey] ? dataObj[ngayKey].trim() : '';
@@ -1564,11 +1564,11 @@ function processFormDataForExport(data, phMapping = {}) {
   } catch (e) {}
   
   delete processedData.Dia_Chi;
-  delete processedData.Ngay;
+  delete processedData.Ngay_Xnhan;
   delete processedData.Ngay_Full;
   Object.keys(processedData).forEach(key => {
     if (key.match(/^Dia_Chi\d+$/)) delete processedData[key];
-    if (key.match(/^Ngay\d+$/)) delete processedData[key];
+    if (key.match(/^Ngay_Xnhan\d+$/)) delete processedData[key];
     if (key.match(/^Ngay_Full\d+$/)) delete processedData[key];
   });
   
