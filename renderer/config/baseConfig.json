@@ -108,7 +108,6 @@
         {"name":"THSD_ont","label":"Thời hạn S-dụng đất ở","type":"textarea","order":32,"required":false},
         {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom","options":["Sử dụng chung","Sử dụng riêng"]},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"date","order":34,"required":false},
-        {"name":"Ngay_VnLegal","label":"Ngày (dạng công văn)","type":"date_vn_legal","order":34.5,"required":false},
         {"name":"DTich_Nthue","label":"Diện tích nộp thuế đất","type":"compass","order":35,"required":false,"aliases":"DTich_NT"},
         {"name":"DTich_THD","label":"Diện tích trong hạn mức","type":"compass","order":36,"required":false},
         {"name":"DTich_VHD","label":"Diện tích vượt hạn mức","type":"compass","order":37,"required":false},
