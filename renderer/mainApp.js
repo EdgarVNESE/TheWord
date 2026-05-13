@@ -667,7 +667,7 @@ class MainApp {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
           if (!placeholders.includes('Dia_Chi')) {placeholders.push('Dia_Chi');}
-          if (!placeholders.includes('Ngay')) {placeholders.push('Ngay');}
+          if (!placeholders.includes('Ngay_Xnhan')) {placeholders.push('Ngay_Xnhan');}
         }
         return placeholders;
       } else {
