@@ -96,6 +96,14 @@
   function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
   function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
   function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -134,7 +142,7 @@
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
     const matchField = results[0]?.matchField || 'Name';
     const communes = [...new Set(results.map(r => r.commune))].sort();
-    const communeOptions = communes.map(commune => `<option value="${commune}">${commune}</option>`).join('');
+    const communeOptions = communes.map(commune => `<option value="${escapeHtml(commune)}">${escapeHtml(commune)}</option>`).join('');
     const modalHTML = `
       <div class="data-suggestion-modal-overlay" id="dataSuggestionModalOverlay">
         <div class="data-suggestion-modal">
@@ -165,12 +173,12 @@
     const modalContainer = document.createElement('div');
     modalContainer.innerHTML = modalHTML;
     document.body.appendChild(modalContainer);
-    const overlay = document.getElementById('dataSuggestionModalOverlay');
-    const closeBtn = document.getElementById('closeSuggestionModal');
-    const cancelBtn = document.getElementById('cancelSuggestion');
-    const communeFilter = document.getElementById('communeFilter');
-    const suggestionList = document.getElementById('suggestionList');
-    const filterCount = document.getElementById('filterCount');
+    const overlay = modalContainer.querySelector('#dataSuggestionModalOverlay');
+    const closeBtn = modalContainer.querySelector('#closeSuggestionModal');
+    const cancelBtn = modalContainer.querySelector('#cancelSuggestion');
+    const communeFilter = modalContainer.querySelector('#communeFilter');
+    const suggestionList = modalContainer.querySelector('#suggestionList');
+    const filterCount = modalContainer.querySelector('#filterCount');
     let filteredResults = results;
     const updateSuggestionList = () => {
       let filtered = results;
@@ -225,27 +233,29 @@
         const isMatch = field === matchField;
         return `
           <div class="suggestion-field ${isMatch ? 'match-field' : ''}">
-            <span class="suggestion-field-label">${label}:</span>
-            <span class="suggestion-field-value">${value}</span>
+            <span class="suggestion-field-label">${escapeHtml(label)}:</span>
+            <span class="suggestion-field-value">${escapeHtml(value)}</span>
           </div>
         `;
       })
       .join('');
     
     const sourceInfo = `${result.commune}/${result.profile}`;
+    const sourceInfoEscaped = escapeHtml(sourceInfo);
     const usedInProfilesFiltered = [...new Set(result.usedInProfiles)].filter(profile => profile !== sourceInfo).sort();
     const profileList = usedInProfilesFiltered.join(', ');
+    const profileListEscaped = escapeHtml(profileList);
     return `
       <div class="data-suggestion-item">
         <div class="data-suggestion-item-header">
           <span class="data-suggestion-match-badge">${Math.round(result.similarity)}% khớp</span>
           <span class="data-suggestion-source">
-            <span class="data-suggestion-profile-badge">📁 Nguồn: ${sourceInfo}</span>
+            <span class="data-suggestion-profile-badge">📁 Nguồn: ${sourceInfoEscaped}</span>
           </span>
         </div>
         ${profileList ? `<div class="data-suggestion-used-in">
           <span class="data-suggestion-used-label">🔗 Đã dùng trong:</span>
-          <span class="data-suggestion-used-profiles">${profileList}</span>
+          <span class="data-suggestion-used-profiles">${profileListEscaped}</span>
         </div>` : ''}
         <div class="data-suggestion-item-fields">${fieldsHTML}</div>
         ${additionalInfo}
