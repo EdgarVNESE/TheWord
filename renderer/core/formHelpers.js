@@ -1821,7 +1821,7 @@ function cleanupAllEventListeners() {
 function formatInputValue(value, ph, map) {
   if (!value || !map) return value || '';
   let formatted = value;
-  if (map.type === "date") {
+  if (map.type === "date" || map.type === "date_vn_legal") {
     const yearOnly = value.match(/^(\d{4})$/);
     if (yearOnly) return yearOnly[1];
     const dmMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);

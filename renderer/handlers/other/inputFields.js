@@ -41,6 +41,13 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <input type="text" id="${safeId}" data-ph="${ph}" class="date-picker input-field" placeholder="dd/mm/yyyy" spellcheck="false" />
       ${wrapperEnd}
     `;
+  } else if (type === "date_vn_legal") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="text" id="${safeId}" data-ph="${ph}" data-type="date_vn_legal" class="date-picker input-field" placeholder="dd/mm/yyyy" spellcheck="false" />
+      ${wrapperEnd}
+    `;
   } else if (type === "multi-date") {
     inputHtml = `
       ${wrapperStart}

@@ -1,6 +1,5 @@
 const THAN_CAN_XNHAN_SKIP_CODES = new Set(['ONT', 'ODT']);
 
-/** Bỏ ONT/ODT; ghép "diện tích m² mã + …" và một hậu tố "đến ngày". */
 function formatThanCanXnhanValue(entries) {
   const filtered = entries.filter(e => e.code && !THAN_CAN_XNHAN_SKIP_CODES.has(e.code));
   if (filtered.length === 0) return '';

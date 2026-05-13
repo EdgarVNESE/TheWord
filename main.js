@@ -2092,7 +2092,7 @@ function formatColumns(worksheet, fieldArray, fieldSchemaMap) {
     const fieldType = fieldTypeMap[baseName] || fieldTypeMap[fieldName];
     const isAlwaysText = alwaysTextFields.some(textField => baseName === textField || fieldName === textField || baseName.includes(textField));
     
-    if (isAlwaysText || fieldType === 'date' || fieldType === 'text' || fieldType === 'textarea' || fieldType === 'select' || fieldType === 'select-or-textarea') {
+    if (isAlwaysText || fieldType === 'date' || fieldType === 'date_vn_legal' || fieldType === 'text' || fieldType === 'textarea' || fieldType === 'select' || fieldType === 'select-or-textarea') {
       column.numFmt = '@';
     } else if (fieldType === 'currency' || fieldType === 'number' || fieldType === 'compass') {
       column.numFmt = '#,##0';

@@ -136,6 +136,7 @@
         { value: 'text', label: 'Văn bản' },
         { value: 'number', label: 'Số' },
         { value: 'date', label: 'Ngày tháng' },
+        { value: 'date_vn_legal', label: 'Ngày (công văn: Ngày dd tháng mm năm yyyy + TXT chữ)' },
         { value: 'datetime', label: 'Ngày giờ' },
         { value: 'textarea', label: 'Văn bản dài' },
         { value: 'select', label: 'Lựa chọn cố định' },

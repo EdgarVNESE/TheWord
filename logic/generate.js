@@ -5,6 +5,27 @@ const expressionParser = require("docxtemplater/expressions.js");
 const { getPlaceholders, resolveAliasToFieldName } = require("./placeholder");
 const path = require("path");
 const { toTitleCase, replaceM2InXml, replaceDongSuperscriptInXml, toSuperscript, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
+const { processDateVnLegalExport, parseFlexibleDateVnLegal } = require("../renderer/helpers/dateVnLegalFormat.js");
+
+let cachedFieldTypeMapForExport = null;
+function getFieldTypeMapFromBaseConfig() {
+  if (cachedFieldTypeMapForExport) return cachedFieldTypeMapForExport;
+  cachedFieldTypeMapForExport = {};
+  try {
+    const basePath = path.join(__dirname, '..', 'renderer', 'config', 'baseConfig.json');
+    const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
+    if (base.fieldSchemas) {
+      Object.values(base.fieldSchemas).forEach(schema => {
+        (schema.fields || []).forEach(f => {
+          if (f.name) cachedFieldTypeMapForExport[f.name] = { type: f.type };
+        });
+      });
+    }
+  } catch (e) {
+    cachedFieldTypeMapForExport = {};
+  }
+  return cachedFieldTypeMapForExport;
+}
 
 let landTypesMap = {};
 try {
@@ -402,7 +423,7 @@ function getLoaiDatFieldNames(suffix) {
   };
 }
 
-function processDiaChiNgayFields(dataObj) {
+function processDiaChiNgayFields(dataObj, phMapping = {}) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
     const diaChiMatch = key.match(/^Dia_Chi(\d+)$/);
@@ -420,34 +441,32 @@ function processDiaChiNgayFields(dataObj) {
     let diaChiPart = diaChi || '............';
     if (diaChi) {diaChiPart = toTitleCase(diaChi);}
     let ngayPart = '';
-    if (ngayStr) {
-      const dateParts = ngayStr.split('/');
-      if (dateParts.length === 3) {
-        const day = dateParts[0];
-        const month = dateParts[1];
-        const year = dateParts[2];
-        ngayPart = `ngày ${day} tháng ${month} năm ${year}`;
-      } else {
-        const currentYear = new Date().getFullYear();
-        ngayPart = `ngày......tháng.....năm ${currentYear}`;
-      }
+    const parsedNgay = ngayStr ? parseFlexibleDateVnLegal(ngayStr) : null;
+    if (parsedNgay && parsedNgay.d != null && parsedNgay.m != null && parsedNgay.y != null) {
+      const dd = String(parsedNgay.d).padStart(2, '0');
+      const mm = String(parsedNgay.m).padStart(2, '0');
+      ngayPart = `ngày ${dd} tháng ${mm} năm ${parsedNgay.y}`;
+    } else if (parsedNgay && parsedNgay.y != null && parsedNgay.d == null) {
+      ngayPart = `ngày......tháng.....năm ${parsedNgay.y}`;
+    } else if (ngayStr) {
+      const currentYear = new Date().getFullYear();
+      ngayPart = `ngày......tháng.....năm ${currentYear}`;
     } else {
       const currentYear = new Date().getFullYear();
       ngayPart = `ngày......tháng.....năm ${currentYear}`;
     }
     dataObj[ngayFullKey] = `${diaChiPart}, ${ngayPart}`;
-    if (ngayStr) {
-      const dateParts = ngayStr.split('/');
-      if (dateParts.length === 3) {
-        const day = dateParts[0];
-        const month = dateParts[1];
-        const year = dateParts[2];
-        dataObj[ngayKey] = `Ngày ${day} tháng ${month} năm ${year}`;
+    const isVnLegalDate = phMapping[ngayKey] && phMapping[ngayKey].type === 'date_vn_legal';
+    if (ngayStr && !isVnLegalDate) {
+      if (parsedNgay && parsedNgay.d != null && parsedNgay.m != null && parsedNgay.y != null) {
+        dataObj[ngayKey] = `Ngày ${String(parsedNgay.d).padStart(2, '0')} tháng ${String(parsedNgay.m).padStart(2, '0')} năm ${parsedNgay.y}`;
+      } else if (parsedNgay && parsedNgay.y != null && parsedNgay.d == null) {
+        dataObj[ngayKey] = `Ngày.....tháng.......năm ${parsedNgay.y}`;
       } else {
         const currentYear = new Date().getFullYear();
         dataObj[ngayKey] = `Ngày.....tháng.......năm ${currentYear}`;
       }
-    } else {
+    } else if (!ngayStr) {
       const currentYear = new Date().getFullYear();
       dataObj[ngayKey] = `Ngày.....tháng.......năm ${currentYear}`;
     }
@@ -1175,13 +1194,15 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
     processMSTFields(data);
-    processDiaChiNgayFields(data);
+    processDiaChiNgayFields(data, phMapping);
+    processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
-    processDiaChiNgayFields(fullData);
+    processDiaChiNgayFields(fullData, phMapping);
+    processDateVnLegalExport(fullData, phMapping);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     computeCtdvTaxValues(fullData);
@@ -1602,6 +1623,7 @@ function processFormDataForExport(data, phMapping = {}) {
     generateLandTypeFormatsForSuffix(processedData, suffix);
     processLoaiDatFieldsForExcel(processedData, suffix, landTypeMap);
   });
+  processDateVnLegalExport(processedData, getFieldTypeMapFromBaseConfig());
   return processedData;
 }
 

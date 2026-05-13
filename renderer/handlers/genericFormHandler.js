@@ -95,7 +95,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
-        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type' || field.type === 'land_type_size')) {
+        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type' || field.type === 'land_type_size' || field.type === 'date_vn_legal')) {
           const textKey = `${ph}TXT`;
           if (!dependentFields.includes(textKey)) {dependentFields.push(textKey);}
           break;
@@ -921,6 +921,7 @@ function setupInlineAddButtonListeners() {
 }
 function collectGenericFormData() {
   const data = {};
+  const renderPhMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const localStoragePersonIds = {};
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
     const groupKey = buttonContainer.getAttribute('data-group');
@@ -1041,7 +1042,10 @@ function collectGenericFormData() {
         return;
       }
     }
-    if (el.classList.contains('date-picker') && window.formatInputValue) {value = window.formatInputValue(value, ph, { type: 'date' });}
+    if (el.classList.contains('date-picker') && window.formatInputValue) {
+      const dateMapType = renderPhMapping[ph]?.type === 'date_vn_legal' ? 'date_vn_legal' : 'date';
+      value = window.formatInputValue(value, ph, { type: dateMapType });
+    }
     if (el.classList.contains('datetime-picker')) {value = el.value.trim();}
     if (el.getAttribute('data-type') === 'multi-date' && ph) {
       try {
@@ -1159,7 +1163,7 @@ function collectGenericFormData() {
   Object.keys(data).forEach(key => {
     const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
     const fieldDef = phMapping[key];
-    if (fieldDef && (fieldDef.type === 'compass' || fieldDef.type === 'currency')) {
+    if (fieldDef && (fieldDef.type === 'compass' || fieldDef.type === 'currency' || fieldDef.type === 'date_vn_legal')) {
       const value = data[key];
       if (value) {
         const textKey = `${key}TXT`;
@@ -1170,6 +1174,9 @@ function collectGenericFormData() {
           const rawMoney = typeof value === 'string' ? window.REGEX_HELPERS.removeNonDigits(value) : value;
           const moneyText = window.numberToVietnameseWords ? window.numberToVietnameseWords(rawMoney) : '';
           if (moneyText) data[textKey] = moneyText;
+        } else if (fieldDef.type === 'date_vn_legal') {
+          const dateTxt = window.DateVnLegalFormat?.formatDateVnLegalWordsFromRaw?.(String(value).trim());
+          if (dateTxt) data[textKey] = dateTxt;
         }
         if (fieldDef.aliases) {
           const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
