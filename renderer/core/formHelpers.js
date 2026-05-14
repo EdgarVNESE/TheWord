@@ -1742,12 +1742,12 @@ function reSetupAllInputs() {
                 const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
                 const position = lp.position || 1;
                 return `
-                  <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+                  <div class="land-price-chip">
                     <span style="font-weight: 600;">VT${position}:</span>
                     <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
                     <button 
+                      class="chip-delete-btn"
                       onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${id}', ${index})" 
-                      style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
                       title="Xóa vị trí này"
                     >×</button>
                   </div>
@@ -1901,12 +1901,12 @@ function setupLandPriceRefInput(input, inputId) {
         const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
         return `
-          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+          <div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button 
+              class="chip-delete-btn"
               onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${index})" 
-              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
               title="Xóa vị trí này"
             >×</button>
           </div>
@@ -2048,12 +2048,12 @@ window.removeLandPriceChipByIndex = function(inputId, index) {
           const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const pos = lp.position || 1;
           return `
-            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+            <div class="land-price-chip">
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
               <button 
                 onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
-                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                class="chip-delete-btn"
                 title="Xóa"
               >×</button>
             </div>
@@ -2087,12 +2087,12 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
           const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const pos = lp.position || 1;
           return `
-            <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+            <div class="land-price-chip">
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
               <button 
                 onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
-                style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+                class="chip-delete-btn"
                 title="Xóa"
               >×</button>
             </div>
@@ -2181,12 +2181,12 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
         const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
         const position = lp.position || 1;
         return `
-          <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+          <div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button 
               onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
-              style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;"
+              class="chip-delete-btn"
               title="Xóa vị trí này"
             >×</button>
           </div>
@@ -2899,10 +2899,10 @@ function restoreLandPriceDisplays() {
         displayContainer.innerHTML = landPrices.map((lp, index) => {
           const text = window.getLandPriceDescription ? window.getLandPriceDescription(lp) : (lp.subUnit || 'Đất NN');
           const position = lp.position || 1;
-          return `<div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+          return `<div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-            <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${input.id}', ${index})" style="background: rgba(255,255,255,0.3); border: none; color: white; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9em; padding: 0; line-height: 1;" title="Xóa vị trí này">×</button>
+            <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${input.id}', ${index})" class="chip-delete-btn" title="Xóa vị trí này">×</button>
           </div>`;
         }).join('');
       } else {

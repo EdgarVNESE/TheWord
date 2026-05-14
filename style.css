@@ -2029,6 +2029,20 @@ body.dark-mode .land-type-size-container {
   flex-shrink: 0;
 }
 
+/* Light mode - màu cyan cho land-type-tag của land_type_size và land_type_detail */
+body:not(.dark-mode) .land-type-size-container[data-type="land_type_size"] .land-type-tag,
+body:not(.dark-mode) .land-type-size-container[data-type="land_type_detail"] .land-type-tag {
+  background: #028d8d;
+  color: #000000;
+}
+
+/* Dark mode - màu tùy chọn cho land-type-tag của land_type_size và land_type_detail */
+body.dark-mode .land-type-size-container[data-type="land_type_size"] .land-type-tag,
+body.dark-mode .land-type-size-container[data-type="land_type_detail"] .land-type-tag {
+  background: #428ed1;
+  color: #FFFFFF;
+}
+
 .land-type-tag:hover {
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
@@ -2044,6 +2058,7 @@ body.dark-mode .land-type-size-container {
   letter-spacing: 0.025em;
 }
 
+.tag-location,
 .tag-area {
   opacity: 0.95;
   font-weight: 400;
@@ -2055,7 +2070,8 @@ body.dark-mode .land-type-size-container {
   transition: background 0.2s;
 }
 
-.tag-area:hover {
+.tag-area:hover,
+.tag-location:hover {
   background: rgba(255, 255, 255, 0.15);
 }
 
@@ -2100,6 +2116,66 @@ body.dark-mode .land-type-size-container {
 .tag-delete:hover {
   background: rgba(255, 255, 255, 0.3);
   transform: scale(1.1);
+}
+
+/* Land Price Chip Styles */
+.land-price-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #028d8d;
+  color: white;
+  border-radius: 12px;
+  font-size: 0.75em;
+  max-width: 100%;
+  transition: all 0.2s ease;
+}
+
+body.dark-mode .land-price-chip {
+  background: #428ed1;
+  color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 184, 184, 0.3);
+}
+
+.land-price-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+body.dark-mode .land-price-chip:hover {
+  box-shadow: 0 2px 6px rgba(15, 184, 184, 0.5);
+}
+
+.chip-delete-btn {
+  background: rgba(255, 255, 255, 0.3);
+  border: none;
+  color: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9em;
+  padding: 0;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.chip-delete-btn:hover {
+  background: rgba(255, 255, 255, 0.5);
+  transform: scale(1.1);
+}
+
+body.dark-mode .chip-delete-btn {
+  background: rgba(0, 0, 0, 0.3);
+  color: #FFFFFF;
+}
+
+body.dark-mode .chip-delete-btn:hover {
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .tag-input-wrapper {
@@ -5075,14 +5151,15 @@ body.dark-mode .htsd-toggle-btn:hover {
 
 .htsd-toggle-btn.active {
   border-color: #3b82f6;
-  background: #3b82f6;
-  color: white;
+  background: #028d8d;
+  color: dark;
   box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
 }
 
 body.dark-mode .htsd-toggle-btn.active {
   border-color: #4a90e2;
   background: #4a90e2;
+  color: white;
 }
 
 .htsd-loai1-content,

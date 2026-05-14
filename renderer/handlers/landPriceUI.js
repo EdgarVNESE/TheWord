@@ -1029,7 +1029,7 @@ class LandPriceUI {
             const pos = lp.position || 1;
             
             return `
-              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-blue); color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
+              <div class="land-price-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #028d8d; color: white; border-radius: 12px; font-size: 0.75em; max-width: 100%;">
                 <span style="font-weight: 600;">VT${pos}:</span>
                 <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
                 <button 
