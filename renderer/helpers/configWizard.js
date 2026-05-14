@@ -48,7 +48,7 @@
 
     async open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig) {
       this.fileName = fileName;
-      if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Template entry must be a valid object');}
+      if (!templateEntry || typeof templateEntry !== 'object') { throw new Error('Template entry must be a valid object');}
       
       this.templateEntry = JSON.parse(JSON.stringify(templateEntry));
       this.autoCreatedSubgroups = autoCreatedSubgroups || [];

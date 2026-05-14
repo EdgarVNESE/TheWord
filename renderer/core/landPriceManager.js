@@ -64,7 +64,7 @@ class LandPriceManager {
   async updateLandPrice(id, updates) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
-      if (index === -1) {throw new Error('Land price not found');}
+      if (index === -1) { throw new Error('Land price not found');}
       this.landPrices[index] = {...this.landPrices[index],...updates};
       await this.saveToStorage();
       return this.landPrices[index];
@@ -77,7 +77,7 @@ class LandPriceManager {
   async deleteLandPrice(id) {
     try {
       const index = this.landPrices.findIndex(lp => lp.id === id);
-      if (index === -1) {throw new Error('Land price not found');}
+      if (index === -1) { throw new Error('Land price not found');}
       this.landPrices.splice(index, 1);
       await this.saveToStorage();
       return true;

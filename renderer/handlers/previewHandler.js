@@ -8,7 +8,7 @@ class PreviewHandler {
   async showPreview(folderPath, fileName, formData, options) {
     try {
       const result = await window.ipcRenderer.invoke("generate-preview", {folderPath, fileName, formData, options});
-      if (!result.success) {throw new Error(result.error || 'Không thể tạo preview');}
+      if (!result.success) { throw new Error(result.error || 'Không thể tạo preview');}
       this.previewPath = null;
       this.currentData = { folderPath, fileName, formData, options };
       this.openPreviewModal(result);

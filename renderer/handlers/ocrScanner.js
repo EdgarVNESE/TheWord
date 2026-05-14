@@ -6,7 +6,7 @@
       const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
       const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
       await ipcRenderer.invoke('delete-temp-file', tempPath);
-      if (!result.success) {throw new Error(result.error || 'OCR failed');}
+      if (!result.success) { throw new Error(result.error || 'OCR failed');}
       return result;
     } catch (error) {
       throw error;

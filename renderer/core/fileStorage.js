@@ -24,7 +24,7 @@ class FileStorage {
   async save() {
     try {
       const result = await window.ipcRenderer.invoke('storage-write', this.storageType, this.cache);
-      if (!result.success) {throw new Error(result.error);}
+      if (!result.success) { throw new Error(result.error);}
     } catch (error) {
       throw error;
     }

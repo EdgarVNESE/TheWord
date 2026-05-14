@@ -198,7 +198,7 @@
 
   async function createProfile(commune, profileName = null) {
     try {
-      if (!commune) {throw new Error('Tên xã không được để trống');}
+      if (!commune) { throw new Error('Tên xã không được để trống');}
       const profiles = getAllProfiles();
       if (!profiles[commune]) {profiles[commune] = {};}
       const finalProfileName = profileName || `Hồ sơ ${getNextProfileNumber(commune)}`;
@@ -206,7 +206,7 @@
         throw new Error(`Hồ sơ "${finalProfileName}" đã tồn tại trong xã "${commune}"`);
       }
       const result = await window.ipcRenderer.invoke('create-profile', commune, finalProfileName);
-      if (!result.success) {throw new Error(result.error || 'Failed to create profile in SQLite');}
+      if (!result.success) { throw new Error(result.error || 'Failed to create profile in SQLite');}
       profiles[commune][finalProfileName] = {};
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);

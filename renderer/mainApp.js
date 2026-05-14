@@ -395,7 +395,7 @@ class MainApp {
       this.showFormLoading();
       const templatesRoot = window.ipcRenderer ? await window.ipcRenderer.invoke("get-templates-root") : 'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
-      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
+      if (!selectedTemplate) { throw new Error(`Template not found: ${this.selectedFolder}`);}
       const folderPath = `${templatesRoot}\\${selectedTemplate.path.replace(/\//g, '\\')}`;
       const placeholders = await this.loadPlaceholdersForFile(folderPath, fileName);
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
@@ -697,7 +697,7 @@ class MainApp {
       this.showLoading();
       const formData = this.collectFormData();
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
-      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
+      if (!selectedTemplate) { throw new Error(`Template not found: ${this.selectedFolder}`);}
       if (window.ipcRenderer && window.previewHandler) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
@@ -738,7 +738,7 @@ class MainApp {
       this.showLoading();
       const formData = this.collectFormData();
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
-      if (!selectedTemplate) {throw new Error(`Template not found: ${this.selectedFolder}`);}
+      if (!selectedTemplate) { throw new Error(`Template not found: ${this.selectedFolder}`);}
       if (window.ipcRenderer) {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];

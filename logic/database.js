@@ -282,9 +282,9 @@ class TheWordDatabase {
 
     renameProfile(communeName, oldProfileName, newProfileName) {
         const profile = this.getProfile(communeName, oldProfileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);}
         const existingProfile = this.getProfile(communeName, newProfileName);
-        if (existingProfile) {throw new Error(`Profile already exists: ${communeName} / ${newProfileName}`);}
+        if (existingProfile) { throw new Error(`Profile already exists: ${communeName} / ${newProfileName}`);}
         const stmt = this.db.prepare('UPDATE profiles SET name = ? WHERE id = ?');
         const result = stmt.run(newProfileName, profile.id);
         if (result.changes > 0) {return true;}
@@ -293,11 +293,11 @@ class TheWordDatabase {
 
     moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
         const profile = this.getProfile(fromCommune, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
         const targetCommune = this.getOrCreateCommune(toCommune);
         const finalProfileName = newProfileName || profileName;
         const existingProfile = this.getProfile(toCommune, finalProfileName);
-        if (existingProfile) {throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
+        if (existingProfile) { throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
         const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
         const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
         if (result.changes > 0) {return true;}
@@ -322,7 +322,7 @@ class TheWordDatabase {
 
     saveDataGroup(communeName, profileName, groupKey, groupType, data, shouldUpdateLastUsed = true) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const trimmedData = this.trimDataObject(data);
         const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
         const now = Date.now();
@@ -350,7 +350,7 @@ class TheWordDatabase {
 
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -391,7 +391,7 @@ class TheWordDatabase {
 
     saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const checkStmt = this.db.prepare(`
             SELECT id FROM word_files_mapping 
             WHERE profile_id = ? AND word_file = ? AND placeholder = ?
@@ -465,7 +465,7 @@ class TheWordDatabase {
 
     syncWordFileMappings(communeName, profileName, wordFilesData) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const existingStmt = this.db.prepare(`
             SELECT id, word_file, placeholder, group_key
             FROM word_files_mapping

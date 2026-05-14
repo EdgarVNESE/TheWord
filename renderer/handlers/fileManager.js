@@ -295,7 +295,7 @@
               throw new Error(`Không thể lưu file tạm: ${tempError.message}`);
             }
 
-            if (!tempPath) {throw new Error('Không nhận được đường dẫn file tạm từ hệ thống');}
+            if (!tempPath) { throw new Error('Không nhận được đường dẫn file tạm từ hệ thống');}
             await this.showConfigWizard(file.name, tempPath);
           } catch (error) {
             showError(`Không thể thêm file\n\n${error.message}\n\nVui lòng thử lại.`);
@@ -333,7 +333,7 @@
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
             const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
             const filePath = tempFilePath;
-            if (!tempFilePath) {throw new Error('Temp file path is missing');}
+            if (!tempFilePath) { throw new Error('Temp file path is missing');}
             const analyzer = new window.PlaceholderAnalyzer();
             const analysis = await analyzer.analyzePlaceholders(filePath);
             if (!analysis.placeholders || analysis.placeholders.length === 0) {
@@ -421,9 +421,9 @@
             }
 
             const generator = new window.ConfigGenerator();
-            if (!finalAnalysis || typeof finalAnalysis !== 'object') {throw new Error('Invalid analysis result from PlaceholderAnalyzer');}
+            if (!finalAnalysis || typeof finalAnalysis !== 'object') { throw new Error('Invalid analysis result from PlaceholderAnalyzer');}
             const templateEntry = generator.generateTemplateEntry(fileName, finalAnalysis, finalMergedConfig);
-            if (!templateEntry || typeof templateEntry !== 'object') {throw new Error('Failed to generate template entry');}
+            if (!templateEntry || typeof templateEntry !== 'object') { throw new Error('Failed to generate template entry');}
             const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || []; 
             const wizard = window.configWizard;
             const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
@@ -465,7 +465,7 @@
                 } catch (copyError) {
                   throw new Error(`Không thể copy file vào folder: ${copyError.message}`);
                 }
-                if (!finalFileName) {throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
+                if (!finalFileName) { throw new Error('Copy file thất bại: Không nhận được tên file từ hệ thống');}
                 const existingTemplateIndex = existingConfig.templates.findIndex(t => t.filename === fileName);
                 if (existingTemplateIndex !== -1) {
                   existingConfig.templates[existingTemplateIndex] = updatedTemplateEntry;
