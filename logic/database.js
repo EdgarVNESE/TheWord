@@ -519,32 +519,84 @@ class TheWordDatabase {
     }
 
     optimizeWordFileMappingIds() {
+        return this.optimizeWordFileMappingIdsWithRetry();
+    }
+
+    optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {
+        const timeoutMs = 10000; // 10 seconds timeout
+        
         try {
-            const getAllStmt = this.db.prepare(`
-                SELECT id, profile_id, word_file, placeholder, group_key
-                FROM word_files_mapping
-                ORDER BY id ASC
-            `);
-            const allMappings = getAllStmt.all();
-            if (allMappings.length === 0) { return { success: true, message: 'No mappings to optimize' };}
-            const txn = this.db.transaction(() => {
-                this.db.prepare('DELETE FROM word_files_mapping').run();
-                this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run('word_files_mapping');
-                const insertStmt = this.db.prepare(`
-                    INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
-                    VALUES (?, ?, ?, ?)
-                `);
-                
-                allMappings.forEach(mapping => { insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);});
+            // Create timeout promise
+            const timeoutPromise = new Promise((_, reject) => 
+                setTimeout(() => reject(new Error('Database operation timeout after 10 seconds')), timeoutMs)
+            );
+            
+            // Create optimize promise
+            const optimizePromise = new Promise((resolve, reject) => {
+                try {
+                    const getAllStmt = this.db.prepare(`
+                        SELECT id, profile_id, word_file, placeholder, group_key
+                        FROM word_files_mapping
+                        ORDER BY id ASC
+                    `);
+                    const allMappings = getAllStmt.all();
+                    
+                    if (allMappings.length === 0) { 
+                        resolve({ success: true, message: 'No mappings to optimize', count: 0 });
+                        return;
+                    }
+                    
+                    const txn = this.db.transaction(() => {
+                        this.db.prepare('DELETE FROM word_files_mapping').run();
+                        this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run('word_files_mapping');
+                        const insertStmt = this.db.prepare(`
+                            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+                            VALUES (?, ?, ?, ?)
+                        `);
+                        
+                        allMappings.forEach(mapping => { 
+                            insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);
+                        });
+                    });
+                    
+                    txn();
+                    
+                    resolve({ 
+                        success: true, 
+                        message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
+                        count: allMappings.length
+                    });
+                } catch (error) {
+                    reject(error);
+                }
             });
-            txn();
-            return { 
-                success: true, 
-                message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
-                count: allMappings.length
-            };
+            
+            // Race between optimize and timeout
+            return Promise.race([optimizePromise, timeoutPromise])
+                .catch(error => {
+                    console.warn(`⚠️ Optimize attempt ${retryCount + 1} failed:`, error.message);
+                    
+                    if (retryCount < maxRetries) {
+                        const retryDelay = 2000 * (retryCount + 1); // 2s, 4s, 6s...
+                        console.log(`🔄 Retrying optimize in ${retryDelay/1000}s... (${retryCount + 1}/${maxRetries})`);
+                        
+                        return new Promise((resolve) => {
+                            setTimeout(() => {
+                                resolve(this.optimizeWordFileMappingIdsWithRetry(retryCount + 1, maxRetries));
+                            }, retryDelay);
+                        });
+                    } else {
+                        console.error('❌ Failed to optimize word file mappings after', maxRetries + 1, 'attempts');
+                        return { 
+                            success: false, 
+                            error: `Failed after ${maxRetries + 1} attempts: ${error.message}`,
+                            lastError: error.message
+                        };
+                    }
+                });
+                
         } catch (error) {
-            console.error('❌ Error optimizing word file mapping IDs:', error);
+            console.error('❌ Error in optimize retry logic:', error);
             return { success: false, error: error.message };
         }
     }

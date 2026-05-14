@@ -846,6 +846,19 @@
           if (window.profileManager.updateLastUsed) {
             window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
           }
+          
+          // Optimize word_file_mapping IDs with conditions
+          const mappingCount = Object.keys(allDataGroups).length;
+          if (mappingCount > 100 && Math.random() < 0.1) { // Only when > 100 records AND 10% chance
+            window.ipcRenderer?.invoke("optimize-word-file-mapping-ids")
+              .then(result => {
+                if (result?.success && result?.count > 0) {
+                  console.log(`✅ ${result.message}`);
+                }
+              })
+              .catch(err => console.error('❌ Error optimizing word file mapping IDs:', err));
+          }
+          
           return true;
         }
       }
@@ -994,6 +1007,22 @@
   }
 
   if (typeof window !== "undefined") {
-    window.sessionStorageManager = {saveFormData, getAllSessionData, getAvailableMenGroups, getMenGroupData, clearAllSessionData, hasPersistedSession,};
+    window.sessionStorageManager = {
+      saveFormData,
+      getAllSessionData,
+      getAvailableMenGroups,
+      getMenGroupData,
+      clearAllSessionData,
+      hasPersistedSession,
+      parseFormDataToGroups,
+      generateVersionedKey,
+      compareData,
+      onlySpecialFieldsChanged,
+      isSameEntity,
+      getGroupType,
+      getGroupTypeFromKey,
+      updateHTSDFields,
+      syncLandTypes
+    };
   }
 })();
