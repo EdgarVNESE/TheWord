@@ -1934,6 +1934,6 @@ git checkout origin/main -- renderer\handlers\genericFormHandler.js renderer\cor
 git checkout origin/main -- index.html renderer\core\placeholderAnalyzer.js renderer\core\sessionStorageManager.js
 git checkout origin/main -- renderer\handlers\keyboardShortcuts.js renderer\handlers\other\subgroupRenderer.js
 git checkout origin/main -- renderer\handlers\previewHandler.js renderer\mainApp.js renderer\config\baseConfig.json
-git checkout origin/main -- renderer\core\dataSuggestion.js
+git checkout origin/main -- renderer\core\dataSuggestion.js renderer/handlers/profileManagerUI.js style.css logic\database.js
 
 **Made with ❤️ by LuuTung0102**

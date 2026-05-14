@@ -523,15 +523,13 @@ class TheWordDatabase {
     }
 
     optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {
-        const timeoutMs = 10000; // 10 seconds timeout
+        const timeoutMs = 10000;
         
         try {
-            // Create timeout promise
             const timeoutPromise = new Promise((_, reject) => 
                 setTimeout(() => reject(new Error('Database operation timeout after 10 seconds')), timeoutMs)
             );
             
-            // Create optimize promise
             const optimizePromise = new Promise((resolve, reject) => {
                 try {
                     const getAllStmt = this.db.prepare(`
@@ -571,13 +569,12 @@ class TheWordDatabase {
                 }
             });
             
-            // Race between optimize and timeout
             return Promise.race([optimizePromise, timeoutPromise])
                 .catch(error => {
                     console.warn(`⚠️ Optimize attempt ${retryCount + 1} failed:`, error.message);
                     
                     if (retryCount < maxRetries) {
-                        const retryDelay = 2000 * (retryCount + 1); // 2s, 4s, 6s...
+                        const retryDelay = 2000 * (retryCount + 1);
                         console.log(`🔄 Retrying optimize in ${retryDelay/1000}s... (${retryCount + 1}/${maxRetries})`);
                         
                         return new Promise((resolve) => {

@@ -1,6 +1,6 @@
 (function() {
   const BACKUP_REMINDER_KEY = 'backup_reminder_timestamp';
-  const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000; // 90 ngày
+  const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000;
 
   class BackupReminder {
     constructor() {
@@ -16,22 +16,18 @@
       const now = Date.now();
       
       if (!lastReminderStr) {
-        // Lần đầu tiên sử dụng, đặt timestamp
         localStorage.setItem(BACKUP_REMINDER_KEY, now.toString());
         return;
       }
 
       const lastReminder = parseInt(lastReminderStr);
       const timeSinceLastReminder = now - lastReminder;
-
-      // Nếu đã qua 3 tháng, hiển thị modal
       if (timeSinceLastReminder >= THREE_MONTHS_MS) {
         this.showReminderModal();
       }
     }
 
     showReminderModal() {
-      // Tạo modal nếu chưa có
       if (!this.modal) {
         this.createModal();
       }
@@ -72,8 +68,6 @@
 
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       this.modal = document.getElementById('backupReminderModal');
-
-      // Gắn sự kiện
       document.getElementById('backupReminderNo').addEventListener('click', () => {
         this.handleNo();
       });
@@ -81,24 +75,16 @@
       document.getElementById('backupReminderYes').addEventListener('click', () => {
         this.handleYes();
       });
-
-      // Không cho đóng modal bằng cách click bên ngoài
       this.modal.addEventListener('click', (e) => {
         if (e.target === this.modal) {
-          // Không làm gì cả - bắt buộc phải chọn Yes hoặc No
         }
       });
     }
 
     handleNo() {
-      // Đặt lại timestamp
       const now = Date.now();
       localStorage.setItem(BACKUP_REMINDER_KEY, now.toString());
-      
-      // Đóng modal
       this.closeModal();
-      
-      // Hiển thị thông báo
       if (window.notificationManager) {
         window.notificationManager.show(
           'Sẽ nhắc lại sau 3 tháng nữa',
@@ -109,14 +95,9 @@
 
     async handleYes() {
       try {
-        // Đóng modal trước
         this.closeModal();
-
-        // Gọi chức năng xuất dữ liệu từ storageManager
         if (window.storageManagerUI && typeof window.storageManagerUI.export === 'function') {
           await window.storageManagerUI.export('session');
-          
-          // Đặt lại timestamp sau khi xuất thành công
           const now = Date.now();
           localStorage.setItem(BACKUP_REMINDER_KEY, now.toString());
         } else {
@@ -139,20 +120,17 @@
       }
     }
 
-    // Phương thức để test (có thể xóa sau)
     resetTimer() {
       localStorage.removeItem(BACKUP_REMINDER_KEY);
       console.log('✅ Backup reminder timer has been reset');
     }
 
-    // Phương thức để test - đặt thời gian về 3 tháng trước
     setTimerToThreeMonthsAgo() {
       const threeMonthsAgo = Date.now() - THREE_MONTHS_MS - 1000;
       localStorage.setItem(BACKUP_REMINDER_KEY, threeMonthsAgo.toString());
       console.log('✅ Backup reminder timer set to 3 months ago. Call window.backupReminder.init() to test.');
     }
 
-    // Phương thức để xem thông tin hiện tại
     getInfo() {
       const lastReminderStr = localStorage.getItem(BACKUP_REMINDER_KEY);
       if (!lastReminderStr) {
@@ -174,12 +152,10 @@
     }
   }
 
-  // Khởi tạo khi DOM ready
   if (typeof window !== 'undefined') {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         window.backupReminder = new BackupReminder();
-        // Đợi một chút để các component khác load xong
         setTimeout(() => {
           window.backupReminder.init();
         }, 2000);

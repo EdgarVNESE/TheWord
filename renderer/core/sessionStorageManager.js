@@ -678,11 +678,9 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
-                // Update mapping so word_file_mapping uses the new group key
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               } else {
-                // Use existing reference
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
@@ -700,11 +698,9 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
-                // Update mapping so word_file_mapping uses the new group key
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               } else {
-                // Use existing reference
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
@@ -731,11 +727,9 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
-                // Update mapping so word_file_mapping uses the new group key
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               } else {
-                // Use existing reference
                 if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
                 window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
@@ -747,7 +741,6 @@
               allDataGroups[newGroupKey] = newData;
               updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
               syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
-              // Update mapping so word_file_mapping uses the new group key
               if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
               window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               delete dataGroups[groupKey];
@@ -757,7 +750,6 @@
               allDataGroups[newGroupKey] = newData;
               updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
               syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
-              // Update mapping so word_file_mapping uses the new group key
               if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
               window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               delete dataGroups[groupKey];
@@ -847,9 +839,8 @@
             window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
           }
           
-          // Optimize word_file_mapping IDs with conditions
           const mappingCount = Object.keys(allDataGroups).length;
-          if (mappingCount > 100 && Math.random() < 0.1) { // Only when > 100 records AND 10% chance
+          if (mappingCount > 100 && Math.random() < 0.1) {
             window.ipcRenderer?.invoke("optimize-word-file-mapping-ids")
               .then(result => {
                 if (result?.success && result?.count > 0) {
