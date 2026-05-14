@@ -101,6 +101,124 @@
     return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  function parseProfilePath(path) {
+    if (!path || typeof path !== 'string') return null;
+    const idx = path.indexOf('/');
+    if (idx <= 0 || idx === path.length - 1) return null;
+    return { commune: path.slice(0, idx), profile: path.slice(idx + 1), path };
+  }
+
+  /** Các hồ sơ có bản ghi dữ liệu này: nguồn + các hồ sơ trong usedInProfiles */
+  function collectProfilesForResult(result) {
+    const paths = new Set();
+    paths.add(`${result.commune}/${result.profile}`);
+    (result.usedInProfiles || []).forEach(p => {
+      if (p && typeof p === 'string') paths.add(p);
+    });
+    return Array.from(paths).sort().map(parseProfilePath).filter(Boolean);
+  }
+
+  function profileWordFileHasHistory(commune, profile, fileName) {
+    if (!fileName) return false;
+    const metadata = window.profileManager?.getProfileMetadata?.() || {};
+    const fileHistory = metadata[commune]?.[profile]?.wordFiles?.[fileName];
+    return !!(fileHistory && Object.keys(fileHistory).length > 0);
+  }
+
+  /** Chọn hồ sơ bằng logic `profileManager.selectProfile`, sau đó đồng bộ UI như khi chọn trong Quản lý hồ sơ. */
+  function applyProfileSelectionFromManager(commune, profileName) {
+    const pm = window.profileManager;
+    if (!pm || typeof pm.selectProfile !== 'function') {
+      if (window.showError) window.showError('ProfileManager chưa sẵn sàng');
+      return false;
+    }
+    if (!pm.selectProfile(commune, profileName)) {
+      if (window.showError) window.showError('Không thể chọn hồ sơ này');
+      return false;
+    }
+    if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === 'function') {
+      window.profileManagerUI.syncUiAfterProfileSelected();
+    } else if (window.updateProfileIndicator) {
+      window.updateProfileIndicator();
+    }
+    if (typeof showSuccess === 'function') {
+      showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);
+    }
+    return true;
+  }
+
+  async function navigateProfileOpenFileAndHistory(commune, profileName, closeSuggestionModal) {
+    if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
+    const app = window.mainAppInstance;
+    const savedFile = app?.selectedFile;
+    const savedFolder = app?.selectedFolder;
+
+    if (!applyProfileSelectionFromManager(commune, profileName)) return;
+
+    if (savedFile && savedFolder && app) {
+      try {
+        await app.loadFormForFile(savedFile);
+      } catch (err) {
+        console.error('dataSuggestion: loadFormForFile', err);
+      }
+    } else if (window.showWarning) {
+      window.showWarning('Chưa chọn file Word — đã chuyển hồ sơ. Vui lòng chọn mẫu để tiếp tục.');
+    }
+
+    if (savedFile && profileWordFileHasHistory(commune, profileName, savedFile) && window.historyLoader) {
+      window.historyLoader.loadHistoryForCurrentFile();
+    }
+  }
+
+  function showProfilePickModal(profileEntries) {
+    const overlayId = 'dataSuggestionProfilePickOverlay';
+    document.getElementById(overlayId)?.remove();
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="data-suggestion-modal-overlay" id="${overlayId}">
+        <div class="data-suggestion-modal data-suggestion-profile-pick-modal">
+          <div class="data-suggestion-modal-header">
+            <h3>Chọn hồ sơ</h3>
+            <button type="button" class="data-suggestion-modal-close" data-profile-pick-close>&times;</button>
+          </div>
+          <div class="data-suggestion-modal-body">
+            <p class="suggestion-hint">Dữ liệu này có trên ${profileEntries.length} hồ sơ. Chọn hồ sơ để mở file Word hiện tại và tải lịch sử (nếu có):</p>
+            <div class="suggestion-profile-pick-list"></div>
+          </div>
+        </div>
+      </div>
+    `);
+    const overlay = document.getElementById(overlayId);
+    const listEl = overlay.querySelector('.suggestion-profile-pick-list');
+    profileEntries.forEach((entry) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-secondary suggestion-profile-pick-item';
+      btn.textContent = entry.path;
+      btn.addEventListener('click', () => {
+        overlay.remove();
+        void navigateProfileOpenFileAndHistory(entry.commune, entry.profile, null);
+      });
+      listEl.appendChild(btn);
+    });
+    const close = () => overlay.remove();
+    overlay.querySelector('[data-profile-pick-close]')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  }
+
+  function handleGotoProfileForResult(result, closeSuggestionModal) {
+    const entries = collectProfilesForResult(result);
+    if (entries.length === 0) {
+      if (window.showError) window.showError('Không xác định được hồ sơ.');
+      return;
+    }
+    if (entries.length === 1) {
+      void navigateProfileOpenFileAndHistory(entries[0].commune, entries[0].profile, closeSuggestionModal);
+      return;
+    }
+    if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
+    showProfilePickModal(entries);
+  }
+
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -188,6 +306,12 @@
           closeModal();
         });
       });
+      const gotoButtons = suggestionList.querySelectorAll('.data-suggestion-goto-profile-btn');
+      gotoButtons.forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+          handleGotoProfileForResult(filteredResults[index], closeModal);
+        });
+      });
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         if (window.requestIdleCallback) {
           window.requestIdleCallback(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});});
@@ -253,7 +377,8 @@
         <div class="data-suggestion-item-fields">${fieldsHTML}</div>
         ${additionalInfo}
         <div class="data-suggestion-item-actions">
-          <button class="btn btn-primary btn-sm data-suggestion-select-btn">✓ Chọn dữ liệu này</button>
+          <button type="button" class="btn btn-secondary btn-sm data-suggestion-goto-profile-btn">Chuyển đến Profile</button>
+          <button type="button" class="btn btn-primary btn-sm data-suggestion-select-btn">✓ Chọn dữ liệu này</button>
         </div>
       </div>
     `;

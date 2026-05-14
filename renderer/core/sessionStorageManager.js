@@ -678,6 +678,13 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
+                // Update mapping so word_file_mapping uses the new group key
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
+              } else {
+                // Use existing reference
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
@@ -693,6 +700,13 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
+                // Update mapping so word_file_mapping uses the new group key
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
+              } else {
+                // Use existing reference
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
@@ -717,6 +731,13 @@
                   fromProfile: { commune, profile },
                   sourceGroup: sourceGroupKey
                 };
+                // Update mapping so word_file_mapping uses the new group key
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
+              } else {
+                // Use existing reference
+                if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+                window.subgroupToSavedGroupKeyMap.set(groupKey, existingReference[0]);
               }
               
               delete dataGroups[groupKey];
@@ -726,6 +747,9 @@
               allDataGroups[newGroupKey] = newData;
               updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
               syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
+              // Update mapping so word_file_mapping uses the new group key
+              if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+              window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             } else {
@@ -733,6 +757,9 @@
               allDataGroups[newGroupKey] = newData;
               updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
               syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
+              // Update mapping so word_file_mapping uses the new group key
+              if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+              window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
               delete dataGroups[groupKey];
               processedGroups.add(groupKey);
             }

@@ -912,14 +912,19 @@
       setTimeout(() => communeSelect.focus(), 200);
     }
 
+    /** Gọi sau khi `profileManager.selectProfile` đã thành công — đồng bộ danh sách hồ sơ, indicator và main app. */
+    syncUiAfterProfileSelected() {
+      this.loadProfiles();
+      this.renderProfileList();
+      updateProfileIndicator();
+      this.refreshSystemAfterProfileChange();
+    }
+
     handleSelectProfile(commune, profileName) {
       try {
         const success = window.profileManager.selectProfile(commune, profileName);
         if (success) {
-          this.loadProfiles();
-          this.renderProfileList();
-          updateProfileIndicator();
-          this.refreshSystemAfterProfileChange();
+          this.syncUiAfterProfileSelected();
           showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);
         } else {
           showError("Không thể chọn hồ sơ này");

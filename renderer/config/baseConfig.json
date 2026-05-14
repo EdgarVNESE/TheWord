@@ -89,7 +89,7 @@
         {"name":"Tluc_so","label":"Số trích lục","type":"text","order":16,"required":false},
         {"name":"Cquan_capTL","label":"Nơi cấp trích lục","type":"select-or-textarea","order":17,"required":false,"options":["Chi nhánh khu vực Ea Kar- Văn phòng Đăng ký đất đai tỉnh Đắk Lắk"]},
         {"name":"Ngay_capTL","label":"Ngày cấp trích lục","type":"date","order":18,"required":false},
-        {"name":"Cnhat_CG_Gthong","label":"Cập nhật CG giao thông","type":"select-or-textarea","order":19,"required":false,"options":["theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;"]},
+        {"name":"Cnhat_CG_Gthong","label":"Cập nhật CG giao thông","type":"select-or-textarea","order":19,"required":false,"options":["theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk;","theo Quyết định số 1169/QĐ-UBND ngày 30/05/2025 của UBND tỉnh Đắk Lắk."]},
         {"name":"Tdoi_DV_Hchinh","label":"Thay đổi đơn vị HC","type":"select-or-textarea","order":19,"required":false,"options":["theo Nghị quyết số 1660/NQ-UBTVQH15 của Uỷ ban Thường vụ Quốc hội."]},
         {"name":"TDS","order":20,"label":"Thửa đất số","type":"text","required":false},
         {"name":"TBD","order":21,"label":"Tờ B-đồ số","type":"text","required":false},

@@ -1494,7 +1494,7 @@ function processTDCSPLField(data, suffix) {
 function processCMNDField(data, suffix) {
   const cmndKey = suffix ? `CMND${suffix}` : 'CMND';
   if (data[cmndKey]) {
-    data[cmndKey] = `Chứng minh nhân dân số: ${data[cmndKey]}`;
+    data[cmndKey] = `CMND số: ${data[cmndKey]}`;
   }
 }
 

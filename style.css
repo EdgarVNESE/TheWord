@@ -5915,6 +5915,23 @@ body.dark-mode .profile-name {
   font-size: 13px;
 }
 
+.data-suggestion-profile-pick-modal {
+  max-width: 440px;
+}
+
+.suggestion-profile-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.suggestion-profile-pick-item {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+}
+
 .data-suggestion-modal-footer {
   display: flex;
   justify-content: flex-end;
