@@ -30,9 +30,7 @@
 
     closeAllReuseDropdowns() {
       const dropdowns = document.querySelectorAll('.reuse-dropdown-menu');
-      dropdowns.forEach(dropdown => {
-        dropdown.style.display = 'none';
-      });
+      dropdowns.forEach(dropdown => { dropdown.style.display = 'none';});
     }
 
     onCleanup() {
@@ -77,15 +75,9 @@
         <div class="profile-manager-content">
           <div class="profile-manager-header">
             <div class="top-row">
-              <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">
-                ➕ Tạo hồ sơ mới
-              </button>
-              <button id="toggleShowAllBtn" class="btn btn-secondary">
-                📋 Tất cả
-              </button>
-              <button id="statsBtn" class="btn btn-info" title="Thống kê">
-                📊 Thống kê
-              </button>
+              <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">➕ Tạo hồ sơ mới</button>
+              <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
+              <button id="statsBtn" class="btn btn-info" title="Thống kê">📊 Thống kê</button>
             </div>
             
             <div class="bottom-row">
@@ -114,21 +106,16 @@
     setupCustomEventListeners() {
       const createBtn = this.querySelector("#createProfileBtn");
       if (createBtn) {this.addEventListener(createBtn, "click", () => this.handleCreateProfile());}
-      
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {this.addEventListener(toggleBtn, "click", () => this.handleToggleShowAll());}
-      
       const statsBtn = this.querySelector("#statsBtn");
       if (statsBtn) {this.addEventListener(statsBtn, "click", () => this.showStats());}
-      
       const searchInput = this.querySelector("#profileSearchInput");
       if (searchInput) {
         let searchTimeout;
         this.addEventListener(searchInput, "input", (e) => {
           clearTimeout(searchTimeout);
-          searchTimeout = setTimeout(() => {
-            this.handleSearch(e.target.value);
-          }, 300);
+          searchTimeout = setTimeout(() => {this.handleSearch(e.target.value);}, 300);
           this.communePages = {};
         });
       }
@@ -158,7 +145,7 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleSelectProfile(commune, profileName);}
+            if (commune && profileName) { window.profileManagerUI.handleSelectProfile(commune, profileName);}
           }
         );
 
@@ -166,7 +153,7 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleDeleteProfile(commune, profileName);}
+            if (commune && profileName) { window.profileManagerUI.handleDeleteProfile(commune, profileName);}
           }
         );
 
@@ -174,7 +161,7 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleExportProfile(commune, profileName);}
+            if (commune && profileName) { window.profileManagerUI.handleExportProfile(commune, profileName);}
           }
         );
         
@@ -182,7 +169,7 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleMoveProfile(commune, profileName);}
+            if (commune && profileName) { window.profileManagerUI.handleMoveProfile(commune, profileName);}
           }
         );
         
@@ -190,7 +177,7 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleTransferInto(commune, profileName);}
+            if (commune && profileName) { window.profileManagerUI.handleTransferInto(commune, profileName);}
           }
         );
         
@@ -198,14 +185,14 @@
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) {window.profileManagerUI.handleRenameProfile(commune, profileName, this);}
+            if (commune && profileName) { window.profileManagerUI.handleRenameProfile(commune, profileName, this);}
           }
         );
 
         this.addDelegatedListener(profileContainer, ".commune-toggle", "click",
           function () {
             const commune = this.getAttribute("data-commune");
-            if (commune) {window.profileManagerUI.handleCommuneToggle(commune);}
+            if (commune) { window.profileManagerUI.handleCommuneToggle(commune);}
           }
         );
 
@@ -247,12 +234,7 @@
           const profileLower = profile.profile.toLowerCase();
           const displayLower = profile.displayName.toLowerCase();
           const profileNormalized = profileLower.replace(/[-\/]/g, ' ');
-          return searchTerms.every(term => 
-            communeLower.includes(term) ||
-            profileLower.includes(term) ||
-            displayLower.includes(term) ||
-            profileNormalized.includes(term)
-          );
+          return searchTerms.every(term => communeLower.includes(term) || profileLower.includes(term) || displayLower.includes(term) || profileNormalized.includes(term));
         });
       }
 
@@ -466,7 +448,6 @@
         this.renderProfileList();
         return;
       }
-  
       this.performSearch();
     }
     
@@ -474,18 +455,13 @@
       try {
         const query = this.searchQuery;
         let result;
-        
         switch (this.searchType) {
           case 'people':
-            result = await window.ipcRenderer.invoke('search-people', query, {
-              limit: 100
-            });
+            result = await window.ipcRenderer.invoke('search-people', query, { limit: 100});
             break;
           case 'profiles':
           default:
-            result = await window.ipcRenderer.invoke('search-profiles', query, {
-              limit: 100
-            });
+            result = await window.ipcRenderer.invoke('search-profiles', query, { limit: 100});
             break;
         }
         
@@ -505,7 +481,6 @@
     renderSearchResults() {
       const container = document.getElementById("profileListContainer");
       if (!container) return;
-      
       if (!this.searchResults || this.searchResults.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
@@ -532,19 +507,12 @@
         const commune = result.commune_name || result.commune;
         const profileName = result.profile_name || result.name;
         
-        if (!groupedByCommune[commune]) {
-          groupedByCommune[commune] = [];
-        }
-        groupedByCommune[commune].push({
-          commune,
-          profile: profileName,
-          ...result
-        });
+        if (!groupedByCommune[commune]) { groupedByCommune[commune] = [];}
+        groupedByCommune[commune].push({ commune, profile: profileName, ...result});
       });
       
       Object.keys(groupedByCommune).forEach(commune => {
         const profiles = groupedByCommune[commune];
-        
         html += `
           <div class="commune-group">
             <div class="commune-header">
@@ -596,7 +564,6 @@
           </div>
         `;
       });
-      
       container.innerHTML = html;
     }
     
@@ -605,24 +572,18 @@
       this.searchResults = null;
       
       const searchInput = this.querySelector("#profileSearchInput");
-      if (searchInput) {
-        searchInput.value = '';
-      }
-      
+      if (searchInput) { searchInput.value = '';}
       this.renderProfileList();
     }
     
     async showStats() {
       try {
         const result = await window.ipcRenderer.invoke('get-stats-by-commune');
-        
         if (!result.success) {
           showError('Không thể lấy thống kê');
           return;
         }
-        
         const stats = result.data;
-        
         let html = `
           <div class="stats-modal-overlay" id="statsModalOverlay">
             <div class="stats-modal">
@@ -632,12 +593,8 @@
               </div>
               <div class="stats-modal-body">
                 <div class="stats-actions">
-                  <button id="exportAllBtn" class="btn btn-success" title="Xuất tất cả xã">
-                    📤 Xuất tất cả
-                  </button>
-                  <button id="importExcelBtn" class="btn btn-warning" title="Nhập từ Excel">
-                    📥 Nhập Excel
-                  </button>
+                  <button id="exportAllBtn" class="btn btn-success" title="Xuất tất cả xã">📤 Xuất tất cả</button>
+                  <button id="importExcelBtn" class="btn btn-warning" title="Nhập từ Excel">📥 Nhập Excel</button>
                 </div>
                 <div class="stats-grid">
         `;
@@ -686,43 +643,30 @@
         `;
         
         document.body.insertAdjacentHTML('beforeend', html);
-        
         const overlay = document.getElementById('statsModalOverlay');
         const closeBtn = document.getElementById('closeStatsModal');
         const closeModal = () => {overlay.remove();};
-        
         closeBtn.addEventListener('click', closeModal);
-        overlay.addEventListener('click', (e) => {
-          if (e.target === overlay) { closeModal();}
-        });
-
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) { closeModal();}});
         const exportBtns = document.querySelectorAll('.stat-export-btn');
         exportBtns.forEach(btn => {
           btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             e.preventDefault();
             const commune = btn.getAttribute('data-commune');
-            
             overlay.remove();
-            
             setTimeout(async () => { await this.showDateRangeModal([commune], false);}, 100);
           });
         });
         
         const exportAllBtn = document.getElementById('exportAllBtn');
         if (exportAllBtn) {
-          exportAllBtn.addEventListener('click', () => {
-            closeModal();
-            this.handleExportAll();
-          });
+          exportAllBtn.addEventListener('click', () => { closeModal(); this.handleExportAll();});
         }
         
         const importExcelBtn = document.getElementById('importExcelBtn');
         if (importExcelBtn) {
-          importExcelBtn.addEventListener('click', () => {
-            closeModal();
-            this.handleImportExcel();
-          });
+          importExcelBtn.addEventListener('click', () => { closeModal(); this.handleImportExcel();});
         }
         
       } catch (error) {
@@ -743,7 +687,6 @@
     handleCommuneToggle(commune) {
       const communeProfiles = document.querySelector(`[data-commune-profiles="${commune}"]`);
       const toggleIcon = document.querySelector(`[data-commune="${commune}"] .commune-toggle-icon`);
-
       if (communeProfiles && toggleIcon) {
         const isCollapsed = communeProfiles.classList.contains('collapsed');
         if (isCollapsed) {
@@ -852,7 +795,6 @@
 
       const closeModal = () => {
         overlay.remove();
-        // Chỉ hiển thị lại mainModal nếu nó đang tồn tại và đang bị ẩn
         if (mainModal && mainModal.style.display === 'none') {
           mainModal.style.display = 'block';
         }
@@ -863,21 +805,27 @@
         if (selectedCommune === '__NEW__') {
           selectedCommune = newCommuneInput.value.trim();
           if (!selectedCommune) {
-            alert('Vui lòng nhập tên xã mới');
+            if (window.notificationManager) {
+              window.notificationManager.show('Vui lòng nhập tên xã mới', 'error');
+            }
             newCommuneInput.focus();
             return;
           }
           
           const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
           if (existingCommunes.includes(selectedCommune)) {
-            alert('Xã này đã tồn tại');
+            if (window.notificationManager) {
+              window.notificationManager.show('Xã này đã tồn tại', 'error');
+            }
             newCommuneInput.focus();
             return;
           }
         }
         
         if (!selectedCommune) {
-          alert('Vui lòng chọn hoặc nhập tên xã');
+          if (window.notificationManager) {
+            window.notificationManager.show('Vui lòng chọn hoặc nhập tên xã', 'error');
+          }
           return;
         }
 
@@ -886,22 +834,19 @@
           const result = await window.profileManager?.createProfile?.(selectedCommune, profileName || null);
           if (result && result.commune && result.profile) {
             overlay.remove();
-            // Xóa hoàn toàn modal Quản lý hồ sơ khỏi DOM
-            if (window.profileManagerUI) {
-              window.profileManagerUI.destroy();
-            }
+            if (window.profileManagerUI) { window.profileManagerUI.destroy();}
             updateProfileIndicator();
             this.refreshSystemAfterProfileChange();
             if (window.notificationManager) {
               window.notificationManager.show(`Đã tạo hồ sơ: ${result.commune} - ${result.profile}`, 'success');
-            } else {
-              alert(`Đã tạo hồ sơ: ${result.commune} - ${result.profile}`);
             }
           } else {
             throw new Error('Không thể tạo hồ sơ - kết quả không hợp lệ');
           }
         } catch (error) {
-          alert(`Lỗi tạo hồ sơ: ${error.message}`);
+          if (window.notificationManager) {
+            window.notificationManager.show(`Lỗi tạo hồ sơ: ${error.message}`, 'error');
+          }
         }
       };
 
@@ -917,7 +862,6 @@
       setTimeout(() => communeSelect.focus(), 200);
     }
 
-    /** Gọi sau khi `profileManager.selectProfile` đã thành công — đồng bộ danh sách hồ sơ, indicator và main app. */
     syncUiAfterProfileSelected() {
       this.loadProfiles();
       this.renderProfileList();
@@ -1240,9 +1184,7 @@
             for (const groupKey in profileData) {
               const groupData = profileData[groupKey];
               if (groupData && typeof groupData === 'object') {
-                if (groupData.fromProfile && 
-                    groupData.fromProfile.commune === oldCommune && 
-                    groupData.fromProfile.profile === oldProfile) {
+                if (groupData.fromProfile && groupData.fromProfile.commune === oldCommune && groupData.fromProfile.profile === oldProfile) {
                   groupData.fromProfile.commune = newCommune;
                   groupData.fromProfile.profile = newProfile;
                   updated = true;
@@ -1313,7 +1255,6 @@
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       const modal = document.getElementById('excelDateRangeModal');
       modal.style.display = 'flex';
-
       const dateFromInput = document.getElementById('excelDateFrom');
       const dateToInput = document.getElementById('excelDateTo');
       
@@ -1368,15 +1309,8 @@
     async exportCommuneToExcel(commune, dateFrom, dateTo) {
       try {
         ExcelLoadingModal.show('Đang xuất Excel...', `Đang xử lý dữ liệu xã "${commune}"`);
-        
-        const result = await window.ipcRenderer.invoke('export-commune-to-excel', {
-          commune,
-          dateFrom,
-          dateTo
-        });
-        
+        const result = await window.ipcRenderer.invoke('export-commune-to-excel', { commune, dateFrom, dateTo});
         ExcelLoadingModal.updateProgress(90);
-
         if (result.success) {
           ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang mở thư mục...');
           setTimeout(() => {
@@ -1396,15 +1330,8 @@
     async exportAllCommunesToExcel(communes, dateFrom, dateTo) {
       try {
         ExcelLoadingModal.show('Đang xuất Excel...', `Đang xử lý ${communes.length} xã`);
-        
-        const result = await window.ipcRenderer.invoke('export-all-communes-to-excel', {
-          communes,
-          dateFrom,
-          dateTo
-        });
-        
+        const result = await window.ipcRenderer.invoke('export-all-communes-to-excel', { communes, dateFrom, dateTo});
         ExcelLoadingModal.updateProgress(90);
-
         if (result.success) {
           ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang mở thư mục...');
           setTimeout(() => {
@@ -1433,17 +1360,10 @@
           try {
             const arrayBuffer = await file.arrayBuffer();
             const buffer = Array.from(new Uint8Array(arrayBuffer));
-            
             ExcelLoadingModal.show('Đang nhập Excel...', 'Đang đọc dữ liệu từ file');
             ExcelLoadingModal.updateProgress(20);
-            
-            const result = await window.ipcRenderer.invoke('import-excel-to-profiles', {
-              buffer,
-              fileName: file.name
-            });
-            
+            const result = await window.ipcRenderer.invoke('import-excel-to-profiles', { buffer, fileName: file.name});
             ExcelLoadingModal.updateProgress(90);
-
             if (result.success) {
               ExcelLoadingModal.updateMessage('Hoàn thành!', 'Đang cập nhật danh sách...');
               if (window.profileManager) {
