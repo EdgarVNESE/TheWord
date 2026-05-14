@@ -258,11 +258,13 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
             targetSubgroupLabel = 'Thông tin cá nhân';
           }
         }
+
         if (!mapping[GTKey]) {
           mapping[GTKey] = {type: 'select', options: ['Ông', 'Bà'], defaultValue: 'Ông', label: 'Giới tính',
             group: targetGroup, subgroup: targetSubgroup, subgroupLabel: targetSubgroupLabel, required: true
           };
         }
+
         mapping[placeholder] = {type: 'text', label: 'Giới tính (chữ thường)', group: targetGroup,
           subgroup: targetSubgroup, subgroupLabel: targetSubgroupLabel, required: false, hidden: true
         };
@@ -430,10 +432,12 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
           const nameKey = suffix ? `Name${suffix}` : 'Name';
           let targetGroup = gtMapping.group;
           let targetSubgroup = gtMapping.subgroup;
+
           if (mapping[nameKey]) {
             targetGroup = mapping[nameKey].group;
             targetSubgroup = mapping[nameKey].subgroup;
           }
+
           mapping[GTKey] = {type: 'select', options: ['Ông', 'Bà'], defaultValue: 'Ông', label: 'Giới tính',
             group: targetGroup, subgroup: targetSubgroup, subgroupLabel: mapping[nameKey]?.subgroupLabel || gtMapping.subgroupLabel,
             required: true
@@ -474,7 +478,6 @@ function getSubgroupLabels(config) {
       }
     });
   }
-  
   if (config.subgroupLabels) { Object.keys(config.subgroupLabels).forEach(subgroupId => {labels[subgroupId] = config.subgroupLabels[subgroupId];});}
   return labels;
 }
@@ -488,4 +491,13 @@ if (typeof window !== 'undefined') {
   window.getSubgroupLabels = getSubgroupLabels;
 }
 
-if (typeof module !== 'undefined' && module.exports) {module.exports = {loadFolderConfig, loadBaseConfig, clearConfigCache, buildPlaceholderMapping, getGroupLabels, getSubgroupLabels};}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    loadFolderConfig, 
+    loadBaseConfig, 
+    clearConfigCache, 
+    buildPlaceholderMapping, 
+    getGroupLabels, 
+    getSubgroupLabels
+  };
+}

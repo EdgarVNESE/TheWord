@@ -28,6 +28,7 @@ function getFieldTypeMapFromBaseConfig() {
 }
 
 let landTypesMap = {};
+
 try {
   const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
   const landTypesData = fs.readFileSync(landTypesPath, 'utf8');
@@ -42,7 +43,6 @@ function numberToVietnameseWords(number) {
   if (number === 0) return "không đồng";
   const units = ["", "nghìn", "triệu", "tỷ"];
   const words = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
-
   function readThreeDigits(n, isHighestOrder = false) {
     n = Number(n);
     let hundred = Math.floor(n / 100);
@@ -385,9 +385,7 @@ function collectLoaiDatSuffixes(data) {
       suffixes.add(`_${letter}${number}`);
     }
     const otherFieldMatch = k.match(/^[A-Za-z_]+?(\d+)$/);
-    if (otherFieldMatch && otherFieldMatch[1]) {
-      suffixes.add(otherFieldMatch[1]);
-    }
+    if (otherFieldMatch && otherFieldMatch[1]) { suffixes.add(otherFieldMatch[1]);}
   });
   return suffixes;
 }
@@ -581,10 +579,8 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         const explanation = (e.explanation || '').toLowerCase();
         const message = (e.message || '').toLowerCase();
         const id = (e.properties?.id || '').toLowerCase();
-        return explanation.includes('scope parser') || 
-               explanation.includes('compilation failed') ||
-               explanation.includes('failed to compile') ||
-               message.includes('scope parser') || id.includes('scopeparser');
+        return explanation.includes('scope parser') || explanation.includes('compilation failed') ||
+               explanation.includes('failed to compile') || message.includes('scope parser') || id.includes('scopeparser');
       });
       
       if (scopeParserErrors.length > 0) {
@@ -594,13 +590,9 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
             invalidTags.push(e.properties.xtag.trim());
           } else {
             const explanation = e.explanation || e.message || '';
-            let match = explanation.match(/tag\s+"([^"]+)"/i) || 
-                        explanation.match(/tag\s+'([^']+)'/i) ||
-                        explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) ||
-                        explanation.match(/\{\{([^}]+)\}\}/);
-            if (match && match[1]) {
-              invalidTags.push(match[1].trim());
-            }
+            let match = explanation.match(/tag\s+"([^"]+)"/i) || explanation.match(/tag\s+'([^']+)'/i) ||
+                        explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) || explanation.match(/\{\{([^}]+)\}\}/);
+            if (match && match[1]) { invalidTags.push(match[1].trim());}
           }
         });
         
@@ -681,6 +673,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
   }
   
   let msg = `Lỗi ${phase} template ${path.basename(templatePath)}: ${error.message}`;
+
   if (error.properties && Array.isArray(error.properties.errors)) {
     const details = error.properties.errors.map((e, idx) => {
       const expl = e.explanation || e.message || JSON.stringify(e);
@@ -777,7 +770,6 @@ function processXmlWithMarkers(xmlString, data, options) {
   return xmlString.replace(/<w:p\b([^>]*)>([\s\S]*?)<\/w:p>/g, (match, paraAttrs, paraContent) => {
     const markerMatch = paraContent.match(/^<!--TNG_PH:([^:]*):([^:]*)-->/);
     if (!markerMatch) return match;
-    
     const placeholders = markerMatch[1] ? markerMatch[1].split(',').filter(Boolean) : [];
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
@@ -796,7 +788,6 @@ function processXmlWithMarkers(xmlString, data, options) {
       });
       if (allConditionalEmpty) {return '';}
     }
-    
     const hasSLPlaceholder = placeholders.some(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));
     if (hasSLPlaceholder) {
       const slPlaceholders = placeholders.filter(ph => /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/.test(ph));

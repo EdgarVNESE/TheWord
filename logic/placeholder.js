@@ -41,4 +41,7 @@ function resolveAliasToFieldName(placeholder, baseConfig) {
   return placeholder;
 }
 
-module.exports = { getPlaceholders, resolveAliasToFieldName };
+module.exports = { 
+  getPlaceholders, 
+  resolveAliasToFieldName 
+};

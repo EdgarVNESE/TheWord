@@ -350,9 +350,7 @@ class TheWordDatabase {
 
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
+        if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -388,10 +386,7 @@ class TheWordDatabase {
             ORDER BY created_at ASC, group_key ASC
         `);
         const results = stmt.all(profile.id);
-        return results.map(row => ({
-            ...row,
-            data: JSON.parse(row.data)
-        }));
+        return results.map(row => ({...row, data: JSON.parse(row.data)}));
     }
 
     saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {
@@ -471,14 +466,12 @@ class TheWordDatabase {
     syncWordFileMappings(communeName, profileName, wordFilesData) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) {throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-
         const existingStmt = this.db.prepare(`
             SELECT id, word_file, placeholder, group_key
             FROM word_files_mapping
             WHERE profile_id = ?
         `);
         const existingMappings = existingStmt.all(profile.id);
-
         const existingMap = new Map();
         existingMappings.forEach(row => {
             const key = `${row.word_file}|${row.placeholder}`;
@@ -512,16 +505,10 @@ class TheWordDatabase {
         const deleteStmt = this.db.prepare('DELETE FROM word_files_mapping WHERE id = ?');
         existingMappings.forEach(row => {
             const key = `${row.word_file}|${row.placeholder}`;
-            if (!newMappingsSet.has(key)) {
-                deleteStmt.run(row.id);
-            }
+            if (!newMappingsSet.has(key)) { deleteStmt.run(row.id);}
         });
     }
-
-    optimizeWordFileMappingIds() {
-        return this.optimizeWordFileMappingIdsWithRetry();
-    }
-
+    optimizeWordFileMappingIds() { return this.optimizeWordFileMappingIdsWithRetry();}
     optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {
         const timeoutMs = 10000;
         try {
@@ -548,13 +535,9 @@ class TheWordDatabase {
                             VALUES (?, ?, ?, ?)
                         `);
                         
-                        allMappings.forEach(mapping => { 
-                            insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);
-                        });
+                        allMappings.forEach(mapping => { insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);});
                     });
-                    
                     txn();
-                    
                     resolve({ 
                         success: true, 
                         message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
@@ -568,13 +551,10 @@ class TheWordDatabase {
             return Promise.race([optimizePromise, timeoutPromise])
                 .catch(error => {
                     console.warn(`⚠️ Optimize attempt ${retryCount + 1} failed:`, error.message);
-                    
                     if (retryCount < maxRetries) {
                         const retryDelay = 2000 * (retryCount + 1);
                         return new Promise((resolve) => {
-                            setTimeout(() => {
-                                resolve(this.optimizeWordFileMappingIdsWithRetry(retryCount + 1, maxRetries));
-                            }, retryDelay);
+                            setTimeout(() => { resolve(this.optimizeWordFileMappingIdsWithRetry(retryCount + 1, maxRetries));}, retryDelay);
                         });
                     } else {
                         console.error('❌ Failed to optimize word file mappings after', maxRetries + 1, 'attempts');
@@ -594,10 +574,7 @@ class TheWordDatabase {
 
     exportToJSON() {
         const communes = this.getAllCommunes();
-        const result = {
-            theword_profiles: {},
-            theword_profiles_metadata: {}
-        };
+        const result = { theword_profiles: {}, theword_profiles_metadata: {}};
         communes.forEach(commune => {
             const profiles = this.getProfilesByCommune(commune.name);
             result.theword_profiles[commune.name] = {};
@@ -675,10 +652,7 @@ class TheWordDatabase {
 
     exportProfileToDatabase(communeName, profileName) {
         const profile = this.getProfile(communeName, profileName);
-        if (!profile) {
-            throw new Error(`Profile not found: ${communeName} / ${profileName}`);
-        }
-
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const tempDbPath = this.dbPath + '.export.' + Date.now() + '.db';
         const exportDb = new Database(tempDbPath);
 
@@ -687,20 +661,13 @@ class TheWordDatabase {
             const insertCommune = exportDb.prepare('INSERT INTO communes (name, created_at) VALUES (?, ?)');
             insertCommune.run(communeName, Date.now());
             const communeId = exportDb.prepare('SELECT last_insert_rowid()').pluck().get();
-            const insertProfile = exportDb.prepare(
-                'INSERT INTO profiles (commune_id, name, created_at, last_used) VALUES (?, ?, ?, ?)'
-            );
+            const insertProfile = exportDb.prepare('INSERT INTO profiles (commune_id, name, created_at, last_used) VALUES (?, ?, ?, ?)');
             insertProfile.run(communeId, profileName, profile.created_at, profile.last_used);
             const profileId = exportDb.prepare('SELECT last_insert_rowid()').pluck().get();
-            const dataGroups = this.db.prepare(
-                'SELECT * FROM data_groups WHERE profile_id = ?'
-            ).all(profile.id);
+            const dataGroups = this.db.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
 
             if (dataGroups.length > 0) {
-                const insertDataGroup = exportDb.prepare(
-                    'INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-                );
-
+                const insertDataGroup = exportDb.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
                 for (const group of dataGroups) {
                     insertDataGroup.run(
                         profileId,
@@ -713,20 +680,13 @@ class TheWordDatabase {
                 }
             }
 
-            const mappings = this.db.prepare(
-                'SELECT * FROM word_files_mapping WHERE profile_id = ?'
-            ).all(profile.id);
-
+            const mappings = this.db.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
             if (mappings.length > 0) {
-                const insertMapping = exportDb.prepare(
-                    'INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key) VALUES (?, ?, ?, ?)'
-                );
-
+                const insertMapping = exportDb.prepare('INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key) VALUES (?, ?, ?, ?)');
                 for (const mapping of mappings) {
                     insertMapping.run(profileId, mapping.word_file, mapping.placeholder, mapping.group_key);
                 }
             }
-
             exportDb.close();
             return tempDbPath;
         } catch (error) {
@@ -734,12 +694,9 @@ class TheWordDatabase {
                 exportDb.close();
             } catch (e) {
             }
-            if (fs.existsSync(tempDbPath)) {
-                fs.unlinkSync(tempDbPath);
-            }
+            if (fs.existsSync(tempDbPath)) { fs.unlinkSync(tempDbPath);}
             throw error;
         }
     }
 }
-
 module.exports = TheWordDatabase;
