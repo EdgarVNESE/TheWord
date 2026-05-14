@@ -95,7 +95,7 @@
         {"name":"TBD","order":21,"label":"Tờ B-đồ số","type":"text","required":false},
         {"name":"MDSD_dat","order":22,"label":"Mục đích SD đất","type":"land_type","placeholder":"VD: XXX+XXX","required":false},
         {"name":"MDSD_dat_S","order":22,"label":"Mục đích SD đất","type":"land_type_size","required":false},
-        {"name":"MDSD_dat_D","order":22,"label":"Mục đích SD đất C-tiết","type":"land_type_detail","required":false},
+        {"name":"MDSD_dat_D","order":22,"label":"Mục đích SD đất chi tiết","type":"land_type_detail","required":false},
         {"name":"S","order":23,"label":"Diện tích đất (m²)","type":"compass","required":false,"aliases":"DTich_dat"},
         {"name":"Tang_giamDT","label":"Tăng-giảm diện tích","type":"select","order":24,"required":false,"options":["Tăng","Giảm"]},
         {"name":"DTich_Tgiam","label":"Dtích tăng-giảm","type":"compass","order":25,"required":false},
