@@ -524,12 +524,8 @@ class TheWordDatabase {
 
     optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {
         const timeoutMs = 10000;
-        
         try {
-            const timeoutPromise = new Promise((_, reject) => 
-                setTimeout(() => reject(new Error('Database operation timeout after 10 seconds')), timeoutMs)
-            );
-            
+            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Database operation timeout after 10 seconds')), timeoutMs));
             const optimizePromise = new Promise((resolve, reject) => {
                 try {
                     const getAllStmt = this.db.prepare(`
@@ -538,7 +534,7 @@ class TheWordDatabase {
                         ORDER BY id ASC
                     `);
                     const allMappings = getAllStmt.all();
-                    
+            
                     if (allMappings.length === 0) { 
                         resolve({ success: true, message: 'No mappings to optimize', count: 0 });
                         return;
@@ -575,8 +571,6 @@ class TheWordDatabase {
                     
                     if (retryCount < maxRetries) {
                         const retryDelay = 2000 * (retryCount + 1);
-                        console.log(`🔄 Retrying optimize in ${retryDelay/1000}s... (${retryCount + 1}/${maxRetries})`);
-                        
                         return new Promise((resolve) => {
                             setTimeout(() => {
                                 resolve(this.optimizeWordFileMappingIdsWithRetry(retryCount + 1, maxRetries));

@@ -31,7 +31,6 @@ class MainApp {
   showProfileSelectionModal() {
     const autoSelectProfileStr = localStorage.getItem('autoSelectProfile');
     if (autoSelectProfileStr) {
-      console.log('Found autoSelectProfile in localStorage:', autoSelectProfileStr);
       try {
         const profileInfo = JSON.parse(autoSelectProfileStr);
         const now = Date.now();
@@ -39,7 +38,6 @@ class MainApp {
           localStorage.removeItem('autoSelectProfile');
           
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
-            console.log('Auto-selecting imported profile:', profileInfo.profileName);
             window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
             if (window.updateProfileIndicator) {
               window.updateProfileIndicator();
@@ -56,7 +54,6 @@ class MainApp {
           }
           return;
         } else {
-          console.log('autoSelectProfile data is too old, removing...');
           localStorage.removeItem('autoSelectProfile');
         }
       } catch (error) {
