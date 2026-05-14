@@ -971,10 +971,7 @@
         });
 
         if (result.success) {
-          window.notificationManager.show(
-            `Xuất hồ sơ thành công!\nFile: ${result.exportPath}`,
-            'success'
-          );
+          window.notificationManager.show(`Xuất hồ sơ thành công!\nFile: ${result.exportPath}`,'success');
         } else {
           throw new Error(result.error || 'Export failed');
         }
@@ -1137,7 +1134,6 @@
           if (currentProfile && currentProfile.commune === fromCommune && currentProfile.profile === profileName) {
             window.profileManager.selectProfile(toCommune, profileName);
           }
-          
           showSuccess(`Đã chuyển hồ sơ "${profileName}" từ "${fromCommune}" sang "${toCommune}"`);
           this.loadProfiles();
           this.renderProfileList();
@@ -1155,14 +1151,11 @@
         showError('Không có dữ liệu để chuyển');
         return;
       }
-
       const { groupKey, fileName, sourceCommune, sourceProfile } = window._transferDataContext;
-  
       if (commune === sourceCommune && profileName === sourceProfile) {
         showError('Không thể chuyển dữ liệu vào cùng hồ sơ');
         return;
       }
-
       if (window.transferDataToProfile) {
         await window.transferDataToProfile(groupKey, fileName, commune, profileName);
         if (window._transferDataContext === null) {
@@ -1177,7 +1170,6 @@
       try {
         const allProfiles = window.profileManager.getAllProfiles();
         let updated = false;
-        
         for (const commune in allProfiles) {
           for (const profile in allProfiles[commune]) {
             const profileData = allProfiles[commune][profile];
@@ -1193,7 +1185,6 @@
             }
           }
         }
-        
         if (updated) {
           window.fileStorage?.session?.setItemSync('theword_profiles', allProfiles);
           window.profileManager.invalidateCache();
@@ -1241,9 +1232,7 @@
                 <p class="excel-hint">Để trống để xuất tất cả hồ sơ</p>
               </div>
               <div class="excel-export-actions">
-                <button id="confirmExportBtn" class="btn btn-success">
-                  📤 Xuất Excel
-                </button>
+                <button id="confirmExportBtn" class="btn btn-success">📤 Xuất Excel</button>
               </div>
             </div>
           </div>
@@ -1356,7 +1345,6 @@
         input.onchange = async (e) => {
           const file = e.target.files[0];
           if (!file) return;
-
           try {
             const arrayBuffer = await file.arrayBuffer();
             const buffer = Array.from(new Uint8Array(arrayBuffer));
@@ -1370,7 +1358,6 @@
                 window.profileManager.invalidateCache();
                 await window.profileManager.ensureCache();
               }
-              
               setTimeout(async () => {
                 ExcelLoadingModal.hide();
                 showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
