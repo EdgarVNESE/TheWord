@@ -585,7 +585,7 @@ ipcMain.handle("check-file-exists", async (event, filePath) => {
 
 ipcMain.handle("read-file-content", async (event, filePath) => {
   try {
-    if (!fs.existsSync(filePath)) {throw new Error(`File not found: ${filePath}`);}
+    if (!fs.existsSync(filePath)) { throw new Error(`File not found: ${filePath}`);}
     const content = fs.readFileSync(filePath, 'utf-8');
     return content;
   } catch (err) {
@@ -637,7 +637,7 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
     const filePath = path.join(fullFolderPath, fileName);
-    if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
+    if (!fs.existsSync(filePath)) { throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
     const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
     const result = await dialog.showSaveDialog({
       title: 'Lưu văn bản',
@@ -648,7 +648,7 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       ],
       properties: ['createDirectory']
     });
-    if (result.canceled || !result.filePath) {throw new Error('Người dùng đã hủy lưu văn bản');}
+    if (result.canceled || !result.filePath) { throw new Error('Người dùng đã hủy lưu văn bản');}
     const outputPath = result.filePath;
     const outputFolder = path.dirname(outputPath);
     global.lastOutputFolder = outputFolder;
@@ -658,7 +658,7 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       enabledGroups: options.enabledGroups ? new Set(options.enabledGroups) : new Set()
     } : {};
     await generateDocx(filePath, formData, outputPath, generateOptions);
-    if (!fs.existsSync(outputPath)) {throw new Error('Tạo văn bản thất bại');}
+    if (!fs.existsSync(outputPath)) { throw new Error('Tạo văn bản thất bại');}
     return {
       success: true,
       outputPath: outputPath,
@@ -730,7 +730,7 @@ ipcMain.handle("open-output-folder", async (event, filePath) => {
 
 ipcMain.handle("copy-file-to-folder", async (event, { sourcePath, targetFolder, fileName }) => {
   try {
-    if (!fs.existsSync(sourcePath)) {throw new Error('Không tìm thấy file nguồn');}
+    if (!fs.existsSync(sourcePath)) { throw new Error('Không tìm thấy file nguồn');}
     if (!fs.existsSync(targetFolder)) {fs.mkdirSync(targetFolder, { recursive: true });}
     let targetPath = path.join(targetFolder, fileName);
     let finalFileName = fileName;
@@ -754,7 +754,7 @@ ipcMain.handle("copy-file-to-folder", async (event, { sourcePath, targetFolder, 
 
 ipcMain.handle("open-file-path", async (event, filePath) => {
   try {
-    if (!fs.existsSync(filePath)) {throw new Error('Không tìm thấy file');}
+    if (!fs.existsSync(filePath)) { throw new Error('Không tìm thấy file');}
     await shell.openPath(filePath);
     return { success: true };
   } catch (err) {
@@ -764,7 +764,7 @@ ipcMain.handle("open-file-path", async (event, filePath) => {
 
 ipcMain.handle("delete-file-path", async (event, filePath) => {
   try {
-    if (!fs.existsSync(filePath)) {throw new Error('Không tìm thấy file');}
+    if (!fs.existsSync(filePath)) { throw new Error('Không tìm thấy file');}
     fs.unlinkSync(filePath);
     return { success: true };
   } catch (err) {
@@ -774,8 +774,8 @@ ipcMain.handle("delete-file-path", async (event, filePath) => {
 
 ipcMain.handle("rename-file", async (event, { oldPath, newPath }) => {
   try {
-    if (!fs.existsSync(oldPath)) {throw new Error('Không tìm thấy file cũ');}
-    if (oldPath.toLowerCase() !== newPath.toLowerCase() && fs.existsSync(newPath)) {throw new Error('File mới đã tồn tại');}
+    if (!fs.existsSync(oldPath)) { throw new Error('Không tìm thấy file cũ');}
+    if (oldPath.toLowerCase() !== newPath.toLowerCase() && fs.existsSync(newPath)) { throw new Error('File mới đã tồn tại');}
     fs.renameSync(oldPath, newPath);
     return { success: true };
   } catch (err) {
@@ -820,7 +820,7 @@ ipcMain.handle("backup-folder-config", async (event, folderPath) => {
 
 ipcMain.handle("restore-folder-config", async (event, backupPath, folderPath) => {
   try {
-    if (!fs.existsSync(backupPath)) {throw new Error('Không tìm thấy file backup');}
+    if (!fs.existsSync(backupPath)) { throw new Error('Không tìm thấy file backup');}
     const configPath = path.join(folderPath, "config.json");
     fs.copyFileSync(backupPath, configPath);
     return true;
@@ -1498,7 +1498,7 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
     const filePath = path.join(fullFolderPath, fileName);
-    if (!fs.existsSync(filePath)) {throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
+    if (!fs.existsSync(filePath)) { throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
     const timestamp = Date.now();
     const randomId = Math.random().toString(36).substring(2, 8);
     const previewFileName = `preview_${timestamp}_${randomId}_${fileName}`;
@@ -1509,7 +1509,7 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
       enabledGroups: options.enabledGroups ? new Set(options.enabledGroups) : new Set()
     } : {};
     await generateDocx(filePath, formData, previewPath, generateOptions);
-    if (!fs.existsSync(previewPath)) {throw new Error('Tạo preview thất bại');}
+    if (!fs.existsSync(previewPath)) { throw new Error('Tạo preview thất bại');}
     const result = await mammoth.convertToHtml({ 
       path: previewPath,
       options: {
@@ -1597,7 +1597,7 @@ ipcMain.handle("save-base-config", async (event, config) => {
 ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
   try {
     const baseConfigPath = getBaseConfigPath();
-    if (!fs.existsSync(baseConfigPath)) {throw new Error(`baseConfig.json không tồn tại tại: ${baseConfigPath}`);}
+    if (!fs.existsSync(baseConfigPath)) { throw new Error(`baseConfig.json không tồn tại tại: ${baseConfigPath}`);}
     try {
       fs.accessSync(baseConfigPath, fs.constants.W_OK);
     } catch (err) {
@@ -1609,8 +1609,8 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     const placeholdersBySchema = {};
     Object.entries(placeholderConfigs).forEach(([placeholder, configData]) => {
       const schema = configData.schema;
-      if (!schema || schema === '') {throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/AssetInfo/ContractInfo/PageInfo).`);} 
-      if (!config.fieldSchemas[schema]) {throw new Error(`Schema "${schema}" không tồn tại trong baseConfig.`);}
+      if (!schema || schema === '') { throw new Error(`Placeholder "${placeholder}" không có schema. Vui lòng chọn nhóm (PersonalInfo/LandInfo/AssetInfo/ContractInfo/PageInfo).`);} 
+      if (!config.fieldSchemas[schema]) { throw new Error(`Schema "${schema}" không tồn tại trong baseConfig.`);}
       if (!placeholdersBySchema[schema]) {placeholdersBySchema[schema] = [];}
       placeholdersBySchema[schema].push({ placeholder, config: configData });
     });
@@ -1652,10 +1652,10 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);
-    if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) {throw new Error(`Schema "${schemaName}" not found in baseConfig`);}
+    if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) { throw new Error(`Schema "${schemaName}" not found in baseConfig`);}
     const schema = config.fieldSchemas[schemaName];
     const fieldIndex = schema.fields.findIndex(f => f.name === fieldName);
-    if (fieldIndex === -1) {throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);}
+    if (fieldIndex === -1) { throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);}
     schema.fields.splice(fieldIndex, 1);
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     return { success: true };
@@ -1666,7 +1666,7 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
 
 ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
   try {
-    if (!fieldName) {throw new Error('Field name is required');}
+    if (!fieldName) { throw new Error('Field name is required');}
     const baseConfigPath = getBaseConfigPath();
     const content = fs.readFileSync(baseConfigPath, 'utf-8');
     const config = JSON.parse(content);
@@ -1680,7 +1680,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
         break;
       }
     }
-    if (!fieldFound) {throw new Error(`Field "${fieldName}" not found in baseConfig`);}
+    if (!fieldFound) { throw new Error(`Field "${fieldName}" not found in baseConfig`);}
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     return { success: true };
   } catch (error) {
@@ -1690,7 +1690,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
 
 ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
   try {
-    if (!filePath) {throw new Error('File path is required');}
+    if (!filePath) { throw new Error('File path is required');}
     const fullPath = path.isAbsolute(filePath) ? filePath : path.join(__dirname, filePath);
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
