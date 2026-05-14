@@ -96,14 +96,11 @@
   function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
   function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
   function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
+
   function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+
   function showSuggestionIcon(inputElement, results) {
     removeSuggestionIcon(inputElement);
     if (results.length === 0) return;
@@ -114,11 +111,8 @@
       inputElement.parentNode.insertBefore(wrapper, inputElement);
       wrapper.appendChild(inputElement);
       const computedStyle = window.getComputedStyle(inputElement);
-      if (computedStyle.display === 'block') {
-        wrapper.style.display = 'block';
-      }
+      if (computedStyle.display === 'block') { wrapper.style.display = 'block';}
     }
-    
     const icon = document.createElement('span');
     icon.className = 'data-suggestion-icon';
     icon.innerHTML = '💡';
@@ -225,8 +219,7 @@
       displayFields = Object.keys(data).slice(0, 7);
     }
     
-    const fieldsHTML = displayFields
-      .filter(field => data[field])
+    const fieldsHTML = displayFields.filter(field => data[field])
       .map(field => {
         const label = getFieldLabel(field);
         const value = data[field];
