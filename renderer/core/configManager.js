@@ -69,21 +69,21 @@
         return { valid: false, errors };
       }
       const requiredFields = ['templates'];
-      requiredFields.forEach(field => {if (!(field in config)) {errors.push(`Missing required field: ${field}`);}});
+      requiredFields.forEach(field => {if (!(field in config)) { errors.push(`Missing required field: ${field}`);}});
       if (config.templates) {
         if (!Array.isArray(config.templates)) {
           errors.push('templates must be an array');
         } else {
           config.templates.forEach((template, index) => {
             const templateErrors = this._validateTemplateEntry(template);
-            templateErrors.forEach(err => {errors.push(`Template ${index} (${template?.filename || 'unknown'}): ${err}`);});
+            templateErrors.forEach(err => { errors.push(`Template ${index} (${template?.filename || 'unknown'}): ${err}`);});
           });
           const filenames = config.templates.map(t => t.filename).filter(Boolean);
           const duplicates = filenames.filter((item, index) => filenames.indexOf(item) !== index);
-          if (duplicates.length > 0) {errors.push(`Duplicate template filenames found: ${duplicates.join(', ')}`);}
+          if (duplicates.length > 0) { errors.push(`Duplicate template filenames found: ${duplicates.join(', ')}`);}
           const ids = config.templates.map(t => t.id).filter(Boolean);
           const duplicateIds = ids.filter((item, index) => ids.indexOf(item) !== index);
-          if (duplicateIds.length > 0) {errors.push(`Duplicate template IDs found: ${duplicateIds.join(', ')}`);}
+          if (duplicateIds.length > 0) { errors.push(`Duplicate template IDs found: ${duplicateIds.join(', ')}`);}
         }
       }
 
@@ -141,7 +141,7 @@
       }
 
       const requiredFields = ['id', 'filename', 'name', 'groups', 'placeholders'];
-      requiredFields.forEach(field => {if (!(field in template)) {errors.push(`Missing required field: ${field}`);}});
+      requiredFields.forEach(field => {if (!(field in template)) { errors.push(`Missing required field: ${field}`);}});
 
       if (template.id !== undefined) {
         if (typeof template.id !== 'string') {
@@ -175,7 +175,7 @@
         } else if (template.groups.length === 0) {
           errors.push('groups array cannot be empty');
         } else {
-          template.groups.forEach((group, index) => {if (typeof group !== 'string') {errors.push(`groups[${index}] must be a string`);}});
+          template.groups.forEach((group, index) => {if (typeof group !== 'string') { errors.push(`groups[${index}] must be a string`);}});
         }
       }
       
@@ -188,7 +188,7 @@
               errors.push(`placeholders["${groupKey}"] must be an array`);
             } else {
               groupPlaceholders.forEach((ph, index) => {
-                if (typeof ph !== 'string') {errors.push(`placeholders["${groupKey}"][${index}] must be a string`);}
+                if (typeof ph !== 'string') { errors.push(`placeholders["${groupKey}"][${index}] must be a string`);}
               });
             }
           }

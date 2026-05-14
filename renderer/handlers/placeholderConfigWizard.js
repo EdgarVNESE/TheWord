@@ -292,12 +292,12 @@
     validateForm() {
       const errors = [];
       for (const [placeholder, config] of this.placeholderConfigs.entries()) {
-        if (!config.label || config.label.trim() === '') {errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);}
-        if (!config.type) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);}
+        if (!config.label || config.label.trim() === '') { errors.push(`Placeholder "{{${placeholder}}}" chưa có label`);}
+        if (!config.type) { errors.push(`Placeholder "{{${placeholder}}}" chưa chọn type`);}
         if ((config.type === 'select' || config.type === 'select-or-textarea') && (!config.options || config.options.length === 0)) {
           errors.push(`Placeholder "{{${placeholder}}}" cần có ít nhất một lựa chọn`);
         }
-        if (!config.schema) {errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);}
+        if (!config.schema) { errors.push(`Placeholder "{{${placeholder}}}" chưa chọn schema`);}
       }
       return {valid: errors.length === 0, errors};
     }

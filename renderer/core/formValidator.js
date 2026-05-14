@@ -233,7 +233,7 @@ function showValidationNotification(errors) {
   const errorsBySubgroup = {};
   errors.forEach(error => {
     const key = error.subgroupLabel || error.subgroup;
-    if (!errorsBySubgroup[key]) {errorsBySubgroup[key] = [];}
+    if (!errorsBySubgroup[key]) { errorsBySubgroup[key] = [];}
     errorsBySubgroup[key].push(error);
   });
   let message = '';

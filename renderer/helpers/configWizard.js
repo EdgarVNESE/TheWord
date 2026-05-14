@@ -304,13 +304,13 @@
         errors.push('Tên template không được chứa HTML tags');
       }
 
-      if (!this.templateEntry.groups || this.templateEntry.groups.length === 0) {errors.push('Phải chọn ít nhất một group');}
+      if (!this.templateEntry.groups || this.templateEntry.groups.length === 0) { errors.push('Phải chọn ít nhất một group');}
       if (this.templateEntry.groups && this.templateEntry.placeholders) {
         const uniqueGroups = [...new Set(this.templateEntry.groups)];
         this.templateEntry.groups = uniqueGroups;
         uniqueGroups.forEach(groupId => {
           const groupSubgroups = this.templateEntry.placeholders[groupId];
-          if (!groupSubgroups || groupSubgroups.length === 0) {errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);}
+          if (!groupSubgroups || groupSubgroups.length === 0) { errors.push(`Group "${groupId}" phải có ít nhất một subgroup`);}
         });
       }
       const allPlaceholders = this._getAllPlaceholders();
