@@ -852,7 +852,10 @@
 
       const closeModal = () => {
         overlay.remove();
-        if (mainModal) {mainModal.style.display = 'block';}
+        // Chỉ hiển thị lại mainModal nếu nó đang tồn tại và đang bị ẩn
+        if (mainModal && mainModal.style.display === 'none') {
+          mainModal.style.display = 'block';
+        }
       };
 
       const createProfile = async () => {
@@ -882,9 +885,11 @@
         try {
           const result = await window.profileManager?.createProfile?.(selectedCommune, profileName || null);
           if (result && result.commune && result.profile) {
-            closeModal();
-            this.loadProfiles();
-            this.renderProfileList();
+            overlay.remove();
+            // Xóa hoàn toàn modal Quản lý hồ sơ khỏi DOM
+            if (window.profileManagerUI) {
+              window.profileManagerUI.destroy();
+            }
             updateProfileIndicator();
             this.refreshSystemAfterProfileChange();
             if (window.notificationManager) {

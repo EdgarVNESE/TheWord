@@ -96,9 +96,9 @@ class MainApp {
 
     modal.querySelector('.profile-selection-btn-create').onclick = () => {
       close();
-      if (window.managementPage && window.managementPage.openProfileManagement) {
+      if (window.profileManagerUI && window.profileManagerUI.showCreateProfileModal) {
         setTimeout(() => {
-          window.managementPage.openProfileManagement();
+          window.profileManagerUI.showCreateProfileModal();
         }, 300);
       }
     };

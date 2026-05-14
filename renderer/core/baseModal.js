@@ -49,7 +49,7 @@
       const baseClass = this.modalClass.replace(/-modal$/, '');
       const closeBtn = this.modal.querySelector(`.${baseClass}-close`);
       if (closeBtn) {
-        this.addEventListener(closeBtn, 'click', () => this.hide());
+        this.addEventListener(closeBtn, 'click', () => this.destroy());
       } else {}
       this.setupCustomEventListeners();
     }
