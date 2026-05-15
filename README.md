@@ -1927,5 +1927,8 @@ ISC License - Xem file LICENSE để biết chi tiết
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
 ---
-
+git checkout origin\main -- logic/placeholder.js logic/xmlUtils.js renderer/config/configLoader.js renderer/core/placeholderAnalyzer.js
+git checkout origin\main -- renderer/handlers/genericFormHandler.js logic/storageAdapter.js main.js renderer/core/dataSuggestion.js 
+git checkout origin\main -- renderer/core/profileManager.js renderer/core/sessionStorageManager.js renderer/handlers/other/dataFiller.js 
+git checkout origin\main -- renderer/handlers/previewHandler.js
 **Made with ❤️ by LuuTung0102**
