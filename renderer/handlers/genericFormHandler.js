@@ -59,7 +59,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   });
   
   resolvedPlaceholders.forEach(ph => {
-    const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)$/);
+    const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)(?:\*|_STAR)?$/);
     if (combinableMatch) {
       const baseField = combinableMatch[1];
       const suffix = combinableMatch[2];
@@ -109,6 +109,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
     if (!match) return true;
     const baseName = match[1];
+    const suffix = match[2];
     if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) {return true;}
     if (baseName.endsWith('TXT')) {
       const baseFieldName = baseName.slice(0, -3);
@@ -120,6 +121,13 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
       }
       return false;
+    }
+    const combinableBase = baseName.match(/^(Noi_tt|Dchi_dat)(?:_(?:c|m))?$/);
+    if (combinableBase && suffix) {
+      return true;
+    }
+    if (baseName === 'Noi_tt' || baseName === 'Dchi_dat') {
+      return true;
     }
     if (config.fieldSchemas) {
       for (const schema of Object.values(config.fieldSchemas)) {

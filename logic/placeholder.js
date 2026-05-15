@@ -15,9 +15,25 @@ function getPlaceholders(filePath) {
     const placeholders = [];
     while ((match = regex.exec(cleanText)) !== null) {
       let ph = match[1].trim();
+      if (!ph) continue;
+
+      const starCombinableMatch = ph.match(/^((?:Noi_tt|Dchi_dat))(\d+)\*$/);
+      if (starCombinableMatch) {
+        const normalized = `${starCombinableMatch[1]}${starCombinableMatch[2]}`;
+        placeholders.push(normalized);
+        continue;
+      }
+
+      const combinableMatch = ph.match(/^((?:Noi_tt|Dchi_dat))(\d+)\*?$/);
+      if (combinableMatch) {
+        const normalized = `${combinableMatch[1]}${combinableMatch[2]}`;
+        placeholders.push(normalized);
+        continue;
+      }
+
       if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*\*?$/.test(ph))) {
-        ph = ph.replace(/\*$/, '');
-        placeholders.push(ph);
+        const normalized = ph.replace(/\*$/, '');
+        placeholders.push(normalized);
       }
     }
     return [...new Set(placeholders)];

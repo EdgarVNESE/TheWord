@@ -53,10 +53,12 @@ async function loadFolderConfig(folderPath, forceReload = false) {
         });
       });
     }
+    if (typeof window !== 'undefined') {
+      window._lastLoadedFolderConfig = mergedConfig;
+    }
     configCache[decodedFolderPath] = mergedConfig;
     return mergedConfig;
   } catch (error) {
-    console.error('Error loading config:', error);
     return null;
   }
 }
@@ -169,7 +171,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
 
     sortedPlaceholders.forEach(placeholder => {
       if (mapping[placeholder]) return;
-      const combinableFieldsPattern = /^(Noi_tt|Dchi_dat)(\d*)$/;
+      const combinableFieldsPattern = /^(Noi_tt|Dchi_dat)(\d*)(?:\*|_STAR)?$/;
       const combinableMatch = placeholder.match(combinableFieldsPattern);
       if (combinableMatch) {
         const baseField = combinableMatch[1];

@@ -75,6 +75,8 @@
       if (match) {return { baseName: match[1], suffix: match[2] };}
       return { baseName: baseWithSuffix, suffix: null };
     }
+    const combinableMatch = placeholder.match(/^((?:Noi_tt|Dchi_dat))(\d+)$/);
+    if (combinableMatch) {return { baseName: combinableMatch[1], suffix: combinableMatch[2] };}
     const match = placeholder.match(/^([A-Za-z_]+?)(\d+)$/);
     if (match) {return { baseName: match[1], suffix: match[2] };}
     return { baseName: placeholder, suffix: null };

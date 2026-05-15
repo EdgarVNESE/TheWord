@@ -18,7 +18,13 @@ const xmlUtils = {
             return '';
         });
         result = result.replace(/\}\}+}/g, '}}');
-        result = result.replace(/\{\{[^a-zA-Z_][^}]*\}\}/g, '');
+        result = result.replace(/\{\{[^a-zA-Z_][^}]*\}\}/g, (match) => {
+            const content = match.replace(/[{}]/g, '').trim();
+            if (content && /^((?:Noi_tt|Dchi_dat))\d+\*$/.test(content)) {
+                return `{{${content}}}`;
+            }
+            return '';
+        });
         result = result.replace(/\{\{[^}]*\s+[^}]*\}\}/g, (match) => {
             const content = match.replace(/[{}]/g, '').trim();
             if (content && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(content)) {return `{{${content}}}`;}
