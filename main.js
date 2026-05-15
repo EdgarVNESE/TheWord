@@ -965,13 +965,7 @@ ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) =>
 
 ipcMain.handle("reload-session-data", async (event) => {
   try {
-    if (!storageAdapter) {initializeStorage();}
-    const currentProfile = storageAdapter.getCurrentProfile();
-    if (currentProfile && currentProfile.commune && currentProfile.profile) {
-      const profileData = await storageAdapter.getProfileData(currentProfile.commune, currentProfile.profile);
-      return { success: true, data: profileData };
-    }
-    return { success: true, data: {} };
+    return { success: true };
   } catch (error) {
     console.error('❌ Error in reload-session-data handler:', error);
     return { success: false, error: error.message };
