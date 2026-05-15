@@ -874,6 +874,14 @@
         const success = window.profileManager.selectProfile(commune, profileName);
         if (success) {
           this.syncUiAfterProfileSelected();
+          requestAnimationFrame(() => {
+            const selectedCard = document.querySelector(
+              `.profile-item-card.selected[data-commune="${commune}"][data-profile-name="${profileName}"]`
+            );
+            if (selectedCard && typeof selectedCard.scrollIntoView === 'function') {
+              selectedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          });
           showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);
         } else {
           showError("Không thể chọn hồ sơ này");
@@ -1361,9 +1369,19 @@
               setTimeout(async () => {
                 ExcelLoadingModal.hide();
                 showSuccess(`Đã nhập thành công!\n\nTổng: ${result.totalProfiles} hồ sơ\nThành công: ${result.imported}\nBỏ qua: ${result.skipped}`);
-                this.loadProfiles();
-                this.renderProfileList();
-                if (window.updateProfileIndicator) {window.updateProfileIndicator();}
+                requestAnimationFrame(() => {
+                  this.loadProfiles();
+                  this.renderProfileList();
+                  if (window.updateProfileIndicator) {window.updateProfileIndicator();}
+                  requestAnimationFrame(() => {
+                    const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+                    if (!currentProfile) return;
+                    const selectedCard = document.querySelector(`.profile-item-card.selected[data-commune="${currentProfile.commune}"][data-profile-name="${currentProfile.profile}"]`);
+                    if (selectedCard && typeof selectedCard.scrollIntoView === 'function') {
+                      selectedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  });
+                });
               }, 500);
             } else {
               ExcelLoadingModal.hide();

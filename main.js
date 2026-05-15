@@ -1996,6 +1996,7 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
       mergedData[finalFieldName] = fieldValue;
     });
   });
+  
   return { allFields, mergedData };
 }
 

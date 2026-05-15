@@ -1566,12 +1566,8 @@ function processFormDataForExport(data, phMapping = {}) {
     landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
   } catch (e) {}
   
-  delete processedData.Dia_Chi;
-  delete processedData.Ngay_Xnhan;
   delete processedData.Ngay_Full;
   Object.keys(processedData).forEach(key => {
-    if (key.match(/^Dia_Chi\d+$/)) delete processedData[key];
-    if (key.match(/^Ngay_Xnhan\d+$/)) delete processedData[key];
     if (key.match(/^Ngay_Full\d+$/)) delete processedData[key];
   });
   
