@@ -101,6 +101,18 @@ class PreviewHandler {
     await this.executeExport(exportData);
   }
 
+  _subgroupHasExportedFormData(subgroupId, formData, phMapping) {
+    if (!subgroupId || !formData || !phMapping) return false;
+    for (const [key, def] of Object.entries(phMapping)) {
+      if (!def || def.subgroup !== subgroupId) continue;
+      const val = formData[key];
+      if (val === undefined || val === null) continue;
+      if (typeof val === 'string' && val.trim() === '') continue;
+      return true;
+    }
+    return false;
+  }
+
   async executeExport(exportData) {    try {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
@@ -134,8 +146,8 @@ class PreviewHandler {
             if (profileData && Object.keys(profileData).length > 0) {
               const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
               const folderPath = `${templatesRoot}\\${exportData.folderPath.replace(/\//g, '\\')}`;
-              const filePath = `${folderPath}\\${exportData.fileName}`;
-              const placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
+              const templateFilePath = `${folderPath}\\${exportData.fileName}`;
+              const placeholders = await window.ipcRenderer.invoke('get-placeholders', templateFilePath);
               const config = await window.loadFolderConfig(folderPath);
               const personalInfoFields = new Set();
               const landInfoFields = new Set();
@@ -293,9 +305,14 @@ class PreviewHandler {
                 });
               }
               const groupMappings = {};
-              const visibleSubgroups = window.visibleSubgroups || new Set();
+              const fromExportOpts = exportData.options?.visibleSubgroups;
+              const visibleSubgroups = (Array.isArray(fromExportOpts) && fromExportOpts.length > 0)
+                ? new Set(fromExportOpts)
+                : (window.visibleSubgroups || new Set());
+              const phMapping = exportData.options?.phMapping || window.stateManager?.getRenderDataStructures()?.phMapping || {};
               const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
-              const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};           
+              const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
+              const exportFormData = exportData.formData || {};
               visibleSubgroups.forEach(subgroupId => {
                 if (localStorageSubgroups.has(subgroupId.toLowerCase())) {return;}
                 if (!usedGroupPrefixes.has(subgroupId)) {return;}
@@ -347,19 +364,17 @@ class PreviewHandler {
                   }
                 }
                 
-                if (matchedGroupKey) {
+                if (matchedGroupKey && this._subgroupHasExportedFormData(subgroupId, exportFormData, phMapping)) {
                   groupMappings[subgroupId] = matchedGroupKey;
                 }
               });
 
-              if (Object.keys(groupMappings).length > 0) {
-                window.profileManager.trackWordFileUsage(
-                  profileId.commune,
-                  profileId.profile,
-                  exportData.fileName,
-                  groupMappings
-                );
-              }
+              await window.profileManager.trackWordFileUsage(
+                profileId.commune,
+                profileId.profile,
+                exportData.fileName,
+                groupMappings
+              );
               
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);

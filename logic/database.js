@@ -466,47 +466,25 @@ class TheWordDatabase {
     syncWordFileMappings(communeName, profileName, wordFilesData) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-        const existingStmt = this.db.prepare(`
-            SELECT id, word_file, placeholder, group_key
-            FROM word_files_mapping
-            WHERE profile_id = ?
-        `);
-        const existingMappings = existingStmt.all(profile.id);
-        const existingMap = new Map();
-        existingMappings.forEach(row => {
-            const key = `${row.word_file}|${row.placeholder}`;
-            existingMap.set(key, { id: row.id, group_key: row.group_key });
-        });
+        const txn = this.db.transaction(() => {
+            const deleteByFileStmt = this.db.prepare(`
+                DELETE FROM word_files_mapping
+                WHERE profile_id = ? AND word_file = ?
+            `);
+            const insertStmt = this.db.prepare(`
+                INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+                VALUES (?, ?, ?, ?)
+            `);
 
-        const newMappingsSet = new Set();
-        const updateStmt = this.db.prepare(`
-            UPDATE word_files_mapping 
-            SET group_key = ?
-            WHERE id = ?
-        `);
-        const insertStmt = this.db.prepare(`
-            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
-            VALUES (?, ?, ?, ?)
-        `);
-
-        for (const [wordFile, placeholders] of Object.entries(wordFilesData)) {
-            for (const [placeholder, groupKey] of Object.entries(placeholders)) {
-                const key = `${wordFile}|${placeholder}`;
-                newMappingsSet.add(key);
-                const existing = existingMap.get(key);
-                if (existing) {
-                    if (existing.group_key !== groupKey) {updateStmt.run(groupKey, existing.id);}
-                } else {
+            for (const [wordFile, placeholders] of Object.entries(wordFilesData || {})) {
+                deleteByFileStmt.run(profile.id, wordFile);
+                for (const [placeholder, groupKey] of Object.entries(placeholders || {})) {
                     insertStmt.run(profile.id, wordFile, placeholder, groupKey);
                 }
             }
-        }
-
-        const deleteStmt = this.db.prepare('DELETE FROM word_files_mapping WHERE id = ?');
-        existingMappings.forEach(row => {
-            const key = `${row.word_file}|${row.placeholder}`;
-            if (!newMappingsSet.has(key)) { deleteStmt.run(row.id);}
         });
+        txn();
+        this.reindexWordFilesMapping();
     }
     optimizeWordFileMappingIds() { return this.optimizeWordFileMappingIdsWithRetry();}
     optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {

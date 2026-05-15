@@ -1112,6 +1112,17 @@ ipcMain.handle("profile-exists", async (event, commune, profileName) => {
   }
 });
 
+ipcMain.handle("sync-word-file-mappings", async (event, commune, profileName, wordFiles) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.syncWordFileMappings(commune, profileName, wordFiles);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in sync-word-file-mappings:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("optimize-word-file-mapping-ids", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}

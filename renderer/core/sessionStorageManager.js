@@ -532,9 +532,7 @@
       Object.keys(formData).forEach(key => {
         if (key.endsWith('TXT')) return;
         if (key.endsWith('Text') || key.endsWith('_Text')) return;
-        if (key === 'Dia_chi' || key.match(/^Dia_chi\d+$/)) return;
         if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
-        if (key === 'Ngay_Xnhan' || key.match(/^Ngay_Xnhan\d+$/)) return;
         const fieldDef = phMapping[key];
         if (fieldDef && (fieldDef.hidden === true || fieldDef.hidden === "true")) return;
         filteredFormData[key] = formData[key];

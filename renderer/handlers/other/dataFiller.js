@@ -146,10 +146,19 @@ function fillFormWithMenData(groupData, targetSuffix) {
       }
       
       if (element.classList.contains('date-picker')) {
-        const isYearOnly = /^\d{4}$/.test(cleanValue);
+        const cv = String(cleanValue ?? '').trim();
+        const isYearOnly = /^\d{4}$/.test(cv);
         if (isYearOnly && element._flatpickr) {
           element._flatpickr.destroy();
           delete element._flatpickr;
+        } else if (!isYearOnly) {
+          const dm = cv.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+          if (dm && element._flatpickr) {
+            const d = new Date(parseInt(dm[3], 10), parseInt(dm[2], 10) - 1, parseInt(dm[1], 10));
+            if (!isNaN(d.getTime())) {
+              element._flatpickr.setDate(d, false);
+            }
+          }
         }
       }
 

@@ -334,6 +334,17 @@ class StorageAdapter {
         }
     }
 
+    async syncWordFileMappings(communeName, profileName, wordFiles = {}) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            this.db.syncWordFileMappings(communeName, profileName, wordFiles || {});
+            return { success: true };
+        } catch (error) {
+            console.error('❌ Error syncing word file mappings:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
     async optimizeWordFileMappingIds() {
         try {
             if (!this.db) { throw new Error('Database not initialized');}

@@ -681,9 +681,6 @@ function setupReuseDataListeners() {
             const fields = subgroupContainer.querySelectorAll('[data-ph]');
             fields.forEach(field => {
               const fieldType = field.getAttribute('data-type');
-              if (window.FormHelpers.shouldSkipField(fieldType) && fieldType !== 'land_price_ref') {
-                return;
-              }
 
               if (fieldType === 'land_price_ref') {
                 field.value = '';
@@ -696,16 +693,51 @@ function setupReuseDataListeners() {
                 }
                 return;
               }
-              
+
               if (fieldType === 'price_land') {
                 field.value = '';
                 const displayContainer = document.getElementById(`${field.id}_display`);
                 if (displayContainer) {
                   displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
                 }
+                field.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
-              
+
+              if (fieldType === 'land_type') {
+                field.value = '';
+                const wrap = field.closest('.field-wrapper');
+                const dd = wrap ? wrap.querySelector('.land-type-dropdown') : document.getElementById(`${field.id}_dropdown`);
+                if (dd) {dd.style.display = 'none';}
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+              }
+
+              if (fieldType === 'land_type_size' || fieldType === 'land_type_detail') {
+                field.value = '';
+                const container = field.id ? document.getElementById(`${field.id}_container`) : null;
+                const inSubgroup = container && subgroupContainer.contains(container);
+                if (inSubgroup && typeof container.reloadLandTypeDetailValue === 'function') {
+                  container.reloadLandTypeDetailValue();
+                } else if (inSubgroup && typeof container.reloadLandTypeSizeValue === 'function') {
+                  container.reloadLandTypeSizeValue();
+                } else {
+                  const tags = field.id ? document.getElementById(`${field.id}_tags`) : null;
+                  if (tags) {tags.innerHTML = '';}
+                  [`${field.id}_type`, `${field.id}_location`, `${field.id}_area`].forEach(sid => {
+                    const el = sid ? document.getElementById(sid) : null;
+                    if (el) {el.value = '';}
+                  });
+                }
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+              }
+
+              if (window.FormHelpers.shouldSkipField(fieldType)) {
+                return;
+              }
+
               if (fieldType === 'multi-date') {
                 field.value = '[]';
                 const chipsContainer = document.getElementById(`${field.id}_chips`);
@@ -743,6 +775,13 @@ function setupReuseDataListeners() {
               const buttons = buttonContainer.querySelectorAll('.person-btn');
               buttons.forEach(btn => btn.classList.remove('active'));
             });
+          }
+          if (window.stateManager?.state) {
+            window.stateManager.state.reusedGroups.delete(targetSubgroup);
+            window.stateManager.state.reusedGroupSources.delete(targetSubgroup);
+          }
+          if (window.subgroupToSavedGroupKeyMap) {
+            window.subgroupToSavedGroupKeyMap.delete(targetSubgroup);
           }
         }
         return;

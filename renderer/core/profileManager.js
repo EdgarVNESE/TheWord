@@ -130,13 +130,17 @@
       if (!metadata[commune]) {metadata[commune] = {};}
       if (isNewProfile || !metadata[commune][profileName]) {
         metadata[commune][profileName] = {createdAt: Date.now(), lastUsed: Date.now(), wordFiles: {}};
-      } else {
-        if (wordFileName) {
-          if (!metadata[commune][profileName].wordFiles) {metadata[commune][profileName].wordFiles = {};}
-          if (!metadata[commune][profileName].wordFiles[wordFileName]) {metadata[commune][profileName].wordFiles[wordFileName] = {};}
-          if (groupMappings) {metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;}
+      }
+
+      if (wordFileName) {
+        if (!metadata[commune][profileName].wordFiles) {metadata[commune][profileName].wordFiles = {};}
+        if (groupMappings) {
+          metadata[commune][profileName].wordFiles[wordFileName] = groupMappings;
+        } else if (!metadata[commune][profileName].wordFiles[wordFileName]) {
+          metadata[commune][profileName].wordFiles[wordFileName] = {};
         }
       }
+
       metadataCache = metadata;
       window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
     } catch (error) {
@@ -332,9 +336,15 @@
     return true;
   }
 
-  function trackWordFileUsage(commune, profileName, wordFileName, groupMappings = null) {
+  async function trackWordFileUsage(commune, profileName, wordFileName, groupMappings = null) {
     try {
       updateProfileMetadata(commune, profileName, false, wordFileName, groupMappings);
+      const payload = groupMappings || {};
+      if (window.ipcRenderer) {
+        await window.ipcRenderer.invoke('sync-word-file-mappings', commune, profileName, {
+          [wordFileName]: payload
+        });
+      }
       if (window.clearBCNBNCNCache) {window.clearBCNBNCNCache();}
     } catch (error) {
       console.error('❌ Error tracking file Word:', error);
