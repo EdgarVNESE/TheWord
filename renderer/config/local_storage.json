@@ -10,7 +10,7 @@
         "CCCD": "051.085.017.813",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "24/11/2023",
-        "SDT":"",
+        "SDT": "",
         "Noi_tt_m": "thôn Ea Sô 1, xã Ea Knốp, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
       }
@@ -25,7 +25,7 @@
         "CCCD": "066.192.004.803",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "24/11/2023",
-        "SDT":"",
+        "SDT": "",
         "Noi_tt_m": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
       }
@@ -40,9 +40,24 @@
         "CCCD": "066.193.013.570",
         "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
         "Ngay_cap": "27/12/2021",
-        "SDT":"",
+        "SDT": "",
         "Noi_tt_m": "thôn 2, xã Ea Knốp, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
+      }
+    },
+    {
+      "id": "PERSON4",
+      "name": "NV 4",
+      "data": {
+        "GT": "Bà",
+        "Name": "NGUYỄN THỊ HOÀI THU",
+        "Date": "01/04/1994",
+        "CCCD": "066.194.008.717",
+        "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
+        "Ngay_cap": "12/08/2021",
+        "SDT": "0364.619.471",
+        "Noi_tt_m": "thôn 8 Ea Đar, xã Ea Kar, tỉnh Đăk Lăk",
+        "Cong_tac": "Công Ty TNHH BBCONS Chi nhánh Tây Nguyên, Địa chỉ thôn 10 Ea Đar, xã Ea Kar, tỉnh Đăk Lăk"
       }
     }
   ]
