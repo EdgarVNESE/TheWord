@@ -11,8 +11,6 @@
 - [Kiến Trúc Hệ Thống](#-kiến-trúc-hệ-thống)
 - [Công Nghệ](#-công-nghệ)
 
----
-
 ## 🆕 Tính Năng Mới (v6.9)
 
 ### 1. Placeholder Config Wizard - Tự động cấu hình Placeholder mới 🔍
@@ -27,7 +25,7 @@
 - **Không cho phép lưu nếu thiếu thông tin**: Đảm bảo config luôn đầy đủ
 
 **Quy trình sử dụng:**
-```
+
 1. Upload file Word mới vào hệ thống
    ↓
 2. Hệ thống tự động quét và phát hiện placeholder
@@ -44,7 +42,6 @@
 5. Click "Lưu" → Hệ thống tự động cập nhật config.json
    ↓
 6. Tiếp tục với wizard cấu hình template thông thường
-```
 
 **Thông tin cần cấu hình:**
 
@@ -73,16 +70,15 @@
 - **Tính toán tự động**: Tự động tính giá dựa trên diện tích và đơn giá
 - **Import/Export**: Backup và restore dữ liệu bảng giá
 - **Validation**: Kiểm tra dữ liệu đầu vào chặt chẽ
-```
+
 **Cách sử dụng:**
-```
+
 1. Click nút "📊" ở header (bên cạnh nút Help)
 2. Modal "Quản lý Bảng giá đất" hiện ra
 3. Thêm/Sửa/Xóa bảng giá
 4. Tìm kiếm theo địa chỉ, loại đất, giá
 5. Tính toán tự động: Diện tích × Đơn giá = Tổng giá
 6. Export/Import để backup dữ liệu
-```
 
 **Lợi ích:**
 - 📊 Quản lý tập trung: Tất cả bảng giá ở một nơi
@@ -100,14 +96,6 @@
 - **Flexible**: Bất kỳ field nào có type `compass` hoặc `area-input` đều được xử lý
 - **Backward compatible**: Vẫn hỗ trợ regex pattern cũ (S, SV, DT)
 
-**Ví dụ:**
-```javascript
-// Config: { "name": "NewArea", "type": "compass" }
-// Input: { NewArea: "100" }
-// Output trong Word: { NewArea: "100m²" }
-```
-
----
 
 ## 🆕 Tính Năng Mới (v6.8)
 ## 🎯 Tổng Quan
@@ -118,9 +106,9 @@
 - **Xuất văn bản tự động**: Tạo file Word từ template với dữ liệu đã điền, nhanh chóng và chính xác
 
 ### Quy Trình Làm Việc
-```
+
 Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng dữ liệu → Xuất Văn Bản ✅
-```
+
 ### 100% Offline
 - Không cần internet sau khi cài đặt
 - Dữ liệu lưu trữ local
@@ -129,7 +117,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Chỉ hỗ trợ định dạng .docx** (Word 2007+)
 - **File .doc (Word 97-2003) KHÔNG hoạt động**
 - Xem [Hỗ Trợ Định Dạng File](#-hỗ-trợ-định-dạng-file) để biết cách chuyển đổi
----
 ## ✨ Tính Năng Chính
 ### 📝 Tạo Form Thông Minh
 - **Tự động tạo form** từ placeholder trong template
@@ -220,7 +207,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Regex constants** để validation nhất quán
 - **Xử lý đặc biệt** cho trường địa chỉ (4 cấp dropdown)
 - **Validation HTSD**: Kiểm tra printMode và value
----
 ## 🆕 Tính Năng Mới (v6.8)
 
 ### 1. Preview Văn Bản Trong Hệ Thống 👁️
@@ -237,14 +223,14 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Auto cleanup**: Tự động xóa file preview sau khi hoàn tất
 
 **Quy trình sử dụng:**
-```
+
 1. Điền form như bình thường
 2. Bấm "XUẤT WORD" → Hiện modal preview với nội dung văn bản
 3. Xem preview trực tiếp trong app (scroll để đọc toàn bộ)
 4. Nếu cần kiểm tra kỹ → Bấm "Mở trong Word"
 5. Nếu OK → Bấm "Xác nhận xuất file"
 6. Nếu cần sửa → Bấm "Đóng" và chỉnh sửa form
-```
+
 
 **Lợi ích:**
 - ⚡ Nhanh hơn 10x so với mở Word
@@ -265,7 +251,6 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - File preview tự động cleanup, không chiếm dung lượng
 - Preview hoạt động hoàn toàn offline
 
----
 ## 🆕 Tính Năng Mới (v6.7)
 
 ### 1. License Activation System 🔐
@@ -281,17 +266,16 @@ Chọn Folder Template → Chọn File .docx → Điền Form / Tái sử dụng
 - **Status Tracking**: Theo dõi trạng thái pending/active/revoked
 
 **Quy trình kích hoạt:**
-```
+
 1. User chạy installer → Nhập mã máy
 2. Bấm "Gửi mã máy" → API lưu vào Google Sheet (status: pending)
 3. Admin vào Google Sheet → Active machine → Tạo key
 4. Admin gửi key cho user (qua email/chat)
 5. User nhập key → Bấm "Kiểm tra" → API verify
 6. Nếu hợp lệ → Cài đặt thành công ✅
-```
 
 **Cách hoạt động:**
-```
+
 Installer Page:
 ├─ Bước 1: Mã máy của bạn
 │  ├─ Hiển thị Machine ID (16 ký tự)
@@ -301,7 +285,6 @@ Installer Page:
 └─ Bước 2: Nhập mã kích hoạt
    ├─ Input field cho activation key
    └─ Nút "Kiểm tra" → API verify → Enable Next button
-```
 
 **API Endpoints (Google Apps Script):**
 - `?action=register&machine_id=XXX` → Trả về: pending/active/revoked
@@ -341,9 +324,8 @@ Installer Page:
 - **Error handling**: Thông báo lỗi tiếng Việt nếu file không hợp lệ hoặc bị hỏng
 - **Customizable key**: Có thể tùy chỉnh `ENCRYPTION_KEY` trong `main.js`
 
-```
 **Cách hoạt động:**
-```
+
 Export:
 1. Đọc dữ liệu JSON từ storage
 2. Mã hóa bằng AES-256-CBC với IV ngẫu nhiên
@@ -353,20 +335,15 @@ Import:
 1. Đọc file .twdata
 2. Giải mã dữ liệu
 3. Validate JSON và lưu vào storage
-```
 
 **Lợi ích:**
 - Bảo vệ thông tin khách hàng khi backup hoặc chia sẻ
 - Không ai có thể đọc nội dung file export
 - Tương thích ngược: File cũ vẫn import được (nếu chưa mã hóa)
 
----
 ## 🆕 Tính Năng Mới (v6.6)
-
 ### 1. Tối Ưu Cấu Trúc Lưu Trữ ⭐
-
 **Vấn đề giải quyết:** Khi update app, user bị mất config mới hoặc mất data đã customize
-
 **Thay đổi cấu trúc:**
 
 | Folder/File | Vị trí | Update behavior |
@@ -394,7 +371,6 @@ Import:
 - **Format preservation**: Giữ đúng format JSON (compact arrays, proper indentation)
 
 **Logic merge:**
-```
 Cài đặt lần đầu (folder templates trống):
 └─ Copy toàn bộ templates/ từ resources
    ├─ Tất cả file .docx
@@ -406,10 +382,9 @@ Update version mới (folder templates đã có):
     ├─ Merge config.json (thêm fields mới, giữ data cũ)
     ├─ Copy file .docx MỚI (chưa có trong folder user)
     └─ KHÔNG ghi đè file .docx user đã sửa
-```
+
 
 **Ví dụ update .docx:**
-```
 User có: file1.docx, file2.docx (đã sửa)
 Version mới: file1.docx, file2.docx, file3.docx, file4.docx
 
@@ -418,54 +393,6 @@ Kết quả:
 ├─ file2.docx → Giữ nguyên (user đã sửa)
 ├─ file3.docx → Copy mới ✅
 └─ file4.docx → Copy mới ✅
-```
-
-**Ví dụ merge config:**
-```javascript
-// Config cũ (user đang dùng)
-{
-  "templates": [
-    { "id": "hd-thue", "name": "Thuế" },
-    { "id": "custom", "name": "User thêm" }  // User tự thêm
-  ],
-  "fieldSchemas": {
-    "PersonalInfo": {
-      "fields": [{ "name": "Name", "label": "Tên" }]
-    }
-  }
-}
-
-// Config mới (version mới)
-{
-  "templates": [
-    { "id": "hd-thue", "name": "Thuế", "newField": true }
-  ],
-  "fieldSchemas": {
-    "PersonalInfo": {
-      "fields": [
-        { "name": "Name", "label": "Tên" },
-        { "name": "Phone", "label": "SĐT" }  // Field mới
-      ]
-    }
-  }
-}
-
-// Kết quả sau merge
-{
-  "templates": [
-    { "id": "hd-thue", "name": "Thuế", "newField": true },  // Merged
-    { "id": "custom", "name": "User thêm" }  // Giữ nguyên
-  ],
-  "fieldSchemas": {
-    "PersonalInfo": {
-      "fields": [
-        { "name": "Name", "label": "Tên" },
-        { "name": "Phone", "label": "SĐT" }  // Thêm mới
-      ]
-    }
-  }
-}
-```
 
 **Lợi ích:**
 - User không mất data khi update
@@ -475,7 +402,6 @@ Kết quả:
 - Format config đẹp, dễ đọc
 
 ### 3. Optimized UI Components 🎨
-
 **Cải tiến giao diện:**
 - **Modal "Cấu hình Template"**: Thu nhỏ nội dung bên trong, dễ nhìn hơn
 - **Modal "Quản lý File Word"**: 
@@ -483,11 +409,8 @@ Kết quả:
   - File list thu nhỏ, gọn gàng hơn
   - Icon và text size tối ưu
 - **Nơi cấp CCCD**: Đổi từ "Công an T. Đắk Lắk" → "Bộ công an"
-
 ### 4. Textbox Auto-Remove 📦
-
 **Vấn đề giải quyết:** Khi không điền subgroup, textbox trong Word template báo lỗi thay vì tự động xóa
-
 **Tính năng:**
 - **Auto-detect textbox**: Tự động phát hiện textbox (`<mc:AlternateContent>`) chứa placeholder
 - **Smart removal**: Xóa toàn bộ textbox khi subgroup không được điền
@@ -495,11 +418,10 @@ Kết quả:
 - **Consistent behavior**: Hoạt động giống như paragraph và table row
 
 **Logic hoạt động:**
-```
+
 Textbox có placeholder {{Name1}}
 ├─ Subgroup MEN1 visible → Giữ textbox, điền dữ liệu
 └─ Subgroup MEN1 không visible → Xóa toàn bộ textbox
-```
 
 ### 5. Code Refactoring 🛠️
 
@@ -508,8 +430,6 @@ Textbox có placeholder {{Name1}}
 - **Global formatConfig function**: Dùng chung cho merge và write config
 - **Cleaner main.js**: Loại bỏ code duplicate
 - **Better separation**: Tách rõ logic cho templates, config, và user data
-
----
 ## 🆕 Tính Năng Mới (v6.5)
 ### 1. OCR Scanner - Quét CCCD Tự Động ⭐
 **Vấn đề giải quyết:** Nhập thông tin từ CCCD thủ công mất thời gian và dễ sai
@@ -535,16 +455,14 @@ Textbox có placeholder {{Name1}}
   - Padding trắng 20px để OCR engine xử lý tốt hơn
 - **Universal support**: Nút quét xuất hiện cho tất cả PersonalInfo subgroups
 - **Editable results**: Cho phép kiểm tra và chỉnh sửa trước khi áp dụng
-```
 **Cách sử dụng:**
-```
 1. Click nút "📷 Quét CCCD" bên cạnh subgroup (MEN1, MEN2, WOMAN...)
 2. Chọn 2 ảnh CCCD (mặt trước và mặt sau)
 3. Đợi xử lý OCR (5-10 giây cho 2 ảnh)
 4. Kiểm tra kết quả trong modal
 5. Chỉnh sửa nếu cần
 6. Click "Áp dụng vào form"
-```
+
 **Kết quả nhận diện:**
 - ✅ Số CCCD (12 số hoặc 9 số) - độ chính xác cao với whitelist
 - ✅ Họ tên (từ text thường, nhận diện dấu tiếng Việt chính xác)
@@ -620,7 +538,7 @@ Textbox có placeholder {{Name1}}
 - Không bị select nhầm text khi click
 - Trải nghiệm người dùng mượt mà
 - Dark mode hoàn chỉnh cho tất cả components
----
+
 ## 🆕 Tính Năng v6.4
 ### 1. Area Input System (Trường Diện Tích Đất Trồng)
 **Vấn đề giải quyết:** Cần nhập diện tích đất trồng với gợi ý từ dữ liệu loại đất
@@ -632,15 +550,15 @@ Textbox có placeholder {{Name1}}
 - **Multi-field support**: SV, SV2, SV3... mỗi field có gợi ý riêng
 - **Template-aware**: Hoạt động cả khi template không có Loai_Dat_F/D fields
 - **Session fallback**: Lấy từ session storage khi template thiếu fields
-```
+
 **Cách sử dụng:**
-```
+
 1. Thêm placeholder {{SV}} vào template Word
 2. Form tự động tạo area-input field
 3. Click vào field để xem dropdown gợi ý
 4. Chọn từ dropdown hoặc nhập thủ công
 5. Khi "Tái data", dropdown không tự động hiện (chỉ khi click)
-```
+
 **Logic hoạt động:**
 - **Có Loai_Dat_F/D trong template**: Lấy trực tiếp từ input fields
 - **Không có trong template**: Tìm trong session storage dựa trên QSH, TDS, TBD
@@ -663,14 +581,14 @@ Textbox có placeholder {{Name1}}
 - **Smaller dropdown text**: Font-size 13px cho area suggestions
 - **Spellcheck disabled**: Tắt gạch đỏ spell checker cho tất cả inputs
 **Cải thiện:**
-```
+
 Trước: Viền 1px, màu nhạt, khó nhìn
 Sau:  Viền 1.5px, màu đậm, rõ ràng
 Trước: Font-weight 600, gạch ngang dưới tiêu đề
 Sau:  Font-weight 700, không gạch ngang
 Trước: Spell checker gạch đỏ "xã", "Ea"
 Sau:  Không có gạch đỏ (spellcheck="false")
-```
+
 **Lợi ích:**
 - Dễ phân biệt các fields
 - Giảm mỏi mắt khi làm việc lâu
@@ -690,7 +608,7 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - Dark mode hoàn chỉnh cho tất cả UI
 - Nhất quán về màu sắc và contrast
 - Trải nghiệm tốt hơn khi làm việc ban đêm
----
+
 ## 🆕 Tính Năng v6.3
 ### 1. Dark Mode (Chế Độ Tối)
 **Vấn đề giải quyết:** Mỏi mắt khi làm việc lâu trong môi trường thiếu ánh sáng
@@ -701,13 +619,13 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Comprehensive support**: Tất cả component đều có dark mode
 - **Better contrast**: Text và input fields dễ đọc hơn
 - **Bolder fonts**: Chữ đậm hơn cho cả light và dark mode
-```
+
 **Cách sử dụng:**
-```
+
 1. Click nút 🌙/☀️ ở header (bên cạnh "Bộ hồ sơ")
 2. Theme tự động chuyển đổi
 3. Preference được lưu và áp dụng lại khi mở app
-```
+
 **Lợi ích:**
 - Giảm mỏi mắt khi làm việc lâu
 - Phù hợp môi trường tối (ban đêm)
@@ -722,14 +640,13 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Ctrl + N**: Tạo profile mới
 - **Ctrl + F**: Chuyển profile
 
-```
 **Cách hoạt động:**
-```
+
 1. Nhấn tổ hợp phím
 2. Hệ thống tự động kiểm tra điều kiện
 3. Thực hiện thao tác hoặc hiện thông báo lỗi
 4. Ctrl + P và Ctrl + S hoạt động ngay cả khi đang nhập liệu
-```
+
 **Lợi ích:**
 - Tăng tốc độ làm việc
 - Giảm thao tác chuột
@@ -745,14 +662,13 @@ Sau:  Không có gạch đỏ (spellcheck="false")
   - 👥 **USER UQ**: Quản lý dữ liệu người dùng ủy quyền
   - 💾 **Quản lý dữ liệu**: Import/Export session storage
 
-
 **Cách sử dụng:**
-```
+
 1. Click nút "⚙️ Quản lý" ở header
 2. Chọn module cần sử dụng
 3. Thực hiện các thao tác quản lý
 4. Đóng modal để quay lại làm việc
-```
+
 **Lợi ích:**
 - Truy cập nhanh tất cả chức năng quản lý
 - Giao diện trực quan với card-based design
@@ -765,15 +681,15 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Profile metadata**: Tracking lastUsed, createdAt
 - **Auto-select**: Tự động chọn profile gần nhất khi khởi động
 - **Profile indicator**: Hiển thị profile đang active ở header
-```
+
 **Cách sử dụng:**
-```
+
 1. Mở "⚙️ Quản lý" → "📁 Quản lý hồ sơ"
 2. Tạo profile mới với tên mô tả
 3. Chọn profile để làm việc
 4. Tất cả dữ liệu session được lưu riêng cho profile đó
 5. Chuyển profile bất cứ lúc nào
-```
+
 **Lợi ích:**
 - Làm việc với nhiều khách hàng/dự án độc lập
 - Không lo dữ liệu bị lẫn lộn
@@ -786,19 +702,18 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Import/Export**: Dễ dàng backup và restore dữ liệu
 - **No size limit**: Không bị giới hạn như localStorage
 
-
 **Cách hoạt động:**
-```
+
 1. Mỗi profile có file: storage/profile_<id>_session.json
 2. Tự động lưu khi export văn bản
 3. Tự động load khi chọn profile
 4. Import/Export qua Management Page
-```
+
 **Lợi ích:**
 - Không giới hạn dung lượng
 - Dễ backup và chia sẻ
 - Tách biệt dữ liệu giữa profiles
----
+
 ## 🆕 Tính Năng v6.2
 ### 1. Xuất Dữ Liệu Vào Textbox
 **Vấn đề giải quyết:** Trước đây chỉ hỗ trợ xuất vào text runs, không hỗ trợ textbox trong Word
@@ -807,14 +722,14 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Smart mapping**: Map placeholder trong textbox với data chính xác
 - **Preserve formatting**: Giữ nguyên format của textbox (border, background, font...)
 - **Mixed content**: Hỗ trợ cả text runs và textbox trong cùng một document
-```
+
 **Cách sử dụng:**
-```
+
 1. Tạo textbox trong Word template
 2. Thêm placeholder {{FieldName}} vào textbox
 3. TheWord tự động phát hiện và điền dữ liệu
 4. Format của textbox được giữ nguyên
-```
+
 **Lợi ích:**
 - Linh hoạt hơn trong thiết kế template
 - Hỗ trợ layout phức tạp với textbox
@@ -827,19 +742,6 @@ Sau:  Không có gạch đỏ (spellcheck="false")
 - **Type validation**: Tự động validate dựa trên type definition
 - **Flexible mapping**: Map type với handler tương ứng động
 **Trước đây (Hardcoded):**
-```javascript
-if (fieldName.includes('CCCD')) {
-  // Hardcode logic cho CCCD
-} else if (fieldName.includes('Money')) {
-  // Hardcode logic cho Money
-}
-```
-**Bây giờ (Dynamic):**
-```javascript
-const fieldType = config.getFieldType(fieldName);
-const handler = typeHandlers[fieldType];
-handler.process(value);
-```
 **Lợi ích:**
 - Dễ thêm field type mới
 - Code sạch hơn, dễ maintain
@@ -853,7 +755,7 @@ handler.process(value);
 - **Smart detection**: Tự động phát hiện format nào được user edit
 - **Consistent conversion**: Logic convert giữa các format thống nhất
 **Flow mới:**
-```
+
 User edit Loai_Dat_D (detail)
   ↓
   Set data-synced-from attribute
@@ -865,7 +767,7 @@ User edit Loai_Dat_D (detail)
   Session save: Chỉ track Loai_Dat_D là source
   ↓
   Convert từ D → F và D → basic
-```
+
 **Lợi ích:**
 - Logic rõ ràng, dễ hiểu
 - Không bị conflict khi sync
@@ -878,29 +780,13 @@ User edit Loai_Dat_D (detail)
 - **Better error handling**: Xử lý lỗi chi tiết hơn
 - **Type-aware processing**: Xử lý dựa trên field type
 - **Cleaner code**: Loại bỏ code duplicate và hardcode
-**Ví dụ cải tiến:**
-```javascript
-// Trước: Hardcode
-function processField(field, value) {
-  if (field === 'Money') {
-    return formatMoney(value);
-  } else if (field === 'Date') {
-    return formatDate(value);
-  }
-  // ... nhiều if-else
-}
-// Sau: Dynamic
-function processField(field, value, type) {
-  const processor = processors[type];
-  return processor ? processor(value) : value;
-}
-```
+
 **Lợi ích:**
 - Dễ thêm processor mới
 - Code ngắn gọn hơn
 - Performance tốt hơn
 - Dễ test
----
+
 ## 🆕 Tính Năng v6.0-6.1
 ### 1. Hệ Thống HTSD (Hình Thức Sử Dụng Đất)
 **Vấn đề giải quyết:** Cần nhập hình thức sử dụng đất linh hoạt với 2 cách hiển thị khác nhau
@@ -912,16 +798,16 @@ function processField(field, value, type) {
 - **Smart sync**: Tự động cập nhật vào session gốc khi thay đổi
 - **Base type matching**: INFO, INFO2, INFO3... đều sync với nhau
 - **Không ảnh hưởng merge**: Giống Loai_Dat_D, không tham gia phân tích merge
-```
+
 **Cách sử dụng:**
-```
+
 1. Thêm placeholder {{HTSD}} vào template Word
 2. Form tự động tạo HTSD field với 2 toggle buttons
 3. Bật Loại 1 để nhập dropdown
 4. Bật Loại 2 để nhập diện tích
 5. Có thể bật cả 2 để xuất cả 2 loại
 6. Khi tái sử dụng, HTSD tự động sync với session gốc
-```
+
 **Ví dụ output:**
 - Loại 1: "Sử dụng chung"
 - Loại 2: "1500m² Chung; 250m² Riêng"
@@ -934,14 +820,13 @@ function processField(field, value, type) {
 - **Preserve work**: Giữ nguyên toàn bộ công việc nếu app crash
 - **Disable option**: Có thể tắt bằng `localStorage.setItem('disable_auto_restore', 'true')`
 
-```
 **Cách hoạt động:**
-```
+
 1. User đang làm việc → App tắt đột ngột
 2. Mở lại app → Modal hiện lên
 3. Chọn "Khôi phục" → Dữ liệu được load lại
 4. Chọn "Làm mới" → Bắt đầu session mới
-```
+
 ### 3. Nhập Thôn/Xóm Thủ Công
 **Vấn đề giải quyết:** Nhiều thôn/xóm không có trong database
 **Tính năng:**
@@ -949,15 +834,15 @@ function processField(field, value, type) {
 - **Smart placeholder**: "Chọn hoặc nhập thôn/xóm..."
 - **Data preservation**: Lưu và khôi phục đúng cả nhập thủ công
 - **Reuse support**: Tái sử dụng hoạt động với cả manual entries
-```
+
 **Cách sử dụng:**
-```
+
 1. Chọn Tỉnh và Xã
 2. Trường Thôn/Xóm active
 3. Nếu có trong database → Chọn từ dropdown
 4. Nếu không có → Gõ trực tiếp tên thôn/xóm
 5. Enter hoặc Tab để chuyển field tiếp theo
-```
+
 ### 4. Smart Session Merge Logic
 **Vấn đề giải quyết:** Xung đột dữ liệu khi tái sử dụng và chỉnh sửa
 **Tính năng:**
@@ -967,13 +852,13 @@ function processField(field, value, type) {
 - **Smart merge**: Merge ONLY_ADDITIONS, tạo version mới cho MODIFICATIONS
 - **Special fields**: HTSD và Loai_Dat_D không ảnh hưởng merge logic
 **Logic hoạt động:**
-```
+
 Tái sử dụng INFO:
 ├─ Không thay đổi → NO_CHANGE → Không tạo session mới
 ├─ Thêm field mới → ONLY_ADDITIONS → Merge vào INFO gốc
 ├─ Sửa field cũ → HAS_MODIFICATIONS → Tạo INFO_timestamp mới
 └─ Sửa HTSD → Không coi là modification → Sync với INFO gốc
-```
+
 ### 5. Base Type Matching cho HTSD
 **Vấn đề giải quyết:** INFO và INFO2 không sync HTSD với nhau
 **Tính năng:**
@@ -982,13 +867,13 @@ Tái sử dụng INFO:
 - **Cross-suffix sync**: Thay đổi HTSD trong INFO2 → Sync với INFO gốc
 - **Type isolation**: INFO và MEN không sync với nhau (khác base type)
 **Ví dụ:**
-```
+
 File A: INFO có HTSD = "Sử dụng riêng"
 File A: INFO2 có HTSD = "Sử dụng chung"
 File B: Tái sử dụng INFO2 cho form INFO
        → Sửa HTSD thành "Sử dụng riêng"
        → INFO2 trong File A cũng thành "Sử dụng riêng" (sync)
-```
+
 ### 6. Improved Validation System
 **Vấn đề giải quyết:** Validation không rõ ràng, khó tìm lỗi
 **Tính năng:**
@@ -998,7 +883,7 @@ File B: Tái sử dụng INFO2 cho form INFO
 - **Auto-clear**: Xóa styling lỗi khi user bắt đầu gõ
 - **HTSD validation**: Kiểm tra printMode (không được "both") và value
 **Error types:**
-```
+
 - Required field empty
 - CCCD format invalid (phải 9 hoặc 12 số)
 - Phone format invalid (phải 10 số)
@@ -1006,8 +891,7 @@ File B: Tái sử dụng INFO2 cho form INFO
 - Address incomplete (thiếu Tỉnh hoặc Xã)
 - HTSD printMode = "both" (không hợp lệ)
 - HTSD không có printMode
-```
----
+
 ## 🔧 Cài Đặt
 ### Yêu Cầu Hệ Thống
 - Node.js >= 14.x
@@ -1017,7 +901,7 @@ File B: Tái sử dụng INFO2 cho form INFO
 - **Template Word phải định dạng .docx** (không phải .doc)
 - **NSIS 3.x** (chỉ cần khi build installer)
 ### Cài Đặt Nhanh
-```bash
+
 # Clone repository
 git clone https://github.com/LuuTung0102/TheWord.git
 cd TheWord
@@ -1025,40 +909,38 @@ cd TheWord
 npm install
 # Chạy ứng dụng
 npm start
-```
+
 ### Build Production
 #### Build Electron App
-```bash
+
 # Windows
 npm run build:win
 # macOS
 npm run build:mac
 # Linux
 npm run build:linux
-```
+
 #### Build Installer với License Key (Windows)
 **Yêu cầu:**
 - NSIS 3.x: https://nsis.sourceforge.io/Download
 - Google Apps Script API đã setup (xem `license/GOOGLE-SHEETS-ADMIN.md`)
 
 **Build installer:**
-```bash
 # Build tự động (Electron + NSIS)
 npm run build:installer
 # Hoặc chỉ NSIS (nếu đã có Electron build)
 cd installer
 makensis installer.nsi
-```
+
 **Output:**
 - File: `dist/TheWord-Setup.exe` (~160 MB)
 - Yêu cầu license key khi cài đặt
 - Kết nối Google Apps Script API để verify
 
 **Cấu hình API URL:**
-```nsh
+
 # Trong file installer/license-check.nsh
 !define API_URL "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
-```
 
 **Tính năng installer:**
 - ✅ Xác thực license key online qua Google Apps Script
@@ -1073,7 +955,6 @@ makensis installer.nsi
 - [license/GOOGLE-SHEETS-ADMIN.md](license/GOOGLE-SHEETS-ADMIN.md) - Hướng dẫn setup Google Sheets
 - [license/BUILD-INSTALLER-GUIDE.md](license/BUILD-INSTALLER-GUIDE.md) - Hướng dẫn build installer
 - [license/QUICK-START.md](license/QUICK-START.md) - Hướng dẫn nhanh
----
 ## 📖 Hướng Dẫn Sử Dụng
 ### 1. Chọn Folder Template
 1. Mở TheWord
@@ -1130,7 +1011,7 @@ makensis installer.nsi
 3. Chọn thư mục lưu
 4. Đợi xử lý (< 5 giây)
 5. Dialog thành công với tùy chọn mở thư mục
----
+
 ## ⌨️ Phím Tắt (Keyboard Shortcuts)
 TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
 ### Phím Tắt Chính
@@ -1148,19 +1029,18 @@ TheWord hỗ trợ các phím tắt để tăng tốc độ làm việc:
 - Thông báo rõ ràng nếu không thể thực hiện thao tác
 ### Ví Dụ Sử Dụng
 **Workflow nhanh:**
-```
+
 1. Chọn folder và file
 2. Điền form
 3. Ctrl + S → Lưu dữ liệu
 4. Ctrl + P → Xuất Word
 5. Ctrl + R → Reset form để làm văn bản mới
-```
+
 **Quản lý profile nhanh:**
-```
+
 1. Ctrl + N → Tạo profile mới cho khách hàng mới
 2. Ctrl + F → Chuyển giữa các profile
-```
----
+
 ## 🌙 Dark Mode (Chế Độ Tối)
 TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi làm việc lâu.
 ### Cách Bật/Tắt Dark Mode
@@ -1203,7 +1083,7 @@ TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi l�
 ✅ Address selectors  
 ✅ Validation errors  
 ✅ Scrollbars  
----
+
 ## 🗺️ Hướng Dẫn Nhập Địa Chỉ
 ### Cách Sử Dụng Trường Địa Chỉ
 **Chọn Tỉnh:**
@@ -1230,10 +1110,10 @@ TheWord hỗ trợ chế độ giao diện tối để giảm mỏi mắt khi l�
 - Esc để đóng dropdown
 - Nhập thôn/xóm thủ công được hỗ trợ đầy đủ trong tái sử dụng
 - Định dạng địa chỉ lưu: "Thôn/Xóm, Xã, Tỉnh"
----
+
 ## 🏗️ Kiến Trúc Hệ Thống
 ### Cấu Trúc Project
-```
+
 TheWord/
 ├── renderer/
 │   ├── config/              # Constants & configuration
@@ -1276,7 +1156,7 @@ TheWord/
 ├── index.html               # Main HTML
 ├── main.js                  # Electron main process
 └── style.css                # Styles
-```
+
 ### Luồng Dữ Liệu
 **Render Form:**
 1. User chọn template file
@@ -1309,24 +1189,7 @@ TheWord/
 7. **Logic thống nhất**: Cùng profile hay khác profile đều xử lý giống nhau
 ### Session Storage Manager - Chi Tiết
 **Smart Merge Logic:**
-```javascript
-analyzeChanges(sourceData, currentData) {
-  // Chỉ so sánh các field có trong template hiện tại
-  // Bỏ qua field không có trong template (VTTD, AddressQS, TTGLVD...)
-  // Return: NO_CHANGE | ONLY_ADDITIONS | HAS_MODIFICATIONS
-}
-```
-**Special Fields Handling:**
-```javascript
-onlyLandTypesOrHTSDChanged(newData, oldData) {
-  // Lọc chỉ các field có trong template hiện tại
-  // Kiểm tra xem chỉ có Loai_Dat*, HTSD*, SV* thay đổi không
-  // Nếu có field khác thay đổi → return false
-  // Nếu chỉ special fields → return true
-}
-```
 **Merge Strategy:**
-```
 NO_CHANGE:
   → Kiểm tra HTSD có thay đổi không
   → Nếu có: Cập nhật HTSD vào profile gốc
@@ -1343,8 +1206,6 @@ Cross-Profile vs Same-Profile:
   → Logic xử lý giống nhau
   → Đều cập nhật vào profile gốc
   → Đều không tạo session mới khi chỉ thay đổi special fields
-```
----
 ## 📁 Hỗ Trợ Định Dạng File
 ### ✅ Định Dạng Hỗ Trợ
 - **.docx** (Office Open XML) - Word 2007 trở lên
@@ -1374,7 +1235,7 @@ Cross-Profile vs Same-Profile:
 **Chuyển đổi hàng loạt:**
 - Dùng tính năng batch conversion của Microsoft Word
 - Hoặc dùng online converters (cẩn thận với văn bản nhạy cảm)
----
+
 ## 💻 Công Nghệ
 ### Core
 - **Electron** 38.2.2 - Desktop application framework
@@ -1396,133 +1257,20 @@ Cross-Profile vs Same-Profile:
 ### Utilities
 - **adm-zip** 0.5.16 - ZIP archive creation
 - **angular-expressions** 1.5.1 - Expression parser
----
+
 ## 🔧 Hướng Dẫn Kỹ Thuật (Cho Developers)
-### Thêm Field Type Mới
-**Bước 1: Định nghĩa type trong config**
-```javascript
-// renderer/config/config.json
-{
-  "fieldSchemas": {
-    "mySchema": {
-      "fields": [
-        {
-          "name": "MyField",
-          "type": "my_custom_type",
-          "required": true
-        }
-      ]
-    }
-  }
-}
-```
-**Bước 2: Tạo handler trong formHelpers.js**
-```javascript
-// renderer/core/formHelpers.js
-function setupMyCustomTypeInput(el) {
-  el.addEventListener('input', (e) => {
-    // Custom logic
-  });
-}
-// Export
-window.setupMyCustomTypeInput = setupMyCustomTypeInput;
-```
-**Bước 3: Đăng ký trong reSetupAllInputs**
-```javascript
-// renderer/core/formHelpers.js
-function reSetupAllInputs() {
-  // ... existing code
-  document.querySelectorAll('input[data-type="my_custom_type"]').forEach(input => {
-    setupMyCustomTypeInput(input);
-  });
-}
-```
-**Bước 4: Thêm processor trong generate.js (nếu cần)**
-```javascript
-// logic/generate.js
-const processors = {
-  my_custom_type: (value) => {
-    // Custom processing
-    return processedValue;
-  }
-};
-```
 ### Thêm Conversion Logic Cho Land Type
 **Trong landTypeHandlers.js:**
-```javascript
-// renderer/handlers/other/landTypeHandlers.js
-// Thêm conversion function
-function convertMyFormatToBasic(value) {
-  // Parse và convert
-  return basicFormat;
-}
-// Export
-window.LandTypeHandlers = {
-  // ... existing
-  convertMyFormatToBasic,
-};
-```
 ### Customize Session Merge Logic
 **Trong sessionStorageManager.js:**
-```javascript
-// renderer/core/sessionStorageManager.js
-function analyzeChanges(sourceData, currentData) {
-  // Thêm field đặc biệt không ảnh hưởng merge
-  const specialFields = ['HTSD', 'Loai_Dat_D', 'MySpecialField'];
-  // Logic phân tích
-  // ...
-}
-```
 ### Debug Tips
 **1. Enable console logs:**
-```javascript
-// Thêm vào đầu file cần debug
-const DEBUG = true;
-function log(...args) {
-  if (DEBUG) console.log('[ModuleName]', ...args);
-}
-```
 **2. Kiểm tra session data:**
-```javascript
-// Trong DevTools Console
-JSON.parse(sessionStorage.getItem('theword_session_data'))
-```
 **3. Kiểm tra field attributes:**
-```javascript
-// Trong DevTools Console
-document.querySelector('[data-ph="Loai_Dat_D"]').getAttribute('data-synced-from')
-```
 **4. Test validation:**
-```javascript
-// Trong DevTools Console
-window.validateForm()
-```
 ### Performance Optimization
 **1. DOM Caching:**
-```javascript
-// Sử dụng stateManager để cache DOM queries
-const element = window.stateManager.getElement('myId');
-```
 **2. Event Delegation:**
-```javascript
-// Thay vì attach nhiều listeners
-document.addEventListener('click', (e) => {
-  if (e.target.matches('.my-button')) {
-    // Handle click
-  }
-});
-```
-**3. Debounce Input:**
-```javascript
-function debounce(func, wait) {
-  let timeout;
-  return function(...args) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func.apply(this, args), wait);
-  };
-}
-input.addEventListener('input', debounce(handleInput, 300));
-```
 ### Testing
 **Manual Testing Checklist:**
 - [✔] Form render đúng với tất cả field types
@@ -1538,7 +1286,6 @@ input.addEventListener('input', debounce(handleInput, 300));
 - **Validation fail**: Kiểm tra regex patterns
 - **Sync không hoạt động**: Kiểm tra data-synced-from attribute
 - **Export lỗi**: Kiểm tra placeholder format trong Word
----
 ## 🐛 Troubleshooting
 ### Hệ thống chỉ chấp nhận file .docx, không phải .doc
 - **TheWord chỉ hỗ trợ định dạng .docx** (Office Open XML)
@@ -1571,22 +1318,17 @@ input.addEventListener('input', debounce(handleInput, 300));
 - Template lớn (> 50MB) mất nhiều thời gian hơn
 - Đóng các ứng dụng không dùng
 - Dùng SSD để I/O file nhanh hơn
----
 ## 📝 Lịch Sử Phiên Bản
 ### v7.1 - Template Management & Placeholder Config Wizard (Current)
-
 #### 1. BaseConfig.json - Cấu Hình Tập Trung 📋
 **Vấn đề giải quyết:** Mỗi template folder có config.json riêng, khó quản lý và dễ trùng lặp
-
 **Tính năng:**
 - **Centralized configuration**: Tất cả groups, fieldSchemas, fieldMappings được định nghĩa trong `baseConfig.json`
 - **Template-specific config**: Mỗi template chỉ cần khai báo `templates` array và `templateName`
 - **Auto-merge system**: Hệ thống tự động merge baseConfig với template config
 - **Reduced duplication**: Không cần copy-paste groups và fields cho mỗi template
 - **Easier maintenance**: Thay đổi 1 lần trong baseConfig áp dụng cho tất cả templates
-
 **Cấu trúc mới:**
-```
 renderer/config/baseConfig.json (Cấu hình chung)
 ├─ groups: Tất cả groups (BD, BUQ, BCN, LAND, PAGE...)
 ├─ fieldSchemas: Tất cả field definitions (PersonalInfo, LandInfo, PageInfo)
@@ -1595,14 +1337,12 @@ renderer/config/baseConfig.json (Cấu hình chung)
 templates/*/config.json (Cấu hình riêng)
 ├─ templates: Danh sách file .docx trong folder
 └─ templateName: Tên hiển thị của template folder
-```
 
 **Lợi ích:**
 - Giảm 80% code duplicate giữa các template configs
 - Thêm field mới chỉ cần sửa 1 file baseConfig.json
 - Template config ngắn gọn, dễ đọc
 - Dễ maintain và scale khi có nhiều templates
-
 
 #### 2. Placeholder Config Wizard - Tự Động Cấu Hình 🔍
 **Vấn đề giải quyết:** Khi thêm file Word mới có placeholder chưa có trong config, phải edit JSON thủ công
@@ -1623,7 +1363,7 @@ templates/*/config.json (Cấu hình riêng)
 - **Error messages**: Thông báo lỗi rõ ràng bằng tiếng Việt
 
 **Quy trình:**
-```
+
 1. Upload file Word mới
    ↓
 2. Hệ thống quét placeholders
@@ -1640,7 +1380,7 @@ templates/*/config.json (Cấu hình riêng)
 5. Click "Lưu" → Auto-update config.json
    ↓
 6. Tiếp tục với template wizard
-```
+
 
 **Lợi ích:**
 - Không cần edit JSON thủ công
@@ -1692,12 +1432,11 @@ templates/*/config.json (Cấu hình riêng)
 - **Intelligent rendering**: Chỉ render các subgroups thực sự có trong template
 
 **Ví dụ hoạt động:**
-```
+
 Template "HĐ chuyển nhượng.docx":
 - BCN có placeholders: MEN2, MEN1 → Auto hiện MEN1 (nhỏ nhất)
 - BNCN có placeholders: MEN11, MEN12 → Auto hiện MEN11 (nhỏ nhất)
 - LAND có placeholders: INFO → Auto hiện INFO
-```
 
 **Lợi ích:**
 - Giao diện sạch sẽ, chỉ hiện những gì cần thiết
@@ -1716,10 +1455,9 @@ Template "HĐ chuyển nhượng.docx":
 - **One-click selection**: Click trực tiếp vào MEN1, MEN2, INFO... để thêm ngay
 
 **Trước và sau:**
-```
+
 Trước: [Dropdown MEN1-20] [+ Thêm] → Phức tạp, 2 bước
 Sau:  [MEN1] [MEN2] [MEN3] ... → Đơn giản, 1 click
-```
 
 **Lợi ích:**
 - UX tốt hơn, thao tác nhanh hơn
@@ -1765,10 +1503,9 @@ Sau:  [MEN1] [MEN2] [MEN3] ... → Đơn giản, 1 click
 - **Consistent display**: Tất cả UI đều hiển thị format "NV X"
 
 **Ví dụ:**
-```
 Trước: "Người 1", "Người 2", "Người 3"
 Sau:   "NV 1", "NV 2", "NV 3"
-```
+
 
 **Lợi ích:**
 - Tên ngắn gọn hơn, tiết kiệm không gian UI
@@ -1910,7 +1647,7 @@ Sau:   "NV 1", "NV 2", "NV 3"
 - Session storage và data reuse
 - Land type detail system (D/F/Basic formats)
 - Dynamic subgroup management
----
+
 ## 🤝 Contributing
 1. Fork repository
 2. Tạo feature branch (`git checkout -b feature/YourFeature`)
@@ -1918,17 +1655,15 @@ Sau:   "NV 1", "NV 2", "NV 3"
 4. Push to branch (`git push origin feature/YourFeature`)
 5. git restore . (quay ngược lại dữ liệu mới nhất trên Github)
 6. Mở Pull Request
----
+
 ## 📄 License
 ISC License - Xem file LICENSE để biết chi tiết
 
----
+
 ## 👨‍💻 Tác Giả
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
----
-git checkout origin\main -- logic/placeholder.js logic/xmlUtils.js renderer/config/configLoader.js renderer/core/placeholderAnalyzer.js
-git checkout origin\main -- renderer/handlers/genericFormHandler.js logic/storageAdapter.js main.js renderer/core/dataSuggestion.js 
-git checkout origin\main -- renderer/core/profileManager.js renderer/core/sessionStorageManager.js renderer/handlers/other/dataFiller.js 
-git checkout origin\main -- renderer/handlers/previewHandler.js
+
+git checkout origin\main -- renderer/config/local_storage.json logic/database.js logic/storageAdapter.js main.js
+
 **Made with ❤️ by LuuTung0102**
