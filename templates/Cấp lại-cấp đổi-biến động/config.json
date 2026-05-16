@@ -26,6 +26,19 @@
         "BNUQ": ["MEN20"],
         "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
       }
+    },
+    {
+      "id": "n-bi-n-ng-nhieu-thua",
+      "filename": "Đơn biến động -nhiều thửa.docx",
+      "name": "Đơn biến động -nhiều thửa",
+      "description": "",
+      "groups": ["LAND","PAGE","TTHN","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
+        "PAGE": ["HOME"],
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

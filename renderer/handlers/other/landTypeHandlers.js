@@ -3,9 +3,7 @@ const THAN_CAN_XNHAN_SKIP_CODES = new Set(['ONT', 'ODT']);
 function formatThanCanXnhanValue(entries) {
   const filtered = entries.filter(e => e.code && !THAN_CAN_XNHAN_SKIP_CODES.has(e.code));
   if (filtered.length === 0) return '';
-  const parts = filtered.map(entry =>
-    entry.area ? `${entry.area}m² ${entry.code}` : entry.code
-  );
+  const parts = filtered.map(entry => entry.area ? `${entry.area}m² ${entry.code}` : entry.code);
   return `${parts.join(' + ')} đến ngày    `;
 }
 
