@@ -17,21 +17,38 @@ let storageAdapter = null;
 let searchAPI = null;
 let isShuttingDown = false;
 let shutdownPromise = null;
+const configCache = new Map();
 
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms));}
+function readJsonFileCached(filePath) {
+  try {
+    const stats = fs.statSync(filePath);
+    const cached = configCache.get(filePath);
+    if (cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
+      return cached.data;
+    }
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    configCache.set(filePath, { mtimeMs: stats.mtimeMs, size: stats.size, data });
+    return data;
+  } catch (error) {
+    configCache.delete(filePath);
+    throw error;
+  }
+}
+
+function invalidateConfigCache(filePath) {
+  if (filePath) {
+    configCache.delete(filePath);
+    return;
+  }
+  configCache.clear();
 }
 
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
-  if (!storageAdapter) {
-    return { success: true, message: 'Storage adapter not initialized' };
-  }
+  if (!storageAdapter) { return { success: true, message: 'Storage adapter not initialized' };}
 
   let timeoutId;
-  const timeoutPromise = new Promise((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error(`Storage close timed out after ${timeoutMs}ms`)), timeoutMs);
-  });
-
+  const timeoutPromise = new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error(`Storage close timed out after ${timeoutMs}ms`)), timeoutMs);});
   const closePromise = (async () => {
     try {
       await Promise.resolve(storageAdapter.close());
@@ -40,7 +57,6 @@ async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
       throw error;
     }
   })();
-
   try {
     const result = await Promise.race([closePromise, timeoutPromise]);
     return result;
@@ -50,27 +66,15 @@ async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
 }
 
 async function shutdownApplication() {
-  if (shutdownPromise) {
-    return shutdownPromise;
-  }
-
+  if (shutdownPromise) { return shutdownPromise;}
   shutdownPromise = (async () => {
     try {
-      console.log('🛑 Shutdown initiated...');
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('app-before-quit');
         await wait(100);
       }
-
-      console.log('🧹 Cleaning up temp files before exit...');
       cleanupTrackedFiles();
-
-      console.log('💾 Closing storage adapter...');
       const closeResult = await closeStorageAdapterWithTimeout(5000);
-      if (closeResult?.success) {
-        console.log('✅ Storage adapter closed cleanly');
-      }
-
       return { success: true };
     } catch (error) {
       console.error('❌ Shutdown encountered an error:', error);
@@ -79,7 +83,6 @@ async function shutdownApplication() {
       app.exit(0);
     }
   })();
-
   return shutdownPromise;
 }
 
@@ -91,7 +94,6 @@ function getUserDataDir() {
 function getStorageFilePath() {
   const userDataDir = getUserDataDir();
   const storageDir = path.join(userDataDir, 'storage');
-  
   if (!fs.existsSync(storageDir)) {
     try {
       fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
@@ -100,16 +102,13 @@ function getStorageFilePath() {
       throw error;
     }
   }
-  
   return path.join(storageDir, 'storage.db');
 }
 
 function migrateDatabaseIfNeeded() {
   try {
     const correctPath = getStorageFilePath();
-    if (fs.existsSync(correctPath)) {
-      return correctPath;
-    }
+    if (fs.existsSync(correctPath)) { return correctPath;}
     
     const oldPaths = [
       path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data', 'storage', 'storage.db'),
@@ -120,24 +119,15 @@ function migrateDatabaseIfNeeded() {
     for (const oldPath of oldPaths) {
       if (fs.existsSync(oldPath)) {
         const targetDir = path.dirname(correctPath);
-        if (!fs.existsSync(targetDir)) {
-          fs.mkdirSync(targetDir, { recursive: true });
-        }
-        
+        if (!fs.existsSync(targetDir)) { fs.mkdirSync(targetDir, { recursive: true });}
         fs.copyFileSync(oldPath, correctPath);
         const walPath = oldPath + '-wal';
         const shmPath = oldPath + '-shm';
-        
-        if (fs.existsSync(walPath)) {
-          fs.copyFileSync(walPath, correctPath + '-wal');
-        }
-        if (fs.existsSync(shmPath)) {
-          fs.copyFileSync(shmPath, correctPath + '-shm');
-        }
+        if (fs.existsSync(walPath)) { fs.copyFileSync(walPath, correctPath + '-wal');}
+        if (fs.existsSync(shmPath)) { fs.copyFileSync(shmPath, correctPath + '-shm');}
         break;
       }
     }
-    
     return correctPath;
   } catch (error) {
     console.error('❌ Error during database migration:', error);
@@ -145,23 +135,16 @@ function migrateDatabaseIfNeeded() {
   }
 }
 
-function deriveEncryptionKey() {
-  return crypto.createHash('sha256').update(ENCRYPTION_KEY_SOURCE).digest();
-}
+function deriveEncryptionKey() { return crypto.createHash('sha256').update(ENCRYPTION_KEY_SOURCE).digest();}
 
 function encryptData(data) {
   try {
     const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
     const key = deriveEncryptionKey();
     const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
-    const payload = {
-      version: PAYLOAD_VERSION,
-      data: data
-    };
-    
+    const payload = { version: PAYLOAD_VERSION, data: data};
     let encrypted = cipher.update(JSON.stringify(payload), 'utf8', 'hex');
     encrypted += cipher.final('hex');
-    
     return PAYLOAD_VERSION + ':' + iv.toString('hex') + ':' + encrypted;
   } catch (error) {
     throw new Error('Encryption failed: ' + error.message);
@@ -170,30 +153,13 @@ function encryptData(data) {
 
 function decryptData(encryptedData) {
   try {
-    if (!encryptedData || typeof encryptedData !== 'string') {
-      throw new Error('Invalid encrypted data format');
-    }
-    
+    if (!encryptedData || typeof encryptedData !== 'string') { throw new Error('Invalid encrypted data format');}
     const parts = encryptedData.split(':');
-    
-    if (parts.length !== 3) {
-      throw new Error('Invalid encrypted data structure');
-    }
-    
+    if (parts.length !== 3) { throw new Error('Invalid encrypted data structure');}
     const [version, ivHex, encrypted] = parts;
-    
-    if (version !== PAYLOAD_VERSION) {
-      throw new Error(`Unsupported payload version: ${version}. Expected: ${PAYLOAD_VERSION}`);
-    }
-    
-    if (ivHex.length !== ENCRYPTION_IV_LENGTH * 2) {
-      throw new Error('Invalid IV length');
-    }
-    
-    if (!encrypted || encrypted.length === 0) {
-      throw new Error('Empty encrypted data');
-    }
-    
+    if (version !== PAYLOAD_VERSION) { throw new Error(`Unsupported payload version: ${version}. Expected: ${PAYLOAD_VERSION}`);}
+    if (ivHex.length !== ENCRYPTION_IV_LENGTH * 2) { throw new Error('Invalid IV length');}
+    if (!encrypted || encrypted.length === 0) { throw new Error('Empty encrypted data');}
     const iv = Buffer.from(ivHex, 'hex');
     const key = deriveEncryptionKey();
     const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
@@ -201,17 +167,9 @@ function decryptData(encryptedData) {
     decrypted += decipher.final('utf8');
     const payload = JSON.parse(decrypted);
     
-    if (!payload || typeof payload !== 'object') {
-      throw new Error('Invalid payload structure');
-    }
-    
-    if (payload.version !== PAYLOAD_VERSION) {
-      throw new Error('Payload version mismatch');
-    }
-    
-    if (!payload.data) {
-      throw new Error('Missing data in payload');
-    }
+    if (!payload || typeof payload !== 'object') { throw new Error('Invalid payload structure');}
+    if (payload.version !== PAYLOAD_VERSION) { throw new Error('Payload version mismatch');}
+    if (!payload.data) { throw new Error('Missing data in payload');}
     
     return payload.data;
   } catch (error) {
@@ -305,8 +263,7 @@ function ensureTemplatesDir() {
     try {
       deleteFolderRecursiveSafe(resourceTemplatesDir, 2, 100);
     } catch (err) {
-      console.warn('⚠️ Could not cleanup resource templates dir:', err.message);
-    }
+      }
   }
   return templatesDir;
 }
@@ -494,40 +451,24 @@ function copyFolderRecursive(source, target) {
   });
 }
 
-/**
- * Safely delete a folder recursively with retry logic
- * @param {string} folderPath - Path to folder to delete
- * @param {number} maxRetries - Maximum number of retries
- * @param {number} retryDelay - Delay between retries in ms
- * @returns {boolean} - True if deleted successfully
- */
 function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100) {
-  if (!fs.existsSync(folderPath)) {
-    return true;
-  }
-  
+  if (!fs.existsSync(folderPath)) { return true;}
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      // Use fs.rmSync with force option (Node.js 14.14+)
       if (fs.rmSync) {
         fs.rmSync(folderPath, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
         return true;
       } else {
-        // Fallback for older Node.js versions
         deleteFolderRecursiveLegacy(folderPath);
         return true;
       }
     } catch (error) {
       if (attempt < maxRetries) {
-        // Wait before retry
-        const delay = retryDelay * Math.pow(2, attempt); // Exponential backoff
+        const delay = retryDelay * Math.pow(2, attempt);
         const start = Date.now();
         while (Date.now() - start < delay) {
-          // Busy wait (sync delay)
         }
-        console.warn(`⚠️ Retry ${attempt + 1}/${maxRetries} deleting folder: ${folderPath}`);
       } else {
-        console.error(`❌ Failed to delete folder after ${maxRetries} retries: ${folderPath}`, error.message);
         return false;
       }
     }
@@ -535,9 +476,6 @@ function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100)
   return false;
 }
 
-/**
- * Legacy recursive delete for older Node.js versions
- */
 function deleteFolderRecursiveLegacy(folderPath) {
   if (!fs.existsSync(folderPath)) {return;}
   const files = fs.readdirSync(folderPath);
@@ -552,39 +490,23 @@ function deleteFolderRecursiveLegacy(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
-/**
- * Safely delete a single file with retry logic
- * @param {string} filePath - Path to file to delete
- * @param {number} maxRetries - Maximum number of retries
- * @param {number} retryDelay - Delay between retries in ms
- * @returns {boolean} - True if deleted successfully
- */
 function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
-  if (!fs.existsSync(filePath)) {
-    return true;
-  }
-  
+  if (!fs.existsSync(filePath)) { return true;}
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       fs.unlinkSync(filePath);
       return true;
     } catch (error) {
       if (attempt < maxRetries) {
-        // Check if file is locked
         if (error.code === 'EBUSY' || error.code === 'EPERM' || error.code === 'EACCES') {
           const delay = retryDelay * Math.pow(2, attempt);
           const start = Date.now();
           while (Date.now() - start < delay) {
-            // Busy wait
           }
-          console.warn(`⚠️ Retry ${attempt + 1}/${maxRetries} deleting file: ${filePath}`);
         } else {
-          // Other error, don't retry
-          console.error(`❌ Cannot delete file: ${filePath}`, error.message);
           return false;
         }
       } else {
-        console.error(`❌ Failed to delete file after ${maxRetries} retries: ${filePath}`, error.message);
         return false;
       }
     }
@@ -592,25 +514,12 @@ function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
   return false;
 }
 
-/**
- * Track temp files created by the app for cleanup
- */
 const tempFilesTracker = new Set();
 
-/**
- * Register a temp file for tracking
- */
-function trackTempFile(filePath) {
-  tempFilesTracker.add(filePath);
-}
-
-/**
- * Cleanup tracked temp files
- */
+function trackTempFile(filePath) { tempFilesTracker.add(filePath);}
 function cleanupTrackedFiles() {
   let cleaned = 0;
   let failed = 0;
-  
   for (const filePath of tempFilesTracker) {
     if (deleteFileSafe(filePath, 2, 50)) {
       tempFilesTracker.delete(filePath);
@@ -621,58 +530,45 @@ function cleanupTrackedFiles() {
   }
   
   if (cleaned > 0) {
-    console.log(`✅ Cleaned up ${cleaned} tracked temp files`);
   }
   if (failed > 0) {
-    console.warn(`⚠️ Failed to cleanup ${failed} temp files (may be locked)`);
   }
 }
 
-/**
- * Enhanced temp file cleanup with better error handling
- */
 function cleanupTempFiles() {
   try {
     const tempDir = os.tmpdir();
     let totalCleaned = 0;
     let totalFailed = 0;
     
-    // 1. Cleanup preview directory
     const previewDir = path.join(tempDir, 'theword_preview');
     if (fs.existsSync(previewDir)) {
       if (deleteFolderRecursiveSafe(previewDir, 2, 100)) {
-        console.log('✅ Cleaned up preview directory');
         totalCleaned++;
       } else {
-        console.warn('⚠️ Preview directory cleanup incomplete (files may be locked)');
         totalFailed++;
       }
     }
     
-    // 2. Cleanup OCR temp directory
     const ocrDir = path.join(tempDir, 'theword_ocr');
     if (fs.existsSync(ocrDir)) {
       if (deleteFolderRecursiveSafe(ocrDir, 2, 100)) {
-        console.log('✅ Cleaned up OCR directory');
         totalCleaned++;
       } else {
-        console.warn('⚠️ OCR directory cleanup incomplete');
         totalFailed++;
       }
     }
     
-    // 3. Cleanup old temp files in main temp directory
     try {
       const tempFiles = fs.readdirSync(tempDir);
       const now = Date.now();
-      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+      const maxAge = 24 * 60 * 60 * 1000;
       
       for (const file of tempFiles) {
         let shouldDelete = false;
         let filePath = null;
         
         try {
-          // Check if it's our temp file
           if (file.startsWith('preview_') && file.endsWith('.docx')) {
             filePath = path.join(tempDir, file);
             shouldDelete = true;
@@ -686,8 +582,6 @@ function cleanupTempFiles() {
           
           if (shouldDelete && filePath) {
             const stats = fs.statSync(filePath);
-            
-            // Only delete if older than maxAge
             if (now - stats.mtimeMs > maxAge) {
               if (stats.isDirectory()) {
                 if (deleteFolderRecursiveSafe(filePath, 1, 50)) {
@@ -705,22 +599,13 @@ function cleanupTempFiles() {
             }
           }
         } catch (fileError) {
-          // Skip files we can't access
           continue;
         }
       }
     } catch (readError) {
-      console.warn('⚠️ Could not read temp directory:', readError.message);
     }
-    
-    // 4. Cleanup tracked files
     cleanupTrackedFiles();
-    
-    if (totalCleaned > 0 || totalFailed > 0) {
-      console.log(`🧹 Temp cleanup: ${totalCleaned} cleaned, ${totalFailed} failed`);
-    }
   } catch (error) {
-    console.error('❌ Error in cleanupTempFiles:', error.message);
   }
 }
 
@@ -858,16 +743,11 @@ app.whenReady().then(() => {ensureTemplatesDir(); ensureLocalStorage(); ensureLa
 });
 
 app.on('before-quit', (event) => {
-  if (isShuttingDown) {
-    return;
-  }
-
+  if (isShuttingDown) { return;}
   if (mainWindow && !mainWindow.isDestroyed()) {
     event.preventDefault();
     isShuttingDown = true;
-    shutdownApplication().finally(() => {
-      isShuttingDown = false;
-    });
+    shutdownApplication().finally(() => { isShuttingDown = false;});
   }
 });
 
@@ -896,10 +776,7 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
     const tempDir = os.tmpdir();
     const tempPath = path.join(tempDir, fileName);
     fs.writeFileSync(tempPath, Buffer.from(buffer));
-    
-    // Track this temp file for cleanup
     trackTempFile(tempPath);
-    
     return tempPath;
   } catch (error) {
     throw error;
@@ -908,27 +785,15 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
 
 ipcMain.handle("delete-temp-file", async (event, filePath) => {
   try {
-    // Remove from tracker if it was tracked
     tempFilesTracker.delete(filePath);
-    
-    // Try to delete the file with retry
     const deleted = deleteFileSafe(filePath, 3, 100);
-    
-    if (!deleted) {
-      console.warn(`⚠️ Could not delete temp file (may be locked): ${filePath}`);
-      // Don't return error - file will be cleaned up later
-    }
-    
-    // Cleanup OCR temp directory if empty
+    if (!deleted) {console.warn(`⚠️ Could not delete temp file (may be locked): ${filePath}`);}
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
     if (fs.existsSync(tempDir)) {
       try {
         const files = fs.readdirSync(tempDir);
-        if (files.length === 0) {
-          fs.rmdirSync(tempDir);
-        }
+        if (files.length === 0) { fs.rmdirSync(tempDir);}
       } catch (err) {
-        // Ignore - directory may be in use
       }
     }
     
@@ -1650,17 +1515,13 @@ ipcMain.handle("storage-import", async (event, storageType) => {
           if (!importCommune) {
             return { success: false, error: 'Không tìm thấy xã trong file import' };
           }
-          
           const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
-          
           if (!importProfile) {
             return { success: false, error: 'Không tìm thấy profile trong file import' };
           }
           
           const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
           const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
-          
-          // Validate and parse all data groups BEFORE starting transaction
           const parsedGroups = [];
           const parseErrors = [];
           
@@ -1681,7 +1542,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             }
           }
           
-          // If there are parse errors, report them
           if (parseErrors.length > 0) {
             const errorDetails = parseErrors.map(e => `  - ${e.group_key} (${e.group_type}): ${e.error}`).join('\n');
             return {
@@ -1690,7 +1550,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             };
           }
           
-          // Prepare word file mappings
           const wordFiles = {};
           if (mappings.length > 0) {
             for (const mapping of mappings) {
@@ -1699,9 +1558,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             }
           }
           
-          // Now perform the import in a SINGLE TRANSACTION
           const importTransaction = storageAdapter.db.transaction(() => {
-            // Create profile
             storageAdapter.db.createProfile(
               commune,
               profileName,
@@ -1709,7 +1566,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               importProfile.last_used
             );
             
-            // Import all data groups
             for (const group of parsedGroups) {
               storageAdapter.db.saveDataGroup(
                 commune,
@@ -1720,17 +1576,12 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                 false
               );
             }
-            
-            // Import word file mappings
             if (Object.keys(wordFiles).length > 0) {
               storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
             }
           });
           
-          // Execute transaction - will rollback automatically on error
           importTransaction();
-          
-          // Reindex after successful import
           storageAdapter.db.reindexCommunes();
           storageAdapter.db.reindexProfiles();
           
@@ -1744,11 +1595,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${parsedGroups.length}`
           };
         } finally {
-          // Always close import DB
           importDb.close();
         }
       } finally {
-        // Always cleanup temp file
         if (fs.existsSync(tempDbPath)) {
           try {
             fs.unlinkSync(tempDbPath);
@@ -1772,10 +1621,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
           let importedGroups = 0;
           const importedProfilesList = [];
           const parseErrors = [];
-          
           const importCommunes = importDb.prepare('SELECT * FROM communes').all();
-          
-          // Validate ALL data before starting transaction
           const profilesData = [];
           
           for (const commune of importCommunes) {
@@ -1791,7 +1637,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
               const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
               
-              // Parse and validate all groups for this profile
               const parsedGroups = [];
               for (const group of dataGroups) {
                 try {
@@ -1812,7 +1657,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                 }
               }
               
-              // Prepare word file mappings
               const wordFiles = {};
               if (mappings.length > 0) {
                 for (const mapping of mappings) {
@@ -1830,11 +1674,8 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             }
           }
           
-          // If there are parse errors, report them
           if (parseErrors.length > 0) {
-            const errorDetails = parseErrors.slice(0, 10).map(e => 
-              `  - ${e.commune}/${e.profile}/${e.group_key}: ${e.error}`
-            ).join('\n');
+            const errorDetails = parseErrors.slice(0, 10).map(e => `  - ${e.commune}/${e.profile}/${e.group_key}: ${e.error}`).join('\n');
             const moreErrors = parseErrors.length > 10 ? `\n  ... và ${parseErrors.length - 10} lỗi khác` : '';
             return {
               success: false,
@@ -1842,7 +1683,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
             };
           }
           
-          // Now perform the import in a SINGLE TRANSACTION
           const txn = storageAdapter.db.transaction(() => {
             for (const profileData of profilesData) {
               storageAdapter.db.createProfile(
@@ -1878,8 +1718,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               }
             }
           });
-          
-          // Execute transaction - will rollback automatically on error
+
           txn();
           
           if (importedProfiles > 0) {
@@ -1898,11 +1737,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                      `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
           };
         } finally {
-          // Always close import DB
           importDb.close();
         }
       } finally {
-        // Always cleanup temp file
         if (fs.existsSync(tempDbPath)) {
           try {
             fs.unlinkSync(tempDbPath);
@@ -2065,8 +1902,8 @@ ipcMain.handle("read-base-config", async () => {
   try {
     const baseConfigPath = getBaseConfigPath();
     if (!fs.existsSync(baseConfigPath)) { throw new Error('baseConfig.json not found');}
-    const content = fs.readFileSync(baseConfigPath, 'utf-8');
-    return JSON.parse(content);
+    const config = readJsonFileCached(baseConfigPath);
+    return config;
   } catch (error) {
     throw error;
   }
@@ -2116,8 +1953,7 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
       throw new Error(`Không có quyền ghi vào baseConfig.json tại: ${baseConfigPath}`);
     }
     
-    const content = fs.readFileSync(baseConfigPath, 'utf-8');
-    const config = JSON.parse(content);
+    const config = readJsonFileCached(baseConfigPath);
     const placeholdersBySchema = {};
     Object.entries(placeholderConfigs).forEach(([placeholder, configData]) => {
       const schema = configData.schema;
@@ -2152,6 +1988,7 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
     if (hasChanges) {
       const formattedContent = formatConfig(config);
       fs.writeFileSync(baseConfigPath, formattedContent, 'utf-8');
+      invalidateConfigCache(baseConfigPath);
     }
     return { success: true };
   } catch (error) {
@@ -2162,14 +1999,14 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
 ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fieldName }) => {
   try {
     const baseConfigPath = getBaseConfigPath();
-    const content = fs.readFileSync(baseConfigPath, 'utf-8');
-    const config = JSON.parse(content);
+    const config = readJsonFileCached(baseConfigPath);
     if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) { throw new Error(`Schema "${schemaName}" not found in baseConfig`);}
     const schema = config.fieldSchemas[schemaName];
     const fieldIndex = schema.fields.findIndex(f => f.name === fieldName);
     if (fieldIndex === -1) { throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);}
     schema.fields.splice(fieldIndex, 1);
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
+    invalidateConfigCache(baseConfigPath);
     return { success: true };
   } catch (error) {
     throw error;
@@ -2194,6 +2031,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
     }
     if (!fieldFound) { throw new Error(`Field "${fieldName}" not found in baseConfig`);}
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
+    invalidateConfigCache(baseConfigPath);
     return { success: true };
   } catch (error) {
     throw error;
@@ -2355,13 +2193,17 @@ ipcMain.handle("get-word-file-mappings-by-file", async (event, communeName, prof
 
 function loadBaseConfigMaps() {
   const baseConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+  const cached = configCache.get(baseConfigPath);
+  if (cached?.maps) {
+    return cached.maps;
+  }
+
   const fieldOrderMap = {};
   const fieldLabelMap = {};
   const fieldSchemaMap = {};
   const aliasToMainMap = {};
   try {
-    const baseConfigContent = fs.readFileSync(baseConfigPath, 'utf8');
-    const baseConfig = JSON.parse(baseConfigContent);
+    const baseConfig = readJsonFileCached(baseConfigPath);
     if (baseConfig.fieldSchemas) {
       Object.entries(baseConfig.fieldSchemas).forEach(([schemaName, schema]) => {
         if (schema.fields && Array.isArray(schema.fields)) {
@@ -2385,7 +2227,10 @@ function loadBaseConfigMaps() {
   } catch (error) {
     console.warn('Could not load baseConfig for field ordering:', error.message);
   }
-  return { fieldOrderMap, fieldLabelMap, fieldSchemaMap, aliasToMainMap };
+
+  const maps = { fieldOrderMap, fieldLabelMap, fieldSchemaMap, aliasToMainMap };
+  configCache.set(baseConfigPath, { ...(configCache.get(baseConfigPath) || {}), maps });
+  return maps;
 }
 
 function getBaseNameAndSuffix(fieldName) {
@@ -2579,12 +2424,11 @@ function styleHeaderRow(headerRow) {
 
 function formatColumns(worksheet, fieldArray, fieldSchemaMap) {
   const path = require('path');
-  const fs = require('fs');
   const baseConfigPath = getBaseConfigPath();
   let fieldTypeMap = {};
   
   try {
-    const baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
+    const baseConfig = readJsonFileCached(baseConfigPath);
     if (baseConfig.fieldSchemas) {
       Object.values(baseConfig.fieldSchemas).forEach(schema => {
         if (schema.fields && Array.isArray(schema.fields)) {
@@ -2849,30 +2693,32 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
   }
 });
 
-function processFormDataForImport(data) {
+function processFormDataForImport(data, fieldTypeMap = null) {
   const processedData = { ...data };
   const path = require('path');
-  const fs = require('fs');
   const baseConfigPath = getBaseConfigPath();
-  let fieldTypeMap = {};
-  try {
-    const baseConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
-    if (baseConfig.fieldSchemas) {
-      Object.values(baseConfig.fieldSchemas).forEach(schema => {
-        if (schema.fields && Array.isArray(schema.fields)) {
-          schema.fields.forEach(field => {
-            fieldTypeMap[field.name] = field.type;
-            if (field.aliases) {
-              const aliases = field.aliases.split(',').map(a => a.trim());
-              aliases.forEach(alias => {
-                fieldTypeMap[alias] = field.type;
-              });
-            }
-          });
-        }
-      });
-    }
-  } catch (e) {}
+  let resolvedFieldTypeMap = fieldTypeMap;
+  if (!resolvedFieldTypeMap) {
+    resolvedFieldTypeMap = {};
+    try {
+      const baseConfig = readJsonFileCached(baseConfigPath);
+      if (baseConfig.fieldSchemas) {
+        Object.values(baseConfig.fieldSchemas).forEach(schema => {
+          if (schema.fields && Array.isArray(schema.fields)) {
+            schema.fields.forEach(field => {
+              resolvedFieldTypeMap[field.name] = field.type;
+              if (field.aliases) {
+                const aliases = field.aliases.split(',').map(a => a.trim());
+                aliases.forEach(alias => {
+                  resolvedFieldTypeMap[alias] = field.type;
+                });
+              }
+            });
+          }
+        });
+      }
+    } catch (e) {}
+  }
 
   const landTypesPath = path.join(__dirname, 'renderer', 'config', 'land_types.json');
   let reverseLandTypeMap = {};
@@ -2896,7 +2742,7 @@ function processFormDataForImport(data) {
   
   Object.keys(processedData).forEach(key => {
     const baseName = getBaseName(key);
-    const fieldType = fieldTypeMap[baseName] || fieldTypeMap[key];
+    const fieldType = resolvedFieldTypeMap[baseName] || resolvedFieldTypeMap[key];
     const value = processedData[key];
     
     if (!value || typeof value !== 'string') return;
@@ -3196,7 +3042,7 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             fieldCount++;
           });
           
-          const cleanedProfileData = processFormDataForImport(profileData);
+          const cleanedProfileData = processFormDataForImport(profileData, fieldTypeMap);
           
           if (emptyCount > 0 && fieldCount === 0) {}
           if (fieldCount > 0) {}

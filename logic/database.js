@@ -133,8 +133,6 @@ class TheWordDatabase {
     deleteProfile(communeName, profileName) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) return false;
-        
-        // Wrap in transaction to ensure atomicity
         const deleteTxn = this.db.transaction(() => {
             const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
             deleteStmt.run(profile.id);
@@ -148,8 +146,6 @@ class TheWordDatabase {
     deleteCommune(communeName) {
         const commune = this.getCommune(communeName);
         if (!commune) return false;
-        
-        // Wrap in transaction to ensure atomicity
         const deleteTxn = this.db.transaction(() => {
             const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
             deleteStmt.run(commune.id);
@@ -307,12 +303,9 @@ class TheWordDatabase {
     moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
         const profile = this.getProfile(fromCommune, profileName);
         if (!profile) { throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
-        
         const finalProfileName = newProfileName || profileName;
         const existingProfile = this.getProfile(toCommune, finalProfileName);
         if (existingProfile) { throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
-        
-        // Wrap in transaction to ensure atomicity
         const moveTxn = this.db.transaction(() => {
             const targetCommune = this.getOrCreateCommune(toCommune);
             const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
