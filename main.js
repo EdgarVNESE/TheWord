@@ -15,6 +15,73 @@ const PAYLOAD_VERSION = 'v1';
 
 let storageAdapter = null;
 let searchAPI = null;
+let isShuttingDown = false;
+let shutdownPromise = null;
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
+  if (!storageAdapter) {
+    return { success: true, message: 'Storage adapter not initialized' };
+  }
+
+  let timeoutId;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(`Storage close timed out after ${timeoutMs}ms`)), timeoutMs);
+  });
+
+  const closePromise = (async () => {
+    try {
+      await Promise.resolve(storageAdapter.close());
+      return { success: true };
+    } catch (error) {
+      throw error;
+    }
+  })();
+
+  try {
+    const result = await Promise.race([closePromise, timeoutPromise]);
+    return result;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function shutdownApplication() {
+  if (shutdownPromise) {
+    return shutdownPromise;
+  }
+
+  shutdownPromise = (async () => {
+    try {
+      console.log('🛑 Shutdown initiated...');
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('app-before-quit');
+        await wait(100);
+      }
+
+      console.log('🧹 Cleaning up temp files before exit...');
+      cleanupTrackedFiles();
+
+      console.log('💾 Closing storage adapter...');
+      const closeResult = await closeStorageAdapterWithTimeout(5000);
+      if (closeResult?.success) {
+        console.log('✅ Storage adapter closed cleanly');
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('❌ Shutdown encountered an error:', error);
+      return { success: false, error };
+    } finally {
+      app.exit(0);
+    }
+  })();
+
+  return shutdownPromise;
+}
 
 function getUserDataDir() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
@@ -236,8 +303,10 @@ function ensureTemplatesDir() {
       mergeTemplates(resourceTemplatesDir, templatesDir);
     }
     try {
-      deleteFolderRecursive(resourceTemplatesDir);
-    } catch (err) {}
+      deleteFolderRecursiveSafe(resourceTemplatesDir, 2, 100);
+    } catch (err) {
+      console.warn('⚠️ Could not cleanup resource templates dir:', err.message);
+    }
   }
   return templatesDir;
 }
@@ -425,13 +494,57 @@ function copyFolderRecursive(source, target) {
   });
 }
 
-function deleteFolderRecursive(folderPath) {
+/**
+ * Safely delete a folder recursively with retry logic
+ * @param {string} folderPath - Path to folder to delete
+ * @param {number} maxRetries - Maximum number of retries
+ * @param {number} retryDelay - Delay between retries in ms
+ * @returns {boolean} - True if deleted successfully
+ */
+function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100) {
+  if (!fs.existsSync(folderPath)) {
+    return true;
+  }
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      // Use fs.rmSync with force option (Node.js 14.14+)
+      if (fs.rmSync) {
+        fs.rmSync(folderPath, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+        return true;
+      } else {
+        // Fallback for older Node.js versions
+        deleteFolderRecursiveLegacy(folderPath);
+        return true;
+      }
+    } catch (error) {
+      if (attempt < maxRetries) {
+        // Wait before retry
+        const delay = retryDelay * Math.pow(2, attempt); // Exponential backoff
+        const start = Date.now();
+        while (Date.now() - start < delay) {
+          // Busy wait (sync delay)
+        }
+        console.warn(`⚠️ Retry ${attempt + 1}/${maxRetries} deleting folder: ${folderPath}`);
+      } else {
+        console.error(`❌ Failed to delete folder after ${maxRetries} retries: ${folderPath}`, error.message);
+        return false;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Legacy recursive delete for older Node.js versions
+ */
+function deleteFolderRecursiveLegacy(folderPath) {
   if (!fs.existsSync(folderPath)) {return;}
   const files = fs.readdirSync(folderPath);
   files.forEach(file => {
     const filePath = path.join(folderPath, file);
     if (fs.statSync(filePath).isDirectory()) {
-      deleteFolderRecursive(filePath);
+      deleteFolderRecursiveLegacy(filePath);
     } else {
       fs.unlinkSync(filePath);
     }
@@ -439,35 +552,176 @@ function deleteFolderRecursive(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
+/**
+ * Safely delete a single file with retry logic
+ * @param {string} filePath - Path to file to delete
+ * @param {number} maxRetries - Maximum number of retries
+ * @param {number} retryDelay - Delay between retries in ms
+ * @returns {boolean} - True if deleted successfully
+ */
+function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
+  if (!fs.existsSync(filePath)) {
+    return true;
+  }
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      fs.unlinkSync(filePath);
+      return true;
+    } catch (error) {
+      if (attempt < maxRetries) {
+        // Check if file is locked
+        if (error.code === 'EBUSY' || error.code === 'EPERM' || error.code === 'EACCES') {
+          const delay = retryDelay * Math.pow(2, attempt);
+          const start = Date.now();
+          while (Date.now() - start < delay) {
+            // Busy wait
+          }
+          console.warn(`⚠️ Retry ${attempt + 1}/${maxRetries} deleting file: ${filePath}`);
+        } else {
+          // Other error, don't retry
+          console.error(`❌ Cannot delete file: ${filePath}`, error.message);
+          return false;
+        }
+      } else {
+        console.error(`❌ Failed to delete file after ${maxRetries} retries: ${filePath}`, error.message);
+        return false;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Track temp files created by the app for cleanup
+ */
+const tempFilesTracker = new Set();
+
+/**
+ * Register a temp file for tracking
+ */
+function trackTempFile(filePath) {
+  tempFilesTracker.add(filePath);
+}
+
+/**
+ * Cleanup tracked temp files
+ */
+function cleanupTrackedFiles() {
+  let cleaned = 0;
+  let failed = 0;
+  
+  for (const filePath of tempFilesTracker) {
+    if (deleteFileSafe(filePath, 2, 50)) {
+      tempFilesTracker.delete(filePath);
+      cleaned++;
+    } else {
+      failed++;
+    }
+  }
+  
+  if (cleaned > 0) {
+    console.log(`✅ Cleaned up ${cleaned} tracked temp files`);
+  }
+  if (failed > 0) {
+    console.warn(`⚠️ Failed to cleanup ${failed} temp files (may be locked)`);
+  }
+}
+
+/**
+ * Enhanced temp file cleanup with better error handling
+ */
 function cleanupTempFiles() {
   try {
     const tempDir = os.tmpdir();
+    let totalCleaned = 0;
+    let totalFailed = 0;
+    
+    // 1. Cleanup preview directory
     const previewDir = path.join(tempDir, 'theword_preview');
     if (fs.existsSync(previewDir)) {
-      try {
-        deleteFolderRecursive(previewDir);
-      } catch (err) {}
-    }
-    const tempFiles = fs.readdirSync(tempDir);
-    const now = Date.now();
-    const maxAge = 24 * 60 * 60 * 1000;
-    for (const file of tempFiles) {
-      if (file.startsWith('preview_') && file.endsWith('.docx')) {
-        try {
-          const filePath = path.join(tempDir, file);
-          const stats = fs.statSync(filePath);
-          if (now - stats.mtimeMs > maxAge) {fs.unlinkSync(filePath);}
-        } catch (err) {}
-      }
-      if (file.endsWith('.tmp.json')) {
-        try {
-          const filePath = path.join(tempDir, file);
-          const stats = fs.statSync(filePath);
-          if (now - stats.mtimeMs > maxAge) {fs.unlinkSync(filePath);}
-        } catch (err) {}
+      if (deleteFolderRecursiveSafe(previewDir, 2, 100)) {
+        console.log('✅ Cleaned up preview directory');
+        totalCleaned++;
+      } else {
+        console.warn('⚠️ Preview directory cleanup incomplete (files may be locked)');
+        totalFailed++;
       }
     }
-  } catch (error) {}
+    
+    // 2. Cleanup OCR temp directory
+    const ocrDir = path.join(tempDir, 'theword_ocr');
+    if (fs.existsSync(ocrDir)) {
+      if (deleteFolderRecursiveSafe(ocrDir, 2, 100)) {
+        console.log('✅ Cleaned up OCR directory');
+        totalCleaned++;
+      } else {
+        console.warn('⚠️ OCR directory cleanup incomplete');
+        totalFailed++;
+      }
+    }
+    
+    // 3. Cleanup old temp files in main temp directory
+    try {
+      const tempFiles = fs.readdirSync(tempDir);
+      const now = Date.now();
+      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+      
+      for (const file of tempFiles) {
+        let shouldDelete = false;
+        let filePath = null;
+        
+        try {
+          // Check if it's our temp file
+          if (file.startsWith('preview_') && file.endsWith('.docx')) {
+            filePath = path.join(tempDir, file);
+            shouldDelete = true;
+          } else if (file.endsWith('.tmp.json')) {
+            filePath = path.join(tempDir, file);
+            shouldDelete = true;
+          } else if (file.startsWith('theword_') || file.includes('.import.') || file.includes('.export.')) {
+            filePath = path.join(tempDir, file);
+            shouldDelete = true;
+          }
+          
+          if (shouldDelete && filePath) {
+            const stats = fs.statSync(filePath);
+            
+            // Only delete if older than maxAge
+            if (now - stats.mtimeMs > maxAge) {
+              if (stats.isDirectory()) {
+                if (deleteFolderRecursiveSafe(filePath, 1, 50)) {
+                  totalCleaned++;
+                } else {
+                  totalFailed++;
+                }
+              } else {
+                if (deleteFileSafe(filePath, 1, 50)) {
+                  totalCleaned++;
+                } else {
+                  totalFailed++;
+                }
+              }
+            }
+          }
+        } catch (fileError) {
+          // Skip files we can't access
+          continue;
+        }
+      }
+    } catch (readError) {
+      console.warn('⚠️ Could not read temp directory:', readError.message);
+    }
+    
+    // 4. Cleanup tracked files
+    cleanupTrackedFiles();
+    
+    if (totalCleaned > 0 || totalFailed > 0) {
+      console.log(`🧹 Temp cleanup: ${totalCleaned} cleaned, ${totalFailed} failed`);
+    }
+  } catch (error) {
+    console.error('❌ Error in cleanupTempFiles:', error.message);
+  }
 }
 
 let mainWindow = null;
@@ -603,13 +857,17 @@ app.whenReady().then(() => {ensureTemplatesDir(); ensureLocalStorage(); ensureLa
   ensureAddressStorage(); ensureBaseConfig(); cleanupTempFiles(); initializeStorage(); createWindow();
 });
 
-app.on('before-quit', async (event) => {
+app.on('before-quit', (event) => {
+  if (isShuttingDown) {
+    return;
+  }
+
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('app-before-quit');
     event.preventDefault();
-    setTimeout(() => {if (storageAdapter) {storageAdapter.close();}
-      app.exit(0);
-    }, 500);
+    isShuttingDown = true;
+    shutdownApplication().finally(() => {
+      isShuttingDown = false;
+    });
   }
 });
 
@@ -638,6 +896,10 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
     const tempDir = os.tmpdir();
     const tempPath = path.join(tempDir, fileName);
     fs.writeFileSync(tempPath, Buffer.from(buffer));
+    
+    // Track this temp file for cleanup
+    trackTempFile(tempPath);
+    
     return tempPath;
   } catch (error) {
     throw error;
@@ -646,14 +908,33 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
 
 ipcMain.handle("delete-temp-file", async (event, filePath) => {
   try {
-    if (fs.existsSync(filePath)) {fs.unlinkSync(filePath);}
+    // Remove from tracker if it was tracked
+    tempFilesTracker.delete(filePath);
+    
+    // Try to delete the file with retry
+    const deleted = deleteFileSafe(filePath, 3, 100);
+    
+    if (!deleted) {
+      console.warn(`⚠️ Could not delete temp file (may be locked): ${filePath}`);
+      // Don't return error - file will be cleaned up later
+    }
+    
+    // Cleanup OCR temp directory if empty
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
     if (fs.existsSync(tempDir)) {
-      const files = fs.readdirSync(tempDir);
-      if (files.length === 0) {fs.rmdirSync(tempDir);}
+      try {
+        const files = fs.readdirSync(tempDir);
+        if (files.length === 0) {
+          fs.rmdirSync(tempDir);
+        }
+      } catch (err) {
+        // Ignore - directory may be in use
+      }
     }
-    return { success: true };
+    
+    return { success: true, deleted: deleted };
   } catch (error) {
+    console.error('❌ Error in delete-temp-file:', error);
     return { success: false, error: error.message };
   }
 });
@@ -1363,70 +1644,118 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         
         const Database = require('better-sqlite3');
         const importDb = new Database(tempDbPath, { readonly: true });
-        const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(commune);
-        if (!importCommune) {
-          importDb.close();
-          fs.unlinkSync(tempDbPath);
-          return { success: false, error: 'Không tìm thấy xã trong file import' };
-        }
         
-        const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
-        
-        if (!importProfile) {
-          importDb.close();
-          fs.unlinkSync(tempDbPath);
-          return { success: false, error: 'Không tìm thấy profile trong file import' };
-        }
-        
-        storageAdapter.db.createProfile(
-          commune,
-          profileName,
-          importProfile.created_at,
-          importProfile.last_used
-        );
-        
-        const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
-        
-        for (const group of dataGroups) {
-          const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
-          storageAdapter.db.saveDataGroup(
-            commune,
-            profileName,
-            group.group_key,
-            group.group_type,
-            groupData,
-            false
-          );
-        }
-        
-        const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
-        
-        if (mappings.length > 0) {
-          const wordFiles = {};
-          for (const mapping of mappings) {
-            if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
-            wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+        try {
+          const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(commune);
+          if (!importCommune) {
+            return { success: false, error: 'Không tìm thấy xã trong file import' };
           }
-          storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
+          
+          const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
+          
+          if (!importProfile) {
+            return { success: false, error: 'Không tìm thấy profile trong file import' };
+          }
+          
+          const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
+          const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
+          
+          // Validate and parse all data groups BEFORE starting transaction
+          const parsedGroups = [];
+          const parseErrors = [];
+          
+          for (const group of dataGroups) {
+            try {
+              const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
+              parsedGroups.push({
+                group_key: group.group_key,
+                group_type: group.group_type,
+                data: groupData
+              });
+            } catch (parseError) {
+              parseErrors.push({
+                group_key: group.group_key,
+                group_type: group.group_type,
+                error: parseError.message
+              });
+            }
+          }
+          
+          // If there are parse errors, report them
+          if (parseErrors.length > 0) {
+            const errorDetails = parseErrors.map(e => `  - ${e.group_key} (${e.group_type}): ${e.error}`).join('\n');
+            return {
+              success: false,
+              error: `Không thể parse dữ liệu của ${parseErrors.length} group(s):\n${errorDetails}`
+            };
+          }
+          
+          // Prepare word file mappings
+          const wordFiles = {};
+          if (mappings.length > 0) {
+            for (const mapping of mappings) {
+              if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
+              wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+            }
+          }
+          
+          // Now perform the import in a SINGLE TRANSACTION
+          const importTransaction = storageAdapter.db.transaction(() => {
+            // Create profile
+            storageAdapter.db.createProfile(
+              commune,
+              profileName,
+              importProfile.created_at,
+              importProfile.last_used
+            );
+            
+            // Import all data groups
+            for (const group of parsedGroups) {
+              storageAdapter.db.saveDataGroup(
+                commune,
+                profileName,
+                group.group_key,
+                group.group_type,
+                group.data,
+                false
+              );
+            }
+            
+            // Import word file mappings
+            if (Object.keys(wordFiles).length > 0) {
+              storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
+            }
+          });
+          
+          // Execute transaction - will rollback automatically on error
+          importTransaction();
+          
+          // Reindex after successful import
+          storageAdapter.db.reindexCommunes();
+          storageAdapter.db.reindexProfiles();
+          
+          return {
+            success: true,
+            importedProfiles: 1,
+            profiles: [{
+              commune: commune,
+              profileName: profileName
+            }],
+            message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${parsedGroups.length}`
+          };
+        } finally {
+          // Always close import DB
+          importDb.close();
         }
-        
-        importDb.close();
-        fs.unlinkSync(tempDbPath);
-        storageAdapter.db.reindexCommunes();
-        storageAdapter.db.reindexProfiles();
-        return {
-          success: true,
-          importedProfiles: 1,
-          profiles: [{
-            commune: commune,
-            profileName: profileName
-          }],
-          message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${dataGroups.length}`
-        };
-      } catch (error) {
-        if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
-        console.error('❌ Error importing single profile:', error);
-        throw error;
+      } finally {
+        // Always cleanup temp file
+        if (fs.existsSync(tempDbPath)) {
+          try {
+            fs.unlinkSync(tempDbPath);
+          } catch (cleanupError) {
+            console.warn('⚠️ Failed to cleanup temp import file:', cleanupError.message);
+          }
+        }
       }
     } else if (data.database) {
       const dbBuffer = Buffer.from(data.database, 'base64');
@@ -1437,13 +1766,18 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         const Database = require('better-sqlite3');
         const importDb = new Database(tempDbPath, { readonly: true });
         
-        let importedProfiles = 0;
-        let skippedProfiles = 0;
-        let importedGroups = 0;
-        const importedProfilesList = [];
-        
-        const importCommunes = importDb.prepare('SELECT * FROM communes').all();
-        const txn = storageAdapter.db.transaction(() => {
+        try {
+          let importedProfiles = 0;
+          let skippedProfiles = 0;
+          let importedGroups = 0;
+          const importedProfilesList = [];
+          const parseErrors = [];
+          
+          const importCommunes = importDb.prepare('SELECT * FROM communes').all();
+          
+          // Validate ALL data before starting transaction
+          const profilesData = [];
+          
           for (const commune of importCommunes) {
             const importProfiles = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ?').all(commune.id);
             
@@ -1454,67 +1788,128 @@ ipcMain.handle("storage-import", async (event, storageType) => {
                 continue;
               }
               
+              const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
+              const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
+              
+              // Parse and validate all groups for this profile
+              const parsedGroups = [];
+              for (const group of dataGroups) {
+                try {
+                  const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
+                  parsedGroups.push({
+                    group_key: group.group_key,
+                    group_type: group.group_type,
+                    data: groupData
+                  });
+                } catch (parseError) {
+                  parseErrors.push({
+                    commune: commune.name,
+                    profile: profile.name,
+                    group_key: group.group_key,
+                    group_type: group.group_type,
+                    error: parseError.message
+                  });
+                }
+              }
+              
+              // Prepare word file mappings
+              const wordFiles = {};
+              if (mappings.length > 0) {
+                for (const mapping of mappings) {
+                  if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
+                  wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+                }
+              }
+              
+              profilesData.push({
+                commune: commune.name,
+                profile: profile,
+                parsedGroups: parsedGroups,
+                wordFiles: wordFiles
+              });
+            }
+          }
+          
+          // If there are parse errors, report them
+          if (parseErrors.length > 0) {
+            const errorDetails = parseErrors.slice(0, 10).map(e => 
+              `  - ${e.commune}/${e.profile}/${e.group_key}: ${e.error}`
+            ).join('\n');
+            const moreErrors = parseErrors.length > 10 ? `\n  ... và ${parseErrors.length - 10} lỗi khác` : '';
+            return {
+              success: false,
+              error: `Không thể parse dữ liệu của ${parseErrors.length} group(s):\n${errorDetails}${moreErrors}`
+            };
+          }
+          
+          // Now perform the import in a SINGLE TRANSACTION
+          const txn = storageAdapter.db.transaction(() => {
+            for (const profileData of profilesData) {
               storageAdapter.db.createProfile(
-                commune.name,
-                profile.name,
-                profile.created_at,
-                profile.last_used
+                profileData.commune,
+                profileData.profile.name,
+                profileData.profile.created_at,
+                profileData.profile.last_used
               );
               importedProfiles++;
               importedProfilesList.push({
-                commune: commune.name,
-                profileName: profile.name
+                commune: profileData.commune,
+                profileName: profileData.profile.name
               });
               
-              const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
-              for (const group of dataGroups) {
-                const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
+              for (const group of profileData.parsedGroups) {
                 storageAdapter.db.saveDataGroup(
-                  commune.name,
-                  profile.name,
+                  profileData.commune,
+                  profileData.profile.name,
                   group.group_key,
                   group.group_type,
-                  groupData,
+                  group.data,
                   false
                 );
                 importedGroups++;
               }
               
-              const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
-              
-              if (mappings.length > 0) {
-                const wordFiles = {};
-                for (const mapping of mappings) {
-                  if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
-                  wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
-                }
-                storageAdapter.db.syncWordFileMappings(commune.name, profile.name, wordFiles);
+              if (Object.keys(profileData.wordFiles).length > 0) {
+                storageAdapter.db.syncWordFileMappings(
+                  profileData.commune, 
+                  profileData.profile.name, 
+                  profileData.wordFiles
+                );
               }
             }
+          });
+          
+          // Execute transaction - will rollback automatically on error
+          txn();
+          
+          if (importedProfiles > 0) {
+            storageAdapter.db.reindexCommunes();
+            storageAdapter.db.reindexProfiles();
           }
-        });
-        
-        txn();
-        importDb.close();
-        fs.unlinkSync(tempDbPath);
-        if (importedProfiles > 0) {
-          storageAdapter.db.reindexCommunes();
-          storageAdapter.db.reindexProfiles();
+          
+          return {
+            success: true,
+            importedProfiles,
+            importedGroups,
+            skippedProfiles,
+            profiles: importedProfilesList,
+            message: `Import database thành công!\n\n` +
+                     `✅ Đã import: ${importedProfiles} profiles\n\n` +
+                     `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
+          };
+        } finally {
+          // Always close import DB
+          importDb.close();
         }
-        
-        return {
-          success: true,
-          importedProfiles,
-          importedGroups,
-          skippedProfiles,
-          profiles: importedProfilesList,
-          message: `Import database thành công!\n\n` +
-                   `✅ Đã import: ${importedProfiles} profiles\n\n` +
-                   `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
-        };
-      } catch (error) {
-        if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
-        throw error;
+      } finally {
+        // Always cleanup temp file
+        if (fs.existsSync(tempDbPath)) {
+          try {
+            fs.unlinkSync(tempDbPath);
+          } catch (cleanupError) {
+            console.warn('⚠️ Failed to cleanup temp import file:', cleanupError.message);
+          }
+        }
       }
     } else {
       return {

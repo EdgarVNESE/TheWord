@@ -176,8 +176,20 @@ class StorageAdapter {
         }
     }
 
-    close() {
-        if (this.db) { this.db.close();}
+    async close() {
+        if (!this.db) {
+            return;
+        }
+
+        try {
+            const closeResult = this.db.close();
+            if (closeResult && typeof closeResult.then === 'function') {
+                await closeResult;
+            }
+        } catch (error) {
+            console.error('❌ Error closing database:', error);
+            throw error;
+        }
     }
 
     extractGroupType(groupKey) {

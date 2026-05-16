@@ -133,19 +133,31 @@ class TheWordDatabase {
     deleteProfile(communeName, profileName) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) return false;
-        const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
-        deleteStmt.run(profile.id);
-        this.reindexProfiles();
+        
+        // Wrap in transaction to ensure atomicity
+        const deleteTxn = this.db.transaction(() => {
+            const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
+            deleteStmt.run(profile.id);
+            this.reindexProfiles();
+        });
+        
+        deleteTxn();
         return true;
     }
     
     deleteCommune(communeName) {
         const commune = this.getCommune(communeName);
         if (!commune) return false;
-        const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
-        deleteStmt.run(commune.id);
-        this.reindexCommunes();
-        this.reindexProfiles();
+        
+        // Wrap in transaction to ensure atomicity
+        const deleteTxn = this.db.transaction(() => {
+            const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
+            deleteStmt.run(commune.id);
+            this.reindexCommunes();
+            this.reindexProfiles();
+        });
+        
+        deleteTxn();
         return true;
     }
     
@@ -295,14 +307,23 @@ class TheWordDatabase {
     moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
         const profile = this.getProfile(fromCommune, profileName);
         if (!profile) { throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
-        const targetCommune = this.getOrCreateCommune(toCommune);
+        
         const finalProfileName = newProfileName || profileName;
         const existingProfile = this.getProfile(toCommune, finalProfileName);
         if (existingProfile) { throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
-        const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
-        const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
-        if (result.changes > 0) {return true;}
-        return false;
+        
+        // Wrap in transaction to ensure atomicity
+        const moveTxn = this.db.transaction(() => {
+            const targetCommune = this.getOrCreateCommune(toCommune);
+            const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
+            const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
+            if (result.changes === 0) {
+                throw new Error('Failed to move profile');
+            }
+        });
+        
+        moveTxn();
+        return true;
     }
 
     trimDataObject(data) {
@@ -621,7 +642,13 @@ class TheWordDatabase {
     }
 
     close() {
-        if (this.db) {this.db.close();}
+        if (!this.db) {
+            return;
+        }
+
+        const closeResult = this.db.close();
+        this.db = null;
+        return closeResult;
     }
 
     transaction(callback) {
