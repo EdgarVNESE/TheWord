@@ -8,6 +8,7 @@ class TheWordDatabase {
         if (!dbPath) {
             const userDataPath = app.getPath('userData');
             dbPath = path.join(userDataPath, 'storage.db');
+            console.warn('⚠️ Database initialized without explicit path. Using fallback:', dbPath);
         }
         this.dbPath = dbPath;
         this.db = null;

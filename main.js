@@ -9,28 +9,153 @@ const { getPlaceholders } = require("./logic/placeholder");
 const { createFieldDefinition } = require("./logic/fieldDefinitionHelper");
 const StorageAdapter = require("./logic/storageAdapter");
 const SearchAPI = require("./logic/searchAPI");
-const ENCRYPTION_KEY = 'TheWord2026SecretKey!@#$%^&*()NG';
+const ENCRYPTION_KEY_SOURCE = 'TheWord2026SecretKey!@#$%^&*()NG';
 const ENCRYPTION_IV_LENGTH = 16;
+const PAYLOAD_VERSION = 'v1';
 
 let storageAdapter = null;
 let searchAPI = null;
 
+function getUserDataDir() {
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  return path.join(localAppData, 'TheWord');
+}
+
+function getStorageFilePath() {
+  const userDataDir = getUserDataDir();
+  const storageDir = path.join(userDataDir, 'storage');
+  
+  if (!fs.existsSync(storageDir)) {
+    try {
+      fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
+    } catch (error) {
+      console.error('❌ Error creating storage directory:', error);
+      throw error;
+    }
+  }
+  
+  return path.join(storageDir, 'storage.db');
+}
+
+function migrateDatabaseIfNeeded() {
+  try {
+    const correctPath = getStorageFilePath();
+    if (fs.existsSync(correctPath)) {
+      return correctPath;
+    }
+    
+    const oldPaths = [
+      path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data', 'storage', 'storage.db'),
+      path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage.db'),
+      path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage', 'storage.db')
+    ];
+    
+    for (const oldPath of oldPaths) {
+      if (fs.existsSync(oldPath)) {
+        const targetDir = path.dirname(correctPath);
+        if (!fs.existsSync(targetDir)) {
+          fs.mkdirSync(targetDir, { recursive: true });
+        }
+        
+        fs.copyFileSync(oldPath, correctPath);
+        const walPath = oldPath + '-wal';
+        const shmPath = oldPath + '-shm';
+        
+        if (fs.existsSync(walPath)) {
+          fs.copyFileSync(walPath, correctPath + '-wal');
+        }
+        if (fs.existsSync(shmPath)) {
+          fs.copyFileSync(shmPath, correctPath + '-shm');
+        }
+        break;
+      }
+    }
+    
+    return correctPath;
+  } catch (error) {
+    console.error('❌ Error during database migration:', error);
+    return getStorageFilePath();
+  }
+}
+
+function deriveEncryptionKey() {
+  return crypto.createHash('sha256').update(ENCRYPTION_KEY_SOURCE).digest();
+}
+
 function encryptData(data) {
-  const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
-  const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv);
-  let encrypted = cipher.update(JSON.stringify(data), 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  return iv.toString('hex') + ':' + encrypted;
+  try {
+    const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
+    const key = deriveEncryptionKey();
+    const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+    const payload = {
+      version: PAYLOAD_VERSION,
+      data: data
+    };
+    
+    let encrypted = cipher.update(JSON.stringify(payload), 'utf8', 'hex');
+    encrypted += cipher.final('hex');
+    
+    return PAYLOAD_VERSION + ':' + iv.toString('hex') + ':' + encrypted;
+  } catch (error) {
+    throw new Error('Encryption failed: ' + error.message);
+  }
 }
 
 function decryptData(encryptedData) {
-  const parts = encryptedData.split(':');
-  const iv = Buffer.from(parts[0], 'hex');
-  const encrypted = parts[1];
-  const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv);
-  let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  return JSON.parse(decrypted);
+  try {
+    if (!encryptedData || typeof encryptedData !== 'string') {
+      throw new Error('Invalid encrypted data format');
+    }
+    
+    const parts = encryptedData.split(':');
+    
+    if (parts.length !== 3) {
+      throw new Error('Invalid encrypted data structure');
+    }
+    
+    const [version, ivHex, encrypted] = parts;
+    
+    if (version !== PAYLOAD_VERSION) {
+      throw new Error(`Unsupported payload version: ${version}. Expected: ${PAYLOAD_VERSION}`);
+    }
+    
+    if (ivHex.length !== ENCRYPTION_IV_LENGTH * 2) {
+      throw new Error('Invalid IV length');
+    }
+    
+    if (!encrypted || encrypted.length === 0) {
+      throw new Error('Empty encrypted data');
+    }
+    
+    const iv = Buffer.from(ivHex, 'hex');
+    const key = deriveEncryptionKey();
+    const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+    let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+    const payload = JSON.parse(decrypted);
+    
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('Invalid payload structure');
+    }
+    
+    if (payload.version !== PAYLOAD_VERSION) {
+      throw new Error('Payload version mismatch');
+    }
+    
+    if (!payload.data) {
+      throw new Error('Missing data in payload');
+    }
+    
+    return payload.data;
+  } catch (error) {
+    if (error.message.includes('bad decrypt') || error.message.includes('wrong final block length')) {
+      throw new Error('File không thể giải mã. File có thể bị hỏng hoặc không đúng định dạng.');
+    }
+    if (error.message.includes('Unexpected token') || error.message.includes('JSON')) {
+      throw new Error('File bị hỏng hoặc không đúng định dạng.');
+    }
+    throw new Error('Lỗi đọc file: ' + error.message);
+  }
 }
 
 function decodePathIfNeeded(inputPath) {
@@ -52,49 +177,30 @@ function getTemplatesDir() {
 }
 
 function getConfigDir() {return path.join(__dirname, 'renderer', 'config');}
+
 function getLocalStoragePath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'local_storage.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'local_storage.json');
-  }
+  const userDataDir = getUserDataDir();
+  return path.join(userDataDir, 'local_storage.json');
 }
 
 function getLandPriceStoragePath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'land_prices.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
-  }
+  const userDataDir = getUserDataDir();
+  return path.join(userDataDir, 'land_prices.json');
 }
 
 function getMeasurementPriceStoragePath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'measurement_prices.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
-  }
+  const userDataDir = getUserDataDir();
+  return path.join(userDataDir, 'measurement_prices.json');
 }
 
 function getAddressStoragePath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'address.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'address.json');
-  }
+  const userDataDir = getUserDataDir();
+  return path.join(userDataDir, 'address.json');
 }
 
 function getBaseConfigPath() {
-  if (app.isPackaged) {
-    const userDataDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data');
-    return path.join(userDataDir, 'baseConfig.json');
-  } else {
-    return path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
-  }
+  const userDataDir = getUserDataDir();
+  return path.join(userDataDir, 'baseConfig.json');
 }
 
 function ensureBaseConfig() {
@@ -839,24 +945,12 @@ ipcMain.handle("get-placeholders", async (event, filePath) => {
   }
 });
 
-function getStorageFilePath() {
-  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  const userDataPath = path.join(localAppData, 'TheWord');
-  const storageDir = path.join(userDataPath, 'storage');
-  if (!fs.existsSync(storageDir)) {
-    try {
-      fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
-    } catch (error) {
-      throw error;
-    }
-  }
-  return path.join(storageDir, 'storage.db');
-}
-
 function initializeStorage() {
-  const dbPath = getStorageFilePath();
+  const dbPath = migrateDatabaseIfNeeded();
   storageAdapter = new StorageAdapter(dbPath);
-  if (storageAdapter.db) { searchAPI = new SearchAPI(storageAdapter.db);}
+  if (storageAdapter.db) { 
+    searchAPI = new SearchAPI(storageAdapter.db);
+  }
 }
 
 ipcMain.handle("storage-read", async (event, storageType) => {
@@ -1212,10 +1306,28 @@ ipcMain.handle("storage-import", async (event, storageType) => {
       properties: ['openFile']
     });
     if (!filePaths || filePaths.length === 0) {return { success: false, error: 'Cancelled' };}
-    
     const importPath = filePaths[0];
-    const encryptedContent = fs.readFileSync(importPath, 'utf8');
-    const data = decryptData(encryptedContent);
+    if (!fs.existsSync(importPath)) {
+      return { success: false, error: 'File không tồn tại' };
+    }
+    
+    let encryptedContent;
+    try {
+      encryptedContent = fs.readFileSync(importPath, 'utf8');
+    } catch (error) {
+      return { success: false, error: 'Không thể đọc file: ' + error.message };
+    }
+    
+    if (!encryptedContent || encryptedContent.trim().length === 0) {
+      return { success: false, error: 'File rỗng hoặc không hợp lệ' };
+    }
+
+    let data;
+    try {
+      data = decryptData(encryptedContent);
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
     
     if (!storageAdapter) {initializeStorage();}
     
