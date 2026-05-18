@@ -224,11 +224,26 @@ function getAddressStoragePath() {
 }
 
 function getBaseConfigPath() {
+  // Trong dev mode, dùng trực tiếp từ thư mục dự án
+  if (!app.isPackaged) {
+    return path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+  }
+  // Trong production mode, dùng từ user data directory
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'baseConfig.json');
 }
 
 function ensureBaseConfig() {
+  // Trong dev mode, không cần copy vì đã dùng trực tiếp từ source
+  if (!app.isPackaged) {
+    const devConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+    if (!fs.existsSync(devConfigPath)) {
+      console.error('baseConfig.json not found in dev mode at:', devConfigPath);
+    }
+    return;
+  }
+  
+  // Trong production mode, copy từ resources sang user data directory
   const baseConfigPath = getBaseConfigPath();
   const baseConfigDir = path.dirname(baseConfigPath);
   if (!fs.existsSync(baseConfigDir)) {fs.mkdirSync(baseConfigDir, { recursive: true });}
