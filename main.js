@@ -17,21 +17,24 @@ let storageAdapter = null;
 let searchAPI = null;
 let isShuttingDown = false;
 let shutdownPromise = null;
+let shutdownFallbackTimer = null;
 const configCache = new Map();
+const configMapCache = new Map();
+const jsonCache = new Map();
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms));}
 function readJsonFileCached(filePath) {
   try {
     const stats = fs.statSync(filePath);
-    const cached = configCache.get(filePath);
+    const cached = jsonCache.get(filePath);
     if (cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
       return cached.data;
     }
     const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    configCache.set(filePath, { mtimeMs: stats.mtimeMs, size: stats.size, data });
+    jsonCache.set(filePath, { mtimeMs: stats.mtimeMs, size: stats.size, data });
     return data;
   } catch (error) {
-    configCache.delete(filePath);
+    jsonCache.delete(filePath);
     throw error;
   }
 }
@@ -39,50 +42,100 @@ function readJsonFileCached(filePath) {
 function invalidateConfigCache(filePath) {
   if (filePath) {
     configCache.delete(filePath);
+    configMapCache.delete(filePath);
+    jsonCache.delete(filePath);
     return;
   }
   configCache.clear();
+  configMapCache.clear();
+  jsonCache.clear();
 }
 
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
-  if (!storageAdapter) { return { success: true, message: 'Storage adapter not initialized' };}
-
+  if (!storageAdapter) { 
+    return { success: true, message: 'Storage adapter not initialized' };
+  }
+  const startTime = Date.now();
   let timeoutId;
-  const timeoutPromise = new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error(`Storage close timed out after ${timeoutMs}ms`)), timeoutMs);});
+  const timeoutPromise = new Promise((_, reject) => { 
+    timeoutId = setTimeout(() => {
+      const elapsed = Date.now() - startTime;
+      console.error(`❌ Storage close timed out after ${elapsed}ms`);
+      reject(new Error(`Storage close timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  
   const closePromise = (async () => {
     try {
-      await Promise.resolve(storageAdapter.close());
-      return { success: true };
+      const result = await Promise.resolve(storageAdapter.close());
+      const elapsed = Date.now() - startTime;
+      return result || { success: true };
     } catch (error) {
+      const elapsed = Date.now() - startTime;
+      console.error(`❌ Error closing storage after ${elapsed}ms:`, error);
       throw error;
     }
   })();
+  
   try {
-    const result = await Promise.race([closePromise, timeoutPromise]);
-    return result;
+    return await Promise.race([closePromise, timeoutPromise]);
+  } catch (error) {
+    console.error('❌ Storage close failed:', error.message);
+    return { success: false, error: error.message };
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
 async function shutdownApplication() {
-  if (shutdownPromise) { return shutdownPromise;}
+  if (shutdownPromise) { 
+    return shutdownPromise;
+  }
+  
   shutdownPromise = (async () => {
+    const shutdownStart = Date.now();
+    let fallbackTriggered = false;
+    
+    const fallbackTimeoutMs = 30000;
+    shutdownFallbackTimer = setTimeout(() => {
+      fallbackTriggered = true;
+      const elapsed = Date.now() - shutdownStart;
+      console.error(`❌ Graceful shutdown exceeded ${fallbackTimeoutMs}ms after ${elapsed}ms. Forcing exit.`);
+      app.exit(1);
+    }, fallbackTimeoutMs);
+    
     try {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('app-before-quit');
-        await wait(100);
+        await wait(250);
       }
-      cleanupTrackedFiles();
-      const closeResult = await closeStorageAdapterWithTimeout(5000);
-      return { success: true };
+      try {
+        cleanupTrackedFiles();
+      } catch (cleanupError) {
+        console.warn('⚠️ Temp file cleanup warning:', cleanupError.message);
+      }
+      const closeResult = await closeStorageAdapterWithTimeout(10000);
+      if (!closeResult.success) {
+        console.error('❌ Database close failed:', closeResult.error);
+        console.warn('⚠️ Proceeding with shutdown despite database close failure');
+      }
+      const shutdownDuration = Date.now() - shutdownStart;
+      return { success: true, duration: shutdownDuration };
     } catch (error) {
-      console.error('❌ Shutdown encountered an error:', error);
-      return { success: false, error };
+      const shutdownDuration = Date.now() - shutdownStart;
+      console.error(`❌ Shutdown encountered an error after ${shutdownDuration}ms:`, error);
+      return { success: false, error: error.message, duration: shutdownDuration };
     } finally {
-      app.exit(0);
+      if (shutdownFallbackTimer) {
+        clearTimeout(shutdownFallbackTimer);
+        shutdownFallbackTimer = null;
+      }
+      if (!fallbackTriggered) {
+        app.exit(0);
+      }
     }
   })();
+  
   return shutdownPromise;
 }
 
@@ -758,12 +811,12 @@ app.whenReady().then(() => {ensureTemplatesDir(); ensureLocalStorage(); ensureLa
 });
 
 app.on('before-quit', (event) => {
-  if (isShuttingDown) { return;}
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    event.preventDefault();
-    isShuttingDown = true;
-    shutdownApplication().finally(() => { isShuttingDown = false;});
-  }
+  if (isShuttingDown) { return; }
+  event.preventDefault();
+  isShuttingDown = true;
+  shutdownApplication().finally(() => {
+    isShuttingDown = false;
+  });
 });
 
 ipcMain.handle("get-templates-root", async () => {return path.dirname(getTemplatesDir());});
@@ -1368,17 +1421,6 @@ ipcMain.handle("sync-word-file-mappings", async (event, commune, profileName, wo
     return result;
   } catch (error) {
     console.error('❌ Error in sync-word-file-mappings:', error);
-    return { success: false, error: error.message };
-  }
-});
-
-ipcMain.handle("optimize-word-file-mapping-ids", async () => {
-  try {
-    if (!storageAdapter) {initializeStorage();}
-    const result = await storageAdapter.optimizeWordFileMappingIds();
-    return result;
-  } catch (error) {
-    console.error('❌ Error in optimize-word-file-mapping-ids:', error);
     return { success: false, error: error.message };
   }
 });
@@ -2207,10 +2249,10 @@ ipcMain.handle("get-word-file-mappings-by-file", async (event, communeName, prof
 });
 
 function loadBaseConfigMaps() {
-  const baseConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
-  const cached = configCache.get(baseConfigPath);
-  if (cached?.maps) {
-    return cached.maps;
+  const baseConfigPath = getBaseConfigPath();
+  const cached = configMapCache.get(baseConfigPath);
+  if (cached) {
+    return cached;
   }
 
   const fieldOrderMap = {};
@@ -2244,7 +2286,7 @@ function loadBaseConfigMaps() {
   }
 
   const maps = { fieldOrderMap, fieldLabelMap, fieldSchemaMap, aliasToMainMap };
-  configCache.set(baseConfigPath, { ...(configCache.get(baseConfigPath) || {}), maps });
+  configMapCache.set(baseConfigPath, maps);
   return maps;
 }
 
@@ -2738,7 +2780,7 @@ function processFormDataForImport(data, fieldTypeMap = null) {
   const landTypesPath = path.join(__dirname, 'renderer', 'config', 'land_types.json');
   let reverseLandTypeMap = {};
   try {
-    const landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
+    const landTypeMap = readJsonFileCached(landTypesPath);
     Object.entries(landTypeMap).forEach(([code, name]) => {
       reverseLandTypeMap[name] = code;
     });
@@ -2747,7 +2789,7 @@ function processFormDataForImport(data, fieldTypeMap = null) {
   const landPricesPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
   let landPricesData = [];
   try {
-    landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    landPricesData = readJsonFileCached(landPricesPath);
   } catch (e) {}
   
   const getBaseName = (fieldName) => {

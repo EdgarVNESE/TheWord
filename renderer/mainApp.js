@@ -303,33 +303,53 @@ class MainApp {
   showCreateProfileDialog(fileName) {
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
-    const modalHTML = `
-      <div class="create-profile-confirm-overlay" id="createProfileConfirmOverlay">
-        <div class="create-profile-confirm-modal">
-          <div class="create-profile-confirm-header">
-            <h3>📁 Tạo hồ sơ mới</h3>
-          </div>
-          <div class="create-profile-confirm-body">
-            <p>Có tạo hồ sơ mới không?</p>
-            ${hasProfile ? `<p class="current-profile-info">Hồ sơ hiện tại: <strong>${profileId.commune} - ${profileId.profile}</strong></p>` : ''}
-          </div>
-          <div class="create-profile-confirm-footer">
-            <button class="btn btn-secondary" id="cancelCreateProfileConfirm">Không</button>
-            <button class="btn btn-primary" id="confirmCreateProfileConfirm">Có</button>
-          </div>
-        </div>
-      </div>
-    `;
 
     const existingModal = document.getElementById('createProfileConfirmOverlay');
     if (existingModal) {
       existingModal.remove();
     }
 
-    document.body.insertAdjacentHTML('beforeend', modalHTML);
-    const overlay = document.getElementById('createProfileConfirmOverlay');
-    const cancelBtn = document.getElementById('cancelCreateProfileConfirm');
-    const confirmBtn = document.getElementById('confirmCreateProfileConfirm');
+    const overlay = document.createElement('div');
+    overlay.className = 'create-profile-confirm-overlay';
+    overlay.id = 'createProfileConfirmOverlay';
+
+    const modal = document.createElement('div');
+    modal.className = 'create-profile-confirm-modal';
+
+    const header = document.createElement('div');
+    header.className = 'create-profile-confirm-header';
+    const title = document.createElement('h3');
+    title.textContent = '📁 Tạo hồ sơ mới';
+    header.appendChild(title);
+
+    const body = document.createElement('div');
+    body.className = 'create-profile-confirm-body';
+    const prompt = document.createElement('p');
+    prompt.textContent = 'Có tạo hồ sơ mới không?';
+    body.appendChild(prompt);
+
+    if (hasProfile) {
+      const profileInfo = document.createElement('p');
+      profileInfo.className = 'current-profile-info';
+      profileInfo.textContent = `Hồ sơ hiện tại: ${profileId.commune} - ${profileId.profile}`;
+      body.appendChild(profileInfo);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'create-profile-confirm-footer';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'btn btn-secondary';
+    cancelBtn.id = 'cancelCreateProfileConfirm';
+    cancelBtn.textContent = 'Không';
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-primary';
+    confirmBtn.id = 'confirmCreateProfileConfirm';
+    confirmBtn.textContent = 'Có';
+    footer.append(cancelBtn, confirmBtn);
+
+    modal.append(header, body, footer);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
     this.pendingFileName = fileName;
     const closeModal = () => {
       overlay.remove();
@@ -941,29 +961,71 @@ class MainApp {
     if (window.updateProfileIndicator) {window.updateProfileIndicator();}
   }
 
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  createEmptyState({ icon, title, message, small = false }) {
+    const wrapper = document.createElement('div');
+    wrapper.className = small ? 'empty-state-small' : 'empty-state';
+
+    const iconEl = document.createElement('span');
+    iconEl.className = 'icon';
+    iconEl.textContent = icon;
+
+    const titleEl = document.createElement(small ? 'p' : 'h3');
+    titleEl.textContent = title;
+
+    const messageEl = document.createElement('p');
+    messageEl.textContent = message;
+
+    wrapper.append(iconEl, titleEl, messageEl);
+    return wrapper;
+  }
+
   renderFiles() {
     const fileList = window.stateManager.getElement('fileList');
     const fileCount = window.stateManager.getElement('fileCount');
     if (!fileList) return;
+    fileList.replaceChildren();
     if (this.files.length === 0) {
-      fileList.innerHTML = `
-        <div class="empty-state-small">
-          <span class="icon">📄</span>
-          <p>Chưa có file nào</p>
-        </div>
-      `;
+      fileList.appendChild(this.createEmptyState({
+        icon: '📄',
+        title: 'Chưa có file nào',
+        message: '',
+        small: true
+      }));
+      const emptyMessage = fileList.querySelector('.empty-state-small p:last-child');
+      if (emptyMessage) { emptyMessage.remove(); }
       if (fileCount) fileCount.textContent = '0';
       return;
     }
-    fileList.innerHTML = this.files.map(file => `
-      <div class="template-item ${this.selectedFile === file.name ? 'selected' : ''}" data-file-name="${file.name}">
-        <div class="template-header">
-          <div class="template-icon">${file.icon}</div>
-          <div class="template-name">${file.displayName}</div>
-        </div>
-      </div>
-    `).join('');
-    if (fileCount) fileCount.textContent = this.files.length;
+
+    const fragment = document.createDocumentFragment();
+    this.files.forEach(file => {
+      const item = document.createElement('div');
+      item.className = `file-item ${this.selectedFile === file.name ? 'selected' : ''}`;
+      item.dataset.fileName = file.name;
+
+      const icon = document.createElement('div');
+      icon.className = 'file-icon';
+      icon.textContent = file.icon;
+
+      const name = document.createElement('div');
+      name.className = 'file-name';
+      name.textContent = file.displayName;
+
+      item.append(icon, name);
+      fragment.appendChild(item);
+    });
+
+    fileList.appendChild(fragment);
+    if (fileCount) fileCount.textContent = String(this.files.length);
     this.setupFileListeners();
   }
   
@@ -988,46 +1050,74 @@ class MainApp {
   renderTemplates() {
     const templateList = window.stateManager.getElement('templateList');
     if (!templateList) return;
+    templateList.replaceChildren();
     if (this.templates.length === 0) {
-      templateList.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">📁</div>
-          <h3>Không có folder</h3>
-          <p>Không tìm thấy folder nào trong thư mục</p>
-        </div>
-      `;
+      templateList.appendChild(this.createEmptyState({
+        icon: '📁',
+        title: 'Không có folder',
+        message: 'Không tìm thấy folder nào trong thư mục'
+      }));
       return;
     }
 
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
-    templateList.innerHTML = this.templates.map(template => {
+    const fragment = document.createDocumentFragment();
+
+    this.templates.forEach(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
-      let filesHtml = '';
+
+      const folderItem = document.createElement('div');
+      folderItem.className = `folder-item ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}`;
+      folderItem.dataset.templateName = template.name;
+
+      const folderHeader = document.createElement('div');
+      folderHeader.className = 'folder-header';
+
+      const folderIcon = document.createElement('div');
+      folderIcon.className = 'folder-icon';
+      folderIcon.textContent = template.icon;
+
+      const folderName = document.createElement('div');
+      folderName.className = 'folder-name';
+      folderName.textContent = template.displayName;
+
+      const folderToggle = document.createElement('div');
+      folderToggle.className = 'folder-toggle';
+      folderToggle.textContent = isExpanded ? '▼' : '▶';
+
+      folderHeader.append(folderIcon, folderName, folderToggle);
+      folderItem.appendChild(folderHeader);
+
       if (isExpanded && this.files.length > 0) {
-        filesHtml = `
-          <div class="folder-files">
-            ${this.files.map(file => `
-              <div class="file-item ${this.selectedFile === file.name ? 'selected' : ''} ${!hasProfile ? 'disabled' : ''}" data-file-name="${file.name}">
-                <div class="file-icon">${file.icon}</div>
-                <div class="file-name">${file.displayName}</div>
-              </div>
-            `).join('')}
-          </div>
-        `;
+        const filesContainer = document.createElement('div');
+        filesContainer.className = 'folder-files';
+
+        this.files.forEach(file => {
+          const fileItem = document.createElement('div');
+          fileItem.className = `file-item ${this.selectedFile === file.name ? 'selected' : ''} ${!hasProfile ? 'disabled' : ''}`;
+          fileItem.dataset.fileName = file.name;
+
+          const fileIcon = document.createElement('div');
+          fileIcon.className = 'file-icon';
+          fileIcon.textContent = file.icon;
+
+          const fileName = document.createElement('div');
+          fileName.className = 'file-name';
+          fileName.textContent = file.displayName;
+
+          fileItem.append(fileIcon, fileName);
+          filesContainer.appendChild(fileItem);
+        });
+
+        folderItem.appendChild(filesContainer);
       }
-      return `
-        <div class="folder-item ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}" data-template-name="${template.name}">
-          <div class="folder-header">
-            <div class="folder-icon">${template.icon}</div>
-            <div class="folder-name">${template.displayName}</div>
-            <div class="folder-toggle">${isExpanded ? '▼' : '▶'}</div>
-          </div>
-          ${filesHtml}
-        </div>
-      `;
-    }).join('');
+
+      fragment.appendChild(folderItem);
+    });
+
+    templateList.appendChild(fragment);
     this.setupTemplateListeners();
     this.setupFileListeners();
   }
@@ -1075,13 +1165,13 @@ class MainApp {
   clearFormArea() {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
-      formArea.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">📋</div>
-          <h3>Chưa chọn file</h3>
-          <p>Vui lòng chọn file từ panel bên phải để bắt đầu nhập dữ liệu</p>
-        </div>
-      `;
+      formArea.replaceChildren(
+        this.createEmptyState({
+          icon: '📋',
+          title: 'Chưa chọn file',
+          message: 'Vui lòng chọn file từ panel bên phải để bắt đầu nhập dữ liệu'
+        })
+      );
     }
   }
 
@@ -1119,26 +1209,33 @@ class MainApp {
   showFormLoading() {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
-      formArea.innerHTML = `
-        <div class="empty-state">
-          <div class="loading-spinner"></div>
-          <h3>Đang tải form...</h3>
-          <p>Vui lòng chờ trong giây lát</p>
-        </div>
-      `;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'empty-state';
+
+      const spinner = document.createElement('div');
+      spinner.className = 'loading-spinner';
+
+      const title = document.createElement('h3');
+      title.textContent = 'Đang tải form...';
+
+      const message = document.createElement('p');
+      message.textContent = 'Vui lòng chờ trong giây lát';
+
+      wrapper.append(spinner, title, message);
+      formArea.replaceChildren(wrapper);
     }
   }
 
   showFormError(message) {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
-      formArea.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">❌</div>
-          <h3>Lỗi tải form</h3>
-          <p>${message}</p>
-        </div>
-      `;
+      formArea.replaceChildren(
+        this.createEmptyState({
+          icon: '❌',
+          title: 'Lỗi tải form',
+          message
+        })
+      );
     }
   }
 

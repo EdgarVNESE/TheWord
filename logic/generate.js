@@ -8,19 +8,24 @@ const { toTitleCase, replaceM2InXml, replaceDongSuperscriptInXml, toSuperscript,
 const { processDateVnLegalExport, parseFlexibleDateVnLegal } = require("../renderer/helpers/dateVnLegalFormat.js");
 
 let cachedFieldTypeMapForExport = null;
+let cachedFieldTypeMapMtimeMs = 0;
 function getFieldTypeMapFromBaseConfig() {
-  if (cachedFieldTypeMapForExport) return cachedFieldTypeMapForExport;
-  cachedFieldTypeMapForExport = {};
+  const basePath = path.join(__dirname, '..', 'renderer', 'config', 'baseConfig.json');
   try {
-    const basePath = path.join(__dirname, '..', 'renderer', 'config', 'baseConfig.json');
+    const stats = fs.statSync(basePath);
+    if (cachedFieldTypeMapForExport && cachedFieldTypeMapMtimeMs === stats.mtimeMs) return cachedFieldTypeMapForExport;
     const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
+    const fieldTypeMap = {};
     if (base.fieldSchemas) {
       Object.values(base.fieldSchemas).forEach(schema => {
         (schema.fields || []).forEach(f => {
-          if (f.name) cachedFieldTypeMapForExport[f.name] = { type: f.type };
+          if (f.name) fieldTypeMap[f.name] = { type: f.type };
         });
       });
     }
+    cachedFieldTypeMapForExport = fieldTypeMap;
+    cachedFieldTypeMapMtimeMs = stats.mtimeMs;
+    return cachedFieldTypeMapForExport;
   } catch (e) {
     cachedFieldTypeMapForExport = {};
   }

@@ -20,6 +20,7 @@ class TheWordDatabase {
             const dir = path.dirname(this.dbPath);
             if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
             this.db = new Database(this.dbPath);
+            this.statementCache = new Map();
             this.db.pragma('journal_mode = WAL');
             this.db.pragma('foreign_keys = ON');
             this.createTables();
@@ -30,6 +31,16 @@ class TheWordDatabase {
     }
 
     createTables() { this.db.exec(this.getSchemaSQL());}
+
+    getStatement(sql) {
+        if (!this.statementCache) {this.statementCache = new Map();}
+        let stmt = this.statementCache.get(sql);
+        if (!stmt) {
+            stmt = this.db.prepare(sql);
+            this.statementCache.set(sql, stmt);
+        }
+        return stmt;
+    }
 
     getSchemaSQL() {
         return `
@@ -76,10 +87,10 @@ class TheWordDatabase {
     }
 
     getOrCreateCommune(communeName) {
-        const select = this.db.prepare('SELECT id FROM communes WHERE name = ?');
+        const select = this.getStatement('SELECT id FROM communes WHERE name = ?');
         let commune = select.get(communeName);
         if (!commune) {
-            const insert = this.db.prepare('INSERT INTO communes (name) VALUES (?)');
+            const insert = this.getStatement('INSERT INTO communes (name) VALUES (?)');
             const result = insert.run(communeName);
             commune = { id: result.lastInsertRowid };
         }
@@ -87,12 +98,12 @@ class TheWordDatabase {
     }
     
     getCommune(communeName) {
-        const select = this.db.prepare('SELECT * FROM communes WHERE name = ?');
+        const select = this.getStatement('SELECT * FROM communes WHERE name = ?');
         return select.get(communeName);
     }
 
     getAllCommunes() {
-        const stmt = this.db.prepare('SELECT * FROM communes ORDER BY name');
+        const stmt = this.getStatement('SELECT * FROM communes ORDER BY name');
         return stmt.all();
     }
 
@@ -136,7 +147,6 @@ class TheWordDatabase {
         const deleteTxn = this.db.transaction(() => {
             const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
             deleteStmt.run(profile.id);
-            this.reindexProfiles();
         });
         
         deleteTxn();
@@ -149,145 +159,16 @@ class TheWordDatabase {
         const deleteTxn = this.db.transaction(() => {
             const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
             deleteStmt.run(commune.id);
-            this.reindexCommunes();
-            this.reindexProfiles();
         });
         
         deleteTxn();
         return true;
     }
     
-    reindexCommunes() {
-        const remainingCommunes = this.db.prepare(`
-            SELECT id, name, created_at 
-            FROM communes 
-            ORDER BY id ASC
-        `).all();
-        
-        if (remainingCommunes.length > 0) {
-            this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            remainingCommunes.forEach((c, index) => {
-                const newId = index + 1;
-                if (c.id !== newId) {
-                    this.db.prepare('UPDATE communes SET id = ? WHERE id = ?').run(newId, c.id);
-                    this.db.prepare('UPDATE profiles SET commune_id = ? WHERE commune_id = ?').run(newId, c.id);
-                }
-            });
-            
-            this.db.prepare('PRAGMA foreign_keys = ON').run();
-            const maxCommuneId = remainingCommunes.length;
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = ? 
-                WHERE name = 'communes'
-            `).run(maxCommuneId);
-        } else {
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = 0 
-                WHERE name = 'communes'
-            `).run();
-        }
-    }
     
-    reindexProfiles() {
-        const remainingProfiles = this.db.prepare(`
-            SELECT id, name, commune_id FROM profiles 
-            ORDER BY id ASC
-        `).all();
-        
-        if (remainingProfiles.length > 0) {
-            this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            remainingProfiles.forEach((p, index) => {
-                const newId = index + 1;
-                if (p.id !== newId) {
-                    this.db.prepare('UPDATE profiles SET id = ? WHERE id = ?').run(newId, p.id);
-                    this.db.prepare('UPDATE data_groups SET profile_id = ? WHERE profile_id = ?').run(newId, p.id);
-                    this.db.prepare('UPDATE word_files_mapping SET profile_id = ? WHERE profile_id = ?').run(newId, p.id);
-                }
-            });
-            this.db.prepare('PRAGMA foreign_keys = ON').run();
-            const maxProfileId = remainingProfiles.length;
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = ? 
-                WHERE name = 'profiles'
-            `).run(maxProfileId);
-        } else {
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = 0 
-                WHERE name = 'profiles'
-            `).run();
-        }
-        this.reindexDataGroups();
-    }
     
-    reindexDataGroups() {
-        const remainingDataGroups = this.db.prepare(`
-            SELECT id, profile_id, group_key, group_type, data, created_at, updated_at 
-            FROM data_groups 
-            ORDER BY id ASC
-        `).all();
-        
-        if (remainingDataGroups.length > 0) {
-            const reindex = this.db.transaction(() => {
-                this.db.prepare('PRAGMA foreign_keys = OFF').run();
-                remainingDataGroups.forEach((dg, index) => {
-                    const newId = index + 1;
-                    if (dg.id !== newId) {
-                        this.db.prepare('UPDATE data_groups SET id = ? WHERE id = ?').run(newId, dg.id);
-                    }
-                });
-                this.db.prepare('PRAGMA foreign_keys = ON').run();
-                const maxDataGroupId = remainingDataGroups.length;
-                this.db.prepare(`
-                    UPDATE sqlite_sequence 
-                    SET seq = ? 
-                    WHERE name = 'data_groups'
-                `).run(maxDataGroupId);
-            });
-            
-            reindex();
-        } else {
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = 0 
-                WHERE name = 'data_groups'
-            `).run();
-        }
-    }
     
-    reindexWordFilesMapping() {
-        const remainingMappings = this.db.prepare(`
-            SELECT id, profile_id, word_file, placeholder, group_key 
-            FROM word_files_mapping 
-            ORDER BY id ASC
-        `).all();
-        
-        if (remainingMappings.length > 0) {
-            this.db.prepare('PRAGMA foreign_keys = OFF').run();
-            remainingMappings.forEach((m, index) => {
-                const newId = index + 1;
-                if (m.id !== newId) {
-                    this.db.prepare('UPDATE word_files_mapping SET id = ? WHERE id = ?').run(newId, m.id);
-                }
-            });
-            this.db.prepare('PRAGMA foreign_keys = ON').run();
-            const maxMappingId = remainingMappings.length;
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = ? 
-                WHERE name = 'word_files_mapping'
-            `).run(maxMappingId);
-        } else {
-            this.db.prepare(`
-                UPDATE sqlite_sequence 
-                SET seq = 0 
-                WHERE name = 'word_files_mapping'
-            `).run();
-        }
-    }
+    
 
     renameProfile(communeName, oldProfileName, newProfileName) {
         const profile = this.getProfile(communeName, oldProfileName);
@@ -373,7 +254,6 @@ class TheWordDatabase {
         const result = stmt.run(profile.id, groupKey);
         if (result.changes > 0) {
             this.updateProfileLastUsed(profile.id);
-            this.reindexDataGroups();
             return true;
         }
         console.warn(`⚠️ Data group not found: ${groupKey}`);
@@ -481,88 +361,52 @@ class TheWordDatabase {
     syncWordFileMappings(communeName, profileName, wordFilesData) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-        const txn = this.db.transaction(() => {
-            const deleteByFileStmt = this.db.prepare(`
-                DELETE FROM word_files_mapping
-                WHERE profile_id = ? AND word_file = ?
-            `);
-            const insertStmt = this.db.prepare(`
-                INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
-                VALUES (?, ?, ?, ?)
-            `);
 
+        const selectStmt = this.getStatement(`
+            SELECT id, placeholder, group_key
+            FROM word_files_mapping
+            WHERE profile_id = ? AND word_file = ?
+        `);
+        const insertStmt = this.getStatement(`
+            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
+            VALUES (?, ?, ?, ?)
+        `);
+        const updateStmt = this.getStatement(`
+            UPDATE word_files_mapping
+            SET group_key = ?
+            WHERE id = ?
+        `);
+        const deleteStmt = this.getStatement(`
+            DELETE FROM word_files_mapping
+            WHERE id = ?
+        `);
+
+        const txn = this.db.transaction(() => {
             for (const [wordFile, placeholders] of Object.entries(wordFilesData || {})) {
-                deleteByFileStmt.run(profile.id, wordFile);
-                for (const [placeholder, groupKey] of Object.entries(placeholders || {})) {
-                    insertStmt.run(profile.id, wordFile, placeholder, groupKey);
+                const existingRows = selectStmt.all(profile.id, wordFile);
+                const existingByPlaceholder = new Map(existingRows.map(row => [row.placeholder, row]));
+                const desiredEntries = Object.entries(placeholders || {});
+                const desiredPlaceholders = new Set(desiredEntries.map(([placeholder]) => placeholder));
+
+                for (const [placeholder, groupKey] of desiredEntries) {
+                    const existing = existingByPlaceholder.get(placeholder);
+                    if (existing) {
+                        if (existing.group_key !== groupKey) {
+                            updateStmt.run(groupKey, existing.id);
+                        }
+                    } else {
+                        insertStmt.run(profile.id, wordFile, placeholder, groupKey);
+                    }
+                }
+
+                for (const row of existingRows) {
+                    if (!desiredPlaceholders.has(row.placeholder)) {
+                        deleteStmt.run(row.id);
+                    }
                 }
             }
         });
         txn();
-        this.reindexWordFilesMapping();
-    }
-    optimizeWordFileMappingIds() { return this.optimizeWordFileMappingIdsWithRetry();}
-    optimizeWordFileMappingIdsWithRetry(retryCount = 0, maxRetries = 2) {
-        const timeoutMs = 10000;
-        try {
-            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Database operation timeout after 10 seconds')), timeoutMs));
-            const optimizePromise = new Promise((resolve, reject) => {
-                try {
-                    const getAllStmt = this.db.prepare(`
-                        SELECT id, profile_id, word_file, placeholder, group_key
-                        FROM word_files_mapping
-                        ORDER BY id ASC
-                    `);
-                    const allMappings = getAllStmt.all();
-            
-                    if (allMappings.length === 0) { 
-                        resolve({ success: true, message: 'No mappings to optimize', count: 0 });
-                        return;
-                    }
-                    
-                    const txn = this.db.transaction(() => {
-                        this.db.prepare('DELETE FROM word_files_mapping').run();
-                        this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run('word_files_mapping');
-                        const insertStmt = this.db.prepare(`
-                            INSERT INTO word_files_mapping (profile_id, word_file, placeholder, group_key)
-                            VALUES (?, ?, ?, ?)
-                        `);
-                        
-                        allMappings.forEach(mapping => { insertStmt.run(mapping.profile_id, mapping.word_file, mapping.placeholder, mapping.group_key);});
-                    });
-                    txn();
-                    resolve({ 
-                        success: true, 
-                        message: `Optimized ${allMappings.length} mappings, IDs now start from 1`,
-                        count: allMappings.length
-                    });
-                } catch (error) {
-                    reject(error);
-                }
-            });
-            
-            return Promise.race([optimizePromise, timeoutPromise])
-                .catch(error => {
-                    console.warn(`⚠️ Optimize attempt ${retryCount + 1} failed:`, error.message);
-                    if (retryCount < maxRetries) {
-                        const retryDelay = 2000 * (retryCount + 1);
-                        return new Promise((resolve) => {
-                            setTimeout(() => { resolve(this.optimizeWordFileMappingIdsWithRetry(retryCount + 1, maxRetries));}, retryDelay);
-                        });
-                    } else {
-                        console.error('❌ Failed to optimize word file mappings after', maxRetries + 1, 'attempts');
-                        return { 
-                            success: false, 
-                            error: `Failed after ${maxRetries + 1} attempts: ${error.message}`,
-                            lastError: error.message
-                        };
-                    }
-                });
-                
-        } catch (error) {
-            console.error('❌ Error in optimize retry logic:', error);
-            return { success: false, error: error.message };
-        }
     }
 
     exportToJSON() {
@@ -636,12 +480,25 @@ class TheWordDatabase {
 
     close() {
         if (!this.db) {
-            return;
+            return { success: true, message: 'Database already closed' };
         }
 
-        const closeResult = this.db.close();
-        this.db = null;
-        return closeResult;
+        try {
+            try {
+                this.db.pragma('wal_checkpoint(TRUNCATE)');
+            } catch (checkpointError) {
+                console.warn('⚠️ WAL checkpoint warning:', checkpointError.message);
+            }
+            
+            this.db.close();
+            this.db = null;
+        
+            return { success: true, message: 'Database closed successfully' };
+        } catch (error) {
+            console.error('❌ Error closing database:', error);
+            this.db = null; // Mark as closed even on error
+            return { success: false, error: error.message };
+        }
     }
 
     transaction(callback) {
