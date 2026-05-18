@@ -1730,4 +1730,5 @@ ISC License - Xem file LICENSE để biết chi tiết
 ## 👨‍💻 Tác Giả
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
+git checkout origin\main -- renderer\config\local_storage.json logic\database.js logic\storageAdapter.js main.js logic\generate.js
 **Made with ❤️ by LuuTung0102**

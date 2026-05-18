@@ -1500,7 +1500,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
             const location = parts[1] ? parts[1].trim() : '';
             const area = parts[2] ? parts[2].trim() : '';
             if (!code) return '';
-            const locationPart = location ? `       Vị trí ${location}` : '';
+            const locationPart = location ? `       Vị trí${location}` : '';
             const areaPart = area ? `                     Diện tích: ${area}m²` : '';
             return `\t+ Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}.`;
           }
@@ -1706,7 +1706,7 @@ function processLoaiDatFieldsForExcel(data, suffix, landTypeMap) {
             const location = parts[1] ? parts[1].trim() : '';
             const area = parts[2] ? parts[2].trim() : '';
             if (!code) return '';
-            const locationPart = location ? ` Vị trí ${location}` : '';
+            const locationPart = location ? ` Vị trí${location}` : '';
             const areaPart = area ? ` Diện tích: ${area}m²` : '';
             return `Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}`;
           }

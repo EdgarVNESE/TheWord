@@ -1479,7 +1479,7 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
       if (hasLocation && tag.location) {
         const locationSpan = document.createElement('span');
         locationSpan.className = 'tag-location';
-        locationSpan.textContent = ` - Vị trí ${tag.location}`;
+        locationSpan.textContent = ` - VT${tag.location}`;
         tagEl.appendChild(locationSpan);
       }
       
@@ -2580,6 +2580,111 @@ if (document.readyState === 'loading') {
 }
 
 window.setupAreaComparisonAutoUpdate = setupAreaComparisonAutoUpdate;
+
+// Tính tổng diện tích cũ và mới
+function setupTotalAreaAutoUpdate() {
+  const dtichDatCPattern = /^DTich_dat_c(\d*)$/;
+  const dtichDatMPattern = /^S(\d*)$/;
+  
+  const calculateTotalAreas = () => {
+    // Tính tổng DTich_dat_c + DTich_dat_c2 + DTich_dat_c3 + ...
+    let totalC = 0;
+    let hasValueC = false;
+    document.querySelectorAll('input[data-ph^="DTich_dat_c"]').forEach(el => {
+      const ph = el.getAttribute('data-ph');
+      if (ph && ph.match(dtichDatCPattern)) {
+        const val = parseFloat(String(el.value || '0').replace(/,/g, ''));
+        if (val > 0) {
+          totalC += val;
+          hasValueC = true;
+        }
+      }
+    });
+    
+    // Tính tổng S (DTich_dat_m) + S2 + S3 + ...
+    let totalM = 0;
+    let hasValueM = false;
+    document.querySelectorAll('input[data-ph]').forEach(el => {
+      const ph = el.getAttribute('data-ph');
+      if (ph && ph.match(dtichDatMPattern) && !ph.match(/^S[A-Z]/)) {
+        const val = parseFloat(String(el.value || '0').replace(/,/g, ''));
+        if (val > 0) {
+          totalM += val;
+          hasValueM = true;
+        }
+      }
+    });
+    
+    // Cập nhật DTich_tong_c
+    const dtichTongC = document.querySelector('[data-ph="DTich_tong_c"]');
+    if (dtichTongC) {
+      dtichTongC.value = hasValueC ? totalC.toString() : '';
+      dtichTongC.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Cập nhật DTich_tong_m
+    const dtichTongM = document.querySelector('[data-ph="DTich_tong_m"]');
+    if (dtichTongM) {
+      dtichTongM.value = hasValueM ? totalM.toString() : '';
+      dtichTongM.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Tính Tang_giamDT_t và DTich_Tgiam_t
+    const tangGiamDTT = document.querySelector('[data-ph="Tang_giamDT_t"]');
+    const dtichTgiamT = document.querySelector('[data-ph="DTich_Tgiam_t"]');
+    
+    if (tangGiamDTT && dtichTgiamT && hasValueC && hasValueM) {
+      const multiplier = 10000;
+      const totalCInt = Math.round(totalC * multiplier);
+      const totalMInt = Math.round(totalM * multiplier);
+      const diffInt = totalCInt - totalMInt;
+      
+      if (diffInt === 0) {
+        tangGiamDTT.value = dtichTgiamT.value = '';
+      } else if (diffInt > 0) {
+        tangGiamDTT.value = 'Giảm';
+        dtichTgiamT.value = (diffInt / multiplier).toString();
+      } else {
+        tangGiamDTT.value = 'Tăng';
+        dtichTgiamT.value = (-diffInt / multiplier).toString();
+      }
+      
+      tangGiamDTT.dispatchEvent(new Event('input', { bubbles: true }));
+      dtichTgiamT.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (tangGiamDTT && dtichTgiamT) {
+      tangGiamDTT.value = dtichTgiamT.value = '';
+    }
+  };
+  
+  const handleEvent = (e) => {
+    const ph = e.target?.getAttribute?.('data-ph');
+    if (!ph) return;
+    
+    const matchC = ph.match(dtichDatCPattern);
+    const matchM = ph.match(dtichDatMPattern) && !ph.match(/^S[A-Z]/);
+    
+    if (matchC || matchM) {
+      setTimeout(calculateTotalAreas, 0);
+    }
+  };
+  
+  document.addEventListener('input', handleEvent);
+  addTrackedDocumentListener('blur', handleEvent, true);
+  
+  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(e => 
+    window.addEventListener(e, () => setTimeout(calculateTotalAreas, 100))
+  );
+  
+  setTimeout(calculateTotalAreas, 100);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupTotalAreaAutoUpdate);
+} else {
+  setupTotalAreaAutoUpdate();
+}
+
+window.setupTotalAreaAutoUpdate = setupTotalAreaAutoUpdate;
 function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/;
