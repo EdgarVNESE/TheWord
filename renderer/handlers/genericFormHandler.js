@@ -551,11 +551,7 @@ function getLandFieldsToSkip(allPlaceholders) {
         loaiDatKey = `MDSD_dat_${letter}${number}`;
         loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
         loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
-      } else {
-        loaiDatKey = `MDSD_dat${suffix}`;
-        loaiDatSKey = `MDSD_dat${suffix}_S`;
-        loaiDatDKey = `MDSD_dat${suffix}_D`;
-      }
+      } 
     } else {
       loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
       loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';

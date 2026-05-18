@@ -202,251 +202,85 @@
 
   function parseFormDataToGroups(formData, config) {
     const groups = {};
-    const suffixToGroupMap = {};
-    const fieldToGroupMap = {};
     const schemaToSuffixMap = {};
+    const fieldToSchemaMap = {};
+    const schemaOrderMap = {};
+
     if (config?.fieldMappings) {
-      config.fieldMappings.forEach((mapping) => {
+      config.fieldMappings.forEach((mapping, mappingIndex) => {
+        if (!mapping.schema) return;
+        schemaOrderMap[mapping.schema] = mappingIndex;
+        const schemaDef = config.fieldSchemas?.[mapping.schema];
+        (schemaDef?.fields || []).forEach((field) => {
+          if (!fieldToSchemaMap[field.name]) fieldToSchemaMap[field.name] = new Set();
+          fieldToSchemaMap[field.name].add(mapping.schema);
+        });
         if (mapping.subgroups) {
           mapping.subgroups.forEach((subgroupDef, index) => {
             const subgroupId = typeof subgroupDef === "string" ? subgroupDef : subgroupDef.id;
             const suffix = mapping.suffixes && mapping.suffixes[index] ? mapping.suffixes[index] : "";
-            if (mapping.schema) {
-              if (!schemaToSuffixMap[mapping.schema]) {schemaToSuffixMap[mapping.schema] = {};}
-              schemaToSuffixMap[mapping.schema][suffix] = subgroupId;
-            }
-            if (!suffixToGroupMap[suffix]) {suffixToGroupMap[suffix] = [];}
-            suffixToGroupMap[suffix].push({
-              groupId: subgroupId,
-              schema: mapping.schema,
-            });
-          });
-        }
-        
-        if (mapping.schema && config.fieldSchemas && config.fieldSchemas[mapping.schema]) {
-          const schemaFields = config.fieldSchemas[mapping.schema].fields || [];
-          schemaFields.forEach((field) => {
-            if (!fieldToGroupMap[field.name]) {fieldToGroupMap[field.name] = [];}
-            fieldToGroupMap[field.name].push({
-              schema: mapping.schema,
-              suffixes: mapping.suffixes || [""],
-            });
+            if (!schemaToSuffixMap[mapping.schema]) schemaToSuffixMap[mapping.schema] = {};
+            schemaToSuffixMap[mapping.schema][suffix] = subgroupId;
           });
         }
       });
     }
-    
+
+    const resolveGroupKey = (fieldName, suffix = "") => {
+      const schemas = Array.from(fieldToSchemaMap[fieldName] || []).sort((a, b) => (schemaOrderMap[a] ?? 999) - (schemaOrderMap[b] ?? 999));
+      for (const schema of schemas) {
+        const suffixMap = schemaToSuffixMap[schema] || {};
+        if (suffix in suffixMap) return suffixMap[suffix];
+        if (suffix !== "" && "" in suffixMap) return suffixMap[""];
+      }
+      return null;
+    };
+
+    const addValue = (groupKey, storageKey, value) => {
+      if (!groupKey) return;
+      if (!groups[groupKey]) groups[groupKey] = {};
+      groups[groupKey][storageKey] = value;
+    };
+
     Object.keys(formData).forEach((key) => {
+      if (key.match(/^MDSD_dat_[SD]_[SD]/) || key.match(/^MDSD_dat_[A-Z]_[SD]_[SD]/)) return;
+
       let groupKey = null;
       let storageKey = key;
-      if (key.match(/^MDSD_dat_[SD]_[SD]/) || key.match(/^MDSD_dat_[A-Z]_[SD]_[SD]/)) {
-        console.warn(`[parseFormDataToGroups] Skipping invalid variant of variant: ${key}`);
-        return;
-      }
-      const exactFieldSchemas = fieldToGroupMap[key];
-      if (exactFieldSchemas && exactFieldSchemas.length > 0) {
-        for (const fieldSchema of exactFieldSchemas) {
-          if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][""]) {
-            groupKey = schemaToSuffixMap[fieldSchema.schema][""];
-            break;
-          }
-        }
-      }
-      
-      if (!groupKey) {
-        const letterSizeDetailMatch = key.match(/^(MDSD_dat_[A-Z])_([SD])(\d+)$/);
-        if (letterSizeDetailMatch) {
-          const baseField = letterSizeDetailMatch[1];
-          const variant = letterSizeDetailMatch[2];
-          const suffix = letterSizeDetailMatch[3];
-          storageKey = `${baseField}_${variant}`;
-          const fieldSchemas = fieldToGroupMap[baseField];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (fieldSchema.schema === 'AssetInfo' && schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-          }
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-            for (const groupInfo of suffixToGroupMap[suffix]) {
-              if (groupInfo.schema === 'AssetInfo') {
-                groupKey = groupInfo.groupId;
-                break;
-              }
-            }
-          }
-          if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][storageKey] = formData[key];
-          return;
-        }
 
-        const letterNumberMatch = key.match(/^(MDSD_dat_[A-Z])(\d+)$/);
-        if (letterNumberMatch) {
-          const baseField = letterNumberMatch[1];
-          const suffix = letterNumberMatch[2];
-          storageKey = baseField;
-          const fieldSchemas = fieldToGroupMap[baseField];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-          }
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-            for (const groupInfo of suffixToGroupMap[suffix]) {
-              if (groupInfo.schema && fieldToGroupMap[baseField]) {
-                const baseFieldSchemas = fieldToGroupMap[baseField];
-                if (baseFieldSchemas.some(fs => fs.schema === groupInfo.schema)) {
-                  groupKey = groupInfo.groupId;
-                  break;
-                }
-              }
-            }
-            if (!groupKey) {groupKey = suffixToGroupMap[suffix][0].groupId;}
-          }
-          if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][storageKey] = formData[key];
-          return;
-        }
-        
-        const variantNumberMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
-        if (variantNumberMatch) {
-          const variant = variantNumberMatch[1];
-          const suffix = variantNumberMatch[2];
-          storageKey = key;
-          const baseField = 'MDSD_dat';
-          const fieldSchemas = fieldToGroupMap[baseField];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (fieldSchema.schema === 'LandInfo' && schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-          }
-          if (!groupKey) {
-            if (suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) {
-              for (const groupInfo of suffixToGroupMap[suffix]) {
-                if (groupInfo.schema === 'LandInfo') {
-                  groupKey = groupInfo.groupId;
-                  break;
-                }
-              }
-            }
-          }
-          if (!groupKey) {groupKey = `UNKNOWN_${suffix}`;}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][storageKey] = formData[key];
-          return;
-        }
-        
-        const variantMatch = key.match(/^MDSD_dat_([SD])$/);
-        if (variantMatch) {
-          const variant = variantMatch[1];
-          storageKey = key;
-          const baseField = 'MDSD_dat';
-          const fieldSchemas = fieldToGroupMap[baseField];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (fieldSchema.schema === 'LandInfo' && schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][""]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][""];
-                break;
-              }
-            }
-          }
-          if (!groupKey) {groupKey = "INFO";}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][storageKey] = formData[key];
-          return;
-        }
-        
+      const directMatch = key.match(/^(MDSD_dat(?:_[A-Z])?)(?:_([SD]))?(\d+)?$/);
+      if (directMatch) {
+        const baseField = directMatch[1];
+        const variant = directMatch[2] || "";
+        const suffix = directMatch[3] || "";
+        storageKey = variant ? `${baseField}_${variant}` : baseField;
+        groupKey = resolveGroupKey(baseField, suffix) || resolveGroupKey(baseField, "");
+      }
+
+      if (!groupKey) {
         const htsdMatch = key.match(/^(HTSD_dat[A-Z]*)(\d+)$/);
         if (htsdMatch) {
-          const baseField = htsdMatch[1];
-          const suffix = htsdMatch[2];
-          storageKey = baseField;
-          const fieldSchemas = fieldToGroupMap[baseField];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-          }
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
-          if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][storageKey] = formData[key];
-          return;
+          storageKey = htsdMatch[1];
+          groupKey = resolveGroupKey(htsdMatch[1], htsdMatch[2]);
         }
-        
-        const match = key.match(/^([A-Za-z_]+?)(\d+)$/);
-        if (match) {
-          const fieldName = match[1];
-          const suffix = match[2];
-          if (fieldName === 'MDSD_dat_S' || fieldName === 'MDSD_dat_D') {return;}
-          const fieldSchemas = fieldToGroupMap[key];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-            
-            if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
-            if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
-            if (!groups[groupKey]) groups[groupKey] = {};
-            groups[groupKey][key] = formData[key];
-            return;
-          }
-          
-          const baseFieldSchemas = fieldToGroupMap[fieldName];
-          if (baseFieldSchemas && baseFieldSchemas.length > 0) {
-            for (const fieldSchema of baseFieldSchemas) {
-              if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][suffix]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][suffix];
-                break;
-              }
-            }
-          }
-          
-          if (!groupKey && suffixToGroupMap[suffix] && suffixToGroupMap[suffix].length > 0) { groupKey = suffixToGroupMap[suffix][0].groupId;}
-          if (!groupKey) { groupKey = `UNKNOWN_${suffix}`;}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][fieldName] = formData[key];
-        } else {
-          const fieldSchemas = fieldToGroupMap[key];
-          if (fieldSchemas && fieldSchemas.length > 0) {
-            for (const fieldSchema of fieldSchemas) {
-              if (schemaToSuffixMap[fieldSchema.schema] && schemaToSuffixMap[fieldSchema.schema][""]) {
-                groupKey = schemaToSuffixMap[fieldSchema.schema][""];
-                break;
-              }
-            }
-          }
-          
-          if (!groupKey && (!fieldSchemas || fieldSchemas.length === 0)) {
-            if (suffixToGroupMap[""] && suffixToGroupMap[""].length > 0) {
-              groupKey = suffixToGroupMap[""][0].groupId;
-            }
-          }
-          if (!groupKey) { groupKey = "OTHER";}
-          if (!groups[groupKey]) groups[groupKey] = {};
-          groups[groupKey][key] = formData[key];
-        }
-      } else {
-        if (!groups[groupKey]) groups[groupKey] = {};
-        groups[groupKey][key] = formData[key];
       }
+
+      if (!groupKey) {
+        const suffixMatch = key.match(/^([A-Za-z_]+?)(\d+)$/);
+        if (suffixMatch) {
+          const fieldName = suffixMatch[1];
+          const suffix = suffixMatch[2];
+          if (fieldName === 'MDSD_dat_S' || fieldName === 'MDSD_dat_D') return;
+          groupKey = resolveGroupKey(fieldName, suffix) || resolveGroupKey(fieldName, "");
+          storageKey = fieldName;
+        } else {
+          groupKey = resolveGroupKey(key, "");
+        }
+      }
+
+      addValue(groupKey, storageKey, formData[key]);
     });
+
     return groups;
   }
 
@@ -569,6 +403,9 @@
         }
       });
       
+      if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
+        window.LandTypeHandlers.generateAllLandTypeFormats(filteredFormData);
+      }
       const allDataGroups = getAllSessionData();
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
       const actuallyReusedLocalStorageGroups = new Set();
@@ -760,6 +597,24 @@
       for (const groupKey of Object.keys(dataGroups)) {
         if (processedGroups.has(groupKey)) continue;
         const newData = dataGroups[groupKey];
+        const persistedGroupKey = window.subgroupToSavedGroupKeyMap?.get?.(groupKey) || groupKey;
+        if (persistedGroupKey !== groupKey && allDataGroups[persistedGroupKey]) {
+          const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[persistedGroupKey]));
+          Object.keys(newData).forEach(key => {allDataGroups[persistedGroupKey][key] = newData[key];});
+          updateHTSDFields(persistedGroupKey, allDataGroups[persistedGroupKey]);
+          syncLandTypes(allDataGroups[persistedGroupKey], Object.keys(newData), oldSessionData);
+          delete dataGroups[groupKey];
+          processedGroups.add(groupKey);
+          continue;
+        }
+        const currentType = getGroupType(groupKey);
+        let scopedEntries = Object.entries(allDataGroups);
+        if (currentType) {
+          scopedEntries = scopedEntries.filter(([existingGroupKey, existingGroupData]) => {
+            if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) return false;
+            return getGroupType(existingGroupKey) === currentType;
+          });
+        }
         const hasRealData = Object.keys(newData).some(key => {
           if (key === 'HTSD_dat' || key.startsWith('HTSD_dat') && /^[A-Z]*\d*$/.test(key.replace('HTSD_dat', ''))) return false;
           if (key === 'Ngay_Full') {
@@ -772,11 +627,9 @@
         });
         
         if (!hasRealData) {delete dataGroups[groupKey]; continue;}
-        const currentType = getGroupType(groupKey);
         let foundMatch = false;
         
-        for (const [existingGroupKey, existingGroupData] of Object.entries(allDataGroups)) {
-          if (existingGroupData && existingGroupData.fromProfile && existingGroupData.sourceGroup) {continue;}
+        for (const [existingGroupKey, existingGroupData] of scopedEntries) {
           const existingType = getGroupType(existingGroupKey);
           if (currentType !== existingType) continue;
           const currentGroupType = getGroupTypeFromKey(groupKey);
@@ -806,6 +659,15 @@
         }
         
         if (!foundMatch) {
+          if (groupKey.startsWith('INFO') && window.subgroupToSavedGroupKeyMap?.get?.(groupKey)) {
+            const mappedKey = window.subgroupToSavedGroupKeyMap.get(groupKey);
+            allDataGroups[mappedKey] = newData;
+            updateHTSDFields(mappedKey, allDataGroups[mappedKey]);
+            syncLandTypes(allDataGroups[mappedKey], Object.keys(newData), null);
+            delete dataGroups[groupKey];
+            processedGroups.add(groupKey);
+            continue;
+          }
           const versionedKey = generateVersionedKey(groupKey, allDataGroups);
           allDataGroups[versionedKey] = newData;
           updateHTSDFields(groupKey, allDataGroups[versionedKey]);
@@ -817,8 +679,8 @@
           const matchedKey = Object.keys(allDataGroups).find(existingGroupKey => {
             if (allDataGroups[existingGroupKey] && allDataGroups[existingGroupKey].fromProfile) return false;
             const existingType = getGroupType(existingGroupKey);
-            const currentType = getGroupType(groupKey);
-            if (currentType !== existingType) return false;
+            const scopedCurrentType = getGroupType(groupKey);
+            if (scopedCurrentType !== existingType) return false;
             const comparisonResult = compareData(allDataGroups[existingGroupKey], newData, false);
             return comparisonResult === "IDENTICAL" || comparisonResult === "ONLY_ADDITIONS";
           });
