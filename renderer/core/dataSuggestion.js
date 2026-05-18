@@ -529,7 +529,7 @@
         if (!template.files || !template.files.includes(fileName)) continue;
         try {
           const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-          const folderPath = `${templatesRoot}\\${template.path.replace(/\//g, '\\')}`;
+          const folderPath = window.joinTemplatePath(templatesRoot, template.path);
           const folderConfig = await window.loadFolderConfig(folderPath);
           if (folderConfig && folderConfig.templates) {
             for (const templateDef of folderConfig.templates) {

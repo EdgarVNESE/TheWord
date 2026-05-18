@@ -135,7 +135,7 @@ class MainApp {
         this.templates = await Promise.all(config.folders.map(async (folderConfig) => {
           try {
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-            const folderPath = `${templatesRoot}\\${folderConfig.path.replace(/\//g, '\\')}`;
+            const folderPath = window.joinTemplatePath(templatesRoot, folderConfig.path);
             const folderExists = await window.ipcRenderer.invoke("check-folder-exists", folderPath);
             if (!folderExists) {return null;}
             const files = await window.ipcRenderer.invoke("get-files-in-folder", folderPath);
@@ -416,7 +416,7 @@ class MainApp {
       const templatesRoot = window.ipcRenderer ? await window.ipcRenderer.invoke("get-templates-root") : 'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
       if (!selectedTemplate) { throw new Error(`Template not found: ${this.selectedFolder}`);}
-      const folderPath = `${templatesRoot}\\${selectedTemplate.path.replace(/\//g, '\\')}`;
+      const folderPath = window.joinTemplatePath(templatesRoot, selectedTemplate.path);
       const placeholders = await this.loadPlaceholdersForFile(folderPath, fileName);
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
       const folderConfig = await this.loadConfig(folderPath);
@@ -574,8 +574,9 @@ class MainApp {
         
         if (needsRename) {
           try {
-            const oldFilePath = `${folderPath}\\${fileName}`;
-            const newFilePath = `${folderPath}\\${newFileName}`;
+            const path = require('path');
+            const oldFilePath = path.join(folderPath, fileName);
+            const newFilePath = path.join(folderPath, newFileName);
             await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
             
             if (window.profileManager) {

@@ -273,6 +273,15 @@ function toTitleCase(str) {
     .join(' ');
 }
 
+function joinTemplatePath(templatesRoot, ...pathParts) {
+  const path = require('path');
+  const normalizedParts = pathParts.map(part => {
+    if (typeof part !== 'string') return '';
+    return part.replace(/\\/g, '/');
+  });
+  return path.join(templatesRoot, ...normalizedParts);
+}
+
 window.expandLandType = expandLandType;
 window.formatCCCD = formatCCCD;
 window.formatCMND = formatCMND;
@@ -286,3 +295,4 @@ window.numberToAreaWords = numberToAreaWords;
 window.toTitleCase = toTitleCase;
 window.processTXTPlaceholders = processTXTPlaceholders;
 window.processVNDPlaceholders = processVNDPlaceholders;
+window.joinTemplatePath = joinTemplatePath;

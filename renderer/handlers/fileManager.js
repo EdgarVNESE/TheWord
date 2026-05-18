@@ -91,7 +91,7 @@
     async loadFilesInFolder(folderPath) {
       try {
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const fullPath = `${templatesRoot}\\${folderPath.replace(/\//g, '\\')}`;
+        const fullPath = window.joinTemplatePath(templatesRoot, folderPath);
         const files = await window.ipcRenderer.invoke("get-files-in-folder", fullPath);
         return files;
       } catch (error) {
@@ -312,8 +312,9 @@
       if (!this.selectedFolder) return;
 
       try {
+        const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const filePath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}\\${fileName}`;     
+        const filePath = path.join(window.joinTemplatePath(templatesRoot, this.selectedFolder.path), fileName);
         await window.ipcRenderer.invoke('open-file-path', filePath);
       } catch (error) {
         showError('Không thể mở file');
@@ -331,7 +332,7 @@
             }
 
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-            const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+            const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
             const filePath = tempFilePath;
             if (!tempFilePath) { throw new Error('Temp file path is missing');}
             const analyzer = new window.PlaceholderAnalyzer();
@@ -444,14 +445,15 @@
               }
               
               try {
-                const targetFolder = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
+                const path = require('path');
+                const targetFolder = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
                 let finalFileName = null;
                 try {
                   finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: newFileName});
                   fileCopied = true;
-                  targetFilePath = `${targetFolder}\\${finalFileName}`;
+                  targetFilePath = path.join(targetFolder, finalFileName);
                   if (newFileName !== fileName) {
-                    oldFilePath = `${targetFolder}\\${fileName}`;
+                    oldFilePath = path.join(targetFolder, fileName);
                     try {
                       const fs = require('fs');
                       if (fs.existsSync(oldFilePath)) {
@@ -548,9 +550,10 @@
       
       if (!confirmed) return;
       try {
+        const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-        const filePath = `${folderPath}\\${fileName}`;
+        const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+        const filePath = path.join(folderPath, fileName);
         const deleteResult = await window.ipcRenderer.invoke('delete-file-path', filePath);
       
         if (!deleteResult.success) {
@@ -640,10 +643,11 @@
           }
           const newFileName = newName + fileExt;
           try {
+            const path = require('path');
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-            const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-            const oldFilePath = `${folderPath}\\${fileName}`;
-            const newFilePath = `${folderPath}\\${newFileName}`;
+            const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+            const oldFilePath = path.join(folderPath, fileName);
+            const newFilePath = path.join(folderPath, newFileName);
             
             if (newFileName.toLowerCase() !== fileName.toLowerCase()) {
               const fileExists = await window.ipcRenderer.invoke('check-file-exists', newFilePath);
@@ -954,7 +958,7 @@
     async showPlaceholderInfo(folderPath) {
       try {
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const fullPath = `${templatesRoot}\\${folderPath.replace(/\//g, '\\')}`;
+        const fullPath = window.joinTemplatePath(templatesRoot, folderPath);
         let config = null;
         if (typeof window.loadFolderConfig === 'function') {config = await window.loadFolderConfig(fullPath);}
         
@@ -1395,9 +1399,10 @@
         ExcelLoadingModal.updateMessage('Đang tạo file Excel...', `Đang xử lý ${filteredProfiles.length} hồ sơ`);
         ExcelLoadingModal.updateProgress(30);
 
+        const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-        const folderPath = `${templatesRoot}\\${this.selectedFolder.path.replace(/\//g, '\\')}`;
-        const filePath = `${folderPath}\\${fileName}`;
+        const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+        const filePath = path.join(folderPath, fileName);
         const placeholders = await window.ipcRenderer.invoke('get-placeholders', filePath);
         
         if (!placeholders || placeholders.length === 0) {

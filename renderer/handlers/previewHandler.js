@@ -144,9 +144,10 @@ class PreviewHandler {
           if (profileId && profileId.commune && profileId.profile) {
             const profileData = window.profileManager.getSelectedProfile();
             if (profileData && Object.keys(profileData).length > 0) {
+              const path = require('path');
               const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-              const folderPath = `${templatesRoot}\\${exportData.folderPath.replace(/\//g, '\\')}`;
-              const templateFilePath = `${folderPath}\\${exportData.fileName}`;
+              const folderPath = window.joinTemplatePath(templatesRoot, exportData.folderPath);
+              const templateFilePath = path.join(folderPath, exportData.fileName);
               const placeholders = await window.ipcRenderer.invoke('get-placeholders', templateFilePath);
               const config = await window.loadFolderConfig(folderPath);
               const personalInfoFields = new Set();

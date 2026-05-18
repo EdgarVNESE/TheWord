@@ -112,7 +112,7 @@ async function updateForm() {
     const phSet = new Set();
     for (const folderName of selectedTemplates) {
       const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-      const fullFolderPath = `${templatesRoot}\\${folderName}`;
+      const fullFolderPath = window.joinTemplatePath(templatesRoot, folderName);
       const ph = await window.ipcRenderer.invoke("get-template-placeholders", fullFolderPath);
       if (Array.isArray(ph)) {ph.forEach((p) => phSet.add(p));}
     }
@@ -122,7 +122,7 @@ async function updateForm() {
     
     if (selectedTemplates.length > 0) {
       const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-      folderPath = `${templatesRoot}\\${selectedTemplates[0]}`;
+      folderPath = window.joinTemplatePath(templatesRoot, selectedTemplates[0]);
       if (typeof window.loadFolderConfig === 'function') {folderConfig = await window.loadFolderConfig(folderPath);}
     }
     if (folderConfig && typeof window.renderGenericForm === 'function') {
