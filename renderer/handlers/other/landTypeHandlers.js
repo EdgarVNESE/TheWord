@@ -171,6 +171,8 @@ function setupLandTypeSync() {
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
   const allLoaiDatDInputs = document.querySelectorAll('input[data-type="land_type_detail"]');
   let isDataFilling = false;
+  let isSyncing = false; // Global flag to prevent circular sync
+  
   window.addEventListener('data-filled', () => {
     isDataFilling = true;
     setTimeout(() => { isDataFilling = false; }, 200);
@@ -205,9 +207,18 @@ function setupLandTypeSync() {
       loaiDatSInput.addEventListener('focus', () => { loaiDatSInput.removeAttribute('data-synced-from'); });
 
       const syncDtoS = () => {
+        if (isSyncing) return; // Prevent circular sync
         const value = loaiDatDInput.value;
         if (!value) return;
+        
+        // Prevent circular sync
+        const syncedFrom = loaiDatDInput.getAttribute('data-synced-from');
+        if (syncedFrom === sizePh) {
+          loaiDatDInput.removeAttribute('data-synced-from');
+          return;
+        }
 
+        isSyncing = true;
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
         const converted = entries.map(entry => {
           const parts = entry.split('|');
@@ -219,12 +230,22 @@ function setupLandTypeSync() {
         loaiDatSInput.value = converted.join(';');
         loaiDatSInput.setAttribute('data-synced-from', detailPh);
         window.OtherHelpers.EventHelpers.dispatchInputChange(loaiDatSInput);
+        setTimeout(() => { isSyncing = false; }, 0);
       };
 
       const syncStoBasicAndDetail = () => {
+        if (isSyncing) return; // Prevent circular sync
         const value = loaiDatSInput.value;
         if (!value) return;
+        
+        // Prevent circular sync
+        const syncedFrom = loaiDatSInput.getAttribute('data-synced-from');
+        if (syncedFrom === basicPh || syncedFrom === detailPh) {
+          loaiDatSInput.removeAttribute('data-synced-from');
+          return;
+        }
 
+        isSyncing = true;
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
         const codes = entries.map(entry => {
           const match = entry.match(/^([A-Z]+)/);
@@ -251,12 +272,22 @@ function setupLandTypeSync() {
           loaiDatDInput.setAttribute('data-synced-from', syncSource);
           window.OtherHelpers.EventHelpers.dispatchInputChange(loaiDatDInput);
         }
+        setTimeout(() => { isSyncing = false; }, 0);
       };
 
       const syncDtoBasic = () => {
+        if (isSyncing) return; // Prevent circular sync
         const value = loaiDatDInput.value;
         if (!value) return;
         
+        // Prevent circular sync
+        const syncedFrom = loaiDatDInput.getAttribute('data-synced-from');
+        if (syncedFrom === basicPh) {
+          loaiDatDInput.removeAttribute('data-synced-from');
+          return;
+        }
+        
+        isSyncing = true;
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
         const codes = entries.map(entry => {
           const parts = entry.split('|');
@@ -268,6 +299,7 @@ function setupLandTypeSync() {
           loaiDatInput.setAttribute('data-synced-from', detailPh);
           window.OtherHelpers.EventHelpers.dispatchChange(loaiDatInput);
         }
+        setTimeout(() => { isSyncing = false; }, 0);
       };
 
       loaiDatDInput.addEventListener('input', syncDtoS);
@@ -282,19 +314,38 @@ function setupLandTypeSync() {
       loaiDatInput.addEventListener('focus', () => { loaiDatInput.removeAttribute('data-synced-from'); });
 
       const syncBasicToS = () => {
+        if (isSyncing) return; // Prevent circular sync
         const value = loaiDatInput.value;
         if (!value) return;
+        
+        // Prevent circular sync
+        const syncedFrom = loaiDatInput.getAttribute('data-synced-from');
+        if (syncedFrom === sizePh) {
+          loaiDatInput.removeAttribute('data-synced-from');
+          return;
+        }
 
+        isSyncing = true;
         const codes = value.split('+').map(c => c.trim()).filter(Boolean);
         loaiDatSInput.value = codes.join(';');
         loaiDatSInput.setAttribute('data-synced-from', basicPh);
         window.OtherHelpers.EventHelpers.dispatchInputChange(loaiDatSInput);
+        setTimeout(() => { isSyncing = false; }, 0);
       };
 
       const syncBasicToD = () => {
+        if (isSyncing) return; // Prevent circular sync
         const value = loaiDatInput.value;
         if (!value) return;
+        
+        // Prevent circular sync
+        const syncedFrom = loaiDatInput.getAttribute('data-synced-from');
+        if (syncedFrom === detailPh) {
+          loaiDatInput.removeAttribute('data-synced-from');
+          return;
+        }
 
+        isSyncing = true;
         const codes = value.split('+').map(c => c.trim()).filter(Boolean);
         const detailValue = codes.map(code => `${code}||`).join(';');
         if (loaiDatDInput) {
@@ -302,6 +353,7 @@ function setupLandTypeSync() {
           loaiDatDInput.setAttribute('data-synced-from', basicPh);
           window.OtherHelpers.EventHelpers.dispatchInputChange(loaiDatDInput);
         }
+        setTimeout(() => { isSyncing = false; }, 0);
       };
 
       loaiDatInput.addEventListener('input', syncBasicToS);

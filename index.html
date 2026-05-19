@@ -219,19 +219,21 @@
     <script src="renderer/handlers/storageManager.js"></script>
     <script src="renderer/handlers/backupReminder.js"></script>
     <script src="renderer/handlers/managementPage.js"></script>
+    
+    <!-- Helper functions - MUST load before handlers that use them -->
+    <script src="renderer/helpers/placeholderHelpers.js"></script>
+    <script src="renderer/helpers/dateVnLegalFormat.js"></script>
+    <script src="renderer/helpers/formHelpers.js"></script>
+    <script src="renderer/helpers/landTypeProcessor.js"></script>
+    <script src="renderer/helpers/otherHelpers.js"></script>
+    
+    <!-- Other handlers that depend on helpers -->
     <script src="renderer/handlers/other/inputFields.js"></script>
     <script src="renderer/handlers/other/subgroupRenderer.js"></script>
     <script src="renderer/handlers/other/landTypeHandlers.js"></script>
     <script src="renderer/handlers/other/areaInputHandler.js"></script>
     <script src="renderer/handlers/other/areaSuggestionHandler.js"></script>
     <script src="renderer/handlers/other/dataFiller.js"></script>
-    
-    <!-- Helper functions for genericFormHandler -->
-    <script src="renderer/helpers/placeholderHelpers.js"></script>
-    <script src="renderer/helpers/dateVnLegalFormat.js"></script>
-    <script src="renderer/helpers/formHelpers.js"></script>
-    <script src="renderer/helpers/landTypeProcessor.js"></script>
-    <script src="renderer/helpers/otherHelpers.js"></script>
     
     <script src="renderer/handlers/genericFormHandler.js"></script>
     <script src="renderer/handlers/templateManager.js"></script>
