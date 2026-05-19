@@ -3157,19 +3157,12 @@ function processFormDataForImport(data, fieldTypeMap = null) {
 }
 
 ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) => {
-  console.log(`\n${'='.repeat(80)}`);
-  console.log(`🚀 IMPORT EXCEL STARTED: ${fileName}`);
-  console.log(`${'='.repeat(80)}\n`);
-  
   try {
     const ExcelJS = require('exceljs');
     if (!storageAdapter) {initializeStorage();}
-    console.log(`✅ Storage adapter initialized`);
     
     const { fieldLabelMap, aliasToMainMap } = loadBaseConfigMaps();
     const labelToFieldMap = {};
-    
-    // Build fieldTypeMap for processFormDataForImport
     const { fieldSchemaMap } = loadBaseConfigMaps();
     const fieldTypeMap = {};
     try {
@@ -3186,7 +3179,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     } catch (e) {
       console.warn('⚠️ Could not load fieldTypeMap:', e.message);
     }
-    console.log(`✅ fieldTypeMap loaded: ${Object.keys(fieldTypeMap).length} field types`);
     
     Object.entries(fieldLabelMap).forEach(([fieldName, label]) => {
       if (aliasToMainMap[fieldName]) {return;}
@@ -3201,8 +3193,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(buffer));
     
-    console.log(`📊 Workbook loaded: ${workbook.worksheets.length} sheets`);
-    
     let totalProfiles = 0;
     let imported = 0;
     let updated = 0;
@@ -3210,8 +3200,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     
     for (const worksheet of workbook.worksheets) {
       const commune = worksheet.name;
-      console.log(`\n📄 Processing sheet: ${commune} (${worksheet.rowCount} rows)`);
-      
       const headerRow = worksheet.getRow(1);
       const headers = [];
       headerRow.eachCell((cell, colNumber) => {
@@ -3236,9 +3224,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
         continue;
       }
       
-      console.log(`  ✅ Found columns: profileName=${profileNameCol}, createdAt=${createdAtCol}, stt=${sttCol}`);
-      console.log(`  📋 Headers (first 10):`, headers.slice(0, 10).filter(Boolean));
-      
       let rowCount = 0;
       worksheet.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
@@ -3246,8 +3231,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
         if (!profileName) return;
         rowCount++;
         totalProfiles++;
-        
-        console.log(`\n🔵 START Processing row ${rowNumber}: ${commune}/${profileName}`);
         
         try {
           const existingProfile = storageAdapter.db.getProfile(commune, String(profileName));
@@ -3274,7 +3257,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
                 createdAtTimestamp = createdAtValue;
               }
             }
-            
             storageAdapter.db.createProfile(commune, String(profileName), createdAtTimestamp, createdAtTimestamp);
             isNew = true;
           }
@@ -3282,8 +3264,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
           const profileData = {};
           let fieldCount = 0;
           let emptyCount = 0;
-          
-          console.log(`  📋 Reading cells from row ${rowNumber}...`);
           
           headers.forEach((header, colNumber) => {
             if (colNumber === 0 || colNumber === sttCol || colNumber === profileNameCol || colNumber === createdAtCol) return;
@@ -3348,39 +3328,17 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             profileData[fieldName] = value;
             fieldCount++;
           });
-          
-          console.log(`  📊 After reading: fieldCount=${fieldCount}, emptyCount=${emptyCount}, profileData keys=${Object.keys(profileData).length}`);
-          console.log(`  📝 Sample profileData:`, Object.keys(profileData).slice(0, 5).map(k => `${k}=${profileData[k]}`));
-          
+
           let cleanedProfileData = {};
           try {
-            console.log(`  🧹 Calling processFormDataForImport...`);
             cleanedProfileData = processFormDataForImport(profileData, fieldTypeMap);
-            console.log(`  ✅ processFormDataForImport completed: ${Object.keys(cleanedProfileData).length} fields`);
           } catch (processError) {
             console.error(`  ❌ processFormDataForImport failed:`, processError.message);
             console.error(processError.stack);
-            // Continue with original data if processing fails
             cleanedProfileData = profileData;
           }
           
-          console.log(`\n📝 Processing profile: ${commune}/${profileName}`);
-          console.log(`  Raw fields: ${fieldCount}, Empty: ${emptyCount}`);
-          console.log(`  Cleaned fields: ${Object.keys(cleanedProfileData).length}`);
           if (Object.keys(cleanedProfileData).length > 0) {
-            console.log(`  Sample cleaned fields:`, Object.keys(cleanedProfileData).slice(0, 10));
-          } else {
-            console.warn(`  ⚠️ cleanedProfileData is EMPTY! Original had ${Object.keys(profileData).length} keys`);
-          }
-          
-          if (emptyCount > 0 && fieldCount === 0) {
-            console.log(`  ⏭️ Skipping: all fields empty`);
-          }
-          if (fieldCount > 0) {
-            console.log(`  ✅ Has ${fieldCount} non-empty fields`);
-          }
-          if (Object.keys(cleanedProfileData).length > 0) {
-            console.log(`  🚀 Proceeding to save data groups...`);
             const oldGroups = storageAdapter.db.getAllDataGroups(commune, String(profileName));
             let deletedCount = 0;
             oldGroups.forEach(group => {
@@ -3452,7 +3410,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             Object.entries(groupedData).forEach(([suffix, data]) => {});
             Object.entries(schemaGroups).forEach(([groupType, data]) => {});
             
-            // Generate unique timestamp for each profile
             const now = new Date();
             const year = now.getFullYear();
             const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -3465,15 +3422,11 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             
             let savedCount = 0;
             
-            console.log(`📊 Profile ${profileName}: ${Object.keys(groupedData).length} MEN groups, ${Object.keys(schemaGroups).length} schema groups`);
-            
             for (const [suffix, data] of Object.entries(groupedData)) {
               const groupKey = `MEN${suffix}_${timestamp}`;
-              console.log(`  💾 Saving ${groupKey} with ${Object.keys(data).length} fields:`, Object.keys(data));
               try {
                 storageAdapter.db.saveDataGroup(commune, String(profileName), groupKey, `MEN${suffix}`, data, false);
                 savedCount++;
-                console.log(`  ✅ Saved ${groupKey}`);
               } catch (saveError) {
                 console.error(`  ❌ Failed to save ${groupKey}:`, saveError.message);
               }
@@ -3482,18 +3435,15 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
             for (const [groupType, data] of Object.entries(schemaGroups)) {
               if (Object.keys(data).length === 0) continue;
               const groupKey = `${groupType}_${timestamp}`;
-              console.log(`  💾 Saving ${groupKey} with ${Object.keys(data).length} fields:`, Object.keys(data));
               try {
                 storageAdapter.db.saveDataGroup(commune, String(profileName), groupKey, groupType, data, false);
                 savedCount++;
-                console.log(`  ✅ Saved ${groupKey}`);
               } catch (saveError) {
                 console.error(`  ❌ Failed to save ${groupKey}:`, saveError.message);
               }
             }
             
             const verifyGroups = storageAdapter.db.getAllDataGroups(commune, String(profileName));
-            console.log(`  🔍 Verification: ${verifyGroups.length} groups in database for ${profileName}`);
             if (savedCount > 0) {
               if (isNew) {
                 imported++;
@@ -3504,7 +3454,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
               skipped++;
             }
           } else {
-            console.log(`  ⏭️ Skipped: cleanedProfileData is empty`);
             skipped++;
           }
         } catch (error) {
@@ -3512,19 +3461,8 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
           console.error(error.stack);
           skipped++;
         }
-        
-        console.log(`🔴 END Processing row ${rowNumber}\n`);
       });
-      
-      console.log(`\n✅ Sheet ${commune} completed: ${rowCount} rows processed`);
     }
-    
-    console.log(`\n${'='.repeat(80)}`);
-    console.log(`📊 IMPORT SUMMARY:`);
-    console.log(`  Total profiles: ${totalProfiles}`);
-    console.log(`  Imported/Updated: ${imported + updated}`);
-    console.log(`  Skipped: ${skipped}`);
-    console.log(`${'='.repeat(80)}\n`);
     
     return { success: true, totalProfiles, imported: imported + updated, skipped};
   } catch (error) {
