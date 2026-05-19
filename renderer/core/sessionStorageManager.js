@@ -244,6 +244,7 @@
       if (!match) return key;
       const baseField = match[1];
       const variant = match[2] || '';
+      // Remove numeric suffix when storing - each group stores without suffix
       if (variant) return `${baseField}_${variant}`;
       return baseField;
     };
@@ -337,7 +338,57 @@
     return true;
   }
 
-  function syncLandTypes(targetGroup, changedFields = [], oldData = null) {return;}
+  function syncLandTypes(targetGroup, changedFields = [], oldData = null, preserveAllDLocations = false) {
+    if (!targetGroup || typeof targetGroup !== 'object') return;
+    
+    // Check if any MDSD_dat fields exist or were changed
+    const hasMdsdFields = Object.keys(targetGroup).some(key => key.startsWith('MDSD_dat'));
+    if (!hasMdsdFields) return;
+    
+    // If changedFields is provided and not empty, check if MDSD_dat fields were changed
+    if (changedFields.length > 0) {
+      const hasMdsdChanges = changedFields.some(field => field.startsWith('MDSD_dat'));
+      if (!hasMdsdChanges) return;
+    }
+    
+    // Create a temporary object with only MDSD_dat fields
+    const mdsdData = {};
+    // Save original D format values to preserve location
+    const originalDValues = {};
+    Object.keys(targetGroup).forEach(key => {
+      if (key.startsWith('MDSD_dat')) {
+        mdsdData[key] = targetGroup[key];
+        // Save original D format values to preserve location
+        // If preserveAllDLocations is true, preserve all D fields regardless of changedFields
+        // Otherwise, only preserve D fields that were not in changedFields
+        if ((key.endsWith('_D') || key === 'MDSD_dat_D') && targetGroup[key]) {
+          const wasChanged = changedFields.includes(key);
+          if (preserveAllDLocations || !wasChanged) {
+            originalDValues[key] = targetGroup[key];
+          }
+        }
+      }
+    });
+    
+    if (Object.keys(mdsdData).length === 0) return;
+    
+    // Generate all land type formats
+    if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
+      window.LandTypeHandlers.generateAllLandTypeFormats(mdsdData);
+      
+      // Preserve location in D format fields
+      Object.keys(originalDValues).forEach(key => {
+        if (mdsdData[key]) {
+          mdsdData[key] = preserveLocationInD(originalDValues[key], mdsdData[key]);
+        }
+      });
+      
+      // Copy generated fields back to targetGroup
+      Object.keys(mdsdData).forEach(key => {
+        targetGroup[key] = mdsdData[key];
+      });
+    }
+  }
   
   function normalizeValue(val) {
     if (val === undefined || val === null || val === "") return null;
@@ -377,7 +428,6 @@
 
   function buildNormalizedFormData(formData, phMapping, config) {
     const normalizedFormData = {};
-    console.log('[SaveFlow] buildNormalizedFormData start', { keys: Object.keys(formData) });
     Object.keys(formData).forEach(key => {
       if (key.endsWith('TXT')) return;
       if (key.endsWith('Text') || key.endsWith('_Text')) return;
@@ -417,13 +467,24 @@
     });
 
     if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
+      // Save original D format values to preserve location
+      const originalDValues = {};
+      Object.keys(normalizedFormData).forEach(key => {
+        if ((key.endsWith('_D') || key === 'MDSD_dat_D') && normalizedFormData[key]) {
+          originalDValues[key] = normalizedFormData[key];
+        }
+      });
+      
       window.LandTypeHandlers.generateAllLandTypeFormats(normalizedFormData);
+      
+      // Preserve location in D format fields
+      Object.keys(originalDValues).forEach(key => {
+        if (normalizedFormData[key]) {
+          normalizedFormData[key] = preserveLocationInD(originalDValues[key], normalizedFormData[key]);
+        }
+      });
     }
 
-    console.log('[SaveFlow] buildNormalizedFormData end', {
-      keys: Object.keys(normalizedFormData),
-      mdsdKeys: Object.keys(normalizedFormData).filter(k => k.startsWith('MDSD_dat'))
-    });
     return normalizedFormData;
   }
 
@@ -462,10 +523,12 @@
 
   function applyReusedGroupUpdate({ reusedKey, groupKey, sourceContext, allDataGroups, dataGroups, processedGroups, currentProfileId }) {
     const { sourceData, sourceGroupKey, sourceFileName } = sourceContext;
-    console.log('[SaveFlow] applyReusedGroupUpdate', { reusedKey, groupKey, sourceGroupKey, sourceFileName, currentProfileId });
     const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId?.commune}/${currentProfileId?.profile}`;
     const newData = dataGroups[groupKey];
+    
     if (!newData) {
+      // Even if no new data, ensure all land type formats are generated
+      syncLandTypes(allDataGroups[sourceGroupKey] || {}, [], null);
       updateHTSDFields(groupKey, allDataGroups[sourceGroupKey] || {});
       processedGroups.add(groupKey);
       return;
@@ -477,6 +540,8 @@
 
     if (isSameProfile) {
       if (comparisonResult === 'IDENTICAL') {
+        // Even if identical, ensure all land type formats are generated
+        syncLandTypes(allDataGroups[sourceGroupKey], [], null);
         delete dataGroups[groupKey];
         processedGroups.add(groupKey);
         return;
@@ -485,7 +550,7 @@
         const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[sourceGroupKey]));
         Object.keys(newData).forEach(key => { allDataGroups[sourceGroupKey][key] = newData[key]; });
         updateHTSDFields(groupKey, allDataGroups[sourceGroupKey]);
-        syncLandTypes(allDataGroups[sourceGroupKey], Object.keys(newData), oldSessionData);
+        syncLandTypes(allDataGroups[sourceGroupKey], Object.keys(newData), oldSessionData, true);
         delete dataGroups[groupKey];
         processedGroups.add(groupKey);
       }
@@ -496,7 +561,7 @@
       const newGroupKey = generateVersionedKey(groupKey, allDataGroups);
       allDataGroups[newGroupKey] = newData;
       updateHTSDFields(groupKey, allDataGroups[newGroupKey]);
-      syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null);
+      syncLandTypes(allDataGroups[newGroupKey], Object.keys(newData), null, true);
       if (!window.subgroupToSavedGroupKeyMap) { window.subgroupToSavedGroupKeyMap = new Map(); }
       window.subgroupToSavedGroupKeyMap.set(groupKey, newGroupKey);
       delete dataGroups[groupKey];
@@ -510,7 +575,7 @@
         const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
         Object.keys(newData).forEach(key => { targetProfileData[sourceGroupKey][key] = newData[key]; });
         updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
-        syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData);
+        syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData, true);
         window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
       }
 
@@ -533,13 +598,21 @@
   }
 
   function applyRemainingGroupUpdate(groupKey, newData, allDataGroups, dataGroups, processedGroups) {
-    console.log('[SaveFlow] applyRemainingGroupUpdate start', { groupKey, keys: Object.keys(newData), mdsdKeys: Object.keys(newData).filter(k => k.startsWith('MDSD_dat')) });
     const persistedGroupKey = window.subgroupToSavedGroupKeyMap?.get?.(groupKey) || groupKey;
     if (persistedGroupKey !== groupKey && allDataGroups[persistedGroupKey]) {
       const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[persistedGroupKey]));
-      Object.keys(newData).forEach(key => { allDataGroups[persistedGroupKey][key] = newData[key]; });
+      const mergedData = { ...allDataGroups[persistedGroupKey] };
+      Object.keys(newData).forEach(key => {
+        if (key.startsWith('MDSD_dat')) {
+          mergedData[key] = newData[key];
+        } else if (!(key in mergedData)) {
+          mergedData[key] = newData[key];
+        }
+      });
+      allDataGroups[persistedGroupKey] = mergedData;
       updateHTSDFields(persistedGroupKey, allDataGroups[persistedGroupKey]);
-      syncLandTypes(allDataGroups[persistedGroupKey], Object.keys(newData), oldSessionData);
+      // Pass preserveAllDLocations=true because newData comes from form with correct location
+      syncLandTypes(allDataGroups[persistedGroupKey], Object.keys(newData), oldSessionData, true);
       delete dataGroups[groupKey];
       processedGroups.add(groupKey);
       return true;
@@ -581,7 +654,7 @@
           const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
           Object.keys(newData).forEach(key => { existingGroupData[key] = newData[key]; });
           updateHTSDFields(groupKey, existingGroupData);
-          syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData);
+          syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData, true);
           foundMatch = true;
           delete dataGroups[groupKey];
           break;
@@ -593,7 +666,7 @@
         const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
         Object.keys(newData).forEach(key => { existingGroupData[key] = newData[key]; });
         updateHTSDFields(groupKey, existingGroupData);
-        syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData);
+        syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData, true);
         foundMatch = true;
         delete dataGroups[groupKey];
         break;
@@ -605,7 +678,7 @@
         const mappedKey = window.subgroupToSavedGroupKeyMap.get(groupKey);
         allDataGroups[mappedKey] = newData;
         updateHTSDFields(mappedKey, allDataGroups[mappedKey]);
-        syncLandTypes(allDataGroups[mappedKey], Object.keys(newData), null);
+        syncLandTypes(allDataGroups[mappedKey], Object.keys(newData), null, true);
         delete dataGroups[groupKey];
         processedGroups.add(groupKey);
         return true;
@@ -613,7 +686,7 @@
       const versionedKey = generateVersionedKey(groupKey, allDataGroups);
       allDataGroups[versionedKey] = newData;
       updateHTSDFields(groupKey, allDataGroups[versionedKey]);
-      syncLandTypes(allDataGroups[versionedKey], Object.keys(newData), null);
+      syncLandTypes(allDataGroups[versionedKey], Object.keys(newData), null, true);
       if (!window.subgroupToSavedGroupKeyMap) { window.subgroupToSavedGroupKeyMap = new Map(); }
       window.subgroupToSavedGroupKeyMap.set(groupKey, versionedKey);
       delete dataGroups[groupKey];
@@ -668,6 +741,7 @@
     const selectedId = window.profileManager.getSelectedProfileId();
     if (!selectedId?.commune || !selectedId?.profile) return false;
 
+    // Log detailed MDSD_dat fields for each INFO group
     window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
     if (window.profileManager.updateLastUsed) {
       window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
