@@ -237,7 +237,7 @@ function setupLandTypeSync() {
           loaiDatInput.setAttribute('data-synced-from', syncSource);
           window.OtherHelpers.EventHelpers.dispatchChange(loaiDatInput);
         }
-        if (/^MDSD_dat_S\d+$/.test(sizePh) && loaiDatDInput) {
+        if (loaiDatDInput) {
           const detailValue = entries.map(entry => {
             const pipeMatch = entry.match(/^([A-Z]+)\|?(\d+(?:\.\d+)?)?$/);
             if (pipeMatch) {
@@ -449,16 +449,19 @@ function populateDynamicOptions(groupData, targetSuffix) {
 
 function fillLandTypeFields(groupData, targetSuffix) {
   if (!groupData || Object.keys(groupData).length === 0) { return; }
+  console.log('[LandType] fillLandTypeFields start', { targetSuffix, keys: Object.keys(groupData) });
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     if (!value || typeof value !== 'string') return;
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;
     const targetInput = document.querySelector(`[data-ph="${placeholder}"]`);
+    console.log('[LandType] fill field', { fieldName, placeholder, value, hasTarget: !!targetInput, fieldType: targetInput?.getAttribute('data-type') });
     if (!targetInput) return;
     const fieldType = targetInput.getAttribute('data-type');
     if (fieldType === 'land_type') {
       setTimeout(() => {
         const freshInput = document.querySelector(`[data-ph="${placeholder}"]`);
+        console.log('[LandType] apply land_type', { placeholder, hasFresh: !!freshInput, value });
         if (freshInput) {
           freshInput.value = value;
           freshInput.setAttribute('value', value);
@@ -467,11 +470,30 @@ function fillLandTypeFields(groupData, targetSuffix) {
         }
       }, 100);
     } else if (fieldType === 'land_type_detail') {
+      console.log('[LandType] apply land_type_detail', { placeholder, value });
       fillLandTypeDetailField(placeholder, value);
+      setTimeout(() => {
+        const freshInput = document.querySelector(`[data-ph="${placeholder}"]`);
+        console.log('[LandType] replay detail events', { placeholder, hasFresh: !!freshInput });
+        if (freshInput) {
+          freshInput.dispatchEvent(new Event('input', { bubbles: true }));
+          freshInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }, 0);
     } else if (fieldType === 'land_type_size') {
+      console.log('[LandType] apply land_type_size', { placeholder, value });
       fillLandTypeSizeField(placeholder, value);
+      setTimeout(() => {
+        const freshInput = document.querySelector(`[data-ph="${placeholder}"]`);
+        console.log('[LandType] replay size events', { placeholder, hasFresh: !!freshInput });
+        if (freshInput) {
+          freshInput.dispatchEvent(new Event('input', { bubbles: true }));
+          freshInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }, 0);
     }
   });
+  console.log('[LandType] fillLandTypeFields end', { targetSuffix });
 }
 
 function convertLoaiDatDtoS(loaiDatD) {
@@ -527,136 +549,126 @@ function convertLoaiDatBasicToS(loaiDat) {
 function fillLandTypeDetailField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
-  if (!hiddenInput) { return; }
+  if (!hiddenInput) { console.log('[LandType] detail missing hidden input', { placeholder, valueString }); return; }
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
-  if (!container) { return; }
+  if (!container) { console.log('[LandType] detail missing container', { placeholder, valueString }); return; }
   const isSetup = container.dataset.landTypeDetailSetup === 'true';
+  console.log('[LandType] fillLandTypeDetailField', { placeholder, valueString, isSetup, containerId: hiddenInput.id });
+  hiddenInput.value = valueString;
+  hiddenInput.setAttribute('value', valueString);
+  const dispatchDerive = () => {
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    if (container.reloadLandTypeDetailValue && typeof container.reloadLandTypeDetailValue === 'function') {
+      console.log('[LandType] detail reloadLandTypeDetailValue', { placeholder });
+      container.reloadLandTypeDetailValue();
+    }
+  };
   if (!isSetup) {
-    hiddenInput.value = valueString;
     if (window.setupLandTypeDetailInput && typeof window.setupLandTypeDetailInput === 'function') {
       const containerId = hiddenInput.id;
       if (containerId) {
         window.setupLandTypeDetailInput(container, containerId);
         container.dataset.landTypeDetailSetup = 'true';
+        console.log('[LandType] detail setup complete', { placeholder, containerId });
       }
     }
+    dispatchDerive();
   } else {
-    hiddenInput.value = valueString;
-    if (container.reloadLandTypeDetailValue && typeof container.reloadLandTypeDetailValue === 'function') {
-      container.reloadLandTypeDetailValue();
-    } else {
-      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-      hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    dispatchDerive();
   }
 }
 
 function fillLandTypeSizeField(placeholder, valueString) {
   if (!valueString || !valueString.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
-  if (!hiddenInput) return;
+  if (!hiddenInput) { console.log('[LandType] size missing hidden input', { placeholder, valueString }); return; }
   const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
-  if (!container) return;
+  if (!container) { console.log('[LandType] size missing container', { placeholder, valueString }); return; }
   const isSetup = container.dataset.landTypeSizeSetup === 'true';
+  console.log('[LandType] fillLandTypeSizeField', { placeholder, valueString, isSetup, containerId: hiddenInput.id });
+  hiddenInput.value = valueString;
+  hiddenInput.setAttribute('value', valueString);
+  const dispatchDerive = () => {
+    console.log('[LandType] size dispatch derive', { placeholder, valueString, hasValue: !!hiddenInput.value });
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    if (container.reloadLandTypeSizeValue && typeof container.reloadLandTypeSizeValue === 'function') {
+      console.log('[LandType] size reloadLandTypeSizeValue', { placeholder });
+      container.reloadLandTypeSizeValue();
+    }
+  };
   if (!isSetup) {
-    hiddenInput.value = valueString;
     if (window.setupLandTypeSizeInput && typeof window.setupLandTypeSizeInput === 'function') {
       const containerId = hiddenInput.id;
       if (containerId) {
         window.setupLandTypeSizeInput(container, containerId);
         container.dataset.landTypeSizeSetup = 'true';
+        console.log('[LandType] size setup complete', { placeholder, containerId });
       }
     }
+    dispatchDerive();
   } else {
-    hiddenInput.value = valueString;
-    if (container.reloadLandTypeSizeValue && typeof container.reloadLandTypeSizeValue === 'function') {
-      container.reloadLandTypeSizeValue();
-    } else {
-      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-      hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    dispatchDerive();
   }
 }
 
 function generateLandTypeFormatsForSuffix(data, suffix) {
-  const variantSuffixes = [suffix];
+  const isNumericSuffix = /^\d+$/.test(suffix);
+  const loaiDatKey = isNumericSuffix ? `MDSD_dat${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}` : 'MDSD_dat';
+  const loaiDatSKey = isNumericSuffix ? `MDSD_dat_S${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}_S` : 'MDSD_dat_S';
+  const loaiDatDKey = isNumericSuffix ? `MDSD_dat_D${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}_D` : 'MDSD_dat_D';
 
-  for (const currentSuffix of variantSuffixes) {
-    let loaiDatKey, loaiDatSKey, loaiDatDKey;
+  const hasLoaiDat = Object.prototype.hasOwnProperty.call(data, loaiDatKey);
+  const hasLoaiDatS = Object.prototype.hasOwnProperty.call(data, loaiDatSKey);
+  const hasLoaiDatD = Object.prototype.hasOwnProperty.call(data, loaiDatDKey);
+  if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) return;
 
-    if (currentSuffix.startsWith('_')) {
-      loaiDatKey = `MDSD_dat${currentSuffix}`;
-      loaiDatSKey = `MDSD_dat${currentSuffix}_S`;
-      loaiDatDKey = `MDSD_dat${currentSuffix}_D`;
-    } else if (currentSuffix === '') {
-      loaiDatKey = 'MDSD_dat';
-      loaiDatSKey = 'MDSD_dat_S';
-      loaiDatDKey = 'MDSD_dat_D';
-    } else {
-      loaiDatKey = `MDSD_dat${currentSuffix}`;
-      loaiDatSKey = `MDSD_dat_S${currentSuffix}`;
-      loaiDatDKey = `MDSD_dat_D${currentSuffix}`;
-    }
+  const loaiDat = data[loaiDatKey];
+  const loaiDatS = data[loaiDatSKey];
+  const loaiDatD = data[loaiDatDKey];
+  console.log('[LandType][gen]', { suffix, loaiDatKey, loaiDatSKey, loaiDatDKey, hasLoaiDat, hasLoaiDatS, hasLoaiDatD });
 
-    const hasLoaiDat = data.hasOwnProperty(loaiDatKey);
-    const hasLoaiDatS = data.hasOwnProperty(loaiDatSKey);
-    const hasLoaiDatD = data.hasOwnProperty(loaiDatDKey);
-    if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) { continue; }
-    const loaiDat = data[loaiDatKey];
-    const loaiDatS = data[loaiDatSKey];
-    const loaiDatD = data[loaiDatDKey];
-    const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
-      const parts = e.split('|');
-      return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
-    });
+  const hasDetailInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
+    const parts = e.split('|');
+    return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
+  });
+  const hasDetailInS = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
 
-    const hasDetailInS = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
+  let sourceValue = null;
+  let sourceType = null;
+  if (hasDetailInD) {
+    sourceValue = loaiDatD;
+    sourceType = 'D';
+  } else if (hasDetailInS) {
+    sourceValue = loaiDatS;
+    sourceType = 'S';
+  } else if (loaiDatD && loaiDatD.trim()) {
+    sourceValue = loaiDatD;
+    sourceType = 'D';
+  } else if (loaiDatS && loaiDatS.trim()) {
+    sourceValue = loaiDatS;
+    sourceType = 'S';
+  } else if (loaiDat && loaiDat.trim()) {
+    sourceValue = loaiDat;
+    sourceType = 'basic';
+  }
 
-    let sourceValue = null;
-    let sourceType = null;
+  if (!sourceValue) return;
 
-    if (hasDetailInD) {
-      sourceValue = loaiDatD;
-      sourceType = 'D';
-    } else if (hasDetailInS) {
-      sourceValue = loaiDatS;
-      sourceType = 'S';
-    } else if (loaiDatD && loaiDatD.trim()) {
-      sourceValue = loaiDatD;
-      sourceType = 'D';
-    } else if (loaiDatS && loaiDatS.trim()) {
-      sourceValue = loaiDatS;
-      sourceType = 'S';
-    } else if (loaiDat && loaiDat.trim()) {
-      sourceValue = loaiDat;
-      sourceType = 'basic';
-    }
+  if (!loaiDat || !loaiDat.trim()) {
+    if (sourceType === 'D') data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
+    else if (sourceType === 'S') data[loaiDatKey] = convertLoaiDatStoBasic(sourceValue);
+  }
 
-    if (!sourceValue) continue;
+  if (!loaiDatS || !loaiDatS.trim()) {
+    if (sourceType === 'D') data[loaiDatSKey] = convertLoaiDatDtoS(sourceValue);
+    else if (sourceType === 'basic') data[loaiDatSKey] = convertLoaiDatBasicToS(sourceValue);
+  }
 
-    if (!loaiDat || !loaiDat.trim()) {
-      if (sourceType === 'D') {
-        data[loaiDatKey] = convertLoaiDatDtoBasic(sourceValue);
-      } else if (sourceType === 'S') {
-        data[loaiDatKey] = convertLoaiDatStoBasic(sourceValue);
-      }
-    }
-
-    if (!loaiDatS || !loaiDatS.trim()) {
-      if (sourceType === 'D') {
-        data[loaiDatSKey] = convertLoaiDatDtoS(sourceValue);
-      } else if (sourceType === 'basic') {
-        data[loaiDatSKey] = convertLoaiDatBasicToS(sourceValue);
-      }
-    }
-
-    if (!loaiDatD || !loaiDatD.trim()) {
-      if (sourceType === 'S') {
-        data[loaiDatDKey] = convertLoaiDatStoD(sourceValue);
-      } else if (sourceType === 'basic') {
-        data[loaiDatDKey] = convertLoaiDatBasicToD(sourceValue);
-      }
-    }
+  if (!loaiDatD || !loaiDatD.trim()) {
+    if (sourceType === 'S') data[loaiDatDKey] = convertLoaiDatStoD(sourceValue);
+    else if (sourceType === 'basic' && !isNumericSuffix) data[loaiDatDKey] = convertLoaiDatBasicToD(sourceValue);
   }
 }
 
@@ -665,8 +677,20 @@ function generateAllLandTypeFormats(data) {
 
   Object.keys(data).forEach((key) => {
     if (key.match(/^MDSD_dat_[SD]_[SD]/)) return;
+    
+    const numericVariantMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
+    if (numericVariantMatch) {
+      suffixes.add(numericVariantMatch[2]);
+       return;
+    }
 
-    const letterSizeDetailMatch = key.match(/^MDSD_dat_([A-Z])_([SD])(\d+)$/);
+    const numericMatch = key.match(/^MDSD_dat(\d+)$/);
+    if (numericMatch) {
+      suffixes.add(numericMatch[1]);
+      return;
+    }
+   
+   const letterSizeDetailMatch = key.match(/^MDSD_dat_([A-Z])_([SD])(\d+)$/);
     if (letterSizeDetailMatch) {
       suffixes.add(`_${letterSizeDetailMatch[1]}${letterSizeDetailMatch[3]}`);
       return;
@@ -675,26 +699,16 @@ function generateAllLandTypeFormats(data) {
     const letterNumberMatch = key.match(/^MDSD_dat_([A-Z])(\d+)$/);
     if (letterNumberMatch) {
       suffixes.add(`_${letterNumberMatch[1]}${letterNumberMatch[2]}`);
-      return;
-    }
-
-    const numericVariantMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
-    if (numericVariantMatch) {
-      suffixes.add(numericVariantMatch[2]);
-      return;
-    }
-
-    const numericMatch = key.match(/^MDSD_dat(\d+)$/);
-    if (numericMatch) {
-      suffixes.add(numericMatch[1]);
-      return;
+       return;
     }
 
     const letterOnlyMatch = key.match(/^MDSD_dat_([A-Z])$/);
     if (letterOnlyMatch) {
       suffixes.add(`_${letterOnlyMatch[1]}`);
-      return;
+        return;
     }
+
+    if (key === 'MDSD_dat' || key === 'MDSD_dat_S' || key === 'MDSD_dat_D') suffixes.add('');
 
     const baseVariantMatch = key.match(/^MDSD_dat_([SD])$/);
     if (baseVariantMatch) {
@@ -702,10 +716,17 @@ function generateAllLandTypeFormats(data) {
       return;
     }
 
-    if (key === 'MDSD_dat') suffixes.add('');
+    const noSuffixMatch = key.match(/^MDSD_dat$/);
+    if (noSuffixMatch) {
+      suffixes.add('');
+      return;
+    }
   });
 
-  suffixes.forEach((suffix) => generateLandTypeFormatsForSuffix(data, suffix));
+   suffixes.forEach((suffix) => {
+    console.log('[LandType][genAll] suffix', suffix);
+    generateLandTypeFormatsForSuffix(data, suffix);
+  });
 
   Object.keys(data).forEach((key) => {
     if (key.match(/^MDSD_dat_[SD]_[SD]/)) delete data[key];

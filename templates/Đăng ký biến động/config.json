@@ -7,7 +7,7 @@
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTHN"],
       "placeholders": {
-        "LAND": ["INFO","INFO2"],
+        "LAND": ["INFO","INFO2","INFO3"],
         "CTI": ["CONTRACT","CONTRACT2"],
         "PAGE": ["HOME"],
         "TTHN": ["MEN1","MEN2"]
