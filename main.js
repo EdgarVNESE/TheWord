@@ -204,6 +204,36 @@ function encryptData(data) {
   }
 }
 
+function createTempFilePath(prefix, ext) {
+  const tempDir = os.tmpdir();
+  const randomId = crypto.randomBytes(8).toString('hex');
+  return path.join(tempDir, `${prefix}_${Date.now()}_${randomId}${ext}`);
+}
+
+
+function encryptBufferToFile(buffer, outputPath) {
+  const key = deriveEncryptionKey();
+  const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
+  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
+  const payload = Buffer.concat([iv, encrypted]).toString('base64');
+  fs.writeFileSync(outputPath, `${PAYLOAD_VERSION}:${payload}`, 'utf8');
+}
+
+function decryptFileToBuffer(filePath) {
+  const content = fs.readFileSync(filePath, 'utf8');
+  if (!content || typeof content !== 'string') { throw new Error('Invalid encrypted file'); }
+  const parts = content.split(':');
+  if (parts.length !== 2 || parts[0] !== PAYLOAD_VERSION) { throw new Error('Invalid encrypted file format'); }
+  const raw = Buffer.from(parts[1], 'base64');
+  if (raw.length <= ENCRYPTION_IV_LENGTH) { throw new Error('Invalid encrypted payload'); }
+  const iv = raw.subarray(0, ENCRYPTION_IV_LENGTH);
+  const encrypted = raw.subarray(ENCRYPTION_IV_LENGTH);
+  const key = deriveEncryptionKey();
+  const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]);
+}
+
 function decryptData(encryptedData) {
   try {
     if (!encryptedData || typeof encryptedData !== 'string') { throw new Error('Invalid encrypted data format');}
@@ -243,6 +273,45 @@ function decodePathIfNeeded(inputPath) {
   } catch (error) {
     return inputPath;
   }
+}
+
+function normalizeSafePath(inputPath) {
+  if (!inputPath || typeof inputPath !== 'string') {
+    throw new Error('Đường dẫn không hợp lệ');
+  }
+  return path.resolve(decodePathIfNeeded(inputPath));
+}
+
+function isPathInside(childPath, parentPath) {
+  const relative = path.relative(parentPath, childPath);
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function getAllowedFileRoots() {
+  const roots = [];
+  const userDataDir = getUserDataDir();
+  roots.push(userDataDir);
+  roots.push(getTemplatesDir());
+  roots.push(path.join(__dirname, 'renderer', 'config'));
+  roots.push(path.join(__dirname, 'output'));
+  if (!app.isPackaged) {
+    roots.push(__dirname);
+  }
+  return roots.map(root => path.resolve(root));
+}
+
+function assertAllowedAppPath(inputPath, kind = 'file') {
+  const safePath = normalizeSafePath(inputPath);
+  const allowedRoots = getAllowedFileRoots();
+  const allowed = allowedRoots.some(root => safePath === root || isPathInside(safePath, root));
+  if (!allowed) {
+    throw new Error(`Đường dẫn ${kind} không được phép`);
+  }
+  return safePath;
+}
+
+function assertAllowedFolderPath(inputPath) {
+  return assertAllowedAppPath(inputPath, 'folder');
 }
 
 function getTemplatesDir() {
@@ -984,7 +1053,8 @@ ipcMain.handle("check-folder-exists", async (event, folderPath) => {
 
 ipcMain.handle("check-file-exists", async (event, filePath) => {
   try {
-    const exists = fs.existsSync(filePath);
+    const safePath = assertAllowedAppPath(filePath);
+    const exists = fs.existsSync(safePath);
     return exists;
   } catch (err) {
     return false;
@@ -993,8 +1063,9 @@ ipcMain.handle("check-file-exists", async (event, filePath) => {
 
 ipcMain.handle("read-file-content", async (event, filePath) => {
   try {
-    if (!fs.existsSync(filePath)) { throw new Error(`File not found: ${filePath}`);}
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const safePath = assertAllowedAppPath(filePath);
+    if (!fs.existsSync(safePath)) { throw new Error(`File not found: ${safePath}`);}
+    const content = fs.readFileSync(safePath, 'utf-8');
     return content;
   } catch (err) {
     throw err;
@@ -1003,8 +1074,9 @@ ipcMain.handle("read-file-content", async (event, filePath) => {
 
 ipcMain.handle("get-files-in-folder", async (event, folderPath) => {
   try {
-    if (!fs.existsSync(folderPath)) {return [];}
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
+    const safeFolderPath = assertAllowedFolderPath(folderPath);
+    if (!fs.existsSync(safeFolderPath)) {return [];}
+    const files = fs.readdirSync(safeFolderPath).filter(file => file.endsWith('.docx'));
     return files;  
   } catch (err) {
     return [];
@@ -1013,8 +1085,10 @@ ipcMain.handle("get-files-in-folder", async (event, folderPath) => {
 
 ipcMain.handle("get-file-placeholders", async (event, folderPath, fileName) => {
   try {
-    if (!fs.existsSync(folderPath)) {return [];}
-    const filePath = path.join(folderPath, fileName);
+    const safeFolderPath = assertAllowedFolderPath(folderPath);
+    if (!fs.existsSync(safeFolderPath)) {return [];}
+    const safeFileName = path.basename(fileName || '');
+    const filePath = path.join(safeFolderPath, safeFileName);
     if (!fs.existsSync(filePath)) {return [];}
     const placeholders = getPlaceholders(filePath);
     return placeholders;
@@ -1025,11 +1099,12 @@ ipcMain.handle("get-file-placeholders", async (event, folderPath, fileName) => {
 
 ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   try {
-    if (!fs.existsSync(folderPath)) {return [];}
-    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx'));
+    const safeFolderPath = assertAllowedFolderPath(folderPath);
+    if (!fs.existsSync(safeFolderPath)) {return [];}
+    const files = fs.readdirSync(safeFolderPath).filter(file => file.endsWith('.docx'));
     const allPlaceholders = new Set();
     for (const file of files) {
-      const filePath = path.join(folderPath, file);
+      const filePath = path.join(safeFolderPath, file);
       const placeholders = getPlaceholders(filePath);
       placeholders.forEach(ph => allPlaceholders.add(ph));
     }
@@ -1172,8 +1247,9 @@ ipcMain.handle("open-file-path", async (event, filePath) => {
 
 ipcMain.handle("delete-file-path", async (event, filePath) => {
   try {
-    if (!fs.existsSync(filePath)) { throw new Error('Không tìm thấy file');}
-    fs.unlinkSync(filePath);
+    const safePath = assertAllowedAppPath(filePath);
+    if (!fs.existsSync(safePath)) { throw new Error('Không tìm thấy file');}
+    fs.unlinkSync(safePath);
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message };
@@ -1182,9 +1258,11 @@ ipcMain.handle("delete-file-path", async (event, filePath) => {
 
 ipcMain.handle("rename-file", async (event, { oldPath, newPath }) => {
   try {
-    if (!fs.existsSync(oldPath)) { throw new Error('Không tìm thấy file cũ');}
-    if (oldPath.toLowerCase() !== newPath.toLowerCase() && fs.existsSync(newPath)) { throw new Error('File mới đã tồn tại');}
-    fs.renameSync(oldPath, newPath);
+    const safeOldPath = assertAllowedAppPath(oldPath);
+    const safeNewPath = assertAllowedAppPath(newPath);
+    if (!fs.existsSync(safeOldPath)) { throw new Error('Không tìm thấy file cũ');}
+    if (safeOldPath.toLowerCase() !== safeNewPath.toLowerCase() && fs.existsSync(safeNewPath)) { throw new Error('File mới đã tồn tại');}
+    fs.renameSync(safeOldPath, safeNewPath);
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message };
@@ -1193,7 +1271,8 @@ ipcMain.handle("rename-file", async (event, { oldPath, newPath }) => {
 
 ipcMain.handle("read-folder-config", async (event, folderPath) => {
   try {
-    const configPath = path.join(folderPath, "config.json");
+    const safeFolderPath = assertAllowedFolderPath(folderPath);
+    const configPath = path.join(safeFolderPath, "config.json");
     if (!fs.existsSync(configPath)) {return null;}
     const data = fs.readFileSync(configPath, "utf8");
     return JSON.parse(data);
@@ -1204,7 +1283,8 @@ ipcMain.handle("read-folder-config", async (event, folderPath) => {
 
 ipcMain.handle("write-folder-config", async (event, folderPath, config) => {
   try {
-    const configPath = path.join(folderPath, "config.json");
+    const safeFolderPath = assertAllowedFolderPath(folderPath);
+    const configPath = path.join(safeFolderPath, "config.json");
     const formattedConfig = formatConfig(config);
     fs.writeFileSync(configPath, formattedConfig, "utf8");
     return true;
@@ -2312,7 +2392,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
 ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
   try {
     if (!filePath) { throw new Error('File path is required');}
-    const fullPath = path.isAbsolute(filePath) ? filePath : path.join(__dirname, filePath);
+    const fullPath = path.isAbsolute(filePath) ? assertAllowedAppPath(filePath) : assertAllowedAppPath(path.join(__dirname, filePath));
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
     const jsonContent = JSON.stringify(data, null, 2);
