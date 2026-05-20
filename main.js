@@ -3,6 +3,8 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const crypto = require("crypto");
+const zlib = require("zlib");
+const { pipeline } = require("stream/promises");
 const mammoth = require("mammoth");
 const { generateDocx } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
@@ -11,7 +13,10 @@ const StorageAdapter = require("./logic/storageAdapter");
 const SearchAPI = require("./logic/searchAPI");
 const ENCRYPTION_KEY_SOURCE = 'TheWord2026SecretKey!@#$%^&*()NG';
 const ENCRYPTION_IV_LENGTH = 16;
-const PAYLOAD_VERSION = 'v1';
+const TWDATA_MAGIC = 'TWD1';
+const TWDATA_VERSION = 1;
+const TWDATA_FLAG_GZIP = 1 << 0;
+const TWDATA_FILE_VERSION = 3.2;
 
 let storageAdapter = null;
 let searchAPI = null;
@@ -110,7 +115,7 @@ async function shutdownApplication() {
         await wait(250);
       }
       try {
-        cleanupTrackedFiles();
+        await cleanupTrackedFiles();
       } catch (cleanupError) {
         console.warn('⚠️ Temp file cleanup warning:', cleanupError.message);
       }
@@ -190,81 +195,82 @@ function migrateDatabaseIfNeeded() {
 
 function deriveEncryptionKey() { return crypto.createHash('sha256').update(ENCRYPTION_KEY_SOURCE).digest();}
 
-function encryptData(data) {
-  try {
-    const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
-    const key = deriveEncryptionKey();
-    const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
-    const payload = { version: PAYLOAD_VERSION, data: data};
-    let encrypted = cipher.update(JSON.stringify(payload), 'utf8', 'hex');
-    encrypted += cipher.final('hex');
-    return PAYLOAD_VERSION + ':' + iv.toString('hex') + ':' + encrypted;
-  } catch (error) {
-    throw new Error('Encryption failed: ' + error.message);
-  }
-}
-
 function createTempFilePath(prefix, ext) {
   const tempDir = os.tmpdir();
   const randomId = crypto.randomBytes(8).toString('hex');
   return path.join(tempDir, `${prefix}_${Date.now()}_${randomId}${ext}`);
 }
 
+function readTwdHeader(fd) {
+  const header = Buffer.alloc(12);
+  fs.readSync(fd, header, 0, 12, 0);
+  if (header.subarray(0, 4).toString('utf8') !== TWDATA_MAGIC) {
+    throw new Error('Invalid .twdata file format');
+  }
+  const fileVersion = header.readUInt8(4);
+  const flags = header.readUInt8(5);
+  const reserved = header.readUInt16BE(6);
+  const metaLength = header.readUInt32BE(8);
+  if (fileVersion !== TWDATA_VERSION) {
+    throw new Error(`Unsupported .twdata version: ${fileVersion}`);
+  }
+  if (reserved !== 0) {
+    throw new Error('Invalid .twdata header');
+  }
+  return { flags, metaLength };
+}
 
-function encryptBufferToFile(buffer, outputPath) {
+function readTwdMetadata(fd, metaLength) {
+  const metaBuffer = Buffer.alloc(metaLength);
+  fs.readSync(fd, metaBuffer, 0, metaLength, 12);
+  const iv = Buffer.alloc(ENCRYPTION_IV_LENGTH);
+  fs.readSync(fd, iv, 0, ENCRYPTION_IV_LENGTH, 12 + metaLength);
+  return { metaBuffer, iv, dataStart: 12 + metaLength + ENCRYPTION_IV_LENGTH };
+}
+
+async function encryptStreamToFile(inputStream, outputPath, metadata = {}, { gzip = false } = {}) {
   const key = deriveEncryptionKey();
   const iv = crypto.randomBytes(ENCRYPTION_IV_LENGTH);
+  const metaBuffer = Buffer.from(JSON.stringify(metadata), 'utf8');
+  const header = Buffer.alloc(12);
+  header.write(TWDATA_MAGIC, 0, 'utf8');
+  header.writeUInt8(TWDATA_VERSION, 4);
+  header.writeUInt8(gzip ? TWDATA_FLAG_GZIP : 0, 5);
+  header.writeUInt16BE(0, 6);
+  header.writeUInt32BE(metaBuffer.length, 8);
+
+  const output = fs.createWriteStream(outputPath);
+  output.write(header);
+  output.write(metaBuffer);
+  output.write(iv);
+
   const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
-  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
-  const payload = Buffer.concat([iv, encrypted]).toString('base64');
-  fs.writeFileSync(outputPath, `${PAYLOAD_VERSION}:${payload}`, 'utf8');
+  const stages = [inputStream];
+  if (gzip) { stages.push(zlib.createGzip()); }
+  stages.push(cipher, output);
+  await pipeline(...stages);
 }
 
-function decryptFileToBuffer(filePath) {
-  const content = fs.readFileSync(filePath, 'utf8');
-  if (!content || typeof content !== 'string') { throw new Error('Invalid encrypted file'); }
-  const parts = content.split(':');
-  if (parts.length !== 2 || parts[0] !== PAYLOAD_VERSION) { throw new Error('Invalid encrypted file format'); }
-  const raw = Buffer.from(parts[1], 'base64');
-  if (raw.length <= ENCRYPTION_IV_LENGTH) { throw new Error('Invalid encrypted payload'); }
-  const iv = raw.subarray(0, ENCRYPTION_IV_LENGTH);
-  const encrypted = raw.subarray(ENCRYPTION_IV_LENGTH);
-  const key = deriveEncryptionKey();
-  const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
-  return Buffer.concat([decipher.update(encrypted), decipher.final()]);
-}
-
-function decryptData(encryptedData) {
+async function decryptStreamToFile(inputPath, outputPath) {
+  const fd = fs.openSync(inputPath, 'r');
   try {
-    if (!encryptedData || typeof encryptedData !== 'string') { throw new Error('Invalid encrypted data format');}
-    const parts = encryptedData.split(':');
-    if (parts.length !== 3) { throw new Error('Invalid encrypted data structure');}
-    const [version, ivHex, encrypted] = parts;
-    if (version !== PAYLOAD_VERSION) { throw new Error(`Unsupported payload version: ${version}. Expected: ${PAYLOAD_VERSION}`);}
-    if (ivHex.length !== ENCRYPTION_IV_LENGTH * 2) { throw new Error('Invalid IV length');}
-    if (!encrypted || encrypted.length === 0) { throw new Error('Empty encrypted data');}
-    const iv = Buffer.from(ivHex, 'hex');
+    const { flags, metaLength } = readTwdHeader(fd);
+    const { metaBuffer, iv, dataStart } = readTwdMetadata(fd, metaLength);
     const key = deriveEncryptionKey();
     const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
-    let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
-    const payload = JSON.parse(decrypted);
-    
-    if (!payload || typeof payload !== 'object') { throw new Error('Invalid payload structure');}
-    if (payload.version !== PAYLOAD_VERSION) { throw new Error('Payload version mismatch');}
-    if (!payload.data) { throw new Error('Missing data in payload');}
-    
-    return payload.data;
-  } catch (error) {
-    if (error.message.includes('bad decrypt') || error.message.includes('wrong final block length')) {
-      throw new Error('File không thể giải mã. File có thể bị hỏng hoặc không đúng định dạng.');
-    }
-    if (error.message.includes('Unexpected token') || error.message.includes('JSON')) {
-      throw new Error('File bị hỏng hoặc không đúng định dạng.');
-    }
-    throw new Error('Lỗi đọc file: ' + error.message);
+    const input = fs.createReadStream(inputPath, { start: dataStart });
+    const output = fs.createWriteStream(outputPath);
+    const stages = [input, decipher];
+    if ((flags & TWDATA_FLAG_GZIP) !== 0) { stages.push(zlib.createGunzip()); }
+    stages.push(output);
+    await pipeline(...stages);
+    return JSON.parse(metaBuffer.toString('utf8'));
+  } finally {
+    fs.closeSync(fd);
   }
 }
+
+
 
 function decodePathIfNeeded(inputPath) {
   try {
@@ -588,7 +594,11 @@ function copyFolderRecursive(source, target) {
   });
 }
 
-function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100) {
+function delayMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100) {
   if (!fs.existsSync(folderPath)) { return true;}
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -602,9 +612,7 @@ function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100)
     } catch (error) {
       if (attempt < maxRetries) {
         const delay = retryDelay * Math.pow(2, attempt);
-        const start = Date.now();
-        while (Date.now() - start < delay) {
-        }
+        await delayMs(delay);
       } else {
         return false;
       }
@@ -627,7 +635,7 @@ function deleteFolderRecursiveLegacy(folderPath) {
   fs.rmdirSync(folderPath);
 }
 
-function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
+async function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
   if (!fs.existsSync(filePath)) { return true;}
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -637,9 +645,7 @@ function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
       if (attempt < maxRetries) {
         if (error.code === 'EBUSY' || error.code === 'EPERM' || error.code === 'EACCES') {
           const delay = retryDelay * Math.pow(2, attempt);
-          const start = Date.now();
-          while (Date.now() - start < delay) {
-          }
+          await delayMs(delay);
         } else {
           return false;
         }
@@ -654,25 +660,21 @@ function deleteFileSafe(filePath, maxRetries = 3, retryDelay = 100) {
 const tempFilesTracker = new Set();
 
 function trackTempFile(filePath) { tempFilesTracker.add(filePath);}
-function cleanupTrackedFiles() {
+async function cleanupTrackedFiles() {
   let cleaned = 0;
   let failed = 0;
-  for (const filePath of tempFilesTracker) {
-    if (deleteFileSafe(filePath, 2, 50)) {
+  for (const filePath of Array.from(tempFilesTracker)) {
+    if (await deleteFileSafe(filePath, 2, 50)) {
       tempFilesTracker.delete(filePath);
       cleaned++;
     } else {
       failed++;
     }
   }
-  
-  if (cleaned > 0) {
-  }
-  if (failed > 0) {
-  }
+  return { cleaned, failed };
 }
 
-function cleanupTempFiles() {
+async function cleanupTempFiles() {
   try {
     const tempDir = os.tmpdir();
     let totalCleaned = 0;
@@ -741,7 +743,7 @@ function cleanupTempFiles() {
       }
     } catch (readError) {
     }
-    cleanupTrackedFiles();
+    await cleanupTrackedFiles();
   } catch (error) {
   }
 }
@@ -875,8 +877,8 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(() => {ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
-  ensureAddressStorage(); ensureBaseConfig(); cleanupTempFiles(); initializeStorage(); createWindow();
+app.whenReady().then(async () => {ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
+  ensureAddressStorage(); ensureBaseConfig(); await cleanupTempFiles(); initializeStorage(); createWindow();
 });
 
 app.on('before-quit', (event) => {
@@ -1602,26 +1604,25 @@ ipcMain.handle("storage-export", async (event, storageType) => {
       filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }]
     });
     if (!savePath) {return { success: false, error: 'Cancelled' };}
-    
+
     const dbPath = storageAdapter.db.dbPath;
     if (!fs.existsSync(dbPath)) { throw new Error('Database file not found');}
-    
-    const dbBuffer = fs.readFileSync(dbPath);
+
     const metadata = {
       exportedAt: Date.now(),
       exportedFrom: 'SQLite',
-      version: '2.0',
-      dbSize: dbBuffer.length
+      version: TWDATA_VERSION,
+      type: 'full-storage',
+      storageType: storageType || 'full'
     };
-
-    const exportData = {
-      metadata: metadata,
-      database: dbBuffer.toString('base64')
-    };
-    
-    const encryptedData = encryptData(exportData);
-    fs.writeFileSync(savePath, encryptedData, 'utf8');
-    return { success: true, exportPath: savePath };
+    const tempOutput = `${savePath}.part`;
+    try {
+      await encryptStreamToFile(fs.createReadStream(dbPath), tempOutput, metadata, { gzip: true });
+      fs.renameSync(tempOutput, savePath);
+      return { success: true, exportPath: savePath };
+    } finally {
+      if (fs.existsSync(tempOutput)) { try { fs.unlinkSync(tempOutput); } catch (_) {} }
+    }
   } catch (error) {
     console.error('❌ Error in storage-export:', error);
     return { success: false, error: error.message };
@@ -1632,36 +1633,30 @@ ipcMain.handle("profile-export", async (event, { commune, profileName }) => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
-    
+
     try {
-      const dbBuffer = fs.readFileSync(tempDbPath);
-      const exportData = {
-        metadata: {
-          exportedAt: Date.now(),
-          exportedFrom: 'SQLite',
-          version: '2.0',
-          type: 'single-profile',
-          commune: commune,
-          profileName: profileName,
-          dbSize: dbBuffer.length
-        },
-        database: dbBuffer.toString('base64')
-      };
-      
-      fs.unlinkSync(tempDbPath);
       const { filePath: savePath } = await dialog.showSaveDialog({
         title: `Xuất hồ sơ ${profileName}`,
         defaultPath: `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`,
         filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }]
       });
-      
+
       if (!savePath) {return { success: false, error: 'Cancelled' };}
-      const encryptedData = encryptData(exportData);
-      fs.writeFileSync(savePath, encryptedData, 'utf8');
+
+      const metadata = {
+        exportedAt: Date.now(),
+        exportedFrom: 'SQLite',
+        version: TWDATA_VERSION,
+        type: 'single-profile',
+        commune,
+        profileName
+      };
+      const tempOutput = `${savePath}.part`;
+      await encryptStreamToFile(fs.createReadStream(tempDbPath), tempOutput, metadata, { gzip: true });
+      fs.renameSync(tempOutput, savePath);
       return { success: true, exportPath: savePath };
-    } catch (error) {
-      if (fs.existsSync(tempDbPath)) {fs.unlinkSync(tempDbPath);}
-      throw error;
+    } finally {
+      if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
     }
   } catch (error) {
     console.error('❌ Error in profile-export:', error);
@@ -1681,296 +1676,158 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     if (!fs.existsSync(importPath)) {
       return { success: false, error: 'File không tồn tại' };
     }
-    
-    let encryptedContent;
-    try {
-      encryptedContent = fs.readFileSync(importPath, 'utf8');
-    } catch (error) {
-      return { success: false, error: 'Không thể đọc file: ' + error.message };
-    }
-    
-    if (!encryptedContent || encryptedContent.trim().length === 0) {
-      return { success: false, error: 'File rỗng hoặc không hợp lệ' };
-    }
 
-    let data;
+    if (!storageAdapter) {initializeStorage();}
+
+    const tempDbPath = `${storageAdapter.db.dbPath}.restore.${Date.now()}`;
+    let metadata;
     try {
-      data = decryptData(encryptedContent);
+      metadata = await decryptStreamToFile(importPath, tempDbPath);
     } catch (error) {
       return { success: false, error: error.message };
     }
-    
-    if (!storageAdapter) {initializeStorage();}
-    
-    if (!data.metadata || data.metadata.version !== '2.0') {
-      return { 
-        success: false, 
-        error: 'File không đúng định dạng. Chỉ hỗ trợ file .twdata định dạng' 
+
+    if (!metadata || metadata.version !== TWDATA_VERSION) {
+      if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
+      return {
+        success: false,
+        error: 'File không đúng định dạng. Chỉ hỗ trợ file .twdata streaming mới.'
       };
     }
 
-    if (data.metadata.type === 'single-profile') {
-      const { commune, profileName } = data.metadata;
-      if (!data.database) {
-        return {
-          success: false,
-          error: 'File không đúng định dạng. Thiếu dữ liệu database.'
-        };
-      }
-      
-      const dbBuffer = Buffer.from(data.database, 'base64');
-      const tempDbPath = storageAdapter.db.dbPath + '.import.' + Date.now();
-      fs.writeFileSync(tempDbPath, dbBuffer);
-      
-      try {
+    const Database = require('better-sqlite3');
+    const importDb = new Database(tempDbPath, { readonly: true });
+    try {
+      if (metadata.type === 'single-profile') {
+        const { commune, profileName } = metadata;
         const existingProfile = storageAdapter.db.getProfile(commune, profileName);
         if (existingProfile) {
-          fs.unlinkSync(tempDbPath);
           return {
             success: false,
             error: `Profile "${profileName}" đã tồn tại trong xã "${commune}". Vui lòng xóa profile cũ trước khi import.`
           };
         }
-        
-        const Database = require('better-sqlite3');
-        const importDb = new Database(tempDbPath, { readonly: true });
-        
-        try {
-          const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(commune);
-          if (!importCommune) {
-            return { success: false, error: 'Không tìm thấy xã trong file import' };
+
+        const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(commune);
+        if (!importCommune) {
+          return { success: false, error: 'Không tìm thấy xã trong file import' };
+        }
+        const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
+        if (!importProfile) {
+          return { success: false, error: 'Không tìm thấy profile trong file import' };
+        }
+
+        const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
+        const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
+        const parsedGroups = [];
+        for (const group of dataGroups) {
+          parsedGroups.push({
+            group_key: group.group_key,
+            group_type: group.group_type,
+            data: typeof group.data === 'string' ? JSON.parse(group.data) : group.data
+          });
+        }
+
+        const wordFiles = {};
+        for (const mapping of mappings) {
+          if (!wordFiles[mapping.word_file]) { wordFiles[mapping.word_file] = {}; }
+          wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+        }
+
+        const importTransaction = storageAdapter.db.transaction(() => {
+          storageAdapter.db.createProfile(commune, profileName, importProfile.created_at, importProfile.last_used);
+          for (const group of parsedGroups) {
+            storageAdapter.db.saveDataGroup(commune, profileName, group.group_key, group.group_type, group.data, false);
           }
-          const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, profileName);
-          if (!importProfile) {
-            return { success: false, error: 'Không tìm thấy profile trong file import' };
+          if (Object.keys(wordFiles).length > 0) {
+            storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
           }
-          
-          const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
-          const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
+        });
+        importTransaction();
+
+        return {
+          success: true,
+          importedProfiles: 1,
+          profiles: [{ commune, profileName }],
+          message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${parsedGroups.length}`
+        };
+      }
+
+      let importedProfiles = 0;
+      let skippedProfiles = 0;
+      let importedGroups = 0;
+      const importedProfilesList = [];
+      const parseErrors = [];
+      const importCommunes = importDb.prepare('SELECT * FROM communes').all();
+      const profilesData = [];
+
+      for (const commune of importCommunes) {
+        const importProfiles = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ?').all(commune.id);
+        for (const profile of importProfiles) {
+          const existingProfile = storageAdapter.db.getProfile(commune.name, profile.name);
+          if (existingProfile) {
+            skippedProfiles++;
+            continue;
+          }
+          const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
+          const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
           const parsedGroups = [];
-          const parseErrors = [];
-          
           for (const group of dataGroups) {
             try {
-              const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
               parsedGroups.push({
                 group_key: group.group_key,
                 group_type: group.group_type,
-                data: groupData
+                data: typeof group.data === 'string' ? JSON.parse(group.data) : group.data
               });
             } catch (parseError) {
-              parseErrors.push({
-                group_key: group.group_key,
-                group_type: group.group_type,
-                error: parseError.message
-              });
+              parseErrors.push({ commune: commune.name, profile: profile.name, group_key: group.group_key, group_type: group.group_type, error: parseError.message });
             }
           }
-          
           if (parseErrors.length > 0) {
-            const errorDetails = parseErrors.map(e => `  - ${e.group_key} (${e.group_type}): ${e.error}`).join('\n');
-            return {
-              success: false,
-              error: `Không thể parse dữ liệu của ${parseErrors.length} group(s):\n${errorDetails}`
-            };
+            break;
           }
-          
           const wordFiles = {};
-          if (mappings.length > 0) {
-            for (const mapping of mappings) {
-              if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
-              wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
-            }
+          for (const mapping of mappings) {
+            if (!wordFiles[mapping.word_file]) { wordFiles[mapping.word_file] = {}; }
+            wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
           }
-          
-          const importTransaction = storageAdapter.db.transaction(() => {
-            storageAdapter.db.createProfile(
-              commune,
-              profileName,
-              importProfile.created_at,
-              importProfile.last_used
-            );
-            
-            for (const group of parsedGroups) {
-              storageAdapter.db.saveDataGroup(
-                commune,
-                profileName,
-                group.group_key,
-                group.group_type,
-                group.data,
-                false
-              );
-            }
-            if (Object.keys(wordFiles).length > 0) {
-              storageAdapter.db.syncWordFileMappings(commune, profileName, wordFiles);
-            }
-          });
-          
-          importTransaction();
-          
-          return {
-            success: true,
-            importedProfiles: 1,
-            profiles: [{
-              commune: commune,
-              profileName: profileName
-            }],
-            message: `Import profile thành công!\n\nProfile: ${profileName}\nXã: ${commune}\nData groups: ${parsedGroups.length}`
-          };
-        } finally {
-          importDb.close();
-        }
-      } finally {
-        if (fs.existsSync(tempDbPath)) {
-          try {
-            fs.unlinkSync(tempDbPath);
-          } catch (cleanupError) {
-            console.warn('⚠️ Failed to cleanup temp import file:', cleanupError.message);
-          }
+          profilesData.push({ commune: commune.name, profile, parsedGroups, wordFiles });
         }
       }
-    } else if (data.database) {
-      const dbBuffer = Buffer.from(data.database, 'base64');
-      const tempDbPath = storageAdapter.db.dbPath + '.import.' + Date.now();
-      fs.writeFileSync(tempDbPath, dbBuffer);
-      
-      try {
-        const Database = require('better-sqlite3');
-        const importDb = new Database(tempDbPath, { readonly: true });
-        
-        try {
-          let importedProfiles = 0;
-          let skippedProfiles = 0;
-          let importedGroups = 0;
-          const importedProfilesList = [];
-          const parseErrors = [];
-          const importCommunes = importDb.prepare('SELECT * FROM communes').all();
-          const profilesData = [];
-          
-          for (const commune of importCommunes) {
-            const importProfiles = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ?').all(commune.id);
-            
-            for (const profile of importProfiles) {
-              const existingProfile = storageAdapter.db.getProfile(commune.name, profile.name);
-              if (existingProfile) {
-                skippedProfiles++;
-                continue;
-              }
-              
-              const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
-              const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(profile.id);
-              
-              const parsedGroups = [];
-              for (const group of dataGroups) {
-                try {
-                  const groupData = typeof group.data === 'string' ? JSON.parse(group.data) : group.data;
-                  parsedGroups.push({
-                    group_key: group.group_key,
-                    group_type: group.group_type,
-                    data: groupData
-                  });
-                } catch (parseError) {
-                  parseErrors.push({
-                    commune: commune.name,
-                    profile: profile.name,
-                    group_key: group.group_key,
-                    group_type: group.group_type,
-                    error: parseError.message
-                  });
-                }
-              }
-              
-              const wordFiles = {};
-              if (mappings.length > 0) {
-                for (const mapping of mappings) {
-                  if (!wordFiles[mapping.word_file]) {wordFiles[mapping.word_file] = {};}
-                  wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
-                }
-              }
-              
-              profilesData.push({
-                commune: commune.name,
-                profile: profile,
-                parsedGroups: parsedGroups,
-                wordFiles: wordFiles
-              });
-            }
-          }
-          
-          if (parseErrors.length > 0) {
-            const errorDetails = parseErrors.slice(0, 10).map(e => `  - ${e.commune}/${e.profile}/${e.group_key}: ${e.error}`).join('\n');
-            const moreErrors = parseErrors.length > 10 ? `\n  ... và ${parseErrors.length - 10} lỗi khác` : '';
-            return {
-              success: false,
-              error: `Không thể parse dữ liệu của ${parseErrors.length} group(s):\n${errorDetails}${moreErrors}`
-            };
-          }
-          
-          const txn = storageAdapter.db.transaction(() => {
-            for (const profileData of profilesData) {
-              storageAdapter.db.createProfile(
-                profileData.commune,
-                profileData.profile.name,
-                profileData.profile.created_at,
-                profileData.profile.last_used
-              );
-              importedProfiles++;
-              importedProfilesList.push({
-                commune: profileData.commune,
-                profileName: profileData.profile.name
-              });
-              
-              for (const group of profileData.parsedGroups) {
-                storageAdapter.db.saveDataGroup(
-                  profileData.commune,
-                  profileData.profile.name,
-                  group.group_key,
-                  group.group_type,
-                  group.data,
-                  false
-                );
-                importedGroups++;
-              }
-              
-              if (Object.keys(profileData.wordFiles).length > 0) {
-                storageAdapter.db.syncWordFileMappings(
-                  profileData.commune, 
-                  profileData.profile.name, 
-                  profileData.wordFiles
-                );
-              }
-            }
-          });
 
-          txn();
-          
-          return {
-            success: true,
-            importedProfiles,
-            importedGroups,
-            skippedProfiles,
-            profiles: importedProfilesList,
-            message: `Import database thành công!\n\n` +
-                     `✅ Đã import: ${importedProfiles} profiles\n\n` +
-                     `⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
-          };
-        } finally {
-          importDb.close();
-        }
-      } finally {
-        if (fs.existsSync(tempDbPath)) {
-          try {
-            fs.unlinkSync(tempDbPath);
-          } catch (cleanupError) {
-            console.warn('⚠️ Failed to cleanup temp import file:', cleanupError.message);
+      if (parseErrors.length > 0) {
+        const errorDetails = parseErrors.slice(0, 10).map(e => `  - ${e.commune}/${e.profile}/${e.group_key}: ${e.error}`).join('\n');
+        const moreErrors = parseErrors.length > 10 ? `\n  ... và ${parseErrors.length - 10} lỗi khác` : '';
+        return { success: false, error: `Không thể parse dữ liệu của ${parseErrors.length} group(s):\n${errorDetails}${moreErrors}` };
+      }
+
+      const txn = storageAdapter.db.transaction(() => {
+        for (const profileData of profilesData) {
+          storageAdapter.db.createProfile(profileData.commune, profileData.profile.name, profileData.profile.created_at, profileData.profile.last_used);
+          importedProfiles++;
+          importedProfilesList.push({ commune: profileData.commune, profileName: profileData.profile.name });
+          for (const group of profileData.parsedGroups) {
+            storageAdapter.db.saveDataGroup(profileData.commune, profileData.profile.name, group.group_key, group.group_type, group.data, false);
+            importedGroups++;
+          }
+          if (Object.keys(profileData.wordFiles).length > 0) {
+            storageAdapter.db.syncWordFileMappings(profileData.commune, profileData.profile.name, profileData.wordFiles);
           }
         }
-      }
-    } else {
+      });
+      txn();
+
       return {
-        success: false,
-        error: 'File không đúng định dạng. Thiếu dữ liệu database hoặc profile.'
+        success: true,
+        importedProfiles,
+        importedGroups,
+        skippedProfiles,
+        profiles: importedProfilesList,
+        message: `Import database thành công!\n\n✅ Đã import: ${importedProfiles} profiles\n\n⏭️ Đã bỏ qua: ${skippedProfiles} profiles (đã tồn tại)`
       };
+    } finally {
+      importDb.close();
+      if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
     }
   } catch (error) {
     console.error('❌ Error in storage-import:', error);
@@ -1979,7 +1836,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     }
     return { success: false, error: error.message };
   }
-});
+});     
 
 ipcMain.handle("search-profiles", async (event, query, options) => {
   try {
