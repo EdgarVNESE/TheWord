@@ -856,10 +856,11 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
     
     // Validate file extension (whitelist approach)
     const ext = path.extname(sanitizedName).toLowerCase();
-    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.webp', '.json', '.txt'];
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.webp', '.json', '.txt', '.docx'];
     if (!allowedExtensions.includes(ext)) {
       throw new Error(`File extension ${ext} not allowed for temp files`);
     }
+    const isWordDocument = ext === '.docx';
     
     // Create TheWord-specific temp directory
     const tempDir = os.tmpdir();
