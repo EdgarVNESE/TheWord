@@ -1,5 +1,16 @@
 class SearchAPI {
-    constructor(database) { this.db = database;}
+    constructor(database) {
+        this.db = database;
+        this.allowedProfileSortColumns = new Set(['last_used', 'created_at', 'name', 'id']);
+        this.allowedSortOrders = new Set(['ASC', 'DESC']);
+        this.allowedDateFields = new Set(['last_used', 'created_at']);
+        this.allowedSearchFields = new Set(['Name', 'NameT']);
+    }
+
+    normalizeIdentifier(value, allowedValues, fallback) {
+        return allowedValues.has(value) ? value : fallback;
+    }
+
     searchProfiles(query, options = {}) {
         const {
             commune = null,
@@ -8,6 +19,9 @@ class SearchAPI {
             sortBy = 'last_used',
             sortOrder = 'DESC'
         } = options;
+
+        const safeSortBy = this.normalizeIdentifier(sortBy, this.allowedProfileSortColumns, 'last_used');
+        const safeSortOrder = this.normalizeIdentifier(String(sortOrder).toUpperCase(), this.allowedSortOrders, 'DESC');
 
         let sql = `
             SELECT 
@@ -26,7 +40,7 @@ class SearchAPI {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-        sql += ` ORDER BY ${sortBy} ${sortOrder} LIMIT ? OFFSET ?`;
+        sql += ` ORDER BY p.${safeSortBy} ${safeSortOrder} LIMIT ? OFFSET ?`;
         params.push(limit, offset);
         return this.db.db.prepare(sql).all(...params);
     }
@@ -37,7 +51,9 @@ class SearchAPI {
             fields = ['Name', 'NameT'],
             limit = 50
         } = options;
-        const fieldConditions = fields.map(field => `json_extract(dg.data, '$.${field}') LIKE ?`).join(' OR ');
+        const safeFields = fields.filter(field => this.allowedSearchFields.has(field));
+        const effectiveFields = safeFields.length > 0 ? safeFields : ['Name', 'NameT'];
+        const fieldConditions = effectiveFields.map(field => `json_extract(dg.data, '$.${field}') LIKE ?`).join(' OR ');
         let sql = `
             SELECT 
                 p.id as profile_id,
@@ -52,7 +68,7 @@ class SearchAPI {
             AND (${fieldConditions})
         `;
 
-        const params = fields.map(() => `%${query}%`);
+        const params = effectiveFields.map(() => `%${query}%`);
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
@@ -60,7 +76,7 @@ class SearchAPI {
         sql += ` LIMIT ?`;
         params.push(limit);
         const results = this.db.db.prepare(sql).all(...params);
-        return results.map(row => ({...row, data: JSON.parse(row.data)}));
+        return results.map(row => ({ ...row, data: JSON.parse(row.data) }));
     }
 
     searchByDateRange(startDate, endDate, options = {}) {
@@ -70,20 +86,22 @@ class SearchAPI {
             limit = 50
         } = options;
 
+        const safeDateField = this.normalizeIdentifier(dateField, this.allowedDateFields, 'last_used');
+
         let sql = `
             SELECT 
-                p.*,
+                p.*, 
                 c.name as commune_name
             FROM profiles p
             JOIN communes c ON p.commune_id = c.id
-            WHERE p.${dateField} BETWEEN ? AND ?
+            WHERE p.${safeDateField} BETWEEN ? AND ?
         `;
         const params = [startDate, endDate];
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-        sql += ` ORDER BY p.${dateField} DESC LIMIT ?`;
+        sql += ` ORDER BY p.${safeDateField} DESC LIMIT ?`;
         params.push(limit);
         return this.db.db.prepare(sql).all(...params);
     }
@@ -172,4 +190,5 @@ class SearchAPI {
         return this.db.db.prepare(sql).all();
     }
 }
+
 module.exports = SearchAPI;
