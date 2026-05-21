@@ -2615,23 +2615,21 @@ function setupTotalAreaAutoUpdate() {
       }
     });
     
-    // Cập nhật DTich_tong_c
-    const dtichTongC = document.querySelector('[data-ph="DTich_tong_c"]');
+    // Cập nhật TDTich_dat_c
+    const dtichTongC = document.querySelector('[data-ph="TDTich_dat_c"]');
     if (dtichTongC) {
       dtichTongC.value = hasValueC ? totalC.toString() : '';
       dtichTongC.dispatchEvent(new Event('input', { bubbles: true }));
     }
     
-    // Cập nhật DTich_tong_m
-    const dtichTongM = document.querySelector('[data-ph="DTich_tong_m"]');
+    const dtichTongM = document.querySelector('[data-ph="TDTich_dat"]');
     if (dtichTongM) {
       dtichTongM.value = hasValueM ? totalM.toString() : '';
       dtichTongM.dispatchEvent(new Event('input', { bubbles: true }));
     }
     
-    // Tính Tang_giamDT_t và DTich_Tgiam_t
-    const tangGiamDTT = document.querySelector('[data-ph="Tang_giamDT_t"]');
-    const dtichTgiamT = document.querySelector('[data-ph="DTich_Tgiam_t"]');
+    const tangGiamDTT = document.querySelector('[data-ph="Tgiam_TDTich"]');
+    const dtichTgiamT = document.querySelector('[data-ph="TDTich_TG"]');
     
     if (tangGiamDTT && dtichTgiamT && hasValueC && hasValueM) {
       const multiplier = 10000;
