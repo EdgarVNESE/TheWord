@@ -212,19 +212,18 @@ function setupEditableSelectInput(textarea) {
   const dropdown = wrapper.querySelector('.editable-select-dropdown');
   if (!dropdown) return;
   const fieldName = textarea.getAttribute('data-ph');
-  if (!fieldName) {
-    console.warn('Field name not found for textarea:', textarea);
-    return;
+  if (!fieldName) return;
+
+  if (textarea._editableSelectCleanup) {
+    textarea._editableSelectCleanup();
   }
-  
-  const getCurrentOptions = () => {return JSON.parse(textarea.getAttribute('data-options') || '[]');};
+
+  const cleanupBag = createCleanupBag();
+  const getCurrentOptions = () => JSON.parse(textarea.getAttribute('data-options') || '[]');
   const updateBaseConfigOptions = async (newOptions) => {
     try {
-      if (!window.ipcRenderer) {
-        console.error('IPC renderer not available');
-        return false;
-      }
-      await window.ipcRenderer.invoke('update-field-options', {fieldName: fieldName,options: newOptions});
+      if (!window.ipcRenderer) return false;
+      await window.ipcRenderer.invoke('update-field-options', { fieldName, newOptions });
       textarea.setAttribute('data-options', JSON.stringify(newOptions));
       return true;
     } catch (error) {
@@ -232,13 +231,72 @@ function setupEditableSelectInput(textarea) {
       return false;
     }
   };
-  
+
   let options = getCurrentOptions();
   let selectedIndex = -1;
-  textarea.addEventListener('focus', () => {showDropdown();});
-  textarea.addEventListener('input', () => {showDropdown();});
-  textarea.addEventListener('blur', () => {
-    setTimeout(async () => {
+  let searchDebounce = null;
+
+  const hideDropdown = () => {
+    dropdown.style.display = 'none';
+    selectedIndex = -1;
+  };
+
+  const updateSelection = (items) => {
+    items.forEach((item, index) => item.classList.toggle('selected', index === selectedIndex));
+    const selected = items[selectedIndex];
+    if (selected) selected.scrollIntoView({ block: 'nearest' });
+  };
+
+  const deleteOption = async (optionValue) => {
+    const confirmed = await window.notificationManager.confirm(`Bạn có chắc muốn xóa "${optionValue}"?`);
+    if (!confirmed) return false;
+    const newOptions = options.filter(opt => opt !== optionValue);
+    const success = await updateBaseConfigOptions(newOptions);
+    if (success) {
+      options = newOptions;
+      window.notificationManager.success('Đã xóa tùy chọn');
+      return true;
+    }
+    return false;
+  };
+
+  const onDropdownClick = async (e) => {
+    const item = e.target.closest('.dropdown-item');
+    const deleteBtn = e.target.closest('.delete-option-btn');
+    if (item) {
+      textarea.value = item.getAttribute('data-value');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+      hideDropdown();
+      return;
+    }
+    if (deleteBtn) {
+      e.stopPropagation();
+      const optionValue = deleteBtn.getAttribute('data-value');
+      const success = await deleteOption(optionValue);
+      if (success) showDropdown();
+    }
+  };
+
+  const showDropdown = () => {
+    const searchText = textarea.value.toLowerCase();
+    const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchText));
+    if (filteredOptions.length === 0) return hideDropdown();
+    dropdown.innerHTML = filteredOptions.map((opt, index) => `
+      <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">${opt}</div>
+        <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" title="Xóa">×</button>
+      </div>
+    `).join('');
+    dropdown.style.display = 'block';
+    selectedIndex = -1;
+    dropdown.addEventListener('click', onDropdownClick);
+  };
+
+  const onFocus = () => showDropdown();
+  const onInput = () => showDropdown();
+  const onBlur = () => {
+    searchDebounce = setTimeout(async () => {
       const value = textarea.value.trim();
       if (value && !options.includes(value)) {
         const newOptions = [...options, value];
@@ -251,9 +309,9 @@ function setupEditableSelectInput(textarea) {
         }
       }
     }, 200);
-  });
-  
-  textarea.addEventListener('keydown', (e) => {
+  };
+
+  const onKeydown = (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -269,89 +327,94 @@ function setupEditableSelectInput(textarea) {
     } else if (e.key === 'Escape') {
       hideDropdown();
     }
-  });
-  
-  document.addEventListener('click', (e) => {if (!wrapper.contains(e.target)) {hideDropdown();}});
-  
-  async function deleteOption(optionValue) {
-    const confirmed = await window.notificationManager.confirm(`Bạn có chắc muốn xóa "${optionValue}"?`);
-    if (!confirmed) return false;
-    const newOptions = options.filter(opt => opt !== optionValue);
-    const success = await updateBaseConfigOptions(newOptions);
-    if (success) {
-      options = newOptions;
-      window.notificationManager.success('Đã xóa tùy chọn');
-      return true;
-    }
-    return false;
-  }
-  
-  function showDropdown() {
-    const searchText = textarea.value.toLowerCase();
-    const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchText));
-    if (filteredOptions.length === 0) {hideDropdown(); return;}
-    dropdown.innerHTML = filteredOptions.map((opt, index) => {
-      return `
-        <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
-          <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">${opt}</div>
-          <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" title="Xóa">×</button>
-        </div>
-      `;
-    }).join('');
-    dropdown.style.display = 'block';
-    selectedIndex = -1;
-    dropdown.querySelectorAll('.dropdown-item').forEach(item => {
-      item.addEventListener('click', () => {
-        textarea.value = item.getAttribute('data-value');
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        textarea.dispatchEvent(new Event('change', { bubbles: true }));
-        hideDropdown();
-      });
-    });
-    
-    dropdown.querySelectorAll('.delete-option-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const optionValue = btn.getAttribute('data-value');
-        const success = await deleteOption(optionValue);
-        if (success) {showDropdown();}
-      });
-    });
-  }
-  
-  function hideDropdown() {dropdown.style.display = 'none'; selectedIndex = -1;}
-  function updateSelection(items) {
-    items.forEach((item, index) => {
-      if (index === selectedIndex) {
-        item.classList.add('selected');
-        item.scrollIntoView({ block: 'nearest' });
-      } else {
-        item.classList.remove('selected');
-      }
-    });
-  }
+  };
+
+  const handleDocumentClick = (e) => {
+    if (!wrapper.contains(e.target)) hideDropdown();
+  };
+
+  textarea.addEventListener('focus', onFocus);
+  textarea.addEventListener('input', onInput);
+  textarea.addEventListener('blur', onBlur);
+  textarea.addEventListener('keydown', onKeydown);
+  document.addEventListener('click', handleDocumentClick);
+
+  textarea._editableSelectCleanup = () => {
+    clearTimeout(searchDebounce);
+    dropdown.removeEventListener('click', onDropdownClick);
+    textarea.removeEventListener('focus', onFocus);
+    textarea.removeEventListener('input', onInput);
+    textarea.removeEventListener('blur', onBlur);
+    textarea.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('click', handleDocumentClick);
+    textarea._editableSelectCleanup = null;
+  };
+
+  cleanupBag.add(() => textarea._editableSelectCleanup?.());
 }
 
 function setupCustomSelectInput(input) {
   const wrapper = input.closest('.custom-select-wrapper');
   if (!wrapper) return;
   const dropdown = wrapper.querySelector('.custom-select-dropdown');
-  const arrow = wrapper.querySelector('.custom-select-arrow');
   if (!dropdown) return;
   const options = JSON.parse(input.getAttribute('data-options') || '[]');
   let selectedIndex = -1;
   let isOpen = false;
-  input.addEventListener('click', (e) => {
+
+  if (input._customSelectCleanup) {
+    input._customSelectCleanup();
+  }
+
+  const hideDropdown = () => {
+    dropdown.style.display = 'none';
+    wrapper.classList.remove('open');
+    isOpen = false;
+    selectedIndex = -1;
+  };
+
+  const updateSelection = (items) => {
+    items.forEach((item, index) => item.classList.toggle('active', index === selectedIndex));
+    const selected = items[selectedIndex];
+    if (selected) selected.scrollIntoView({ block: 'nearest' });
+  };
+
+  const onDropdownClick = (e) => {
+    const option = e.target.closest('.select-option');
+    if (!option) return;
+    const value = option.getAttribute('data-value');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    hideDropdown();
+  };
+
+  const showDropdown = () => {
+    const currentValue = input.value;
+    dropdown.innerHTML = options.map((opt, index) => {
+      const isSelected = opt === currentValue;
+      return `
+        <div class="select-option ${isSelected ? 'selected' : ''}" data-value="${opt}" data-index="${index}">
+          ${opt}
+        </div>
+      `;
+    }).join('');
+    dropdown.style.display = 'block';
+    wrapper.classList.add('open');
+    isOpen = true;
+    selectedIndex = Math.max(0, options.findIndex(opt => opt === currentValue));
+    const items = dropdown.querySelectorAll('.select-option');
+    if (items[selectedIndex]) items[selectedIndex].scrollIntoView({ block: 'nearest' });
+    dropdown.addEventListener('click', onDropdownClick);
+  };
+
+  const onClick = (e) => {
     e.stopPropagation();
-    if (isOpen) {
-      hideDropdown();
-    } else {
-      showDropdown();
-    }
-  });
-  
-  input.addEventListener('keydown', (e) => {
-    if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
+    isOpen ? hideDropdown() : showDropdown();
+  };
+
+  const onKeydown = (e) => {
+    if (!isOpen && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
       showDropdown();
       return;
@@ -372,56 +435,25 @@ function setupCustomSelectInput(input) {
       e.preventDefault();
       hideDropdown();
     }
-  });
-  
-  document.addEventListener('click', (e) => {if (!wrapper.contains(e.target)) {hideDropdown();}});
-  function showDropdown() {
-    const currentValue = input.value;
-    dropdown.innerHTML = options.map((opt, index) => {
-      const isSelected = opt === currentValue;
-      return `
-        <div class="select-option ${isSelected ? 'selected' : ''}" data-value="${opt}" data-index="${index}">
-          ${opt}
-        </div>
-      `;
-    }).join('');
-    
-    dropdown.style.display = 'block';
-    wrapper.classList.add('open');
-    isOpen = true;
-    selectedIndex = options.findIndex(opt => opt === currentValue);
-    if (selectedIndex < 0) selectedIndex = 0;
-    const items = dropdown.querySelectorAll('.select-option');
-    if (items[selectedIndex]) {items[selectedIndex].scrollIntoView({ block: 'nearest' });}
-    dropdown.querySelectorAll('.select-option').forEach(item => {
-      item.addEventListener('click', () => {
-        const value = item.getAttribute('data-value');
-        input.value = value;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        hideDropdown();
-      });
-    });
-  }
-  
-  function hideDropdown() {
-    dropdown.style.display = 'none';
-    wrapper.classList.remove('open');
-    isOpen = false;
-    selectedIndex = -1;
-  }
-  
-  function updateSelection(items) {
-    items.forEach((item, index) => {
-      if (index === selectedIndex) {
-        item.classList.add('active');
-        item.scrollIntoView({ block: 'nearest' });
-      } else {
-        item.classList.remove('active');
-      }
-    });
-  }
+  };
+
+  const handleDocumentClick = (e) => {
+    if (!wrapper.contains(e.target)) hideDropdown();
+  };
+
+  input.addEventListener('click', onClick);
+  input.addEventListener('keydown', onKeydown);
+  document.addEventListener('click', handleDocumentClick);
+
+  input._customSelectCleanup = () => {
+    dropdown.removeEventListener('click', onDropdownClick);
+    input.removeEventListener('click', onClick);
+    input.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('click', handleDocumentClick);
+    input._customSelectCleanup = null;
+  };
 }
+
 
 const getOrCreateHiddenField = (key) => {
   let field = document.querySelector(`[data-ph="${key}"]`);
@@ -872,285 +904,70 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const provinceDropdown = document.getElementById(`${groupId}_province_dropdown`);
   const wardDropdown = document.getElementById(`${groupId}_ward_dropdown`);
   const villageDropdown = document.getElementById(`${groupId}_village_dropdown`);
+  if (!provinceInput || !wardInput || !villageInput || !provinceDropdown || !wardDropdown || !villageDropdown) return;
+
+  if (provinceInput._addressSearchCleanup) provinceInput._addressSearchCleanup();
+
+  const cleanupBag = createCleanupBag();
   const addressSetup = { selectedProvince: null, selectedWard: null };
   provinceInput._addressSetup = addressSetup;
   wardInput._addressSetup = addressSetup;
   villageInput._addressSetup = addressSetup;
+
   const filterProvinces = (query) => window.addressData?.filter(p => p.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => w.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => v.toLowerCase().includes(query.toLowerCase())) || [];
+  const hideDropdown = (dropdown) => { dropdown.style.display = 'none'; };
+
   const setInputValueFromDropdown = (input, value, onComplete) => {
     input._programmaticChange = true;
-    input.value = '';
     input.value = value;
     input._selectedFromDropdown = true;
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       input._programmaticChange = false;
-      if (onComplete) onComplete();
+      onComplete?.();
     }, 0);
+    cleanupBag.add(() => clearTimeout(timer));
   };
 
   const createInputHandler = (input, handler) => {
-    input._selectedFromDropdown = false;
-    input._programmaticChange = false;
-    input.addEventListener('input', (e) => {
+    const onInput = (e) => {
       if (input._programmaticChange) return;
       input._selectedFromDropdown = false;
       if (document.activeElement === e.target) handler();
-    });
+    };
+    input._selectedFromDropdown = false;
+    input._programmaticChange = false;
+    input.addEventListener('input', onInput);
+    cleanupBag.add(() => input.removeEventListener('input', onInput));
   };
-  
-  const showDropdown = (dropdown, items, onSelect, isVillageDropdown = false, isProvinceDropdown = false, isWardDropdown = false) => {
-    if (isVillageDropdown && items.length > 0) {
-      dropdown.innerHTML = items.map((item, idx) => 
-        `<div class="suggestion-item village-item" data-index="${idx}">
-          <span class="village-name">${typeof item === 'string' ? item : item.name}</span>
-          <button class="village-delete-btn" data-village="${typeof item === 'string' ? item : item.name}" title="Xóa thôn này">×</button>
-        </div>`
-      ).join('');
-      dropdown.querySelectorAll('.village-item').forEach((el, idx) => {
-        const nameSpan = el.querySelector('.village-name');
-        const deleteBtn = el.querySelector('.village-delete-btn');
-        nameSpan.onmousedown = () => {villageInput._selectedFromDropdown = true;};
-        nameSpan.onclick = () => onSelect(items[idx]);
-        deleteBtn.onclick = async (e) => {
-          e.stopPropagation();
-          const villageName = deleteBtn.getAttribute('data-village');
-          if (!window.notificationManager || !window.notificationManager.confirm) {
-            if (!confirm(`Xóa thôn "${villageName}"?`)) return;
-          } else {
-            const confirmed = await window.notificationManager.confirm(`Xóa thôn "${villageName}"?`);
-            if (!confirmed) return;
-          }
-          if (window.ipcRenderer && addressSetup.selectedWard) {
-            try {
-              const addressData = await window.ipcRenderer.invoke('address-read');
-              const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
-              if (province) {
-                const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
-                if (ward) {
-                  const villageIndex = ward.villages.findIndex(v => v === villageName);
-                  if (villageIndex !== -1) {
-                    ward.villages.splice(villageIndex, 1);
-                    await window.ipcRenderer.invoke('address-write', addressData);
-                    window.addressData = addressData;
-                    addressSetup.selectedWard.villages = ward.villages;
-                    if (window.notificationManager && window.notificationManager.success) {
-                      window.notificationManager.success(`Đã xóa thôn: "${villageName}"`);
-                    } else if (window.showSuccess) {
-                      window.showSuccess(`Đã xóa thôn: "${villageName}"`);
-                    }
-                    if (villageInput.value === villageName) {villageInput.value = '';}
-                    hideDropdown(dropdown);
-                  }
-                }
-              }
-            } catch (error) {
-              console.error('Error deleting village:', error);
-              if (window.notificationManager && window.notificationManager.error) {
-                window.notificationManager.error('Không thể xóa thôn');
-              } else if (window.showError) {
-                window.showError('Không thể xóa thôn');
-              }
-            }
-          }
-        };
-      });
-    } else if (isProvinceDropdown && items.length > 0) {
-      dropdown.innerHTML = items.map((item, idx) => 
-        `<div class="suggestion-item province-item" data-index="${idx}">
-          <span class="province-name">${typeof item === 'string' ? item : item.name}</span>
-          <button class="province-delete-btn" data-province="${typeof item === 'string' ? item : item.name}" title="Xóa tỉnh này">×</button>
-        </div>`
-      ).join('');
-      dropdown.querySelectorAll('.province-item').forEach((el, idx) => {
-        const nameSpan = el.querySelector('.province-name');
-        const deleteBtn = el.querySelector('.province-delete-btn');
-        nameSpan.onmousedown = () => {provinceInput._selectedFromDropdown = true;};
-        nameSpan.onclick = () => onSelect(items[idx]);
-        deleteBtn.onclick = async (e) => {
-          e.stopPropagation();
-          const provinceName = deleteBtn.getAttribute('data-province');
-          if (!window.notificationManager || !window.notificationManager.confirm) {
-            if (!confirm(`Xóa tỉnh "${provinceName}"?`)) return;
-          } else {
-            const confirmed = await window.notificationManager.confirm(`Xóa tỉnh "${provinceName}"?`);
-            if (!confirmed) return;
-          }
-          if (window.ipcRenderer) {
-            try {
-              const addressData = await window.ipcRenderer.invoke('address-read');
-              const provinceIndex = addressData.findIndex(p => p.name === provinceName);
-              if (provinceIndex !== -1) {
-                addressData.splice(provinceIndex, 1);
-                await window.ipcRenderer.invoke('address-write', addressData);
-                window.addressData = addressData;
-                if (window.notificationManager && window.notificationManager.success) {
-                  window.notificationManager.success(`Đã xóa tỉnh: "${provinceName}"`);
-                } else if (window.showSuccess) {
-                  window.showSuccess(`Đã xóa tỉnh: "${provinceName}"`);
-                }
-                if (provinceInput.value === provinceName) {
-                  provinceInput.value = '';
-                  wardInput.value = '';
-                  villageInput.value = '';
-                  wardInput.disabled = true;
-                  villageInput.disabled = true;
-                  addressSetup.selectedProvince = null;
-                  addressSetup.selectedWard = null;
-                }
-                hideDropdown(dropdown);
-              }
-            } catch (error) {
-              console.error('Error deleting province:', error);
-              if (window.notificationManager && window.notificationManager.error) {
-                window.notificationManager.error('Không thể xóa tỉnh');
-              } else if (window.showError) {
-                window.showError('Không thể xóa tỉnh');
-              }
-            }
-          }
-        };
-      });
-    } else if (isWardDropdown && items.length > 0) {
-      dropdown.innerHTML = items.map((item, idx) => 
-        `<div class="suggestion-item ward-item" data-index="${idx}">
-          <span class="ward-name">${typeof item === 'string' ? item : item.name}</span>
-          <button class="ward-delete-btn" data-ward="${typeof item === 'string' ? item : item.name}" title="Xóa xã này">×</button>
-        </div>`
-      ).join('');
-      dropdown.querySelectorAll('.ward-item').forEach((el, idx) => {
-        const nameSpan = el.querySelector('.ward-name');
-        const deleteBtn = el.querySelector('.ward-delete-btn');
-        nameSpan.onmousedown = () => {wardInput._selectedFromDropdown = true;};
-        nameSpan.onclick = () => onSelect(items[idx]);
-        deleteBtn.onclick = async (e) => {
-          e.stopPropagation();
-          const wardName = deleteBtn.getAttribute('data-ward');
-          if (!window.notificationManager || !window.notificationManager.confirm) {
-            if (!confirm(`Xóa xã "${wardName}"?`)) return;
-          } else {
-            const confirmed = await window.notificationManager.confirm(`Xóa xã "${wardName}"?`);
-            if (!confirmed) return;
-          }
-          if (window.ipcRenderer && addressSetup.selectedProvince) {
-            try {
-              const addressData = await window.ipcRenderer.invoke('address-read');
-              const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
-              if (province) {
-                const wardIndex = province.wards.findIndex(w => w.name === wardName);
-                if (wardIndex !== -1) {
-                  province.wards.splice(wardIndex, 1);
-                  await window.ipcRenderer.invoke('address-write', addressData);
-                  window.addressData = addressData;
-                  addressSetup.selectedProvince.wards = province.wards;
-                  if (window.notificationManager && window.notificationManager.success) {
-                    window.notificationManager.success(`Đã xóa xã: "${wardName}"`);
-                  } else if (window.showSuccess) {
-                    window.showSuccess(`Đã xóa xã: "${wardName}"`);
-                  }
-                  if (wardInput.value === wardName) {
-                    wardInput.value = '';
-                    villageInput.value = '';
-                    villageInput.disabled = true;
-                    addressSetup.selectedWard = null;
-                  }
-                  hideDropdown(dropdown);
-                }
-              }
-            } catch (error) {
-              console.error('Error deleting ward:', error);
-              if (window.notificationManager && window.notificationManager.error) {
-                window.notificationManager.error('Không thể xóa xã');
-              } else if (window.showError) {
-                window.showError('Không thể xóa xã');
-              }
-            }
-          }
-        };
-      });
-    } else {
-      dropdown.innerHTML = items.map((item, idx) => `<div class="suggestion-item" data-index="${idx}">${typeof item === 'string' ? item : item.name}</div>`).join('');
-      dropdown.querySelectorAll('.suggestion-item').forEach((el, idx) => {el.onclick = () => onSelect(items[idx]);});
-    }
-    
-    if (items.length > 0) {
-      const inputElement = dropdown.parentElement.querySelector('input');
-      if (inputElement) {
-        const rect = inputElement.getBoundingClientRect();
-        const viewportHeight = window.innerHeight;
-        const spaceBelow = viewportHeight - rect.bottom;
-        const spaceAbove = rect.top;
-        const dropdownHeight = 300;
-        dropdown.classList.remove('open-upward', 'open-downward');
-        if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-          dropdown.classList.add('open-upward');
-        } else {
-          dropdown.classList.add('open-downward');
-        }
-      }
-      dropdown.style.display = 'block';
-    } else {
-      dropdown.style.display = 'none';
-    }
-  };
-  const hideDropdown = (dropdown) => {dropdown.style.display = 'none';};
+
   const createNavigationHandler = (dropdown, input, nextInput) => {
     let selectedIndex = -1;
-    
+    const syncSelection = (items) => items.forEach((item, i) => item.classList.toggle('selected', i === selectedIndex));
     return (e) => {
       const items = dropdown.querySelectorAll('.suggestion-item');
-      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
-        selectedIndex = -1;
-      }
-      
+      if (['Backspace', 'Delete'].includes(e.key) || e.key.length === 1) selectedIndex = -1;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        if (items.length > 0) {
-          if (selectedIndex === -1) {
-            selectedIndex = 0;
-          } else {
-            selectedIndex = (selectedIndex + 1) % items.length;
-          }
-          items.forEach((item, i) => {
-            item.classList.toggle('selected', i === selectedIndex);
-            if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
-          });
+        if (items.length) {
+          selectedIndex = selectedIndex < 0 ? 0 : (selectedIndex + 1) % items.length;
+          syncSelection(items);
+          items[selectedIndex]?.scrollIntoView({ block: 'nearest' });
         }
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        if (items.length > 0) {
-          if (selectedIndex === -1) {
-            selectedIndex = items.length - 1;
-          } else {
-            selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
-          }
-          items.forEach((item, i) => {
-            item.classList.toggle('selected', i === selectedIndex);
-            if (i === selectedIndex) item.scrollIntoView({ block: 'nearest' });
-          });
+        if (items.length) {
+          selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
+          syncSelection(items);
+          items[selectedIndex]?.scrollIntoView({ block: 'nearest' });
         }
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const isDropdownVisible = dropdown.style.display !== 'none' && items.length > 0;
-        
-        if (isDropdownVisible) {
-          let targetItem = null;
-          if (selectedIndex >= 0 && items[selectedIndex]) {
-            targetItem = items[selectedIndex];
-          } else if (items.length > 0) {
-            targetItem = items[0];
-          }
-          
-          if (targetItem) {
-            const nameSpan = targetItem.querySelector('.village-name, .ward-name, .province-name');
-            if (nameSpan && nameSpan.onclick) {
-              nameSpan.onclick();
-            } else if (targetItem.onclick) {
-              targetItem.onclick();
-            }
-            selectedIndex = -1;
-          }
+        const targetItem = selectedIndex >= 0 ? items[selectedIndex] : items[0];
+        if (dropdown.style.display !== 'none' && targetItem) {
+          targetItem.click();
+          selectedIndex = -1;
         } else if (input.value.trim() && nextInput) {
           hideDropdown(dropdown);
           nextInput.focus();
@@ -1161,41 +978,120 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       }
     };
   };
-  const provinceHandler = () => {
-    const query = provinceInput.value.trim();
-    const filtered = filterProvinces(query);
-    showDropdown(provinceDropdown, filtered, (province) => {
-      addressSetup.selectedProvince = province;
-      setInputValueFromDropdown(provinceInput, province.name, () => {
-        wardInput.value = '';
-        wardInput.disabled = false;
+
+  const showDropdown = (dropdown, items, onSelect, itemType = 'generic') => {
+    if (!dropdown) return;
+    dropdown.innerHTML = items.map((item, idx) => {
+      const value = typeof item === 'string' ? item : item.name;
+      const cls = itemType === 'generic' ? '' : ` ${itemType}-item`;
+      const nameClass = itemType === 'generic' ? '' : `${itemType}-name`;
+      const deleteClass = itemType === 'generic' ? '' : `${itemType}-delete-btn`;
+      const deleteAttr = itemType === 'province' ? 'data-province' : itemType === 'ward' ? 'data-ward' : 'data-village';
+      const deleteTitle = itemType === 'province' ? 'X?a t?nh n?y' : itemType === 'ward' ? 'X?a x? n?y' : itemType === 'village' ? 'X?a th?n n?y' : '';
+      return `<div class="suggestion-item${cls}" data-index="${idx}" data-value="${value}"><span class="${nameClass}">${value}</span>${itemType === 'generic' ? '' : `<button class="${deleteClass}" ${deleteAttr}="${value}" title="${deleteTitle}">?</button>`}</div>`;
+    }).join('');
+
+    dropdown.style.display = items.length ? 'block' : 'none';
+    if (!items.length) return;
+
+    const inputElement = dropdown.parentElement?.querySelector('input');
+    if (inputElement) {
+      const rect = inputElement.getBoundingClientRect();
+      const dropdownHeight = 300;
+      dropdown.classList.remove('open-upward', 'open-downward');
+      dropdown.classList.add((window.innerHeight - rect.bottom < dropdownHeight && rect.top > (window.innerHeight - rect.bottom)) ? 'open-upward' : 'open-downward');
+    }
+
+    const onMouseDown = (e) => {
+      const item = e.target.closest('.suggestion-item');
+      if (!item) return;
+      if (itemType === 'village') villageInput._selectedFromDropdown = true;
+      if (itemType === 'province') provinceInput._selectedFromDropdown = true;
+      if (itemType === 'ward') wardInput._selectedFromDropdown = true;
+    };
+
+    const onClick = (e) => {
+      const item = e.target.closest('.suggestion-item');
+      if (!item) return;
+      if (e.target.closest('.province-delete-btn, .ward-delete-btn, .village-delete-btn')) return;
+      onSelect(items[Number(item.dataset.index)]);
+    };
+
+    dropdown.addEventListener('mousedown', onMouseDown);
+    dropdown.addEventListener('click', onClick);
+    cleanupBag.add(() => {
+      dropdown.removeEventListener('mousedown', onMouseDown);
+      dropdown.removeEventListener('click', onClick);
+    });
+  };
+
+  const provinceHandler = () => showDropdown(provinceDropdown, filterProvinces(provinceInput.value.trim()), (province) => {
+    addressSetup.selectedProvince = province;
+    setInputValueFromDropdown(provinceInput, province.name, () => {
+      wardInput.value = '';
+      wardInput.disabled = false;
+      villageInput.value = '';
+      villageInput.disabled = false;
+      hideDropdown(provinceDropdown);
+      wardInput.focus();
+      wardHandler();
+    });
+  }, 'province');
+
+  const wardHandler = () => {
+    if (!addressSetup.selectedProvince) return;
+    showDropdown(wardDropdown, filterWards(wardInput.value.trim()), (ward) => {
+      addressSetup.selectedWard = ward;
+      setInputValueFromDropdown(wardInput, ward.name, () => {
         villageInput.value = '';
         villageInput.disabled = false;
-        hideDropdown(provinceDropdown);
-        wardInput.focus();
-        wardHandler();
+        hideDropdown(wardDropdown);
+        villageInput.focus();
       });
-    }, false, true, false);
+    }, 'ward');
   };
-  
+
+  const villageHandler = () => {
+    if (!addressSetup.selectedWard) return;
+    const filtered = filterVillages(villageInput.value.trim());
+    const allVillages = addressSetup.selectedWard.villages || [];
+    const displayItems = filtered.length > 0 ? filtered : allVillages;
+    if (!displayItems.length) return hideDropdown(villageDropdown);
+    showDropdown(villageDropdown, displayItems, (village) => {
+      setInputValueFromDropdown(villageInput, village, () => {
+        hideDropdown(villageDropdown);
+        findNextInput(villageInput)?.focus();
+      });
+    }, 'village');
+  };
+
   createInputHandler(provinceInput, provinceHandler);
+  createInputHandler(wardInput, wardHandler);
+  createInputHandler(villageInput, villageHandler);
+
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', createNavigationHandler(provinceDropdown, provinceInput, wardInput));
-  provinceInput.addEventListener('blur', async () => {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const enteredValue = provinceInput.value.trim();
-    if (!enteredValue || provinceInput._selectedFromDropdown) {
-      provinceInput._selectedFromDropdown = false;
-      return;
-    }
-    const existingProvince = window.addressData?.find(p => p.name.toLowerCase() === enteredValue.toLowerCase());
-    if (existingProvince) {
-      addressSetup.selectedProvince = existingProvince;
-      provinceInput.value = existingProvince.name;
-      return;
-    }
-    if (addressSetup.selectedProvince?.name.toLowerCase() === enteredValue.toLowerCase()) return;
-    if (window.ipcRenderer) {
+  wardInput.addEventListener('focus', wardHandler);
+  wardInput.addEventListener('click', wardHandler);
+  wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
+  villageInput.addEventListener('focus', villageHandler);
+  villageInput.addEventListener('click', villageHandler);
+  villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
+
+  const onProvinceBlur = () => {
+    const timer = setTimeout(async () => {
+      const enteredValue = provinceInput.value.trim();
+      if (!enteredValue || provinceInput._selectedFromDropdown) {
+        provinceInput._selectedFromDropdown = false;
+        return;
+      }
+      const existingProvince = window.addressData?.find(p => p.name.toLowerCase() === enteredValue.toLowerCase());
+      if (existingProvince) {
+        addressSetup.selectedProvince = existingProvince;
+        provinceInput.value = existingProvince.name;
+        return;
+      }
+      if (addressSetup.selectedProvince?.name.toLowerCase() === enteredValue.toLowerCase() || !window.ipcRenderer) return;
       try {
         const addressData = await window.ipcRenderer.invoke('address-read');
         if (!addressData.some(p => p.name.toLowerCase() === enteredValue.toLowerCase())) {
@@ -1204,50 +1100,31 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           await window.ipcRenderer.invoke('address-write', addressData);
           window.addressData = addressData;
           addressSetup.selectedProvince = newProvince;
-          if (window.showSuccess) window.showSuccess(`Đã lưu tỉnh mới: "${enteredValue}"`);
+          window.showSuccess?.(`?? l?u t?nh m?i: "${enteredValue}"`);
           wardInput.disabled = false;
         }
       } catch (error) {
         console.error('Error saving province:', error);
-        if (window.showError) window.showError('Không thể lưu tỉnh mới');
+        window.showError?.('Kh?ng th? l?u t?nh m?i');
       }
-    }
-  });
-  
-  const wardHandler = () => {
-    if (!addressSetup.selectedProvince) return;
-    const query = wardInput.value.trim();
-    const filtered = filterWards(query);
-    showDropdown(wardDropdown, filtered, (ward) => {
-      addressSetup.selectedWard = ward;
-      setInputValueFromDropdown(wardInput, ward.name, () => {
-        villageInput.value = '';
-        villageInput.disabled = false;
-        hideDropdown(wardDropdown);
-        villageInput.focus();
-      });
-    }, false, false, true);
+    }, 100);
+    cleanupBag.add(() => clearTimeout(timer));
   };
-  
-  createInputHandler(wardInput, wardHandler);
-  wardInput.addEventListener('focus', wardHandler);
-  wardInput.addEventListener('click', wardHandler);
-  wardInput.addEventListener('keydown', createNavigationHandler(wardDropdown, wardInput, villageInput));
-  wardInput.addEventListener('blur', async () => {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const enteredValue = wardInput.value.trim();
-    if (!enteredValue || !addressSetup.selectedProvince || wardInput._selectedFromDropdown) {
-      wardInput._selectedFromDropdown = false;
-      return;
-    }
-    const existingWard = addressSetup.selectedProvince.wards?.find(w => w.name.toLowerCase() === enteredValue.toLowerCase());
-    if (existingWard) {
-      addressSetup.selectedWard = existingWard;
-      wardInput.value = existingWard.name;
-      return;
-    }
-    if (addressSetup.selectedWard?.name.toLowerCase() === enteredValue.toLowerCase()) return;
-    if (window.ipcRenderer) {
+
+  const onWardBlur = () => {
+    const timer = setTimeout(async () => {
+      const enteredValue = wardInput.value.trim();
+      if (!enteredValue || !addressSetup.selectedProvince || wardInput._selectedFromDropdown) {
+        wardInput._selectedFromDropdown = false;
+        return;
+      }
+      const existingWard = addressSetup.selectedProvince.wards?.find(w => w.name.toLowerCase() === enteredValue.toLowerCase());
+      if (existingWard) {
+        addressSetup.selectedWard = existingWard;
+        wardInput.value = existingWard.name;
+        return;
+      }
+      if (addressSetup.selectedWard?.name.toLowerCase() === enteredValue.toLowerCase() || !window.ipcRenderer) return;
       try {
         const addressData = await window.ipcRenderer.invoke('address-read');
         const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
@@ -1258,73 +1135,63 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           window.addressData = addressData;
           addressSetup.selectedProvince.wards = province.wards;
           addressSetup.selectedWard = newWard;
-          if (window.showSuccess) window.showSuccess(`Đã lưu phường/xã mới: "${enteredValue}"`);
+          window.showSuccess?.(`?? l?u ph??ng/x? m?i: "${enteredValue}"`);
           villageInput.disabled = false;
         }
       } catch (error) {
         console.error('Error saving ward:', error);
-        if (window.showError) window.showError('Không thể lưu phường/xã mới');
+        window.showError?.('Kh?ng th? l?u ph??ng/x? m?i');
       }
-    }
-  });
-  
-  const villageHandler = () => {
-    if (!addressSetup.selectedWard) return;
-    const query = villageInput.value.trim();
-    const filtered = filterVillages(query);
-    const allVillages = addressSetup.selectedWard.villages || [];
-    if (allVillages.length > 0) {
-      const displayItems = filtered.length > 0 ? filtered : allVillages;
-      showDropdown(villageDropdown, displayItems, (village) => {
-        setInputValueFromDropdown(villageInput, village, () => {
-          hideDropdown(villageDropdown);
-          const nextInput = findNextInput(villageInput);
-          if (nextInput) nextInput.focus();
-        });
-      }, true, false, false);
-    } else {
-      hideDropdown(villageDropdown);
-    }
+    }, 100);
+    cleanupBag.add(() => clearTimeout(timer));
   };
-  
-  createInputHandler(villageInput, villageHandler);
-  villageInput.addEventListener('focus', villageHandler);
-  villageInput.addEventListener('click', villageHandler);
-  villageInput.addEventListener('keydown', createNavigationHandler(villageDropdown, villageInput, null));
-  villageInput.addEventListener('blur', async () => {
+
+  const onVillageBlur = async () => {
     const enteredValue = villageInput.value.trim();
     if (!enteredValue || !addressSetup.selectedWard) return;
     const existingVillages = addressSetup.selectedWard.villages || [];
-    const villageExists = existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase());
-    if (villageInput._selectedFromDropdown || villageExists) {return;}
-    if (window.ipcRenderer) {
-      try {
-        const addressData = await window.ipcRenderer.invoke('address-read');
-        const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
-        if (province) {
-          const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
-          if (ward) {
-            if (!ward.villages.some(v => v.toLowerCase() === enteredValue.toLowerCase())) {
-              ward.villages.push(enteredValue);
-              await window.ipcRenderer.invoke('address-write', addressData);
-              window.addressData = addressData;
-              addressSetup.selectedWard.villages = ward.villages;
-              if (window.showSuccess) {window.showSuccess(`Đã lưu thôn mới: "${enteredValue}"`);}
-            }
-          }
+    if (villageInput._selectedFromDropdown || existingVillages.some(v => v.toLowerCase() === enteredValue.toLowerCase())) return;
+    if (!window.ipcRenderer) return;
+    try {
+      const addressData = await window.ipcRenderer.invoke('address-read');
+      const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+      if (province) {
+        const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
+        if (ward && !ward.villages.some(v => v.toLowerCase() === enteredValue.toLowerCase())) {
+          ward.villages.push(enteredValue);
+          await window.ipcRenderer.invoke('address-write', addressData);
+          window.addressData = addressData;
+          addressSetup.selectedWard.villages = ward.villages;
+          window.showSuccess?.(`?? l?u th?n m?i: "${enteredValue}"`);
         }
-      } catch (error) {
-        console.error('Error saving new village:', error);
-        if (window.showError) {window.showError('Không thể lưu thôn mới');}
       }
+    } catch (error) {
+      console.error('Error saving new village:', error);
+      window.showError?.('Kh?ng th? l?u th?n m?i');
     }
-  });
-  document.addEventListener('click', (e) => {
+  };
+
+  provinceInput.addEventListener('blur', onProvinceBlur);
+  wardInput.addEventListener('blur', onWardBlur);
+  villageInput.addEventListener('blur', onVillageBlur);
+
+  const onDocumentClick = (e) => {
     if (!provinceInput.contains(e.target) && !provinceDropdown.contains(e.target)) hideDropdown(provinceDropdown);
     if (!wardInput.contains(e.target) && !wardDropdown.contains(e.target)) hideDropdown(wardDropdown);
     if (!villageInput.contains(e.target) && !villageDropdown.contains(e.target)) hideDropdown(villageDropdown);
+  };
+  document.addEventListener('click', onDocumentClick);
+  cleanupBag.add(() => document.removeEventListener('click', onDocumentClick));
+  cleanupBag.add(() => {
+    provinceInput._addressSetup = null;
+    wardInput._addressSetup = null;
+    villageInput._addressSetup = null;
+    provinceInput._addressSearchCleanup = null;
   });
+
+  provinceInput._addressSearchCleanup = () => cleanupBag.dispose();
 }
+
 
 function setupTabNavigation() {
   document.querySelectorAll('.form-section').forEach(section => {
@@ -1650,6 +1517,26 @@ function debouncedReSetupAllInputs(delay = 100) {
   reSetupTimeout = setTimeout(() => {
     reSetupAllInputs();
   }, delay);
+}
+
+function createCleanupBag() {
+  const disposers = [];
+  return {
+    add(disposer) {
+      if (typeof disposer === 'function') disposers.push(disposer);
+      return disposer;
+    },
+    dispose() {
+      while (disposers.length) {
+        const disposer = disposers.pop();
+        try {
+          disposer();
+        } catch (error) {
+          console.error('formHelpers cleanup error:', error);
+        }
+      }
+    }
+  };
 }
 
 function reSetupAllInputs() {
