@@ -61,8 +61,8 @@
         {"name":"Ccuoc_CcuocCD","label":"C cước- C cước CD (Bsao)","type":"number","order":28,"required":false},
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
-        {"name":"Noi_tt_c","order":31,"label":"Nơi thường trú trước đây","type":"address-select","required":false},
         {"name":"Noi_tt_m","order":31,"label":"Nơi thường trú hiện tại","type":"address-select","required":false},
+        {"name":"Noi_tt_c","order":32,"label":"Nơi thường trú trước đây","type":"address-select","required":false},
         {"name":"Noi_tt","order":32,"label":"Nơi thường trú","type":"address-select","required":false,"hidden":true},
         {"name":"Cong_tac","order":33,"label":"Công tác tại","type":"textarea","required":false}
       ]
@@ -154,8 +154,8 @@
         {"name":"TDTich_dat","label":"Diện tích đất tổng mới","type":"compass","order":67,"required":false},
         {"name":"Tgiam_TDTich","label":"Tăng-giảm diện tích tổng","type":"select","order":68,"required":false,"options":["Tăng","Giảm"]},
         {"name":"TDTich_TG","label":"Dtích tăng-giảm tổng","type":"compass","order":68,"required":false},
-        {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":69,"required":false},
-        {"name":"Dchi_dat_m","order":70,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
+        {"name":"Dchi_dat_m","order":69,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
+        {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":70,"required":false},
         {"name":"Dchi_dat","order":70,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
         {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":70,"required":false},
         {"name":"Note","order":70,"label":"Ghi chú","type":"textarea","placeholder":"Nhập ghi chú"}
