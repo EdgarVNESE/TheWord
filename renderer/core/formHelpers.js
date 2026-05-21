@@ -981,14 +981,23 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
 
   const showDropdown = (dropdown, items, onSelect, itemType = 'generic') => {
     if (!dropdown) return;
+    
+    // Remove old event listeners if they exist
+    if (dropdown._onMouseDown) {
+      dropdown.removeEventListener('mousedown', dropdown._onMouseDown);
+    }
+    if (dropdown._onClick) {
+      dropdown.removeEventListener('click', dropdown._onClick);
+    }
+    
     dropdown.innerHTML = items.map((item, idx) => {
       const value = typeof item === 'string' ? item : item.name;
       const cls = itemType === 'generic' ? '' : ` ${itemType}-item`;
       const nameClass = itemType === 'generic' ? '' : `${itemType}-name`;
       const deleteClass = itemType === 'generic' ? '' : `${itemType}-delete-btn`;
       const deleteAttr = itemType === 'province' ? 'data-province' : itemType === 'ward' ? 'data-ward' : 'data-village';
-      const deleteTitle = itemType === 'province' ? 'X?a t?nh n?y' : itemType === 'ward' ? 'X?a x? n?y' : itemType === 'village' ? 'X?a th?n n?y' : '';
-      return `<div class="suggestion-item${cls}" data-index="${idx}" data-value="${value}"><span class="${nameClass}">${value}</span>${itemType === 'generic' ? '' : `<button class="${deleteClass}" ${deleteAttr}="${value}" title="${deleteTitle}">?</button>`}</div>`;
+      const deleteTitle = itemType === 'province' ? 'Xóa tỉnh này' : itemType === 'ward' ? 'Xóa xã này' : itemType === 'village' ? 'Xóa thôn này' : '';
+      return `<div class="suggestion-item${cls}" data-index="${idx}" data-value="${value}"><span class="${nameClass}">${value}</span>${itemType === 'generic' ? '' : `<button type="button" class="${deleteClass}" ${deleteAttr}="${value}" title="${deleteTitle}">X</button>`}</div>`;
     }).join('');
 
     dropdown.style.display = items.length ? 'block' : 'none';
@@ -1010,18 +1019,113 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
       if (itemType === 'ward') wardInput._selectedFromDropdown = true;
     };
 
-    const onClick = (e) => {
+    const onClick = async (e) => {
+      const deleteBtn = e.target.closest('.province-delete-btn, .ward-delete-btn, .village-delete-btn');
+      if (deleteBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const itemValue = deleteBtn.getAttribute('data-province') || deleteBtn.getAttribute('data-ward') || deleteBtn.getAttribute('data-village');
+        if (!itemValue) return;
+        
+        const confirmMsg = itemType === 'province' ? `Xóa tỉnh "${itemValue}"?` : 
+                          itemType === 'ward' ? `Xóa xã "${itemValue}"?` : 
+                          `Xóa thôn "${itemValue}"?`;
+        
+        console.log('Showing confirm dialog for:', itemValue, 'type:', itemType);
+        
+        // Sử dụng notificationManager để confirm
+        let confirmed = false;
+        try {
+          if (window.showConfirm) {
+            confirmed = await window.showConfirm(confirmMsg);
+          } else if (window.notificationManager?.confirm) {
+            confirmed = await window.notificationManager.confirm(confirmMsg);
+          } else {
+            confirmed = confirm(confirmMsg); // Fallback to native confirm
+          }
+          
+          console.log('Confirm result:', confirmed);
+          if (!confirmed) return;
+          
+          console.log('Starting delete process...');
+          const addressData = await window.ipcRenderer.invoke('address-read');
+          
+          if (itemType === 'province') {
+            const index = addressData.findIndex(p => p.name === itemValue);
+            if (index !== -1) {
+              addressData.splice(index, 1);
+              await window.ipcRenderer.invoke('address-write', addressData);
+              window.addressData = addressData;
+              if (window.notificationManager) {
+                window.notificationManager.success(`Đã xóa tỉnh: "${itemValue}"`);
+              }
+              console.log('Province deleted, refreshing dropdown...');
+              provinceHandler();
+            }
+          } else if (itemType === 'ward' && addressSetup.selectedProvince) {
+            const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+            if (province) {
+              const index = province.wards.findIndex(w => w.name === itemValue);
+              if (index !== -1) {
+                province.wards.splice(index, 1);
+                await window.ipcRenderer.invoke('address-write', addressData);
+                window.addressData = addressData;
+                addressSetup.selectedProvince.wards = province.wards;
+                if (window.notificationManager) {
+                  window.notificationManager.success(`Đã xóa xã: "${itemValue}"`);
+                }
+                console.log('Ward deleted, refreshing dropdown...');
+                wardHandler();
+              }
+            }
+          } else if (itemType === 'village' && addressSetup.selectedProvince && addressSetup.selectedWard) {
+            const province = addressData.find(p => p.name === addressSetup.selectedProvince.name);
+            if (province) {
+              const ward = province.wards.find(w => w.name === addressSetup.selectedWard.name);
+              if (ward) {
+                const index = ward.villages.findIndex(v => v === itemValue);
+                if (index !== -1) {
+                  ward.villages.splice(index, 1);
+                  await window.ipcRenderer.invoke('address-write', addressData);
+                  window.addressData = addressData;
+                  addressSetup.selectedWard.villages = ward.villages;
+                  if (window.notificationManager) {
+                    window.notificationManager.success(`Đã xóa thôn: "${itemValue}"`);
+                  }
+                  console.log('Village deleted, refreshing dropdown...');
+                  villageHandler();
+                }
+              }
+            }
+          }
+          console.log('Delete process completed');
+        } catch (error) {
+          console.error('Error deleting item:', error);
+          if (window.notificationManager) {
+            window.notificationManager.error('Không thể xóa mục này');
+          }
+        }
+        return;
+      }
+      
       const item = e.target.closest('.suggestion-item');
       if (!item) return;
-      if (e.target.closest('.province-delete-btn, .ward-delete-btn, .village-delete-btn')) return;
       onSelect(items[Number(item.dataset.index)]);
     };
 
     dropdown.addEventListener('mousedown', onMouseDown);
     dropdown.addEventListener('click', onClick);
+    
+    // Store references for cleanup
+    dropdown._onMouseDown = onMouseDown;
+    dropdown._onClick = onClick;
+    
     cleanupBag.add(() => {
       dropdown.removeEventListener('mousedown', onMouseDown);
       dropdown.removeEventListener('click', onClick);
+      dropdown._onMouseDown = null;
+      dropdown._onClick = null;
     });
   };
 
@@ -1100,12 +1204,12 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           await window.ipcRenderer.invoke('address-write', addressData);
           window.addressData = addressData;
           addressSetup.selectedProvince = newProvince;
-          window.showSuccess?.(`?? l?u t?nh m?i: "${enteredValue}"`);
+          window.showSuccess?.(`Lưu tỉnh mới: "${enteredValue}"`);
           wardInput.disabled = false;
         }
       } catch (error) {
         console.error('Error saving province:', error);
-        window.showError?.('Kh?ng th? l?u t?nh m?i');
+        window.showError?.('Không thể lưu tỉnh mới');
       }
     }, 100);
     cleanupBag.add(() => clearTimeout(timer));
@@ -1135,12 +1239,12 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           window.addressData = addressData;
           addressSetup.selectedProvince.wards = province.wards;
           addressSetup.selectedWard = newWard;
-          window.showSuccess?.(`?? l?u ph??ng/x? m?i: "${enteredValue}"`);
+          window.showSuccess?.(`Lưu phường/xã mới: "${enteredValue}"`);
           villageInput.disabled = false;
         }
       } catch (error) {
         console.error('Error saving ward:', error);
-        window.showError?.('Kh?ng th? l?u ph??ng/x? m?i');
+        window.showError?.('Không thể lưu phường/xã mới');
       }
     }, 100);
     cleanupBag.add(() => clearTimeout(timer));
@@ -1162,12 +1266,12 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           await window.ipcRenderer.invoke('address-write', addressData);
           window.addressData = addressData;
           addressSetup.selectedWard.villages = ward.villages;
-          window.showSuccess?.(`?? l?u th?n m?i: "${enteredValue}"`);
+          window.showSuccess?.(`Lưu thôn mới: "${enteredValue}"`);
         }
       }
     } catch (error) {
       console.error('Error saving new village:', error);
-      window.showError?.('Kh?ng th? l?u th?n m?i');
+      window.showError?.('Không thể lưu thôi mới');
     }
   };
 

@@ -106,7 +106,7 @@
         {"name":"MDSD_sauTT","label":"Loại đất sau T-thửa","type":"land_type_size","order":30,"required":false},
         {"name":"THSD_dat","order":31,"label":"Thời hạn sử dụng","type":"textarea","required":false,"placeholder":"Nhập thời hạn sử dụng"},
         {"name":"THSD_ont","label":"Thời hạn S-dụng đất ở","type":"textarea","order":32,"required":false},
-        {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom","options":["Sử dụng chung","Sử dụng riêng"]},
+        {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom"},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"text","order":34,"required":false},
         {"name":"DTich_Nthue","label":"Diện tích nộp thuế đất","type":"compass","order":35,"required":false,"aliases":"DTich_NT"},
         {"name":"DTich_THD","label":"Diện tích trong hạn mức","type":"compass","order":36,"required":false},
