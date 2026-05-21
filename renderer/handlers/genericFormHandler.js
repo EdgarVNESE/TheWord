@@ -584,7 +584,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         <div style="padding: 20px; color: #dc3545;">
           <h3>⚠️ Lỗi khi tải form</h3>
           <p><strong>Lỗi:</strong> ${error.message}</p>
-          <p><strong>Gợi ý:</strong> Kiểm tra file Word có thể bị lỗi định dạng placeholder. Mở file Word và kiểm tra các placeholder {{...}} có bị tách rời không.</p>
+          <p><strong>Gợi ý:</strong> Kiểm tra file Word có thể bị lỗi định dạng placeholder</p>
           <details style="margin-top: 10px;">
             <summary style="cursor: pointer;">Chi tiết lỗi</summary>
             <pre style="background: #f5f5f5; padding: 10px; margin-top: 10px; overflow: auto;">${error.stack}</pre>
@@ -1041,7 +1041,7 @@ function setupInlineAddButtonListeners() {
     });
   });
 
-  state.cleanup = () => bag.dispose();
+  getGenericFormState().cleanup = () => bag.dispose();
 }
 
 function setupInlineAddButtonListeners() {
@@ -1124,8 +1124,9 @@ function setupInlineAddButtonListeners() {
     });
   });
 
-  state.cleanup = () => bag.dispose();
+  getGenericFormState().cleanup = () => bag.dispose();
 }
+
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   inlineAddButtons.forEach(btn => {
