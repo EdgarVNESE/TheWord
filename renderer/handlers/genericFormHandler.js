@@ -1,3 +1,85 @@
+const GENERIC_FORM_STATE_KEY = '__genericFormHandlerState';
+
+function getGenericFormState() {
+  if (!window[GENERIC_FORM_STATE_KEY]) {
+    window[GENERIC_FORM_STATE_KEY] = {
+      cleanup: null,
+      timers: new Set(),
+      rafs: new Set(),
+    };
+  }
+  return window[GENERIC_FORM_STATE_KEY];
+}
+
+function createDisposerBag() {
+  const disposers = [];
+  return {
+    add(disposer) {
+      if (typeof disposer === 'function') disposers.push(disposer);
+      return disposer;
+    },
+    dispose() {
+      while (disposers.length) {
+        const disposer = disposers.pop();
+        try {
+          disposer();
+        } catch (error) {
+          console.error('genericFormHandler cleanup error:', error);
+        }
+      }
+    }
+  };
+}
+
+function registerTimer(handler, delay, bag) {
+  const id = setTimeout(handler, delay);
+  if (bag) bag.add(() => clearTimeout(id));
+  const state = getGenericFormState();
+  state.timers.add(id);
+  return id;
+}
+
+function registerRaf(handler, bag) {
+  const id = requestAnimationFrame(handler);
+  if (bag) bag.add(() => cancelAnimationFrame(id));
+  const state = getGenericFormState();
+  state.rafs.add(id);
+  return id;
+}
+
+function cleanupGenericFormState() {
+  const state = getGenericFormState();
+  if (typeof state.cleanup === 'function') {
+    try { state.cleanup(); } catch (error) { console.error('genericFormHandler state cleanup error:', error); }
+  }
+  state.cleanup = null;
+  state.timers.forEach(id => clearTimeout(id));
+  state.rafs.forEach(id => cancelAnimationFrame(id));
+  state.timers.clear();
+  state.rafs.clear();
+  if (typeof window.cleanupAllEventListeners === 'function') {
+    try { window.cleanupAllEventListeners(); } catch (error) { console.error('cleanupAllEventListeners error:', error); }
+  }
+  if (window._reuseDataClickHandler) {
+    document.removeEventListener('click', window._reuseDataClickHandler);
+    window._reuseDataClickHandler = null;
+  }
+}
+
+function registerCleanup(disposer) {
+  const state = getGenericFormState();
+  if (typeof disposer === 'function') {
+    if (typeof state.cleanup !== 'function') {
+      state.cleanup = () => {};
+    }
+    const previousCleanup = state.cleanup;
+    state.cleanup = () => {
+      try { previousCleanup(); } catch (error) { console.error('genericFormHandler chained cleanup error:', error); }
+      try { disposer(); } catch (error) { console.error('genericFormHandler registered cleanup error:', error); }
+    };
+  }
+}
+
 function setupLandTypeSync() {return window.LandTypeHandlers?.setupLandTypeSync?.();}
 function generateAllLandTypeFormats(...args) {return window.LandTypeHandlers?.generateAllLandTypeFormats?.(...args);}
 function renderSingleSubgroup(...args){return window.SubgroupRenderer?.renderSingleSubgroup?.(...args); }
@@ -7,419 +89,410 @@ function renderGenericInputField(...args){return window.InputFields?.renderGener
 function renderDropdownOptions(...args){return window.InputFields?.renderDropdownOptions?.(...args);}
 function fillFormWithMenData(...args){return window.DataFiller?.fillFormWithMenData?.(...args);}
 let idToPhGeneric = {};
+
+function registerListener(target, type, handler, options, bag) {
+  if (!target || !target.addEventListener) return;
+  target.addEventListener(type, handler, options);
+  bag.add(() => {
+    try {
+      target.removeEventListener(type, handler, options);
+    } catch (error) {
+      console.error('genericFormHandler removeEventListener error:', error);
+    }
+  });
+}
+
 function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
   const subgroupToGroup = {};
+
   Object.keys(templatePlaceholders).forEach(groupKey => {
     const groupPlaceholders = templatePlaceholders[groupKey] || [];
-    groupPlaceholders.forEach(subgroupId => {subgroupToGroup[subgroupId] = groupKey;});
+    groupPlaceholders.forEach(subgroupId => {
+      subgroupToGroup[subgroupId] = groupKey;
+    });
   });
-  const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders);
+
+  const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders) || {};
   const correctedMapping = {};
+
   Object.keys(originalMapping).forEach(placeholder => {
     const def = originalMapping[placeholder];
+    if (!def) return;
     const subgroupId = def.subgroup;
-    if (subgroupToGroup[subgroupId]) {
-      correctedMapping[placeholder] = {...def, group: subgroupToGroup[subgroupId]};
-    } else {
-      correctedMapping[placeholder] = def;
-    }
+    const mappedGroup = subgroupToGroup[subgroupId];
+    correctedMapping[placeholder] = mappedGroup ? { ...def, group: mappedGroup } : def;
   });
+
   return correctedMapping;
 }
+
 async function renderGenericForm(placeholders, config, folderPath) {
+  const state = getGenericFormState();
+  const previousCleanup = state.cleanup;
+  cleanupGenericFormState();
+  if (typeof previousCleanup === 'function') {
+    try {
+      previousCleanup();
+    } catch (error) {
+      console.error('genericFormHandler previous cleanup error:', error);
+    }
+  }
+
+  const bag = createDisposerBag();
+  const formArea = window.stateManager?.getElement?.('formArea');
+  const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
+
   try {
-    if (window.personDataService && !window.personDataService.labelsLoaded) {await window.personDataService.loadPeople();}
+    if (window.personDataService && !window.personDataService.labelsLoaded) {
+      await window.personDataService.loadPeople();
+    }
+
+    const placeholderList = Array.isArray(placeholders) ? placeholders : [];
+    const resolvedPlaceholders = placeholderList.map(ph => window.PlaceholderHelpers.resolveAlias(ph, config));
     const expandedPlaceholders = [];
     const nameTToRemove = new Set();
-    const gtToRemove = new Set();
-    const resolvedPlaceholders = placeholders.map(ph => window.PlaceholderHelpers.resolveAlias(ph, config));
-  resolvedPlaceholders.forEach(ph => {
-    const nameTMatch = ph.match(/^NameT(\d+)$/);
-    if (nameTMatch) {
+
+    resolvedPlaceholders.forEach(ph => {
+      const nameTMatch = ph.match(/^NameT(\d+)$/);
+      if (!nameTMatch) return;
       const number = nameTMatch[1];
       const namePlaceholder = `Name${number}`;
-      if (resolvedPlaceholders.includes(namePlaceholder)) {
-        nameTToRemove.add(ph);
-      } else {
-        if (!expandedPlaceholders.includes(namePlaceholder)) {
-          expandedPlaceholders.push(namePlaceholder);
-        }
-        nameTToRemove.add(ph);
+      if (!resolvedPlaceholders.includes(namePlaceholder) && !expandedPlaceholders.includes(namePlaceholder)) {
+        expandedPlaceholders.push(namePlaceholder);
       }
-    }
-  });
-  resolvedPlaceholders.forEach(ph => {
-    const gtMatch = ph.match(/^gt(\d*)$/);
-    if (gtMatch) {
+      nameTToRemove.add(ph);
+    });
+
+    resolvedPlaceholders.forEach(ph => {
+      const gtMatch = ph.match(/^gt(\d*)$/);
+      if (!gtMatch) return;
       const suffix = gtMatch[1];
       const GTKey = suffix ? `GT${suffix}` : 'GT';
-      if (!expandedPlaceholders.includes(GTKey)) {expandedPlaceholders.push(GTKey);}
-    }
-  });
-  
-  resolvedPlaceholders.forEach(ph => {
-    const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)(?:\*|_STAR)?$/);
-    if (combinableMatch) {
+      if (!expandedPlaceholders.includes(GTKey)) expandedPlaceholders.push(GTKey);
+    });
+
+    resolvedPlaceholders.forEach(ph => {
+      const combinableMatch = ph.match(/^(Noi_tt|Dchi_dat)(\d*)(?:\*|_STAR)?$/);
+      if (!combinableMatch) return;
       const baseField = combinableMatch[1];
       const suffix = combinableMatch[2];
-      
-      const oldFieldKey = `${baseField}_c${suffix}`;
-      if (!expandedPlaceholders.includes(oldFieldKey)) {
-        expandedPlaceholders.push(oldFieldKey);
-      }
-      
-      const newFieldKey = `${baseField}_m${suffix}`;
-      if (!expandedPlaceholders.includes(newFieldKey)) {
-        expandedPlaceholders.push(newFieldKey);
-      }
-      
-      if (!expandedPlaceholders.includes(ph)) {
-        expandedPlaceholders.push(ph);
-      }
-    }
-  });
-  
-  resolvedPlaceholders.forEach(ph => {if (!nameTToRemove.has(ph)) {expandedPlaceholders.push(ph);}});
-  const baseFieldsFromTXT = window.processTXTPlaceholders(expandedPlaceholders, config);
-  baseFieldsFromTXT.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
-  const baseFieldsFromVND = window.processVNDPlaceholders(expandedPlaceholders, config);
-  baseFieldsFromVND.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
-  const dependentFields = [];
-  expandedPlaceholders.forEach(ph => {
-    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
-    if (!match) return;
-    const baseName = match[1];
-    const suffix = match[2];
-    if (config.fieldSchemas) {
+      [`${baseField}_c${suffix}`, `${baseField}_m${suffix}`, ph].forEach(key => {
+        if (!expandedPlaceholders.includes(key)) expandedPlaceholders.push(key);
+      });
+    });
+
+    resolvedPlaceholders.forEach(ph => {
+      if (!nameTToRemove.has(ph) && !expandedPlaceholders.includes(ph)) expandedPlaceholders.push(ph);
+    });
+
+    (window.processTXTPlaceholders(expandedPlaceholders, config) || []).forEach(field => {
+      if (!expandedPlaceholders.includes(field)) expandedPlaceholders.push(field);
+    });
+    (window.processVNDPlaceholders(expandedPlaceholders, config) || []).forEach(field => {
+      if (!expandedPlaceholders.includes(field)) expandedPlaceholders.push(field);
+    });
+
+    const dependentFields = [];
+    expandedPlaceholders.forEach(ph => {
+      const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+      if (!match || !config?.fieldSchemas) return;
+      const baseName = match[1];
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
         const field = schema.fields.find(f => f.name === baseName || f.aliases === baseName);
-        if (field && (field.type === 'compass' || field.type === 'currency' || field.type == 'land_type' || field.type === 'land_type_size' || field.type === 'date_vn_legal')) {
+        if (field && ['compass', 'currency', 'land_type', 'land_type_size', 'date_vn_legal'].includes(field.type)) {
           const textKey = `${ph}TXT`;
-          if (!dependentFields.includes(textKey)) {dependentFields.push(textKey);}
+          if (!dependentFields.includes(textKey)) dependentFields.push(textKey);
           break;
         }
       }
-    }
-  });
-  dependentFields.forEach(field => {if (!expandedPlaceholders.includes(field)) {expandedPlaceholders.push(field);}});
-  const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholders])];
-  const validPlaceholders = allPlaceholders.filter(ph => {
-    const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
-    if (!match) return true;
-    const baseName = match[1];
-    const suffix = match[2];
-    if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) {return true;}
-    if (baseName.endsWith('TXT')) {
-      const baseFieldName = baseName.slice(0, -3);
-      if (config.fieldSchemas) {
+    });
+    dependentFields.forEach(field => {
+      if (!expandedPlaceholders.includes(field)) expandedPlaceholders.push(field);
+    });
+
+    const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholderList])];
+    const validPlaceholders = allPlaceholders.filter(ph => {
+      const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
+      if (!match) return true;
+      const baseName = match[1];
+      const suffix = match[2];
+      if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) return true;
+      if (baseName.endsWith('TXT')) {
+        const baseFieldName = baseName.slice(0, -3);
+        if (config?.fieldSchemas) {
+          for (const schema of Object.values(config.fieldSchemas)) {
+            if (!schema.fields) continue;
+            if (schema.fields.some(f => f.name === baseFieldName || f.aliases === baseFieldName)) return true;
+          }
+        }
+        return false;
+      }
+      if (baseName.match(/^(Noi_tt|Dchi_dat)(?:_(?:c|m))?$/) && suffix) return true;
+      if (baseName === 'Noi_tt' || baseName === 'Dchi_dat') return true;
+      if (config?.fieldSchemas) {
         for (const schema of Object.values(config.fieldSchemas)) {
           if (!schema.fields) continue;
-          const fieldExists = schema.fields.some(f => f.name === baseFieldName || f.aliases === baseFieldName);
-          if (fieldExists) return true;
+          if (schema.fields.some(f => f.name === baseName || f.aliases === baseName)) return true;
         }
       }
       return false;
-    }
-    const combinableBase = baseName.match(/^(Noi_tt|Dchi_dat)(?:_(?:c|m))?$/);
-    if (combinableBase && suffix) {
-      return true;
-    }
-    if (baseName === 'Noi_tt' || baseName === 'Dchi_dat') {
-      return true;
-    }
-    if (config.fieldSchemas) {
-      for (const schema of Object.values(config.fieldSchemas)) {
-        if (!schema.fields) continue;
-        const fieldExists = schema.fields.some(f => f.name === baseName || f.aliases === baseName);
-        if (fieldExists) return true;
-      }
-    }
-    return false;
-  });
-  const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => window.PlaceholderHelpers.resolveAlias(placeholder, config)))];
-  window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
-  const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
-  const groupLabels = window.getGroupLabels(config);
-  const subgroupLabels = window.getSubgroupLabels(config);
-  const grouped = {};
-  normalizedExpandedPlaceholders.forEach(ph => {
-    const def = phMapping[ph];
-    if (!def) {return;}
-    const groupKey = def.group;
-    const subKey = def.subgroup;
-    if (!grouped[groupKey]) grouped[groupKey] = {};
-    if (!grouped[groupKey][subKey]) grouped[groupKey][subKey] = [];
-    grouped[groupKey][subKey].push({ ph, def });
-  });
-  const skipLandFields = getLandFieldsToSkip(normalizedExpandedPlaceholders);
-  window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
-  window.stateManager.resetReuse();
-  window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {el.value = '';});
-  if (typeof window.cleanupAllEventListeners === 'function') {window.cleanupAllEventListeners();}
-  const area = window.stateManager.getElement("formArea");
-  area.innerHTML = "";
-  window.stateManager.invalidateDOMCache();
-  idToPhGeneric = {};
-  window.idToPhGeneric = idToPhGeneric;
-  if (!config || !config.groups) {return;}
-  const groupOrder = config.groups.sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
-  if (!window.defaultVisibleSubgroups) {window.defaultVisibleSubgroups = new Set();}
-  if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
-    window.visibleSubgroups = new Set();
-    const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
-    if (config.fieldMappings) {
-      config.fieldMappings.forEach(mapping => {
-        if (mapping.subgroups && mapping.subgroups.length > 0) {
+    });
+
+    const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => window.PlaceholderHelpers.resolveAlias(placeholder, config)))];
+    window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
+
+    const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
+    const groupLabels = window.getGroupLabels(config);
+    const subgroupLabels = window.getSubgroupLabels(config);
+    const grouped = {};
+
+    normalizedExpandedPlaceholders.forEach(ph => {
+      const def = phMapping[ph];
+      if (!def) return;
+      const groupKey = def.group;
+      const subKey = def.subgroup;
+      if (!grouped[groupKey]) grouped[groupKey] = {};
+      if (!grouped[groupKey][subKey]) grouped[groupKey][subKey] = [];
+      grouped[groupKey][subKey].push({ ph, def });
+    });
+
+    const skipLandFields = getLandFieldsToSkip(normalizedExpandedPlaceholders);
+    window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
+    window.stateManager.resetReuse();
+    window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => { el.value = ''; });
+
+    if (formArea) formArea.innerHTML = '';
+    window.stateManager.invalidateDOMCache();
+    idToPhGeneric = {};
+    window.idToPhGeneric = idToPhGeneric;
+
+    if (!config?.groups || !formArea) return;
+
+    const groupOrder = [...config.groups].sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
+    if (!window.defaultVisibleSubgroups) window.defaultVisibleSubgroups = new Set();
+    if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
+      window.visibleSubgroups = new Set();
+      if (config.fieldMappings) {
+        config.fieldMappings.forEach(mapping => {
+          if (!mapping.subgroups || mapping.subgroups.length === 0) return;
           const groupPlaceholders = templatePlaceholders[mapping.group] || [];
           mapping.subgroups.forEach((subgroup, index) => {
             const subgroupId = typeof subgroup === 'string' ? subgroup : subgroup.id;
-            const hasExplicitVisible = typeof subgroup === 'object' && subgroup.hasOwnProperty('visible');          
+            const hasExplicitVisible = typeof subgroup === 'object' && Object.prototype.hasOwnProperty.call(subgroup, 'visible');
             if (hasExplicitVisible && subgroup.visible === true) {
               window.visibleSubgroups.add(subgroupId);
-              window.defaultVisibleSubgroups.add(subgroupId); 
-            } else if (!hasExplicitVisible || subgroup.visible === false) {
+              window.defaultVisibleSubgroups.add(subgroupId);
+              return;
+            }
+            if (!hasExplicitVisible || subgroup.visible === false) {
               if (groupPlaceholders.length > 0 && groupPlaceholders.includes(subgroupId)) {
                 const menPlaceholders = groupPlaceholders.filter(ph => ph.startsWith('MEN'));
                 if (menPlaceholders.length > 0) {
-                  const sortedMen = menPlaceholders.sort((a, b) => {
-                    const numA = parseInt(a.replace('MEN', '')) || 0;
-                    const numB = parseInt(b.replace('MEN', '')) || 0;
-                    return numA - numB;
-                  });
-                  const firstMen = sortedMen[0];
-                  if (subgroupId === firstMen) {
+                  const sortedMen = [...menPlaceholders].sort((a, b) => (parseInt(a.replace('MEN', ''), 10) || 0) - (parseInt(b.replace('MEN', ''), 10) || 0));
+                  if (subgroupId === sortedMen[0]) {
                     window.visibleSubgroups.add(subgroupId);
                     window.defaultVisibleSubgroups.add(subgroupId);
                   }
-                } else {
-                  const firstPlaceholderInTemplate = groupPlaceholders[0];
-                  if (subgroupId === firstPlaceholderInTemplate) {
-                    window.visibleSubgroups.add(subgroupId);
-                    window.defaultVisibleSubgroups.add(subgroupId);
-                  }
-                }
-              } else if (groupPlaceholders.length === 0) {
-                if (index === 0) {
+                } else if (subgroupId === groupPlaceholders[0]) {
                   window.visibleSubgroups.add(subgroupId);
-                  window.defaultVisibleSubgroups.add(subgroupId); 
+                  window.defaultVisibleSubgroups.add(subgroupId);
                 }
+              } else if (groupPlaceholders.length === 0 && index === 0) {
+                window.visibleSubgroups.add(subgroupId);
+                window.defaultVisibleSubgroups.add(subgroupId);
               }
             }
           });
-        }
+        });
+      }
+    }
+
+    const availableGroupsWithSubgroups = {};
+    groupOrder.forEach(groupKey => {
+      if (!grouped[groupKey]) return;
+      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+      const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
+      if (availableSubgroups.length > 0) availableGroupsWithSubgroups[groupKey] = availableSubgroups;
+    });
+
+    if (!window.enabledGroups || window.enabledGroups === null) {
+      window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));
+    }
+
+    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey));
+    formArea.insertAdjacentHTML('beforeend', `
+      <div class="form-taskbar">
+        ${visibleGroups.map((groupKey, index) => `<button class="taskbar-btn ${index === 0 ? 'active' : ''}" data-section="${groupKey}" title="Double-click để ẩn group này">${groupLabels[groupKey] || groupKey}</button>`).join('')}
+      </div>
+    `);
+
+    const groupSources = {};
+    if (config.fieldMappings) {
+      config.fieldMappings.forEach(mapping => {
+        if (mapping.source === 'localStorage') groupSources[mapping.group] = 'localStorage';
       });
     }
-  } else {}
-  const availableGroupsWithSubgroups = {};
-  groupOrder.forEach(groupKey => {
-    if (!grouped[groupKey]) return;
-    const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-    const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-    if (availableSubgroups.length > 0) {
-      availableGroupsWithSubgroups[groupKey] = availableSubgroups;
-    }
-  });
-  if (!window.enabledGroups || window.enabledGroups === null) {window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
-  const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey));
-  const taskbarHtml = `
-    <div class="form-taskbar">
-      ${visibleGroups.map((groupKey, index) => {
-        return `<button class="taskbar-btn ${index === 0 ? 'active' : ''}" data-section="${groupKey}" title="Double-click để ẩn group này">
-          ${groupLabels[groupKey] || groupKey}
-        </button>`;
-      }).join('')}
-    </div>
-  `;
-  area.insertAdjacentHTML('beforeend', taskbarHtml);
-  const footerActions = window.stateManager.querySelector('.footer-actions');
-  const groupSources = {};
-  if (config.fieldMappings) {
-    config.fieldMappings.forEach(mapping => {if (mapping.source === "localStorage") {groupSources[mapping.group] = "localStorage";}});
-  }
-  for (let index = 0; index < groupOrder.length; index++) {
-    const groupKey = groupOrder[index];
-    if (!grouped[groupKey]) continue;
-    const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-    const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-    if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) {continue;}
-    const visibleGroupIndex = visibleGroups.indexOf(groupKey);
-    const sectionDiv = document.createElement("div");
-    sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
-    sectionDiv.id = `section-${groupKey}`;
-    const groupDiv = document.createElement("div");
-    groupDiv.className = "form-group";
-    const hiddenSubgroups = availableSubgroups.filter(sg => {
-      const subId = window.PlaceholderHelpers.getSubgroupId(sg);
-      return !window.visibleSubgroups.has(subId);
-    });
-    if (groupSources[groupKey] === "localStorage") {
-      let suffix = '';
-      if (config.fieldMappings) {
-        const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
-        if (mapping && mapping.suffixes && mapping.suffixes.length > 0) {suffix = mapping.suffixes[0];}
-      }
-      const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
-      const buttonsHtml = `
-        <div class="form-subgroup">
-          <h4>Chọn người từ danh sách đã lưu</h4>
-          <div class="field-wrapper">
-            <div class="person-buttons" id="person-buttons-${groupKey}" data-group="${groupKey}" data-suffix="${suffix}">
-              ${savedPeople.map(person => `
-                <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
-                  ${person.data.Name}
-                </button>
-              `).join('')}
+
+    for (const groupKey of groupOrder) {
+      if (!grouped[groupKey]) continue;
+      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+      const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
+      if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) continue;
+
+      const visibleGroupIndex = visibleGroups.indexOf(groupKey);
+      const sectionDiv = document.createElement('div');
+      sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
+      sectionDiv.id = `section-${groupKey}`;
+
+      const groupDiv = document.createElement('div');
+      groupDiv.className = 'form-group';
+
+      if (groupSources[groupKey] === 'localStorage') {
+        let suffix = '';
+        if (config.fieldMappings) {
+          const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === 'localStorage');
+          if (mapping?.suffixes?.length > 0) suffix = mapping.suffixes[0];
+        }
+        const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
+        groupDiv.innerHTML = `
+          <div class="form-subgroup">
+            <h4>Chọn người từ danh sách đã lưu</h4>
+            <div class="field-wrapper">
+              <div class="person-buttons" id="person-buttons-${groupKey}" data-group="${groupKey}" data-suffix="${suffix}">
+                ${savedPeople.map(person => `
+                  <button type="button" class="person-btn" data-person-id="${person.id}" data-group="${groupKey}" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
+                    ${person.data.Name}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div id="preview-${groupKey}" class="person-preview-box" style="display: none;">
+              <h5 class="person-preview-title">Thông tin đã chọn:</h5>
+              <div id="preview-content-${groupKey}" class="person-preview-content"></div>
             </div>
           </div>
-          <div id="preview-${groupKey}" class="person-preview-box" style="display: none;">
-            <h5 class="person-preview-title">Thông tin đã chọn:</h5>
-            <div id="preview-content-${groupKey}" class="person-preview-content"></div>
-          </div>
-        </div>
-      `;
-      groupDiv.innerHTML += buttonsHtml;
-    } else {
-      const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
-      const subgroupKeys = allSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
-      const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
-      const groupPlaceholders = templatePlaceholders[groupKey] || [];
-      subgroupKeys.forEach(subKey => {
-        if (!window.visibleSubgroups.has(subKey)) return;
-        if (groupPlaceholders.length > 0 && !groupPlaceholders.includes(subKey)) return;
-        const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
-        groupDiv.appendChild(subgroupDiv);
-      });
-    } 
-    sectionDiv.appendChild(groupDiv);
-    area.appendChild(sectionDiv);
-  } 
-  const addButtons = window.stateManager.querySelectorAll('.add-subgroup-btn');
-  addButtons.forEach(btn => {
-    const oldHandler = btn._clickHandler;
-    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    const handler = async () => {
-      const groupKey = btn.dataset.group;
-      const renderParams = window.stateManager.getRenderParams();
-      const renderData = window.stateManager.getRenderDataStructures();
-      if (!renderParams || !renderData) {return;}
-      const { config } = renderParams;
-      const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
-      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
-      if (groupMapping && groupMapping.subgroups) {
-        const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-        const nextHidden = availableSubgroups.find(sg => {
-          const subId = window.PlaceholderHelpers.getSubgroupId(sg);
-          return !window.visibleSubgroups.has(subId);
+        `;
+      } else {
+        const allSubgroups = groupMapping?.subgroups || [];
+        const subgroupKeys = allSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
+        const groupPlaceholders = templatePlaceholders[groupKey] || [];
+        subgroupKeys.forEach(subKey => {
+          if (!window.visibleSubgroups.has(subKey)) return;
+          if (groupPlaceholders.length > 0 && !groupPlaceholders.includes(subKey)) return;
+          const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
+          groupDiv.appendChild(subgroupDiv);
         });
-        if (nextHidden) {
+      }
+
+      sectionDiv.appendChild(groupDiv);
+      formArea.appendChild(sectionDiv);
+    }
+
+    const addButtons = window.stateManager.querySelectorAll('.add-subgroup-btn');
+    addButtons.forEach(btn => {
+      const oldHandler = btn._clickHandler;
+      if (oldHandler) btn.removeEventListener('click', oldHandler);
+      const handler = async () => {
+        const groupKey = btn.dataset.group;
+        const renderParams = window.stateManager.getRenderParams();
+        const renderData = window.stateManager.getRenderDataStructures();
+        if (!renderParams || !renderData) return;
+        const { config } = renderParams;
+        const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
+        const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+        if (groupMapping && groupMapping.subgroups) {
+          const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
+          const nextHidden = availableSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+          if (!nextHidden) return;
           const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
           const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
-          if (sectionDiv) {
-            const groupDiv = sectionDiv.querySelector('.form-group');
-            if (groupDiv) {
-              groupDiv.appendChild(newSubgroupDiv);
-              const remainingHidden = availableSubgroups.filter(sg => {const subId = window.PlaceholderHelpers.getSubgroupId(sg); return !window.visibleSubgroups.has(subId);});
-              if (remainingHidden.length === 0) {btn.style.display = 'none';}
-              setTimeout(() => {
-                const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
-                if (removeBtn) {
-                  removeBtn.addEventListener('click', async () => {
-                    const subgroupIdToRemove = removeBtn.dataset.subgroup;
-                    const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
-                    const confirmed = await window.FormHelpers.confirmAction(
-                      `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`
-                    );
-                    if (!confirmed) return;   
-                    window.visibleSubgroups.delete(subgroupIdToRemove);
-                    groupDiv.removeChild(newSubgroupDiv);
-                    btn.style.display = '';
-                  });
-                }
-                setupReuseDataListeners();
-                setupInlineAddButtonListeners();
-                if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
-                setupLandTypeSync();
-              }, 50);
-              setTimeout(() => {newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });}, 100);
+          const groupDiv = sectionDiv?.querySelector('.form-group');
+          if (!groupDiv) return;
+          groupDiv.appendChild(newSubgroupDiv);
+          const remainingHidden = availableSubgroups.filter(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+          if (remainingHidden.length === 0) btn.style.display = 'none';
+          registerTimer(() => {
+            const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
+            if (removeBtn) {
+              removeBtn.addEventListener('click', async () => {
+                const subgroupIdToRemove = removeBtn.dataset.subgroup;
+                const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
+                const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`);
+                if (!confirmed) return;
+                window.visibleSubgroups.delete(subgroupIdToRemove);
+                groupDiv.removeChild(newSubgroupDiv);
+                btn.style.display = '';
+              });
             }
-          }
+            setupReuseDataListeners();
+            setupInlineAddButtonListeners();
+            if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
+            setupLandTypeSync();
+          }, 50, bag);
+          registerTimer(() => {
+            newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100, bag);
         }
-      }
-    };
-    btn._clickHandler = handler;
-    btn.addEventListener('click', handler);
-  });
-  setupInlineAddButtonListeners();
-  const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
-  removeButtons.forEach(btn => {
-    const oldHandler = btn._clickHandler;
-    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    const handler = async () => {
-      const groupKey = btn.dataset.group;
-      const subgroupId = btn.dataset.subgroup;
-      if (!subgroupId) {return;}
-      const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
-      const confirmed = await window.FormHelpers.confirmAction(
-        `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu sẽ bị xóa.`
-      );
-      if (!confirmed) return;
-      window.visibleSubgroups.delete(subgroupId);
-      const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
-      if (subgroupElement && subgroupElement.parentNode) {
-        subgroupElement.parentNode.removeChild(subgroupElement);
-      } else {}
-    };
-    btn._clickHandler = handler;
-    btn.addEventListener('click', handler);
-  });
-  window.stateManager.querySelectorAll('.taskbar-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targetSection = btn.dataset.section;
-      window.stateManager.querySelectorAll('.taskbar-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');  
-      window.stateManager.querySelectorAll('.form-section').forEach(section => {
-        if (section.id === `section-${targetSection}`) {
-          section.classList.add('active');
-        } else {
-          section.classList.remove('active');
-        }
-      });
-      setupReuseDataListeners();
+      };
+      btn._clickHandler = handler;
+      btn.addEventListener('click', handler);
     });
-    let hideGroupTimeout;
-    btn.addEventListener('dblclick', async () => {
-      clearTimeout(hideGroupTimeout);
-      hideGroupTimeout = setTimeout(async () => {
-        const groupKey = btn.dataset.section;
-        const groupLabel = btn.textContent.trim();
-        const confirmed = await window.FormHelpers.confirmAction(
-          `Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`
-        );
-        if (confirmed) {
+
+    setupInlineAddButtonListeners(bag);
+
+    const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
+    removeButtons.forEach(btn => {
+      const oldHandler = btn._clickHandler;
+      if (oldHandler) btn.removeEventListener('click', oldHandler);
+      const handler = async () => {
+        const subgroupId = btn.dataset.subgroup;
+        if (!subgroupId) return;
+        const subgroupLabel = btn.getAttribute('title')?.replace('Xóa ', '') || subgroupId;
+        const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu sẽ bị xóa.`);
+        if (!confirmed) return;
+        window.visibleSubgroups.delete(subgroupId);
+        const subgroupElement = window.stateManager.querySelector(`[data-subgroup-id="${subgroupId}"]`);
+        if (subgroupElement?.parentNode) subgroupElement.parentNode.removeChild(subgroupElement);
+      };
+      btn._clickHandler = handler;
+      btn.addEventListener('click', handler);
+    });
+
+    window.stateManager.querySelectorAll('.taskbar-btn').forEach(btn => {
+      const onClick = () => {
+        const targetSection = btn.dataset.section;
+        window.stateManager.querySelectorAll('.taskbar-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        window.stateManager.querySelectorAll('.form-section').forEach(section => {
+          section.classList.toggle('active', section.id === `section-${targetSection}`);
+        });
+        setupReuseDataListeners();
+      };
+      const onDblClick = async () => {
+        const hideGroupTimeout = registerTimer(async () => {
+          const groupKey = btn.dataset.section;
+          const groupLabel = btn.textContent.trim();
+          const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn ẩn group "${groupLabel}"?\n\nDữ liệu của group này sẽ không được validate và có thể để trống khi xuất Word.`);
+          if (!confirmed) return;
           const currentFormData = {};
-          const visibleInputs = document.querySelectorAll('.form-section.active [data-ph]');
-          visibleInputs.forEach(el => {
+          document.querySelectorAll('.form-section.active [data-ph]').forEach(el => {
             const ph = el.getAttribute('data-ph');
             if (!ph) return;
             const fieldType = el.getAttribute('data-type');
-            if (window.FormHelpers.shouldSkipField(fieldType)) {
-              return;
-            }
-            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-              currentFormData[ph] = el.value;
-            } else if (el.tagName === 'SELECT') {
+            if (window.FormHelpers.shouldSkipField(fieldType)) return;
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
               currentFormData[ph] = el.value;
             }
           });
           const complexFieldsData = window.collectGenericFormData ? window.collectGenericFormData() : {};
           window.enabledGroups.delete(groupKey);
           await renderGenericForm(placeholders, config, folderPath);
-          requestAnimationFrame(() => {
-            setTimeout(() => {
+          registerRaf(() => {
+            registerTimer(() => {
               if (Object.keys(currentFormData).length > 0) {
                 const updates = [];
                 Object.keys(currentFormData).forEach(ph => {
@@ -427,7 +500,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   if (!element) return;
                   const fieldType = element.getAttribute('data-type');
                   const value = currentFormData[ph];
-                  if (!value) return; 
+                  if (!value) return;
                   if (fieldType === 'multi-date') {
                     updates.push(() => {
                       element.value = value;
@@ -440,20 +513,20 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   }
                   if (ph.includes('Noi_tt') && typeof value === 'string') {
                     updates.push(() => {
-                      if (window.DataFiller && window.DataFiller.fillAddressField) {
+                      if (window.DataFiller?.fillAddressField) {
                         window.DataFiller.fillAddressField(ph, value);
                       }
                     });
                     return;
                   }
-                  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
+                  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)) {
                     updates.push(() => {
                       element.value = value;
                       if (element._flatpickr && value) {
                         const dateMatch = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
                         if (dateMatch) {
                           const [, day, month, year] = dateMatch;
-                          const date = new Date(year, parseInt(month) - 1, day);
+                          const date = new Date(year, parseInt(month, 10) - 1, day);
                           element._flatpickr.setDate(date, false);
                         }
                       }
@@ -463,39 +536,51 @@ async function renderGenericForm(placeholders, config, folderPath) {
                   }
                 });
                 updates.forEach(update => update());
-                setTimeout(() => {
-                  if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {
-                    window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
-                  }
-                  if (window.fillHTSDField) {
-                    window.fillHTSDField(complexFieldsData, '');
-                  }
-                  if (window.fillLandPriceRefFields) {
-                    window.fillLandPriceRefFields(complexFieldsData, '');
-                  }
-                }, 50);
+                registerTimer(() => {
+                  if (window.LandTypeHandlers?.fillLandTypeFields) window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
+                  if (window.fillHTSDField) window.fillHTSDField(complexFieldsData, '');
+                  if (window.fillLandPriceRefFields) window.fillLandPriceRefFields(complexFieldsData, '');
+                }, 50, bag);
               }
-            }, 100);
-          });
+            }, 100, bag);
+          }, bag);
+        }, 200, bag);
+        bag.add(() => clearTimeout(hideGroupTimeout));
+      };
+      btn.addEventListener('click', onClick);
+      btn.addEventListener('dblclick', onDblClick);
+      bag.add(() => {
+        try {
+          btn.removeEventListener('click', onClick);
+          btn.removeEventListener('dblclick', onDblClick);
+        } catch (error) {
+          console.error('genericFormHandler taskbar cleanup error:', error);
         }
-      }, 200); 
+      });
     });
-  });
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      if (typeof window.setupFormEventListeners === 'function') {window.setupFormEventListeners();}
-      if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
-      setupLandTypeSync();
-      setupPersonSelectionListeners(groupSources, grouped);
-      setupReuseDataListeners();
-      if (window.dataSuggestion && window.dataSuggestion.setupAllSuggestions) {window.dataSuggestion.setupAllSuggestions();}
-    }, 100); 
-  });
+
+    registerRaf(() => {
+      registerTimer(() => {
+        if (typeof window.setupFormEventListeners === 'function') window.setupFormEventListeners();
+        if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
+        setupLandTypeSync();
+        setupPersonSelectionListeners(groupSources, grouped);
+        setupReuseDataListeners();
+        if (window.dataSuggestion?.setupAllSuggestions) window.dataSuggestion.setupAllSuggestions();
+      }, 100, bag);
+    }, bag);
+
+    state.cleanup = () => {
+      bag.dispose();
+      if (window._reuseDataClickHandler) {
+        document.removeEventListener('click', window._reuseDataClickHandler);
+        window._reuseDataClickHandler = null;
+      }
+    };
   } catch (error) {
     console.error('[Form] Error in renderGenericForm:', error);
-    const area = window.stateManager.getElement("formArea");
-    if (area) {
-      area.innerHTML = `
+    if (formArea) {
+      formArea.innerHTML = `
         <div style="padding: 20px; color: #dc3545;">
           <h3>⚠️ Lỗi khi tải form</h3>
           <p><strong>Lỗi:</strong> ${error.message}</p>
@@ -510,6 +595,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     throw error;
   }
 }
+
 function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
@@ -610,11 +696,26 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   if (previewContent) previewContent.innerHTML = html;
   if (previewDiv) previewDiv.style.display = 'block';
 }
-function setupPersonButtonListeners(groupKey) {
+function setupPersonButtonListeners(groupKey, bag = createDisposerBag()) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
-  buttons.forEach(button => {button.addEventListener('click', (e) => {handlePersonButtonClick(e.currentTarget, buttons, groupKey);});});
+  buttons.forEach(button => {
+    const oldHandler = button._clickHandler;
+    if (oldHandler) {
+      button.removeEventListener('click', oldHandler);
+    }
+    const handler = (e) => { handlePersonButtonClick(e.currentTarget, buttons, groupKey); };
+    button._clickHandler = handler;
+    button.addEventListener('click', handler);
+    bag.add(() => {
+      try {
+        button.removeEventListener('click', handler);
+      } catch (error) {
+        console.error('genericFormHandler person button cleanup error:', error);
+      }
+    });
+  });
 }
 async function refreshPersonButtons(groupKey) {
   if (typeof window.savedPeopleCache !== 'undefined') {window.savedPeopleCache = null;}
@@ -628,55 +729,79 @@ async function refreshPersonButtons(groupKey) {
   `).join('');
   setupPersonButtonListeners(groupKey);
 }
-function setupPersonSelectionListeners(groupSources, grouped) {
+function setupPersonSelectionListeners(groupSources, grouped, bag = createDisposerBag()) {
   Object.keys(groupSources).forEach(groupKey => {
-    if (groupSources[groupKey] !== "localStorage") return;
-    setupPersonButtonListeners(groupKey);
+    if (groupSources[groupKey] !== 'localStorage') return;
+    setupPersonButtonListeners(groupKey, bag);
   });
 }
 if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPersonButtons;}
 function setupReuseDataListeners() {
-  if (window._reuseDataClickHandler) {document.removeEventListener('click', window._reuseDataClickHandler);}
+  if (window._reuseDataClickHandler) {
+    document.removeEventListener('click', window._reuseDataClickHandler);
+    window._reuseDataClickHandler = null;
+  }
+
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
-  const triggers = activeSection.querySelectorAll('.reuse-dropdown-trigger');
-  triggers.forEach(trigger => {
-    const oldHandler = trigger._clickHandler;
-    if (oldHandler) {trigger.removeEventListener('click', oldHandler);}
-    const handler = (e) => {
+
+  const bag = createDisposerBag();
+  const bindClick = (el, handler) => {
+    if (!el) return;
+    const oldHandler = el._clickHandler;
+    if (oldHandler) el.removeEventListener('click', oldHandler);
+    el._clickHandler = handler;
+    el.addEventListener('click', handler);
+    bag.add(() => {
+      try {
+        el.removeEventListener('click', handler);
+      } catch (error) {
+        console.error('genericFormHandler reuse cleanup error:', error);
+      }
+    });
+  };
+
+  activeSection.querySelectorAll('.reuse-dropdown-trigger').forEach(trigger => {
+    bindClick(trigger, (e) => {
       e.preventDefault();
       e.stopPropagation();
       const dropdownId = trigger.getAttribute('data-dropdown-id');
       const menu = document.getElementById(dropdownId);
       if (!menu) return;
-      document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {if (m.id !== dropdownId) {m.style.display = 'none';}});
-      const isVisible = menu.style.display === 'block';
-      menu.style.display = isVisible ? 'none' : 'block';
-    };
-    trigger._clickHandler = handler;
-    trigger.addEventListener('click', handler);
+      document.querySelectorAll('.reuse-dropdown-menu').forEach(m => {
+        if (m.id !== dropdownId) m.style.display = 'none';
+      });
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    });
   });
+
   window._reuseDataClickHandler = (e) => {
     if (!e.target.closest('.custom-reuse-dropdown')) {
-      document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => {menu.style.display = 'none';});
+      document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => { menu.style.display = 'none'; });
     }
   };
   document.addEventListener('click', window._reuseDataClickHandler);
-  const options = activeSection.querySelectorAll('.reuse-option');
-  options.forEach(option => {
-    const oldHandler = option._clickHandler;
-    if (oldHandler) {option.removeEventListener('click', oldHandler);}
-    const handler = (e) => {
+  bag.add(() => {
+    if (window._reuseDataClickHandler) {
+      document.removeEventListener('click', window._reuseDataClickHandler);
+      window._reuseDataClickHandler = null;
+    }
+  });
+
+  activeSection.querySelectorAll('.reuse-option').forEach(option => {
+    bindClick(option, (e) => {
       e.stopPropagation();
       const value = option.getAttribute('data-value');
       const menu = option.closest('.reuse-dropdown-menu');
+      if (!menu) return;
       const trigger = menu.previousElementSibling;
-      const selectedText = trigger.querySelector('.selected-text');
+      const selectedText = trigger?.querySelector('.selected-text');
       const targetGroup = menu.getAttribute('data-target-group');
       const targetSubgroup = menu.getAttribute('data-target-subgroup');
       const targetSuffix = menu.getAttribute('data-target-suffix');
-      selectedText.textContent = option.querySelector('span').textContent;
+      if (selectedText) selectedText.textContent = option.querySelector('span')?.textContent || selectedText.textContent;
       menu.style.display = 'none';
+
       if (!value) {
         window.stateManager.setFormDataReused(false);
         if (targetSubgroup) {
@@ -685,39 +810,29 @@ function setupReuseDataListeners() {
             const fields = subgroupContainer.querySelectorAll('[data-ph]');
             fields.forEach(field => {
               const fieldType = field.getAttribute('data-type');
-
               if (fieldType === 'land_price_ref') {
                 field.value = '';
                 const displayContainer = document.getElementById(`${field.id}_display`);
-                if (displayContainer) {
-                  displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
-                }
-                if (field.dataset.landPriceData) {
-                  field.dataset.landPriceData = JSON.stringify([]);
-                }
+                if (displayContainer) displayContainer.innerHTML = '<span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Click để chọn từ bảng giá đất...</span>';
+                if (field.dataset.landPriceData) field.dataset.landPriceData = JSON.stringify([]);
                 return;
               }
-
               if (fieldType === 'price_land') {
                 field.value = '';
                 const displayContainer = document.getElementById(`${field.id}_display`);
-                if (displayContainer) {
-                  displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
-                }
+                if (displayContainer) displayContainer.innerHTML = '<span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.9em;">Giá trị tự động từ bảng giá đất</span>';
                 field.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
-
               if (fieldType === 'land_type') {
                 field.value = '';
                 const wrap = field.closest('.field-wrapper');
                 const dd = wrap ? wrap.querySelector('.land-type-dropdown') : document.getElementById(`${field.id}_dropdown`);
-                if (dd) {dd.style.display = 'none';}
+                if (dd) dd.style.display = 'none';
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 field.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
-
               if (fieldType === 'land_type_size' || fieldType === 'land_type_detail') {
                 field.value = '';
                 const container = field.id ? document.getElementById(`${field.id}_container`) : null;
@@ -728,43 +843,32 @@ function setupReuseDataListeners() {
                   container.reloadLandTypeSizeValue();
                 } else {
                   const tags = field.id ? document.getElementById(`${field.id}_tags`) : null;
-                  if (tags) {tags.innerHTML = '';}
+                  if (tags) tags.innerHTML = '';
                   [`${field.id}_type`, `${field.id}_location`, `${field.id}_area`].forEach(sid => {
                     const el = sid ? document.getElementById(sid) : null;
-                    if (el) {el.value = '';}
+                    if (el) el.value = '';
                   });
                 }
                 field.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
-
-              if (window.FormHelpers.shouldSkipField(fieldType)) {
-                return;
-              }
-
+              if (window.FormHelpers.shouldSkipField(fieldType)) return;
               if (fieldType === 'multi-date') {
                 field.value = '[]';
                 const chipsContainer = document.getElementById(`${field.id}_chips`);
-                if (chipsContainer) {
-                  chipsContainer.innerHTML = '';
-                }
+                if (chipsContainer) chipsContainer.innerHTML = '';
                 return;
               }
-              
               if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
                 field.value = '';
-                if (field._flatpickr) {
-                  field._flatpickr.clear();
-                }
+                if (field._flatpickr) field._flatpickr.clear();
               } else if (field.tagName === 'SELECT') {
                 field.selectedIndex = 0;
               }
             });
-            
-            const addressGroups = subgroupContainer.querySelectorAll('.address-group');
-            addressGroups.forEach(group => {
-              const inputs = group.querySelectorAll('input');
-              inputs.forEach(input => {
+
+            subgroupContainer.querySelectorAll('.address-group').forEach(group => {
+              group.querySelectorAll('input').forEach(input => {
                 input.value = '';
                 input.disabled = input.getAttribute('data-level') !== 'province';
                 if (input._addressSetup) {
@@ -773,11 +877,9 @@ function setupReuseDataListeners() {
                 }
               });
             });
-            
-            const personButtons = subgroupContainer.querySelectorAll('.person-buttons');
-            personButtons.forEach(buttonContainer => {
-              const buttons = buttonContainer.querySelectorAll('.person-btn');
-              buttons.forEach(btn => btn.classList.remove('active'));
+
+            subgroupContainer.querySelectorAll('.person-buttons').forEach(buttonContainer => {
+              buttonContainer.querySelectorAll('.person-btn').forEach(btn => btn.classList.remove('active'));
             });
           }
           if (window.stateManager?.state) {
@@ -790,8 +892,9 @@ function setupReuseDataListeners() {
         }
         return;
       }
+
       const [fileName, sourceGroupKey] = value.split('|');
-      if (!fileName || !sourceGroupKey) { return;}
+      if (!fileName || !sourceGroupKey) return;
       const allData = window.sessionStorageManager.getAllSessionData();
       const rawData = allData?.[sourceGroupKey];
       let actualFileName = fileName;
@@ -801,25 +904,21 @@ function setupReuseDataListeners() {
         actualSourceGroupKey = rawData.sourceGroup;
       }
       const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
-      if (!sourceData) {return;}
+      if (!sourceData) return;
       window.stateManager.addReusedGroup(targetSubgroup);
       window.stateManager.setReusedGroupSource(targetSubgroup, {
         sourceFileName: actualFileName,
         sourceGroupKey: actualSourceGroupKey,
-        sourceData: sourceData
+        sourceData
       });
-      if (!window.subgroupToSavedGroupKeyMap) {window.subgroupToSavedGroupKeyMap = new Map();}
+      if (!window.subgroupToSavedGroupKeyMap) window.subgroupToSavedGroupKeyMap = new Map();
       window.subgroupToSavedGroupKeyMap.set(targetSubgroup, sourceGroupKey);
       fillFormWithMenData(sourceData, targetSuffix);
-    };
-    option._clickHandler = handler;
-    option.addEventListener('click', handler);
+    });
   });
-  const deleteButtons = activeSection.querySelectorAll('.delete-reuse-btn');
-  deleteButtons.forEach(btn => {
-    const oldHandler = btn._clickHandler;
-    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    const handler = async (e) => {
+
+  activeSection.querySelectorAll('.delete-reuse-btn').forEach(btn => {
+    bindClick(btn, async (e) => {
       e.stopPropagation();
       e.preventDefault();
       const fileName = btn.getAttribute('data-file-name');
@@ -827,34 +926,21 @@ function setupReuseDataListeners() {
       const groupData = window.sessionStorageManager?.getMenGroupData?.(fileName, groupKey);
       let displayName = groupKey;
       if (groupData) {
-        if (groupData.Name) {
-          displayName = `${groupData.Name} (${groupKey})`;
-        } else if (groupData.GCN_so) {
-          displayName = `${groupData.GCN_so} (${groupKey})`;
-        } else if (groupData.TDS || groupData.TBD) {
-          displayName = `Thửa ${groupData.TDS || groupData.TBD} (${groupKey})`;
-        }
+        if (groupData.Name) displayName = `${groupData.Name} (${groupKey})`;
+        else if (groupData.GCN_so) displayName = `${groupData.GCN_so} (${groupKey})`;
+        else if (groupData.TDS || groupData.TBD) displayName = `Thửa ${groupData.TDS || groupData.TBD} (${groupKey})`;
       }
-      
-      const confirmed = await window.FormHelpers.confirmAction(
-        `Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`
-      );
+
+      const confirmed = await window.FormHelpers.confirmAction(`Xóa dữ liệu "${displayName}" khỏi danh sách?\n\nHành động này không thể hoàn tác.`);
       if (!confirmed) return;
       if (window.profileManager) {
         const selectedProfileId = window.profileManager.getSelectedProfileId();
         if (selectedProfileId.commune && selectedProfileId.profile) {
           try {
-            const result = await window.profileManager.deleteDataGroup(
-              selectedProfileId.commune,
-              selectedProfileId.profile,
-              groupKey
-            );
-            
+            const result = await window.profileManager.deleteDataGroup(selectedProfileId.commune, selectedProfileId.profile, groupKey);
             if (result.success) {
               showSuccess(`Đã xóa ${displayName}`);
-              if (window.FormHelpers && window.FormHelpers.refreshAllReuseDropdowns) {
-                window.FormHelpers.refreshAllReuseDropdowns();
-              }
+              if (window.FormHelpers?.refreshAllReuseDropdowns) window.FormHelpers.refreshAllReuseDropdowns();
             } else {
               showError(`Không thể xóa: ${result.error || 'Lỗi không xác định'}`);
             }
@@ -864,25 +950,181 @@ function setupReuseDataListeners() {
           }
         }
       }
-    };
-    btn._clickHandler = handler;
-    btn.addEventListener('click', handler);
+    });
   });
 
-  const transferButtons = activeSection.querySelectorAll('.transfer-reuse-btn');
-  transferButtons.forEach(btn => {
-    const oldHandler = btn._clickHandler;
-    if (oldHandler) {btn.removeEventListener('click', oldHandler);}
-    const handler = async (e) => {
+  activeSection.querySelectorAll('.transfer-reuse-btn').forEach(btn => {
+    bindClick(btn, async (e) => {
       e.stopPropagation();
       e.preventDefault();
-      const fileName = btn.getAttribute('data-file-name');
-      const groupKey = btn.getAttribute('data-group-key');
-      await showTransferDataModal(groupKey, fileName);
-    };
+      await showTransferDataModal(btn.getAttribute('data-group-key'), btn.getAttribute('data-file-name'));
+    });
+  });
+
+  getGenericFormState().cleanup = () => bag.dispose();
+}
+
+function setupInlineAddButtonListeners() {
+  const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
+  const bag = createDisposerBag();
+
+  const bindClick = (btn, handler) => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) btn.removeEventListener('click', oldHandler);
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
+    bag.add(() => {
+      try {
+        btn.removeEventListener('click', handler);
+      } catch (error) {
+        console.error('genericFormHandler inline add cleanup error:', error);
+      }
+    });
+  };
+
+  inlineAddButtons.forEach(btn => {
+    bindClick(btn, async () => {
+      const groupKey = btn.dataset.group;
+      const renderParams = window.stateManager.getRenderParams();
+      const renderData = window.stateManager.getRenderDataStructures();
+      if (!renderParams || !renderData) return;
+      const { config } = renderParams;
+      const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
+      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+      if (groupMapping && groupMapping.subgroups) {
+        const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
+        const nextHidden = availableSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+        if (!nextHidden) return;
+        const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
+        window.visibleSubgroups.add(subgroupId);
+        const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
+        const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
+        const groupDiv = sectionDiv?.querySelector('.form-group');
+        if (groupDiv) {
+          groupDiv.appendChild(newSubgroupDiv);
+          btn.style.display = 'none';
+          registerTimer(() => {
+            const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
+            if (removeBtn) {
+              removeBtn.addEventListener('click', async () => {
+                const subgroupIdToRemove = removeBtn.dataset.subgroup;
+                const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
+                const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`);
+                if (!confirmed) return;
+                window.visibleSubgroups.delete(subgroupIdToRemove);
+                groupDiv.removeChild(newSubgroupDiv);
+                const remainingHidden = availableSubgroups.filter(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+                if (remainingHidden.length > 0) {
+                  const visibleSubgroupsInGroup = availableSubgroups.filter(sg => window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+                  if (visibleSubgroupsInGroup.length > 0) {
+                    const lastVisible = visibleSubgroupsInGroup[visibleSubgroupsInGroup.length - 1];
+                    const lastVisibleId = window.PlaceholderHelpers.getSubgroupId(lastVisible);
+                    const lastVisibleSubgroup = window.stateManager.querySelector(`[data-subgroup-id="${lastVisibleId}"]`);
+                    if (lastVisibleSubgroup) {
+                      const addBtn = lastVisibleSubgroup.querySelector('.add-subgroup-btn-inline');
+                      if (addBtn) addBtn.style.display = '';
+                    }
+                  }
+                }
+              });
+            }
+            setupReuseDataListeners();
+            setupInlineAddButtonListeners();
+            if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
+            setupLandTypeSync();
+          }, 50, bag);
+          registerTimer(() => {
+            newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100, bag);
+        }
+      }
+    });
   });
+
+  state.cleanup = () => bag.dispose();
+}
+
+function setupInlineAddButtonListeners() {
+  const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
+  const bag = createDisposerBag();
+
+  const bindClick = (btn, handler) => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) btn.removeEventListener('click', oldHandler);
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
+    bag.add(() => {
+      try {
+        btn.removeEventListener('click', handler);
+      } catch (error) {
+        console.error('genericFormHandler inline add cleanup error:', error);
+      }
+    });
+  };
+
+  inlineAddButtons.forEach(btn => {
+    bindClick(btn, async () => {
+      const groupKey = btn.dataset.group;
+      const renderParams = window.stateManager.getRenderParams();
+      const renderData = window.stateManager.getRenderDataStructures();
+      if (!renderParams || !renderData) return;
+      const { config } = renderParams;
+      const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
+      const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
+      if (groupMapping && groupMapping.subgroups) {
+        const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
+        const nextHidden = availableSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+        if (nextHidden) {
+          const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
+          window.visibleSubgroups.add(subgroupId);
+          const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
+          const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
+          if (sectionDiv) {
+            const groupDiv = sectionDiv.querySelector('.form-group');
+            if (groupDiv) {
+              groupDiv.appendChild(newSubgroupDiv);
+              btn.style.display = 'none';
+              registerTimer(() => {
+                const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
+                if (removeBtn) {
+                  removeBtn.addEventListener('click', async () => {
+                    const subgroupIdToRemove = removeBtn.dataset.subgroup;
+                    const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
+                    const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`);
+                    if (!confirmed) return;
+                    window.visibleSubgroups.delete(subgroupIdToRemove);
+                    groupDiv.removeChild(newSubgroupDiv);
+                    const remainingHidden = availableSubgroups.filter(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+                    if (remainingHidden.length > 0) {
+                      const visibleSubgroupsInGroup = availableSubgroups.filter(sg => window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+                      if (visibleSubgroupsInGroup.length > 0) {
+                        const lastVisible = visibleSubgroupsInGroup[visibleSubgroupsInGroup.length - 1];
+                        const lastVisibleId = window.PlaceholderHelpers.getSubgroupId(lastVisible);
+                        const lastVisibleSubgroup = window.stateManager.querySelector(`[data-subgroup-id="${lastVisibleId}"]`);
+                        if (lastVisibleSubgroup) {
+                          const addBtn = lastVisibleSubgroup.querySelector('.add-subgroup-btn-inline');
+                          if (addBtn) addBtn.style.display = '';
+                        }
+                      }
+                    }
+                  });
+                }
+                setupReuseDataListeners();
+                setupInlineAddButtonListeners();
+                if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
+                setupLandTypeSync();
+              }, 50, bag);
+              registerTimer(() => {
+                newSubgroupDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100, bag);
+            }
+          }
+        }
+      }
+    });
+  });
+
+  state.cleanup = () => bag.dispose();
 }
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');

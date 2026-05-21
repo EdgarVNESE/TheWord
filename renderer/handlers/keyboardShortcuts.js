@@ -1,5 +1,74 @@
 (function() {
-  function setupKeyboardShortcuts() {document.addEventListener('keydown', handleKeyboardShortcut);}
+  const KEYBOARD_SHORTCUTS_STATE_KEY = '__keyboardShortcutsState';
+
+  function getKeyboardShortcutsState() {
+    if (!window[KEYBOARD_SHORTCUTS_STATE_KEY]) {
+      window[KEYBOARD_SHORTCUTS_STATE_KEY] = {
+        cleanup: null,
+      };
+    }
+    return window[KEYBOARD_SHORTCUTS_STATE_KEY];
+  }
+
+  function createDisposerBag() {
+    const disposers = [];
+    return {
+      add(disposer) {
+        if (typeof disposer === 'function') disposers.push(disposer);
+        return disposer;
+      },
+      dispose() {
+        while (disposers.length) {
+          const disposer = disposers.pop();
+          try {
+            disposer();
+          } catch (error) {
+            console.error('keyboardShortcuts cleanup error:', error);
+          }
+        }
+      }
+    };
+  }
+
+  function registerListener(target, type, handler, options, bag) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, handler, options);
+    bag.add(() => {
+      try {
+        target.removeEventListener(type, handler, options);
+      } catch (error) {
+        console.error('keyboardShortcuts removeEventListener error:', error);
+      }
+    });
+  }
+
+  function registerTimeout(handler, delay, bag) {
+    const id = setTimeout(handler, delay);
+    bag.add(() => clearTimeout(id));
+    return id;
+  }
+
+  function setupKeyboardShortcuts() {
+    const state = getKeyboardShortcutsState();
+    if (typeof state.cleanup === 'function') state.cleanup();
+
+    const bag = createDisposerBag();
+    const onKeyDown = handleKeyboardShortcut;
+    registerListener(document, 'keydown', onKeyDown, false, bag);
+
+    state.cleanup = () => {
+      bag.dispose();
+    };
+
+    return state.cleanup;
+  }
+
+  function cleanupKeyboardShortcuts() {
+    const state = getKeyboardShortcutsState();
+    if (typeof state.cleanup === 'function') state.cleanup();
+    state.cleanup = null;
+  }
+
   function handleKeyboardShortcut(event) {
     const activeElement = document.activeElement;
     const isInputField = activeElement && (
@@ -177,10 +246,11 @@
     try {
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
-        setTimeout(() => {
+        registerTimeout(() => {
           const createBtn = document.getElementById('createProfileBtn');
-          if (createBtn) {createBtn.click();}}, 300);
-        } else {
+          if (createBtn) {createBtn.click();}
+        }, 300, createDisposerBag());
+      } else {
         showError('Không thể mở quản lý profile');
       }
     } catch (error) {
@@ -199,5 +269,8 @@
       showError('Lỗi khi chuyển profile');
     }
   }
-  if (typeof window !== 'undefined') {window.setupKeyboardShortcuts = setupKeyboardShortcuts;}
+  if (typeof window !== 'undefined') {
+    window.setupKeyboardShortcuts = setupKeyboardShortcuts;
+    window.cleanupKeyboardShortcuts = cleanupKeyboardShortcuts;
+  }
 })();

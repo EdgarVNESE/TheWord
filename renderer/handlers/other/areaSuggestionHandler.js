@@ -1,45 +1,106 @@
 (function() {
   'use strict';
-  function setupAreaSuggestions() {
-    setupLandTypeToAreaSuggestions();
+
+  const AREA_SUGGESTION_STATE_KEY = '__areaSuggestionHandlerState';
+
+  function getAreaSuggestionState() {
+    if (!window[AREA_SUGGESTION_STATE_KEY]) {
+      window[AREA_SUGGESTION_STATE_KEY] = {
+        cleanup: null,
+      };
+    }
+    return window[AREA_SUGGESTION_STATE_KEY];
   }
 
+  function createDisposerBag() {
+    const disposers = [];
+    return {
+      add(disposer) {
+        if (typeof disposer === 'function') disposers.push(disposer);
+        return disposer;
+      },
+      dispose() {
+        while (disposers.length) {
+          const disposer = disposers.pop();
+          try {
+            disposer();
+          } catch (error) {
+            console.error('areaSuggestionHandler cleanup error:', error);
+          }
+        }
+      }
+    };
+  }
 
+  function registerListener(target, type, handler, options, bag) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, handler, options);
+    bag.add(() => {
+      try {
+        target.removeEventListener(type, handler, options);
+      } catch (error) {
+        console.error('areaSuggestionHandler removeEventListener error:', error);
+      }
+    });
+  }
 
-  function setupLandTypeToAreaSuggestions() {
-    document.addEventListener('focus', (e) => {
+  function registerTimeout(handler, delay, bag) {
+    const id = setTimeout(handler, delay);
+    bag.add(() => clearTimeout(id));
+    return id;
+  }
+
+  function registerObserver(observer, bag) {
+    if (!observer || typeof observer.disconnect !== 'function') return observer;
+    bag.add(() => {
+      try {
+        observer.disconnect();
+      } catch (error) {
+        console.error('areaSuggestionHandler observer cleanup error:', error);
+      }
+    });
+    return observer;
+  }
+
+  function setupAreaSuggestions(bag) {
+    setupLandTypeToAreaSuggestions(bag);
+  }
+
+  function setupLandTypeToAreaSuggestions(bag) {
+    const onFocus = (e) => {
       const target = e.target;
       if (!target) return;
-      
+
       const ph = target.getAttribute('data-ph');
       if (!ph) return;
       const dataType = target.getAttribute('data-type');
       if (dataType !== 'land_type_size' && dataType !== 'land_type_detail') return;
       let sourceAreaPh = null;
-    
+
       if (ph === 'MDSD_dat_C_S' || ph === 'MDSD_dat_C_D') {
         sourceAreaPh = 'DTich_dat_c';
       } else if (ph === 'MDSD_dat_S' || ph === 'MDSD_dat_D') {
         sourceAreaPh = 'S';
-      } 
-      else if (ph.match(/^MDSD_dat_C_[SD]\d+$/)) {
+      } else if (ph.match(/^MDSD_dat_C_[SD]\d+$/)) {
         const suffix = ph.replace(/^MDSD_dat_C_[SD]/, '');
         sourceAreaPh = `DTich_dat_c${suffix}`;
       } else if (ph.match(/^MDSD_dat_[SD]\d+$/)) {
         const suffix = ph.replace(/^MDSD_dat_[SD]/, '');
         sourceAreaPh = `S${suffix}`;
       }
-      
+
       if (!sourceAreaPh) return;
       const sourceAreaInput = document.querySelector(`[data-ph="${sourceAreaPh}"]`);
       if (!sourceAreaInput) return;
       const areaValue = sourceAreaInput.value.trim();
       if (!areaValue) return;
-      showAreaSuggestionTooltip(target, areaValue, sourceAreaPh);
-    }, true);
+      showAreaSuggestionTooltip(target, areaValue, sourceAreaPh, bag);
+    };
+
+    registerListener(document, 'focus', onFocus, true, bag);
   }
 
-  function showAreaSuggestionTooltip(targetElement, areaValue, sourcePh) {
+  function showAreaSuggestionTooltip(targetElement, areaValue, sourcePh, bag) {
     removeAreaSuggestionTooltip();
     const tooltip = document.createElement('div');
     tooltip.className = 'area-suggestion-tooltip';
@@ -51,7 +112,7 @@
         <button class="area-suggestion-close-btn" type="button">×</button>
       </div>
     `;
-    
+
     tooltip.style.cssText = `
       position: absolute;
       background: #fff;
@@ -63,28 +124,54 @@
       font-size: 13px;
       white-space: nowrap;
     `;
-    
+
     document.body.appendChild(tooltip);
     const rect = targetElement.getBoundingClientRect();
     tooltip.style.top = `${rect.bottom + window.scrollY + 5}px`;
     tooltip.style.left = `${rect.left + window.scrollX}px`;
     const applyBtn = tooltip.querySelector('.area-suggestion-apply-btn');
-    applyBtn.addEventListener('click', () => {
+    const closeBtn = tooltip.querySelector('.area-suggestion-close-btn');
+
+    const onApply = () => {
       applyAreaSuggestion(targetElement, areaValue);
       removeAreaSuggestionTooltip();
-    });
-    
-    const closeBtn = tooltip.querySelector('.area-suggestion-close-btn');
-    closeBtn.addEventListener('click', () => {removeAreaSuggestionTooltip();});
-    setTimeout(() => {document.addEventListener('click', handleOutsideClick);}, 100);
-    
-    function handleOutsideClick(e) {
+    };
+
+    const onClose = () => {
+      removeAreaSuggestionTooltip();
+    };
+
+    applyBtn.addEventListener('click', onApply, { once: true });
+    closeBtn.addEventListener('click', onClose, { once: true });
+    if (bag) {
+      bag.add(() => {
+        try {
+          applyBtn.removeEventListener('click', onApply);
+          closeBtn.removeEventListener('click', onClose);
+        } catch (error) {
+          console.error('areaSuggestionHandler tooltip cleanup error:', error);
+        }
+      });
+    }
+
+    const handleOutsideClick = (e) => {
       if (!tooltip.contains(e.target) && e.target !== targetElement) {
         removeAreaSuggestionTooltip();
         document.removeEventListener('click', handleOutsideClick);
       }
-    }
+    };
+
+    const onOutsideClickTimer = registerTimeout(() => {
+      document.addEventListener('click', handleOutsideClick);
+      if (bag) {
+        bag.add(() => document.removeEventListener('click', handleOutsideClick));
+      }
+    }, 100, bag);
+
     targetElement.dataset.hasAreaTooltip = 'true';
+    if (bag) {
+      bag.add(() => clearTimeout(onOutsideClickTimer));
+    }
   }
 
   function removeAreaSuggestionTooltip() {
@@ -117,8 +204,8 @@
     }
   }
 
-  function setupAutoFillRemainingArea() {
-    document.addEventListener('input', (e) => {
+  function setupAutoFillRemainingArea(bag) {
+    const onInput = (e) => {
       const target = e.target;
       if (!target) return;
       const ph = target.getAttribute('data-ph');
@@ -126,10 +213,12 @@
       const dataType = target.getAttribute('data-type');
       if (dataType !== 'land_type_size' && dataType !== 'land_type_detail') return;
       clearTimeout(target._areaUpdateTimeout);
-      target._areaUpdateTimeout = setTimeout(() => {updateAreaFromLandType(target, ph, dataType);}, 500);
-    });
-    
-    document.addEventListener('change', (e) => {
+      target._areaUpdateTimeout = registerTimeout(() => {
+        updateAreaFromLandType(target, ph, dataType);
+      }, 500, bag);
+    };
+
+    const onChange = (e) => {
       const target = e.target;
       if (!target) return;
       const ph = target.getAttribute('data-ph');
@@ -138,7 +227,10 @@
       if (dataType !== 'land_type_size' && dataType !== 'land_type_detail') return;
       clearTimeout(target._areaUpdateTimeout);
       updateAreaFromLandType(target, ph, dataType);
-    });
+    };
+
+    registerListener(document, 'input', onInput, false, bag);
+    registerListener(document, 'change', onChange, false, bag);
   }
   
   function updateAreaFromLandType(target, ph, dataType) {
@@ -163,8 +255,7 @@
       targetAreaPh = 'DTich_dat_c';
     } else if (ph === 'MDSD_dat_S' || ph === 'MDSD_dat_D') {
       targetAreaPh = 'S';
-    } 
-    else if (ph.match(/^MDSD_dat_C_[SD]\d+$/)) {
+    } else if (ph.match(/^MDSD_dat_C_[SD]\d+$/)) {
       const suffix = ph.replace(/^MDSD_dat_C_[SD]/, '');
       targetAreaPh = `DTich_dat_c${suffix}`;
     } else if (ph.match(/^MDSD_dat_[SD]\d+$/)) {
@@ -179,7 +270,6 @@
     const oldValueNum = oldValue ? parseFloat(oldValue) : 0;
     const newValue = totalArea.toString();
     
-    // Always update if values are different
     if (oldValue !== newValue) {
       targetAreaInput.value = newValue;
       targetAreaInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -193,40 +283,71 @@
   }
 
   function init() {
-    setupAreaSuggestions();
-    setupAutoFillRemainingArea();
+    const state = getAreaSuggestionState();
+    if (typeof state.cleanup === 'function') state.cleanup();
+
+    const bag = createDisposerBag();
+    setupAreaSuggestions(bag);
+    setupAutoFillRemainingArea(bag);
+
     const observer = new MutationObserver((mutations) => {
+      let shouldRebind = false;
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === 1) {
             if (node.tagName === 'INPUT') {
               const dataType = node.getAttribute('data-type');
               if (dataType === 'compass' || dataType === 'land_type_size' || dataType === 'land_type_detail') {
-                setupAreaSuggestions();
+                shouldRebind = true;
               }
             }
             if (node.querySelectorAll) {
               const compassInputs = node.querySelectorAll('input[data-type="compass"]');
               const landTypeInputs = node.querySelectorAll('input[data-type="land_type_size"], input[data-type="land_type_detail"]');
               if (compassInputs.length > 0 || landTypeInputs.length > 0) {
-                setupAreaSuggestions();
+                shouldRebind = true;
               }
             }
           }
         });
       });
+      if (shouldRebind) {
+        registerTimeout(() => setupAreaSuggestions(bag), 0, bag);
+      }
     });
-    
-    observer.observe(document.body, { childList: true, subtree: true });
+    registerObserver(observer, bag).observe(document.body, { childList: true, subtree: true });
+
+    state.cleanup = () => {
+      bag.dispose();
+      removeAreaSuggestionTooltip();
+      document.querySelectorAll('[data-type="land_type_size"], [data-type="land_type_detail"]').forEach(input => {
+        if (input && input._areaUpdateTimeout) {
+          clearTimeout(input._areaUpdateTimeout);
+          delete input._areaUpdateTimeout;
+        }
+      });
+    };
+
+    return state.cleanup;
   }
 
   if (typeof window !== 'undefined') {
-    window.AreaSuggestionHandler = {init, setupAreaSuggestions, setupAutoFillRemainingArea, showAreaSuggestionTooltip,
-      removeAreaSuggestionTooltip, applyAreaSuggestion
+    window.AreaSuggestionHandler = {
+      init,
+      setupAreaSuggestions,
+      setupAutoFillRemainingArea,
+      showAreaSuggestionTooltip,
+      removeAreaSuggestionTooltip,
+      applyAreaSuggestion,
+      cleanupAreaSuggestionHandler() {
+        const state = getAreaSuggestionState();
+        if (typeof state.cleanup === 'function') state.cleanup();
+        state.cleanup = null;
+      }
     };
     
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
+      document.addEventListener('DOMContentLoaded', init, { once: true });
     } else {
       init();
     }

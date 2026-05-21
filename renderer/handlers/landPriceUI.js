@@ -8,7 +8,69 @@ class LandPriceUI {
     this.currentPage = 1;
     this.itemsPerPage = 10;
     this.XLSX = null;
+    this.modalCleanup = null;
+    this.formCleanup = null;
+    this.dropdownCleanup = null;
     this.loadXLSX();
+  }
+
+  createDisposerBag() {
+    const disposers = [];
+    return {
+      add(disposer) {
+        if (typeof disposer === 'function') disposers.push(disposer);
+        return disposer;
+      },
+      dispose() {
+        while (disposers.length) {
+          const disposer = disposers.pop();
+          try {
+            disposer();
+          } catch (error) {
+            console.error('LandPriceUI cleanup error:', error);
+          }
+        }
+      }
+    };
+  }
+
+  registerListener(target, type, handler, options, bag) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, handler, options);
+    bag.add(() => {
+      try {
+        target.removeEventListener(type, handler, options);
+      } catch (error) {
+        console.error('LandPriceUI removeEventListener error:', error);
+      }
+    });
+  }
+
+  registerTimeout(handler, delay, bag) {
+    const id = setTimeout(handler, delay);
+    bag.add(() => clearTimeout(id));
+    return id;
+  }
+
+  cleanupModalState() {
+    if (typeof this.dropdownCleanup === 'function') {
+      this.dropdownCleanup();
+    }
+    this.dropdownCleanup = null;
+
+    if (typeof this.formCleanup === 'function') {
+      this.formCleanup();
+    }
+    this.formCleanup = null;
+
+    if (typeof this.modalCleanup === 'function') {
+      this.modalCleanup();
+    }
+    this.modalCleanup = null;
+
+    document.querySelectorAll('#landPriceModal .searchable-dropdown').forEach(dropdown => {
+      dropdown.style.display = 'none';
+    });
   }
 
   getLandPriceDescription(lp) {
@@ -98,6 +160,7 @@ class LandPriceUI {
   }
 
   render() {
+    this.cleanupModalState();
     let modal = document.getElementById('landPriceModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -198,6 +261,7 @@ class LandPriceUI {
   }
 
   setupSearchableDropdown() {
+    const bag = this.createDisposerBag();
     const searchInput = document.getElementById('landTypeSearchInput');
     const dropdown = document.getElementById('landTypeDropdown');
     const hiddenInput = document.getElementById('landTypeFilter');
@@ -205,13 +269,13 @@ class LandPriceUI {
     if (!searchInput || !dropdown) return;
     let isFirstInput = true;
 
-    searchInput.addEventListener('focus', () => {
+    const onFocus = () => {
       dropdown.style.display = 'block';
       this.filterDropdownItems('');
       isFirstInput = true;
-    });
+    };
 
-    searchInput.addEventListener('input', (e) => {
+    const onInput = (e) => {
       if (isFirstInput) {
         searchInput.value = e.data || ''; hiddenInput.value = ''; isFirstInput = false;
       }
@@ -219,9 +283,9 @@ class LandPriceUI {
       const searchTerm = e.target.value.toLowerCase();
       this.filterDropdownItems(searchTerm);
       dropdown.style.display = 'block';
-    });
+    };
 
-    dropdown.addEventListener('click', (e) => {
+    const onDropdownClick = (e) => {
       const item = e.target.closest('.dropdown-item');
       if (item) {
         const value = item.dataset.value;
@@ -231,11 +295,18 @@ class LandPriceUI {
         dropdown.style.display = 'none';
         this.handleLandTypeChange();
       }
-    });
+    };
 
-    document.addEventListener('click', (e) => {
+    const onDocumentClick = (e) => {
       if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) { dropdown.style.display = 'none';}
-    });
+    };
+
+    this.registerListener(searchInput, 'focus', onFocus, false, bag);
+    this.registerListener(searchInput, 'input', onInput, false, bag);
+    this.registerListener(dropdown, 'click', onDropdownClick, false, bag);
+    this.registerListener(document, 'click', onDocumentClick, false, bag);
+
+    this.dropdownCleanup = () => bag.dispose();
   }
 
   filterDropdownItems(searchTerm) {
@@ -596,10 +667,11 @@ class LandPriceUI {
     formModal.innerHTML = formHTML;
     formModal.style.display = 'flex';
 
+    const bag = this.createDisposerBag();
     const communeSelect = formModal.querySelector('select[name="commune"]');
     const newCommuneInput = formModal.querySelector('#newCommuneInput');
     if (communeSelect && newCommuneInput) {
-      communeSelect.addEventListener('change', (e) => {
+      this.registerListener(communeSelect, 'change', (e) => {
         if (e.target.value === '__new__') {
           newCommuneInput.style.display = 'block';
           newCommuneInput.required = true;
@@ -608,14 +680,16 @@ class LandPriceUI {
           newCommuneInput.required = false;
           newCommuneInput.value = '';
         }
-      });
+      }, false, bag);
     }
 
     const form = document.getElementById('landPriceForm');
-    form.addEventListener('submit', (e) => {
+    this.registerListener(form, 'submit', (e) => {
       e.preventDefault();
       this.handleSubmit(form);
-    });
+    }, false, bag);
+
+    this.formCleanup = () => bag.dispose();
   }
 
   async handleSubmit(form) {
@@ -728,17 +802,23 @@ class LandPriceUI {
   closeForm() {
     const formModal = document.getElementById('landPriceFormModal');
     if (formModal) {formModal.style.display = 'none';}
+    this.formCleanup?.();
+    this.formCleanup = null;
     this.currentEditId = null;
   }
 
   hide() {
+    this.cleanupModalState();
     const modal = document.getElementById('landPriceModal');
     if (modal) {modal.style.display = 'none';}
   }
 
   close() {
+    this.cleanupModalState();
     const modal = document.getElementById('landPriceModal');
     if (modal) {modal.style.display = 'none';}
+    const formModal = document.getElementById('landPriceFormModal');
+    if (formModal) {formModal.style.display = 'none';}
     this.searchKeyword = '';
     this.filterLandType = '';
     this.filterCommune = '';

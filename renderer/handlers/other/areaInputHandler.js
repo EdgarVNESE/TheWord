@@ -1,44 +1,106 @@
 (function() {
-  function setupAreaInput(input) {
+  const AREA_INPUT_STATE_KEY = '__areaInputHandlerState';
+
+  function getAreaInputState() {
+    if (!window[AREA_INPUT_STATE_KEY]) {
+      window[AREA_INPUT_STATE_KEY] = {
+        cleanup: null,
+      };
+    }
+    return window[AREA_INPUT_STATE_KEY];
+  }
+
+  function createDisposerBag() {
+    const disposers = [];
+    return {
+      add(disposer) {
+        if (typeof disposer === 'function') disposers.push(disposer);
+        return disposer;
+      },
+      dispose() {
+        while (disposers.length) {
+          const disposer = disposers.pop();
+          try {
+            disposer();
+          } catch (error) {
+            console.error('areaInputHandler cleanup error:', error);
+          }
+        }
+      }
+    };
+  }
+
+  function registerListener(target, type, handler, options, bag) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, handler, options);
+    bag.add(() => {
+      try {
+        target.removeEventListener(type, handler, options);
+      } catch (error) {
+        console.error('areaInputHandler removeEventListener error:', error);
+      }
+    });
+  }
+
+  function registerTimeout(handler, delay, bag) {
+    const id = setTimeout(handler, delay);
+    bag.add(() => clearTimeout(id));
+    return id;
+  }
+
+  function registerObserver(observer, bag) {
+    if (!observer || typeof observer.disconnect !== 'function') return observer;
+    bag.add(() => {
+      try {
+        observer.disconnect();
+      } catch (error) {
+        console.error('areaInputHandler observer cleanup error:', error);
+      }
+    });
+    return observer;
+  }
+
+  function setupAreaInput(input, bag) {
     const container = input.closest('.area-input-container');
     if (!container) return;
     const dropdown = container.querySelector('.area-suggestions-dropdown');
     if (!dropdown) return;
+
     let programmaticChange = false;
     const ph = input.getAttribute('data-ph');
     const suffix = window.OtherHelpers.SuffixHelpers.extractNumericSuffix(ph);
-    
+
     loadValueFromSession(input);
-    
-    input.addEventListener('change', (e) => {
+
+    const onChange = (e) => {
       if (!e.isTrusted) {
         programmaticChange = true;
-        setTimeout(() => {programmaticChange = false;}, 500);
+        registerTimeout(() => { programmaticChange = false; }, 500, bag);
       }
-    });
-   
-    input.addEventListener('focus', () => {
-      if (programmaticChange) {return;}
+    };
+
+    const onFocus = () => {
+      if (programmaticChange) return;
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       dropdown.style.display = 'block';
-    });
-    
-    input.addEventListener('click', (e) => {
+    };
+
+    const onClick = (e) => {
       e.stopPropagation();
       programmaticChange = false;
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
       dropdown.style.display = 'block';
-    });
-    
-    document.addEventListener('click', (e) => {
+    };
+
+    const onDocumentClick = (e) => {
       if (!container.contains(e.target)) {
         dropdown.style.display = 'none';
       }
-    });
-    
-    input.addEventListener('input', (e) => {
+    };
+
+    const onInput = (e) => {
       if (!e.isTrusted) return;
       const value = e.target.value.trim();
       if (value) {
@@ -47,12 +109,29 @@
         renderSuggestions(dropdown, filtered, input);
         dropdown.style.display = 'block';
       }
-    });
-    
-    window.OtherHelpers.DropdownNavigator.setup(input, dropdown, (value) => {
-      input.value = value;
-      window.OtherHelpers.EventHelpers.dispatchInputChange(input);
-    }, '.area-suggestion-item');
+    };
+
+    registerListener(input, 'change', onChange, false, bag);
+    registerListener(input, 'focus', onFocus, false, bag);
+    registerListener(input, 'click', onClick, false, bag);
+    registerListener(document, 'click', onDocumentClick, false, bag);
+    registerListener(input, 'input', onInput, false, bag);
+
+    if (window.OtherHelpers.DropdownNavigator && typeof window.OtherHelpers.DropdownNavigator.setup === 'function') {
+      const navigatorCleanup = window.OtherHelpers.DropdownNavigator.setup(input, dropdown, (value) => {
+        input.value = value;
+        window.OtherHelpers.EventHelpers.dispatchInputChange(input);
+      }, '.area-suggestion-item');
+      if (typeof navigatorCleanup === 'function') {
+        bag.add(() => {
+          try {
+            navigatorCleanup();
+          } catch (error) {
+            console.error('areaInputHandler dropdown navigator cleanup error:', error);
+          }
+        });
+      }
+    }
   }
   
   function loadValueFromSession(input) {return;}
@@ -204,8 +283,65 @@
   }
   
   function initAreaInputs() {
+    const state = getAreaInputState();
+    if (typeof state.cleanup === 'function') state.cleanup();
+
+    const bag = createDisposerBag();
     const areaInputs = document.querySelectorAll('[data-type="area-input"]');
-    areaInputs.forEach(input => {setupAreaInput(input);});
+    areaInputs.forEach(input => { setupAreaInput(input, bag); });
+
+    const onFormRendered = () => initAreaInputs();
+    const onSubgroupAdded = () => initAreaInputs();
+    const onDataFilled = () => refreshAreaInputSuggestions();
+    const onDocumentInput = (e) => {
+      const target = e.target;
+      if (target && target.hasAttribute && target.hasAttribute('data-ph')) {
+        const ph = target.getAttribute('data-ph');
+        if (ph && (ph.includes('MDSD_dat_S') || ph.includes('MDSD_dat_D') || ph.match(/^MDSD_dat\d*$/))) {
+          registerTimeout(refreshAreaInputSuggestions, 100, bag);
+        }
+      }
+    };
+
+    registerListener(window, 'form-rendered', onFormRendered, false, bag);
+    registerListener(window, 'subgroup-added', onSubgroupAdded, false, bag);
+    registerListener(window, 'data-filled', onDataFilled, false, bag);
+    registerListener(document, 'input', onDocumentInput, false, bag);
+
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      const observer = new MutationObserver((mutations) => {
+        let hasNewAreaInputs = false;
+        mutations.forEach((mutation) => {
+          mutation.addedNodes.forEach((node) => {
+            if (node.nodeType === 1) {
+              if (node.getAttribute && node.getAttribute('data-type') === 'area-input') {hasNewAreaInputs = true;}
+              if (node.querySelectorAll) {
+                const areaInputs = node.querySelectorAll('[data-type="area-input"]');
+                if (areaInputs.length > 0) {hasNewAreaInputs = true;}
+              }
+            }
+          });
+        });
+        if (hasNewAreaInputs) {registerTimeout(initAreaInputs, 100, bag);}
+      });
+      registerObserver(observer, bag).observe(document.body, { childList: true, subtree: true });
+    }
+
+    state.cleanup = () => {
+      bag.dispose();
+      const dropdowns = document.querySelectorAll('.area-suggestions-dropdown');
+      dropdowns.forEach(dropdown => {
+        dropdown.style.display = 'none';
+      });
+      document.querySelectorAll('[data-type="area-input"]').forEach(input => {
+        if (input && input._areaUpdateTimeout) {
+          clearTimeout(input._areaUpdateTimeout);
+          delete input._areaUpdateTimeout;
+        }
+      });
+    };
+
+    return state.cleanup;
   }
   
   function refreshAreaInputSuggestions() {
@@ -226,42 +362,16 @@
     window.setupAreaInput = setupAreaInput;
     window.initAreaInputs = initAreaInputs;
     window.refreshAreaInputSuggestions = refreshAreaInputSuggestions;
-    window.addEventListener('form-rendered', () => {initAreaInputs();});
-    window.addEventListener('subgroup-added', () => {initAreaInputs();});
-    window.addEventListener('data-filled', refreshAreaInputSuggestions);
-    document.addEventListener('input', (e) => {
-      const target = e.target;
-      if (target && target.hasAttribute && target.hasAttribute('data-ph')) {
-        const ph = target.getAttribute('data-ph');
-        if (ph && (ph.includes('MDSD_dat_S') || ph.includes('MDSD_dat_D') || ph.match(/^MDSD_dat\d*$/))) {
-          setTimeout(refreshAreaInputSuggestions, 100);
-        }
-      }
-    });
+    window.cleanupAreaInputs = function() {
+      const state = getAreaInputState();
+      if (typeof state.cleanup === 'function') state.cleanup();
+      state.cleanup = null;
+    };
   }
   
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAreaInputs);
+    document.addEventListener('DOMContentLoaded', initAreaInputs, { once: true });
   } else {
     initAreaInputs();
-  }
-  
-  if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver((mutations) => {
-      let hasNewAreaInputs = false;
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType === 1) {
-            if (node.getAttribute && node.getAttribute('data-type') === 'area-input') {hasNewAreaInputs = true;}
-            if (node.querySelectorAll) {
-              const areaInputs = node.querySelectorAll('[data-type="area-input"]');
-              if (areaInputs.length > 0) {hasNewAreaInputs = true;}
-            }
-          }
-        });
-      });
-      if (hasNewAreaInputs) {setTimeout(initAreaInputs, 100);}
-    });
-    observer.observe(document.body, {childList: true,subtree: true});
   }
 })();
