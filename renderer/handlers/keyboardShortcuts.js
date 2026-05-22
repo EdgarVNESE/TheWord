@@ -126,7 +126,7 @@
     }
   }
 
-  function handleSaveData() {
+  async function handleSaveData() {
     try {
       if (!window.mainAppInstance || !window.mainAppInstance.selectedFile) {
         showWarning('Vui lòng chọn file trước khi lưu dữ liệu');
@@ -189,7 +189,7 @@
         const config = renderParams?.config;
         const reusedGroups = window.stateManager?.getReusedGroups?.();
         const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-        const saved = window.sessionStorageManager.saveFormData(window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
+        const saved = await window.sessionStorageManager.saveFormData(window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
         if (saved) {
           showSuccess(`Đã lưu ${Object.keys(filteredData).length} trường dữ liệu`);
         } else {

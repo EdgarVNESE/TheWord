@@ -1462,13 +1462,6 @@ function collectGenericFormData() {
   }
   
   window.LandTypeProcessor.processLandTypeFields(data);
-  const ndbdToHdbdMap = {
-    "Nhận chuyển nhượng quyền sử dụng đất": "Hợp đồng chuyển nhượng quyền sử dụng đất",
-    "Nhận tặng cho quyền sử dụng đất": "Hợp đồng tặng cho quyền sử dụng đất",
-    "Nhận thừa kế quyền sử dụng đất": "Hợp đồng thừa kế quyền sử dụng đất",
-    "Nhận cấp đổi giấy chứng nhận quyền sử dụng đất": "Giấy chứng nhận quyền sử dụng đất"
-  };
-  if (data.NDBD && ndbdToHdbdMap[data.NDBD]) {data.HDBD = ndbdToHdbdMap[data.NDBD];}
   
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
@@ -1556,7 +1549,7 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
     if (!confirmed) return;
     const targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
     targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
-    const targetSuccess = window.profileManager?.saveToProfile?.(targetCommune, targetProfile, targetProfileData);
+    const targetSuccess = await window.profileManager?.saveToProfile?.(targetCommune, targetProfile, targetProfileData);
     
     if (!targetSuccess) {
       showError('Không thể chuyển dữ liệu sang hồ sơ đích');
@@ -1579,7 +1572,7 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
     }
 
     delete currentData[groupKey];
-    const sourceSuccess = window.profileManager?.saveToProfile?.(
+    const sourceSuccess = await window.profileManager?.saveToProfile?.(
       currentProfile.commune, 
       currentProfile.profile, 
       currentData

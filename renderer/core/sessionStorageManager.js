@@ -504,7 +504,7 @@
     return { sourceData, sourceGroupKey, sourceFileName };
   }
 
-  function applyReusedGroupUpdate({ reusedKey, groupKey, sourceContext, allDataGroups, dataGroups, processedGroups, currentProfileId }) {
+  async function applyReusedGroupUpdate({ reusedKey, groupKey, sourceContext, allDataGroups, dataGroups, processedGroups, currentProfileId }) {
     const { sourceData, sourceGroupKey, sourceFileName } = sourceContext;
     const isSameProfile = !sourceFileName || sourceFileName === `${currentProfileId?.commune}/${currentProfileId?.profile}`;
     const newData = dataGroups[groupKey];
@@ -557,7 +557,7 @@
         Object.keys(newData).forEach(key => { targetProfileData[sourceGroupKey][key] = newData[key]; });
         updateHTSDFields(groupKey, targetProfileData[sourceGroupKey]);
         syncLandTypes(targetProfileData[sourceGroupKey], Object.keys(newData), oldSessionData, true);
-        window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
+        await window.profileManager?.saveToProfile?.(commune, profile, targetProfileData);
       }
 
       const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
@@ -581,15 +581,35 @@
   function applyRemainingGroupUpdate(groupKey, newData, allDataGroups, dataGroups, processedGroups) {
     const persistedGroupKey = window.subgroupToSavedGroupKeyMap?.get?.(groupKey) || groupKey;
     if (persistedGroupKey !== groupKey && allDataGroups[persistedGroupKey]) {
+      const existingData = allDataGroups[persistedGroupKey];
+      const currentGroupType = getGroupTypeFromKey(groupKey);
+      
+      if (currentGroupType && !isSameEntity(existingData, newData, currentGroupType)) {
+        const versionedKey = generateVersionedKey(groupKey, allDataGroups);
+        allDataGroups[versionedKey] = newData;
+        updateHTSDFields(groupKey, allDataGroups[versionedKey]);
+        syncLandTypes(allDataGroups[versionedKey], Object.keys(newData), null, true);
+        window.subgroupToSavedGroupKeyMap.set(groupKey, versionedKey);
+        delete dataGroups[groupKey];
+        processedGroups.add(groupKey);
+        return true;
+      }
+      
       const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[persistedGroupKey]));
       const mergedData = { ...allDataGroups[persistedGroupKey] };
+      
       Object.keys(newData).forEach(key => {
+        const newValue = newData[key];
+        
         if (key.startsWith('MDSD_dat')) {
-          mergedData[key] = newData[key];
+          mergedData[key] = newValue;
+        } else if (newValue !== undefined && newValue !== null && newValue !== '') {
+          mergedData[key] = newValue;
         } else if (!(key in mergedData)) {
-          mergedData[key] = newData[key];
+          mergedData[key] = newValue;
         }
       });
+      
       allDataGroups[persistedGroupKey] = mergedData;
       updateHTSDFields(persistedGroupKey, allDataGroups[persistedGroupKey]);
       syncLandTypes(allDataGroups[persistedGroupKey], Object.keys(newData), oldSessionData, true);
@@ -627,12 +647,23 @@
     for (const [existingGroupKey, existingGroupData] of scopedEntries) {
       const existingType = getGroupType(existingGroupKey);
       if (currentType !== existingType) continue;
+      
       const currentGroupType = getGroupTypeFromKey(groupKey);
       if (currentGroupType) {
         const sameEntity = isSameEntity(existingGroupData, newData, currentGroupType);
         if (sameEntity) {
           const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
-          Object.keys(newData).forEach(key => { existingGroupData[key] = newData[key]; });
+          
+          Object.keys(newData).forEach(key => { 
+            const newValue = newData[key];
+            
+            if (newValue !== undefined && newValue !== null && newValue !== '') {
+              existingGroupData[key] = newValue;
+            } else if (!(key in existingGroupData)) {
+              existingGroupData[key] = newValue;
+            }
+          });
+          
           updateHTSDFields(groupKey, existingGroupData);
           syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData, true);
           foundMatch = true;
@@ -644,7 +675,17 @@
       const comparisonResult = compareData(existingGroupData, newData, true);
       if (comparisonResult === 'IDENTICAL' || comparisonResult === 'ONLY_ADDITIONS') {
         const oldSessionData = JSON.parse(JSON.stringify(existingGroupData));
-        Object.keys(newData).forEach(key => { existingGroupData[key] = newData[key]; });
+        
+        Object.keys(newData).forEach(key => { 
+          const newValue = newData[key];
+          
+          if (newValue !== undefined && newValue !== null && newValue !== '') {
+            existingGroupData[key] = newValue;
+          } else if (!(key in existingGroupData)) {
+            existingGroupData[key] = newValue;
+          }
+        });
+        
         updateHTSDFields(groupKey, existingGroupData);
         syncLandTypes(existingGroupData, Object.keys(newData), oldSessionData, true);
         foundMatch = true;
@@ -716,12 +757,13 @@
     return { actuallyReusedLocalStorageGroups, allSubgroupsToExclude };
   }
 
-  function persistCurrentProfileData(allDataGroups, currentProfileId) {
+  async function persistCurrentProfileData(allDataGroups, currentProfileId) {
     if (!window.profileManager || !currentProfileId) return false;
     const selectedId = window.profileManager.getSelectedProfileId();
     if (!selectedId?.commune || !selectedId?.profile) return false;
 
-    window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
+    await window.profileManager.saveToProfile(selectedId.commune, selectedId.profile, allDataGroups);
+    
     if (window.profileManager.updateLastUsed) {
       window.profileManager.updateLastUsed(selectedId.commune, selectedId.profile);
     }
@@ -731,7 +773,6 @@
       window.ipcRenderer?.invoke("optimize-word-file-mapping-ids")
         .then(result => {
           if (result?.success && result?.count > 0) {
-            console.log(`✅ ${result.message}`);
           }
         })
         .catch(err => console.error('❌ Error optimizing word file mapping IDs:', err));
@@ -740,45 +781,52 @@
     return true;
   }
 
-  function saveFormData(fileName, formData, reusedGroups, reusedGroupSources, config) {
+  async function saveFormData(fileName, formData, reusedGroups, reusedGroupSources, config) {
     try {
       const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
       const filteredFormData = buildNormalizedFormData(formData, phMapping, config);
+      
       const allDataGroups = getAllSessionData();
+      
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
+      
       const { actuallyReusedLocalStorageGroups, allSubgroupsToExclude } = buildReusedGroupExclusions(reusedGroups, config);
       allSubgroupsToExclude.forEach(subgroupId => { if (dataGroups[subgroupId]) { delete dataGroups[subgroupId]; } });
       actuallyReusedLocalStorageGroups.forEach(groupId => { if (dataGroups[groupId]) { delete dataGroups[groupId]; } });
+      
       const currentProfileId = window.profileManager?.getSelectedProfileId?.();
       const processedGroups = new Set();
+      
       if (reusedGroups && reusedGroups.size > 0) {
-        reusedGroups.forEach((reusedKey) => {
+        for (const reusedKey of reusedGroups) {
           const isFromLocalStorage = reusedKey.startsWith("localStorage:");
           if (isFromLocalStorage) {
             const groupKey = reusedKey.replace("localStorage:", "");
             if (dataGroups[groupKey]) { delete dataGroups[groupKey]; }
             processedGroups.add(groupKey);
-            return;
+            continue;
           }
 
           const groupKey = reusedKey;
           const sourceContext = resolveSourceContext(reusedKey, reusedGroupSources, allDataGroups, currentProfileId);
           if (!sourceContext) {
             processedGroups.add(groupKey);
-            return;
+            continue;
           }
-          applyReusedGroupUpdate({ reusedKey, groupKey, sourceContext, allDataGroups, dataGroups, processedGroups, currentProfileId });
-        });
+          await applyReusedGroupUpdate({ reusedKey, groupKey, sourceContext, allDataGroups, dataGroups, processedGroups, currentProfileId });
+        }
       }
-
+      
       for (const groupKey of Object.keys(dataGroups)) {
         if (processedGroups.has(groupKey)) continue;
         const newData = dataGroups[groupKey];
         applyRemainingGroupUpdate(groupKey, newData, allDataGroups, dataGroups, processedGroups);
       }
 
-      return persistCurrentProfileData(allDataGroups, currentProfileId);
+      const result = await persistCurrentProfileData(allDataGroups, currentProfileId);
+      return result;
     } catch (err) {
+      console.error('❌ saveFormData error:', err);
       return false;
     }
   }
@@ -903,11 +951,11 @@
     return null;
   }
 
-  function clearAllSessionData() {
+  async function clearAllSessionData() {
     if (window.profileManager) {
       const selectedProfileId = window.profileManager.getSelectedProfileId();
       if (selectedProfileId.commune && selectedProfileId.profile) {
-        window.profileManager.saveToProfile(selectedProfileId.commune, selectedProfileId.profile, {});
+        await window.profileManager.saveToProfile(selectedProfileId.commune, selectedProfileId.profile, {});
       }
     }
   }

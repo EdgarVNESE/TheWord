@@ -858,7 +858,7 @@ class MainApp {
             const config = renderParams?.config;
             const reusedGroups = window.stateManager?.getReusedGroups?.();
             const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-            window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
+            await window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
           }
         }
       }

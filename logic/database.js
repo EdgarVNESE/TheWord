@@ -222,25 +222,28 @@ class TheWordDatabase {
         const trimmedData = this.trimDataObject(data);
         const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
         const now = Date.now();
-        const checkStmt = this.db.prepare(`
+        
+        const checkStmt = this.getStatement(`
             SELECT id FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
         `);
         const existing = checkStmt.get(profile.id, groupKey);
+        
         if (existing) {
-            const updateStmt = this.db.prepare(`
+            const updateStmt = this.getStatement(`
                 UPDATE data_groups 
                 SET data = ?, group_type = ?, updated_at = ?
                 WHERE id = ?
             `);
             updateStmt.run(dataJson, groupType, now, existing.id);
         } else {
-            const insertStmt = this.db.prepare(`
+            const insertStmt = this.getStatement(`
                 INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
             `);
             insertStmt.run(profile.id, groupKey, groupType, dataJson, now, now);
         }
+        
         if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
     }
 

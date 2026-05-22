@@ -327,12 +327,33 @@
     return profiles[commune]?.[profileName] || {};
   }
 
-  function saveToProfile(commune, profileName, data) {
+  async function saveToProfile(commune, profileName, data) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return false;}
+    
+    if (window.ipcRenderer) {
+      try {
+        for (const [groupKey, groupData] of Object.entries(data)) {
+          if (groupData && typeof groupData === 'object' && groupData.fromProfile && groupData.sourceGroup) {
+            continue;
+          }
+          
+          const result = await window.ipcRenderer.invoke('save-data-group', commune, profileName, groupKey, groupData);
+          if (!result.success) {
+            console.error(`❌ Failed to save ${groupKey}:`, result.error);
+          }
+        }
+        
+        await ensureCache();
+      } catch (error) {
+        console.error('❌ Error syncing data to SQLite:', error);
+      }
+    }
+    
     profiles[commune][profileName] = data;
     profilesCache = profiles;
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
+    
     return true;
   }
 

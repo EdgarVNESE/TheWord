@@ -128,7 +128,7 @@ class PreviewHandler {
       if (result.success) {
         const sessionFormData = this.createSessionFormData(exportData.formData);
         if (window.sessionStorageManager && window.mainAppInstance) {
-          const saved = window.sessionStorageManager.saveFormData(
+          const saved = await window.sessionStorageManager.saveFormData(
             exportData.fileName,
             sessionFormData,
             window.stateManager.getReusedGroups(),
