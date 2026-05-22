@@ -1080,7 +1080,7 @@ class LandPriceUI {
         return `
           <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 4px;">
             <span style="flex: 1;">Vị trí ${position}: ${text}</span>
-            <button onclick="window.landPriceUI.removeSelectedItemByPosition(${position})" style="padding: 2px 6px; background: var(--accent-red); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em;" title="Xóa">✕</button>
+            <button onclick="window.landPriceUI.removeSelectedItemByPosition(${position})" style="padding: 2px 6px; background: var(--accent-red); color: dark; border: none; border-radius: 3px; cursor: pointer; font-size: 0.8em;" title="Xóa">✕</button>
           </div>
         `;
       }).join('');
