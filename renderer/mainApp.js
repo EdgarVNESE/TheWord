@@ -412,6 +412,15 @@ class MainApp {
 
   async loadFormForFile(fileName) {
     try {
+      // Cleanup previous form state before loading new file
+      if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
+        try {
+          window.cleanupGenericFormState();
+        } catch (error) {
+          console.error('Error cleaning up previous form state:', error);
+        }
+      }
+      
       this.showFormLoading();
       const templatesRoot = window.ipcRenderer ? await window.ipcRenderer.invoke("get-templates-root") : 'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
@@ -1164,6 +1173,15 @@ class MainApp {
   }
 
   clearFormArea() {
+    // Cleanup before clearing form area
+    if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
+      try {
+        window.cleanupGenericFormState();
+      } catch (error) {
+        console.error('Error cleaning up form state:', error);
+      }
+    }
+    
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
       formArea.replaceChildren(

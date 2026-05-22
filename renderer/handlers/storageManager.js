@@ -1,18 +1,22 @@
 class StorageManagerUI {
-  constructor() {this.modal = null;}
+  constructor() {
+    this.modal = null;
+    this.clickHandler = null;
+  }
 
   async init() {
-    this.createModal();
-    this.attachEventListeners();
+    // Don't create modal on init - create it only when needed
   }
 
   createModal() {
-    if (document.getElementById('storageManagerModal')) {
-      this.modal = document.getElementById('storageManagerModal');
-      return;
+    // Remove existing modal if any
+    const existingModal = document.getElementById('storageManagerModal');
+    if (existingModal) {
+      existingModal.remove();
     }
+    
     const modalHTML = `
-      <div id="storageManagerModal" class="modal" style="display: none;">
+      <div id="storageManagerModal" class="modal" style="display: flex;">
         <div class="modal-content storage-manager-modal">
           <div class="modal-header">
             <h3 class="modal-title">💾 Quản Lý Dữ Liệu</h3>
@@ -57,11 +61,45 @@ class StorageManagerUI {
     `;
     document.body.insertAdjacentHTML('beforeend', modalHTML);
     this.modal = document.getElementById('storageManagerModal');
+    this.attachEventListeners();
   }
 
-  attachEventListeners() {this.modal.addEventListener('click', (e) => {if (e.target === this.modal) {this.close();}});}
-  async show() {this.modal.style.display = 'flex';}
-  close() {this.modal.style.display = 'none';}
+  attachEventListeners() {
+    if (!this.modal) return;
+    
+    // Remove old listener if exists
+    if (this.clickHandler) {
+      this.modal.removeEventListener('click', this.clickHandler);
+    }
+    
+    // Create and attach new listener
+    this.clickHandler = (e) => {
+      if (e.target === this.modal) {
+        this.close();
+      }
+    };
+    this.modal.addEventListener('click', this.clickHandler);
+  }
+
+  async show() {
+    // Create modal only when showing
+    this.createModal();
+  }
+
+  close() {
+    // Destroy modal instead of hiding
+    if (this.modal) {
+      // Remove event listener
+      if (this.clickHandler) {
+        this.modal.removeEventListener('click', this.clickHandler);
+        this.clickHandler = null;
+      }
+      
+      // Remove modal from DOM
+      this.modal.remove();
+      this.modal = null;
+    }
+  }
 
   async export(storageType) {
     try {
@@ -146,10 +184,10 @@ if (typeof window !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       window.storageManagerUI = new StorageManagerUI();
-      window.storageManagerUI.init();
+      // Don't call init() - modal will be created only when show() is called
     });
   } else {
     window.storageManagerUI = new StorageManagerUI();
-    window.storageManagerUI.init();
+    // Don't call init() - modal will be created only when show() is called
   }
 }

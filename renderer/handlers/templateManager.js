@@ -104,6 +104,14 @@ function setupTemplateEventListeners() {
 
 async function updateForm() {
   if (!selectedTemplates.length) {
+    // Cleanup before clearing form area
+    if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
+      try {
+        window.cleanupGenericFormState();
+      } catch (error) {
+        console.error('Error cleaning up form state:', error);
+      }
+    }
     window.stateManager.getElement("formArea").innerHTML = "";
     return;
   }

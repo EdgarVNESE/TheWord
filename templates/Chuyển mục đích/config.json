@@ -49,6 +49,21 @@
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "n-xin-chuy-n-mdsd-22-5",
+      "filename": "Đơn xin chuyển MDSD 22-5.docx",
+      "name": "Đơn xin chuyển MDSD 22-5",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","BA","BB","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "BA": ["MEN1","MEN2"],
+        "BB": ["MEN11"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

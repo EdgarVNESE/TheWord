@@ -5,6 +5,9 @@
   class BackupReminder {
     constructor() {
       this.modal = null;
+      this.noClickHandler = null;
+      this.yesClickHandler = null;
+      this.modalClickHandler = null;
     }
 
     init() {
@@ -28,16 +31,19 @@
     }
 
     showReminderModal() {
-      if (!this.modal) {
-        this.createModal();
-      }
-
-      this.modal.style.display = 'flex';
+      // Create modal only when showing
+      this.createModal();
     }
 
     createModal() {
+      // Remove existing modal if any
+      const existingModal = document.getElementById('backupReminderModal');
+      if (existingModal) {
+        existingModal.remove();
+      }
+
       const modalHTML = `
-        <div id="backupReminderModal" class="modal backup-reminder-modal" style="display: none;">
+        <div id="backupReminderModal" class="modal backup-reminder-modal" style="display: flex;">
           <div class="modal-content backup-reminder-content">
             <div class="modal-header backup-reminder-header">
               <div class="backup-reminder-icon">💾</div>
@@ -68,17 +74,19 @@
 
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       this.modal = document.getElementById('backupReminderModal');
-      document.getElementById('backupReminderNo').addEventListener('click', () => {
-        this.handleNo();
-      });
-
-      document.getElementById('backupReminderYes').addEventListener('click', () => {
-        this.handleYes();
-      });
-      this.modal.addEventListener('click', (e) => {
+      
+      // Create and attach event handlers
+      this.noClickHandler = () => this.handleNo();
+      this.yesClickHandler = () => this.handleYes();
+      this.modalClickHandler = (e) => {
         if (e.target === this.modal) {
+          // Optional: close on backdrop click
         }
-      });
+      };
+      
+      document.getElementById('backupReminderNo').addEventListener('click', this.noClickHandler);
+      document.getElementById('backupReminderYes').addEventListener('click', this.yesClickHandler);
+      this.modal.addEventListener('click', this.modalClickHandler);
     }
 
     handleNo() {
@@ -116,7 +124,28 @@
 
     closeModal() {
       if (this.modal) {
-        this.modal.style.display = 'none';
+        // Remove event listeners
+        const noBtn = document.getElementById('backupReminderNo');
+        const yesBtn = document.getElementById('backupReminderYes');
+        
+        if (noBtn && this.noClickHandler) {
+          noBtn.removeEventListener('click', this.noClickHandler);
+        }
+        if (yesBtn && this.yesClickHandler) {
+          yesBtn.removeEventListener('click', this.yesClickHandler);
+        }
+        if (this.modalClickHandler) {
+          this.modal.removeEventListener('click', this.modalClickHandler);
+        }
+        
+        // Clear handlers
+        this.noClickHandler = null;
+        this.yesClickHandler = null;
+        this.modalClickHandler = null;
+        
+        // Remove modal from DOM
+        this.modal.remove();
+        this.modal = null;
       }
     }
 

@@ -64,6 +64,41 @@ function cleanupGenericFormState() {
     document.removeEventListener('click', window._reuseDataClickHandler);
     window._reuseDataClickHandler = null;
   }
+  
+  // Cleanup flatpickr instances and their DOM elements
+  try {
+    // Destroy all flatpickr instances
+    document.querySelectorAll('input[type="text"]').forEach(input => {
+      if (input._flatpickr) {
+        try {
+          input._flatpickr.destroy();
+          delete input._flatpickr;
+        } catch (error) {
+          console.error('Error destroying flatpickr instance:', error);
+        }
+      }
+    });
+    
+    // Remove all flatpickr-calendar elements
+    document.querySelectorAll('.flatpickr-calendar').forEach(calendar => {
+      try {
+        calendar.remove();
+      } catch (error) {
+        console.error('Error removing flatpickr calendar:', error);
+      }
+    });
+    
+    // Remove hidden input fields with data-ph attributes (TXT fields)
+    document.querySelectorAll('input[type="hidden"][data-ph]').forEach(hiddenInput => {
+      try {
+        hiddenInput.remove();
+      } catch (error) {
+        console.error('Error removing hidden input:', error);
+      }
+    });
+  } catch (error) {
+    console.error('Error during flatpickr cleanup:', error);
+  }
 }
 
 function registerCleanup(disposer) {
@@ -1588,5 +1623,6 @@ if (typeof window !== 'undefined') {
   window.renderDropdownOptions = renderDropdownOptions;
   window.showTransferDataModal = showTransferDataModal;
   window.transferDataToProfile = transferDataToProfile;
+  window.cleanupGenericFormState = cleanupGenericFormState;
 }
 if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

@@ -1468,7 +1468,7 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
-      tagEl.innerHTML = `<span class="tag-code">${tag.code}</span>${hasLocation && tag.location ? `<span class="tag-location"> - VT${tag.location}</span>` : ''}${tag.area ? `<span class="tag-area"> - ${tag.area}m?</span>` : ''}<button class="tag-delete" title="Xóa chỗ này ?">×</button>`;
+      tagEl.innerHTML = `<span class="tag-code">${tag.code}</span>${hasLocation && tag.location ? `<span class="tag-location"> - VT${tag.location}</span>` : ''}${tag.area ? `<span class="tag-area"> - ${tag.area}m²</span>` : ''}<button class="tag-delete" title="Xóa chỗ này ?">×</button>`;
       const deleteBtn = tagEl.querySelector('.tag-delete');
       const onDelete = (e) => {
         e.stopPropagation();
@@ -1836,6 +1836,8 @@ function reSetupAllInputs() {
     }
   });
   if (typeof window.setupAutoCalculation === 'function') {window.setupAutoCalculation();}
+  if (typeof window.setupAreaComparisonAutoUpdate === 'function') {window.setupAreaComparisonAutoUpdate();}
+  if (typeof window.setupPriceLandAutoUpdate === 'function') {window.setupPriceLandAutoUpdate();}
 }
 
 function cleanupAllEventListeners() {
@@ -2213,42 +2215,42 @@ function fillLandPriceRefFields(groupData, targetSuffix) {
       }).join('');
       
       displayContainer.innerHTML = chipsHtml;
+      hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
       hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
       const baseName = fieldName.replace(targetSuffix || '', '');
       const match = baseName.match(/^[A-Z]+_(.+)$/);
       if (match) {
         const priceLandBaseName = `Gia1m2_${match[1]}`;
         const priceLandPh = targetSuffix ? `${priceLandBaseName}${targetSuffix}` : priceLandBaseName;
-        
-        if (!groupData[priceLandBaseName]) {
-          const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
-          if (priceLandInput) {
-            const priceTexts = landPrices.map(lp => {
+        const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`) || document.querySelector(`[data-field-name="${priceLandPh}"]`);
+        if (priceLandInput) {
+          const priceTexts = landPrices.map(lp => {
+            const position = lp.position || 1;
+            const priceField = `vt${position}`;
+            const price = lp[priceField] || 0;
+            const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
+            return `VT${position}:${formattedPrice}`;
+          });
+          
+          const priceLandValue = priceTexts.join('|');
+          priceLandInput.value = priceLandValue;
+          priceLandInput.dispatchEvent(new Event('input', { bubbles: true }));
+          priceLandInput.dispatchEvent(new Event('change', { bubbles: true }));
+          const priceLandDisplayContainer = document.getElementById(`${priceLandInput.id}_display`);
+          if (priceLandDisplayContainer) {
+            const priceChipsHtml = landPrices.map(lp => {
               const position = lp.position || 1;
               const priceField = `vt${position}`;
               const price = lp[priceField] || 0;
               const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-              return `VT${position}:${formattedPrice}`;
-            });
-            
-            const priceLandValue = priceTexts.join('|');
-            priceLandInput.value = priceLandValue;
-            const priceLandDisplayContainer = document.getElementById(`${priceLandInput.id}_display`);
-            if (priceLandDisplayContainer) {
-              const priceChipsHtml = landPrices.map(lp => {
-                const position = lp.position || 1;
-                const priceField = `vt${position}`;
-                const price = lp[priceField] || 0;
-                const formattedPrice = window.formatWithCommas ? window.formatWithCommas(price.toString()).replace(/,/g, '.') : price;
-                return `
-                  <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
-                    <span style="font-weight: 600;">VT${position}:</span>
-                    <span style="font-weight: 500;">${formattedPrice}</span>
-                  </div>
-                `;
-              }).join('');
-              priceLandDisplayContainer.innerHTML = priceChipsHtml;
-            }
+              return `
+                <div class="price-land-chip" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent-green); color: white; border-radius: 12px; font-size: 0.75em; white-space: nowrap; flex: 1; justify-content: center;">
+                  <span style="font-weight: 600;">VT${position}:</span>
+                  <span style="font-weight: 500;">${formattedPrice}</span>
+                </div>
+              `;
+            }).join('');
+            priceLandDisplayContainer.innerHTML = priceChipsHtml;
           }
         }
       }
@@ -2543,72 +2545,86 @@ function setupAreaComparisonAutoUpdate() {
   const cleanupBag = createSetupRegistry(window, '_areaComparisonRegistry');
   if (!cleanupBag) return;
 
-  const dtichPattern = /^DTich_dat_c(\d*)$/;
-  const sPattern = /^S(\d*)$/;
-  const compareAndUpdateAreas = (suffix) => {
-    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
-    const [dtichDatC, s, tangGiamDT, dtichTgiam] = ['DTich_dat_c', 'S', 'Tang_giamDT', 'DTich_Tgiam'].map(getField);
-    if (!dtichDatC || !s || !tangGiamDT || !dtichTgiam) return;
+  const multiplier = 10000;
+  const parseNumeric = (value) => parseFloat(String(value || '0').replace(/,/g, '')) || 0;
+  const findField = (name) => document.querySelector(`[data-ph="${name}"]`) || document.querySelector(`[data-field-name="${name}"]`);
+  const applyValue = (el, value) => {
+    if (!el || el.value === value) return;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
 
-    const dtichVal = parseFloat(String(dtichDatC.value || '0').replace(/,/g, ''));
-    const sVal = parseFloat(String(s.value || '0').replace(/,/g, ''));
-    if (!dtichVal || !sVal) {
-      tangGiamDT.value = dtichTgiam.value = '';
+  const compareAndUpdateAreas = (suffix = '') => {
+    const sName = suffix ? `S${suffix}` : 'S';
+    const dtichName = suffix ? `DTich_dat_c${suffix}` : 'DTich_dat_c';
+    const tangName = suffix ? `Tang_giamDT${suffix}` : 'Tang_giamDT';
+    const tgiamName = suffix ? `DTich_Tgiam${suffix}` : 'DTich_Tgiam';
+
+    const sField = findField(sName);
+    const dtichField = findField(dtichName);
+    const tangField = findField(tangName);
+    const tgiamField = findField(tgiamName);
+    if (!sField || !dtichField || !tangField || !tgiamField) return;
+
+    const sVal = parseNumeric(sField.value);
+    const dtichVal = parseNumeric(dtichField.value);
+    if (!sVal || !dtichVal) {
+      applyValue(tangField, '');
+      applyValue(tgiamField, '');
       return;
     }
 
-    const diffInt = Math.round(dtichVal * 10000) - Math.round(sVal * 10000);
+    const diffInt = Math.round(dtichVal * multiplier) - Math.round(sVal * multiplier);
     if (diffInt === 0) {
-      tangGiamDT.value = dtichTgiam.value = '';
+      applyValue(tangField, '');
+      applyValue(tgiamField, '');
     } else if (diffInt > 0) {
-      tangGiamDT.value = 'Giảm';
-      dtichTgiam.value = (diffInt / 10000).toString();
+      applyValue(tangField, 'Giảm');
+      applyValue(tgiamField, (diffInt / multiplier).toString());
     } else {
-      tangGiamDT.value = 'Tăng';
-      dtichTgiam.value = (-diffInt / 10000).toString();
+      applyValue(tangField, 'Tăng');
+      applyValue(tgiamField, (-diffInt / multiplier).toString());
     }
-    tangGiamDT.dispatchEvent(new Event('input', { bubbles: true }));
-    dtichTgiam.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  const updateAllPairs = () => {
+    const suffixes = new Set();
+    document.querySelectorAll('[data-ph], [data-field-name]').forEach(el => {
+      const ph = String(el.getAttribute('data-ph') || el.getAttribute('data-field-name') || '');
+      const m = ph.match(/^(S|DTich_dat_c|Tang_giamDT|DTich_Tgiam)(?:_?(\d+))?$/);
+      if (m) suffixes.add(m[2] || '');
+    });
+    suffixes.forEach(suffix => compareAndUpdateAreas(suffix));
+  };
+
+  const scheduleUpdate = () => {
+    clearTimeout(window._areaComparisonTimer);
+    window._areaComparisonTimer = setTimeout(updateAllPairs, 0);
   };
 
   const handleEvent = (e) => {
-    const ph = e.target?.getAttribute?.('data-ph');
-    if (!ph) return;
-    const match = ph.match(dtichPattern) || (ph.match(sPattern) && !ph.match(/^S[A-Z]/) ? ph.match(sPattern) : null);
-    if (match) {
-      const update = () => compareAndUpdateAreas(match[1] || '');
-      update();
-    }
+    const ph = String(e.target?.getAttribute?.('data-ph') || e.target?.getAttribute?.('data-field-name') || '');
+    if (/^(S|DTich_dat_c)(?:_?\d+)?$/.test(ph)) scheduleUpdate();
   };
 
-  const onInput = (e) => handleEvent(e);
-  const onBlur = (e) => handleEvent(e);
-  document.addEventListener('input', onInput);
-  document.addEventListener('blur', onBlur, true);
+  document.addEventListener('input', handleEvent);
+  document.addEventListener('change', handleEvent);
+  document.addEventListener('blur', handleEvent, true);
   cleanupBag.add(() => {
-    document.removeEventListener('input', onInput);
-    document.removeEventListener('blur', onBlur, true);
+    document.removeEventListener('input', handleEvent);
+    document.removeEventListener('change', handleEvent);
+    document.removeEventListener('blur', handleEvent, true);
+    clearTimeout(window._areaComparisonTimer);
   });
 
-  const recalculateAll = () => {
-    const suffixes = new Set();
-    document.querySelectorAll('input[data-ph]').forEach(el => {
-      const ph = el.getAttribute('data-ph');
-      const match = ph?.match(dtichPattern) || (ph?.match(sPattern) && !ph.match(/^S[A-Z]/) ? ph.match(sPattern) : null);
-      if (match) suffixes.add(match[1] || '');
-    });
-    suffixes.forEach(compareAndUpdateAreas);
-  };
+  const observer = new MutationObserver(scheduleUpdate);
+  observer.observe(document.body, { childList: true, subtree: true });
+  cleanupBag.add(() => observer.disconnect());
 
-  ['form-rendered', 'subgroup-added', 'data-filled'].forEach(eventName => {
-    const handler = () => recalculateAll();
-    window.addEventListener(eventName, handler);
-    cleanupBag.add(() => window.removeEventListener(eventName, handler));
-  });
-
-  const timer = setTimeout(recalculateAll, 100);
-  cleanupBag.add(() => clearTimeout(timer));
+  scheduleUpdate();
 }
+
 function setupTotalAreaAutoUpdate() {
   const cleanupBag = createSetupRegistry(window, '_totalAreaRegistry');
   if (!cleanupBag) return;
@@ -2645,34 +2661,59 @@ function setupTotalAreaAutoUpdate() {
 
     const dtichTongC = document.querySelector('[data-ph="TDTich_dat_c"]');
     if (dtichTongC) {
-      dtichTongC.value = hasValueC ? totalC.toString() : '';
-      dtichTongC.dispatchEvent(new Event('input', { bubbles: true }));
+      const newValue = hasValueC ? totalC.toString() : '';
+      if (dtichTongC.value !== newValue) {
+        dtichTongC.value = newValue;
+        dtichTongC.dispatchEvent(new Event('input', { bubbles: true }));
+        dtichTongC.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
 
     const dtichTongM = document.querySelector('[data-ph="TDTich_dat"]');
     if (dtichTongM) {
-      dtichTongM.value = hasValueM ? totalM.toString() : '';
-      dtichTongM.dispatchEvent(new Event('input', { bubbles: true }));
+      const newValue = hasValueM ? totalM.toString() : '';
+      if (dtichTongM.value !== newValue) {
+        dtichTongM.value = newValue;
+        dtichTongM.dispatchEvent(new Event('input', { bubbles: true }));
+        dtichTongM.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
 
+    // Also update Tgiam_TDTich and TDTich_TG for total (no suffix)
+    // This handles the case where these fields are at document level, not in a subgroup
     const tangGiamDTT = document.querySelector('[data-ph="Tgiam_TDTich"]');
     const dtichTgiamT = document.querySelector('[data-ph="TDTich_TG"]');
 
     if (tangGiamDTT && dtichTgiamT && hasValueC && hasValueM) {
       const diffInt = Math.round(totalC * 10000) - Math.round(totalM * 10000);
-      if (diffInt === 0) {
-        tangGiamDTT.value = dtichTgiamT.value = '';
-      } else if (diffInt > 0) {
-        tangGiamDTT.value = 'Giảm';
-        dtichTgiamT.value = (diffInt / 10000).toString();
-      } else {
-        tangGiamDTT.value = 'Tăng';
-        dtichTgiamT.value = (-diffInt / 10000).toString();
+      let tangValue = '';
+      let tgiamValue = '';
+      
+      if (diffInt !== 0) {
+        tangValue = diffInt > 0 ? 'Giảm' : 'Tăng';
+        tgiamValue = (Math.abs(diffInt) / 10000).toString();
       }
-      tangGiamDTT.dispatchEvent(new Event('input', { bubbles: true }));
-      dtichTgiamT.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (tangGiamDTT && dtichTgiamT) {
-      tangGiamDTT.value = dtichTgiamT.value = '';
+      
+      if (tangGiamDTT.value !== tangValue) {
+        tangGiamDTT.value = tangValue;
+        tangGiamDTT.dispatchEvent(new Event('input', { bubbles: true }));
+        tangGiamDTT.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      
+      if (dtichTgiamT.value !== tgiamValue) {
+        dtichTgiamT.value = tgiamValue;
+        dtichTgiamT.dispatchEvent(new Event('input', { bubbles: true }));
+        dtichTgiamT.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    } else if (tangGiamDTT && dtichTgiamT && (!hasValueC || !hasValueM)) {
+      if (tangGiamDTT.value !== '') {
+        tangGiamDTT.value = '';
+        tangGiamDTT.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (dtichTgiamT.value !== '') {
+        dtichTgiamT.value = '';
+        dtichTgiamT.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
   };
 
@@ -2765,7 +2806,7 @@ function setupMeasurementPriceAutoUpdate() {
     let hasAnyQuantity = false;
     slFields.forEach(field => {
       const input = getField(field);
-      const value = input?.value ? parseInt(String(input.value).replace(/,/g, '').replace(/m?/g, '')) || 0 : 0;
+      const value = input?.value ? parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0 : 0;
       quantityData[field] = value;
       if (value > 0) hasAnyQuantity = true;
     });
