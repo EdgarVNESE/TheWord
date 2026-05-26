@@ -528,7 +528,8 @@ function setupSFieldInput(el) {
   setupDecimalInputHandlers(el, (val) => {
     const field = document.querySelector(`[data-ph="${sTextKey}"]`);
     if (!field) return;
-    field.value = val && !isNaN(parseFloat(val)) ? window.numberToAreaWords?.(val) || "" : "";
+    const numericValue = Number(String(val || '').replace(/,/g, ''));
+    field.value = Number.isFinite(numericValue) && numericValue > 0 ? window.numberToAreaWords?.(val) || "" : "";
   });
 }
 
@@ -693,6 +694,10 @@ function setupHTSDInput(fieldWrapper, inputId) {
 
 function fillHTSDField(groupData, targetSuffix) {
   const htsdFields = Object.keys(groupData).filter(key => key.match(/^HTSD_dat[A-Z]*\d*$/));
+  const isNumericToken = (token) => {
+    const normalized = String(token || '').trim();
+    return normalized !== '' && Number.isFinite(Number(normalized));
+  };
   htsdFields.forEach(sourceFieldName => {
     let htsdData = groupData[sourceFieldName];
     if (!htsdData) return;
@@ -729,8 +734,8 @@ function fillHTSDField(groupData, targetSuffix) {
     const privateInput = htsdContainer.querySelector('input[data-htsd-type="private"]');
     if (!selectInput || !commonInput || !privateInput) return;
     const parts = value.split('|');
-    const textPart = parts.find(p => isNaN(parseFloat(p)) && p.trim() !== '');
-    const numbers = parts.filter(p => !isNaN(parseFloat(p)));
+    const textPart = parts.find(p => !isNumericToken(p) && p.trim() !== '');
+    const numbers = parts.filter(p => isNumericToken(p));
     if (textPart) {
       selectInput.value = textPart;
       selectInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2439,6 +2444,13 @@ function setupTongStAutoUpdate() {
   if (!cleanupBag) return;
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLO'];
   const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLO)(\d*)$/;
+  const SCALE = 10000;
+  const toScaledInt = (value) => {
+    const normalized = String(value || '').trim().replace(/,/g, '.');
+    const numeric = Number(normalized);
+    return Number.isFinite(numeric) ? Math.round(numeric * SCALE) : 0;
+  };
+  const fromScaledInt = (value) => (value / SCALE).toString();
   
   function updateTongSt(suffix) {
     const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
@@ -2453,15 +2465,14 @@ function setupTongStAutoUpdate() {
       const el = document.querySelector(`[data-ph="${fieldKey}"]`);
       if (el && el.value) {
         hasAnyFieldWithValue = true;
-        const cleanValue = String(el.value).trim().replace(/,/g, '.');
-        const v = parseFloat(cleanValue);
-        if (!isNaN(v) && v > 0) values.push(v);
+        const vInt = toScaledInt(el.value);
+        if (vInt > 0) values.push(vInt);
       }
     });
     
     if (hasAnyFieldWithValue) {
-      const total = values.length > 0 ? preciseCalc.sum(values) : 0;
-      input.value = total > 0 ? total.toString() : '';
+      const totalInt = values.reduce((acc, n) => acc + n, 0);
+      input.value = totalInt > 0 ? fromScaledInt(totalInt) : '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -2546,7 +2557,11 @@ function setupAreaComparisonAutoUpdate() {
   if (!cleanupBag) return;
 
   const multiplier = 10000;
-  const parseNumeric = (value) => parseFloat(String(value || '0').replace(/,/g, '')) || 0;
+  const parseNumeric = (value) => {
+    const normalized = String(value || '0').replace(/,/g, '');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
   const findField = (name) => document.querySelector(`[data-ph="${name}"]`) || document.querySelector(`[data-field-name="${name}"]`);
   const applyValue = (el, value) => {
     if (!el || el.value === value) return;
@@ -2631,29 +2646,40 @@ function setupTotalAreaAutoUpdate() {
 
   const dtichDatCPattern = /^DTich_dat_c(\d*)$/;
   const dtichDatMPattern = /^S(\d*)$/;
+  const SCALE = 10000;
+
+  const toScaledInt = (value) => {
+    const normalized = String(value || '').trim().replace(/,/g, '');
+    if (!normalized) return 0;
+    const parsed = Number(normalized);
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.round(parsed * SCALE);
+  };
+
+  const fromScaledInt = (value) => (value / SCALE).toString();
 
   const calculateTotalAreas = () => {
-    let totalC = 0;
+    let totalCInt = 0;
     let hasValueC = false;
     document.querySelectorAll('input[data-ph^="DTich_dat_c"]').forEach(el => {
       const ph = el.getAttribute('data-ph');
       if (ph && ph.match(dtichDatCPattern)) {
-        const val = parseFloat(String(el.value || '0').replace(/,/g, ''));
-        if (val > 0) {
-          totalC += val;
+        const valInt = toScaledInt(el.value);
+        if (valInt > 0) {
+          totalCInt += valInt;
           hasValueC = true;
         }
       }
     });
 
-    let totalM = 0;
+    let totalMInt = 0;
     let hasValueM = false;
     document.querySelectorAll('input[data-ph]').forEach(el => {
       const ph = el.getAttribute('data-ph');
       if (ph && ph.match(dtichDatMPattern) && !ph.match(/^S[A-Z]/)) {
-        const val = parseFloat(String(el.value || '0').replace(/,/g, ''));
-        if (val > 0) {
-          totalM += val;
+        const valInt = toScaledInt(el.value);
+        if (valInt > 0) {
+          totalMInt += valInt;
           hasValueM = true;
         }
       }
@@ -2661,7 +2687,7 @@ function setupTotalAreaAutoUpdate() {
 
     const dtichTongC = document.querySelector('[data-ph="TDTich_dat_c"]');
     if (dtichTongC) {
-      const newValue = hasValueC ? totalC.toString() : '';
+      const newValue = hasValueC ? fromScaledInt(totalCInt) : '';
       if (dtichTongC.value !== newValue) {
         dtichTongC.value = newValue;
         dtichTongC.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2671,7 +2697,7 @@ function setupTotalAreaAutoUpdate() {
 
     const dtichTongM = document.querySelector('[data-ph="TDTich_dat"]');
     if (dtichTongM) {
-      const newValue = hasValueM ? totalM.toString() : '';
+      const newValue = hasValueM ? fromScaledInt(totalMInt) : '';
       if (dtichTongM.value !== newValue) {
         dtichTongM.value = newValue;
         dtichTongM.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2679,19 +2705,17 @@ function setupTotalAreaAutoUpdate() {
       }
     }
 
-    // Also update Tgiam_TDTich and TDTich_TG for total (no suffix)
-    // This handles the case where these fields are at document level, not in a subgroup
     const tangGiamDTT = document.querySelector('[data-ph="Tgiam_TDTich"]');
     const dtichTgiamT = document.querySelector('[data-ph="TDTich_TG"]');
 
     if (tangGiamDTT && dtichTgiamT && hasValueC && hasValueM) {
-      const diffInt = Math.round(totalC * 10000) - Math.round(totalM * 10000);
+      const diffInt = totalCInt - totalMInt;
       let tangValue = '';
       let tgiamValue = '';
       
       if (diffInt !== 0) {
         tangValue = diffInt > 0 ? 'Giảm' : 'Tăng';
-        tgiamValue = (Math.abs(diffInt) / 10000).toString();
+        tgiamValue = fromScaledInt(Math.abs(diffInt));
       }
       
       if (tangGiamDTT.value !== tangValue) {
@@ -2760,13 +2784,19 @@ function setupMeasurementPriceAutoUpdate() {
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/;
 
+  const parseNumeric = (value) => {
+    const normalized = String(value || '0').replace(/,/g, '');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
   const calculateGTTTFromCTDV = (suffix = '') => {
     const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
     const [ctdv, thue, gttt, thueVnd] = ['CTDV', 'Thue', 'GTTT', 'ThueVND'].map(getField);
     if (!ctdv || !gttt) return;
 
-    const ctdvValue = parseFloat((ctdv.value || '0').replace(/,/g, ''));
-    const thuePercent = parseFloat((thue?.value || '0').replace(/,/g, ''));
+    const ctdvValue = parseNumeric(ctdv.value);
+    const thuePercent = parseNumeric(thue?.value);
     const thueVndValue = preciseCalc.multiply(ctdvValue, preciseCalc.divide(thuePercent, 100));
     const gtttValue = preciseCalc.add(ctdvValue, thueVndValue);
 
@@ -2806,8 +2836,9 @@ function setupMeasurementPriceAutoUpdate() {
     let hasAnyQuantity = false;
     slFields.forEach(field => {
       const input = getField(field);
-      const value = input?.value ? parseInt(String(input.value).replace(/,/g, '').replace(/m²/g, '')) || 0 : 0;
-      quantityData[field] = value;
+      const rawValue = input?.value ? String(input.value).replace(/,/g, '').replace(/m²/g, '') : '0';
+      const value = Number(rawValue);
+      quantityData[field] = Number.isFinite(value) ? value : 0;
       if (value > 0) hasAnyQuantity = true;
     });
     if (!hasAnyQuantity) return;
