@@ -10,8 +10,8 @@
 ; Application Information
 !define APP_NAME "TheWord"
 !define APP_DISPLAY_NAME "PM Tich Hop HS Dia Chinh"
-!define APP_VERSION "8.6.0"
-!define APP_PUBLISHER "LuuTung0102"
+!define APP_VERSION "10.6.0"
+!define APP_PUBLISHER "Product of BBCOIN. Developer: LuuTung0102"
 !define APP_DESCRIPTION "Phan Mem Tich Hop Ho So Dia Chinh"
 !define APP_EXE "TheWord.exe"
 
