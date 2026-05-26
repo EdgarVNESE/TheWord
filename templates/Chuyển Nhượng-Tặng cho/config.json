@@ -60,6 +60,22 @@
         "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
         "BNUQ": ["MEN20"]
       }
+    },
+    {
+      "id": "h-chuy-n-nh-ng-thu",
+      "filename": "HĐ chuyển nhượng-thu.docx",
+      "name": "HĐ chuyển nhượng-thu",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTHN","BNUQ","BA","BB"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET2","ASSET3","ASSET"],
+        "PAGE": ["HOME"],
+        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"],
+        "BA": ["MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12"],
+        "BB": ["MEN13","MEN14","MEN15","MEN16"]
+      }
     }
   ]
 }
