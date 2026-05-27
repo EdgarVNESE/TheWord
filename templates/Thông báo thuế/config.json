@@ -67,10 +67,10 @@
       "filename": "LPTB-TNCNT-Mẫu 01.docx",
       "name": "LPTB-TNCNT-Mẫu 01",
       "description": "",
-      "groups": ["BA","BB","LAND","CTI"],
+      "groups": ["BCN","BNCN","LAND","CTI"],
       "placeholders": {
-        "BA": ["MEN1"],
-        "BB": ["MEN11"],
+        "BCN": ["MEN1"],
+        "BNCN": ["MEN11"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"]
       }

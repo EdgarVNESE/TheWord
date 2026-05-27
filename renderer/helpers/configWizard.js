@@ -3,16 +3,16 @@
   if (!BaseModal) return;
 
   const GROUP_CATEGORIES = {
-    'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB','BC'],
-    'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
+    'Thông tin cá nhân': ['TTCSD', 'NT', 'NTT','BC'],
+    'Giao dịch': ['BCN', 'BNCN', 'BD', "CG",'BUQ', 'BNUQ'],
     'Thừa kế': ['NM', 'TKTI','NTK', 'TCTK', 'MP'],
     'Thông tin đất đai': ['CSPL', 'LAND', 'ASSET', 'CTI'],
     'Khác': ['PAGE']
   };
 
   const DISPLAY_CATEGORIES = {
-    'Thông tin cá nhân': ['TTHN', 'NT', 'NTT','BA','BB','BC'],
-    'Giao dịch': ['BCN', 'BNCN', 'CG', 'BD', 'BUQ', 'BNUQ'],
+    'Thông tin cá nhân': ['TTCSD', 'NT', 'NTT','BLC'],
+    'Giao dịch': ['BCN', 'BNCN', 'BD', 'CG','BUQ', 'BNUQ'],
     'Thừa kế': ['NM', 'TKTI','NTK', 'TCTK', 'MP']
   };
 

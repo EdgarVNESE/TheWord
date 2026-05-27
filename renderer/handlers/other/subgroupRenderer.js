@@ -202,20 +202,22 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   const isAssetGroup = groupKey === 'ASSET';
   const isContractGroup = groupKey === 'CTI';
   const isPageGroup = groupKey === 'PAGE';
-  const availableGroups = allGroups.filter(group => {
-    if (group.groupKey === 'OTHER') return false;
-    if (isLandGroup) {
-      return group.groupKey.startsWith('INFO');
-    } else if (isAssetGroup){
-      return group.groupKey.startsWith('ASSET');
-    } else if (isContractGroup) {
-      return group.groupKey.startsWith('CONTRACT');
-    } else if (isPageGroup) {
-      return group.groupKey.startsWith('HOME');
-    } else {
-      return group.groupKey.startsWith('MEN');
-    }
-  }).map(group => {
+  const availableGroups = allGroups
+    .filter(group => {
+      if (group.groupKey === 'OTHER') return false;
+      if (isLandGroup) {
+        return group.groupKey.startsWith('INFO');
+      } else if (isAssetGroup){
+        return group.groupKey.startsWith('ASSET');
+      } else if (isContractGroup) {
+        return group.groupKey.startsWith('CONTRACT');
+      } else if (isPageGroup) {
+        return group.groupKey.startsWith('HOME');
+      } else {
+        return group.groupKey.startsWith('MEN');
+      }
+    })
+    .map(group => {
       let finalDisplayName = group.displayName;
       if (!group.groupKey.startsWith('MEN') && !group.groupKey.startsWith('HOME')) {
         let groupLabel = null;
@@ -230,9 +232,19 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
         if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
       }
       return {...group, displayName: finalDisplayName};
-  });
+    });
+  const sortedGroups = window.sessionStorageManager?.sortReuseGroups
+    ? window.sessionStorageManager.sortReuseGroups(availableGroups)
+    : availableGroups.sort((a, b) => {
+        const aTime = a.timestamp || '';
+        const bTime = b.timestamp || '';
+        if (aTime && bTime) {return aTime.localeCompare(bTime);}
+        if (aTime) return -1;
+        if (bTime) return 1;
+        return String(a.displayName || a.fileName || '').localeCompare(String(b.displayName || b.fileName || ''), 'vi');
+      });
   
-  if (availableGroups.length === 0) return null;
+  if (sortedGroups.length === 0) return null;
   const dropdownId = `reuse-${groupKey}-${subKey}-${Date.now()}`;
   
   return `
@@ -247,7 +259,7 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
           <div class="reuse-option" data-value="">
             <span>-- Nhập mới --</span>
           </div>
-          ${availableGroups.map(group => `
+          ${sortedGroups.map(group => `
             <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
               <div class="reuse-option-actions">

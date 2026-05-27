@@ -5,12 +5,12 @@
       "filename": "Biến động - Tổng.docx",
       "name": "Biến động - Tổng",
       "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10","INFO11"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "BNUQ": ["MEN11"]
       }
     },
@@ -19,12 +19,12 @@
       "filename": "Đơn biến động7-5-2026.docx",
       "name": "Đơn biến động7-5-2026",
       "description": "",
-      "groups": ["LAND","PAGE","BNUQ","TTHN"],
+      "groups": ["LAND","PAGE","BNUQ","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "BNUQ": ["MEN20"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"]
       }
     },
     {
@@ -32,11 +32,11 @@
       "filename": "Đơn biến động -nhiều thửa.docx",
       "name": "Đơn biến động -nhiều thửa",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
         "BNUQ": ["MEN20"]
       }
     },
@@ -45,11 +45,11 @@
       "filename": "Don bien dong-Mẫu số 18 22-5.docx",
       "name": "Don bien dong-Mẫu số 18 22-5",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "BNUQ": ["MEN20"]
       }
     },
@@ -73,11 +73,11 @@
       "filename": "Đơn biến động -nhieu thua 22-5.docx",
       "name": "Đơn biến động -nhieu thua 22-5",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN","BNUQ"],
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
         "BNUQ": ["MEN20"]
       }
     }

@@ -5,9 +5,9 @@
       "filename": "HĐ Dịch Vụ.docx",
       "name": "HĐ Dịch Vụ",
       "description": "",
-      "groups": ["BB","LAND"],
+      "groups": ["BNCN","LAND"],
       "placeholders": {
-        "BB": ["MEN2"],
+        "BNCN": ["MEN2"],
         "LAND": ["INFO"]
       }
     },
@@ -16,9 +16,9 @@
       "filename": "HĐ thuê phương tiện.docx",
       "name": "HĐ thuê phương tiện",
       "description": "",
-      "groups": ["BA","PAGE"],
+      "groups": ["BCN","PAGE"],
       "placeholders": {
-        "BA": ["MEN1"],
+        "BCN": ["MEN1"],
         "PAGE": ["HOME"]
       }
     },
@@ -27,9 +27,9 @@
       "filename": "Giấy biên nhận.docx",
       "name": "Giấy biên nhận",
       "description": "",
-      "groups": ["TTHN","LAND","CTI","PAGE"],
+      "groups": ["TTCSD","LAND","CTI","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1"],
+        "TTCSD": ["MEN1"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]

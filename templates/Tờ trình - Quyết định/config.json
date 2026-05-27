@@ -5,13 +5,13 @@
       "filename": "Phiếu chuyển TTNV tài chính.docx",
       "name": "Phiếu chuyển TTNV tài chính",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"]
+        "TTCSD": ["MEN1","MEN2"]
       }
     },
     {
@@ -19,13 +19,13 @@
       "filename": "TTr-QĐ Cap giay.docx",
       "name": "TTr-QĐ Cap giay",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"]
       }
     },
     {
@@ -33,11 +33,11 @@
       "filename": "TTr-QĐ TH cap lai.docx",
       "name": "TTr-QĐ TH cap lai",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN"],
+      "groups": ["LAND","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
+        "TTCSD": ["MEN1"]
       }
     },
     {
@@ -45,13 +45,13 @@
       "filename": "TTr-QĐ CMD.docx",
       "name": "TTr-QĐ CMD",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"]
+        "TTCSD": ["MEN1","MEN2"]
       }
     }
   ]

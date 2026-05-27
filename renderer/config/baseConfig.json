@@ -1,14 +1,11 @@
 {
   "groups": [
-    {"id":"BD","label":"Người sử dụng đất","order":1},
-    {"id":"BA","label":"Bên CN (A)","order":1},
-    {"id":"BB","label":"Bên NCN (B)","order":2},
     {"id":"BCN","label":"Bên CQuyền","order":1},
     {"id":"BNCN","label":"BênN CQuyền","order":2},
-    {"id":"BC","label":"Người Lchứng (C)","order":2},
+    {"id":"BLC","label":"Người Lchứng (C)","order":2},
     {"id":"BUQ","label":"Bên ủy quyền","order":1},
     {"id":"BNUQ","label":"Bên N-Uỷ quyền","order":2},
-    {"id":"TTHN","label":"TTin chủ SD đất","order":1},
+    {"id":"TTCSD","label":"TTin chủ SD đất","order":1},
     {"id":"LAND","label":"TT Thửa đất","order":1},
     {"id":"TKTI","label":"Hàng T-kế thứ I","order":1},
     {"id":"NTK","label":"Người thừa kế","order":2},
@@ -26,7 +23,7 @@
   "fieldSchemas": {
     "PersonalInfo": {
       "description": "TT Người Sdụng đất",
-      "applicableTo": ["BD","BUQ","BNUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BB","BA","BC","TKTI","TCTK"],
+      "applicableTo": ["BUQ","BNUQ","BCN","BNCN","TTCSD","NTK","NM","MP","NT","NTT","CG","BLC","TKTI","TCTK"],
       "fields": [
         {"name":"TT","order":1,"label":"Tiêu đề TT","type":"text","hidden":true},
         {"name":"GT","order":2,"label":"Giới tính","type":"select","options":["Ông","Bà"],"defaultValue":"Ông","required":true},
@@ -256,7 +253,7 @@
   "fieldMappings": {
     "PersonalInfo": [
       {
-        "applicableGroups": ["BD","BUQ","BCN","BNCN","TTHN","NTK","NM","MP","NT","NTT","CG","BA","BB","BC","TKTI","TCTK"],
+        "applicableGroups": ["BD","BUQ","BCN","BNCN","TTCSD","NTK","NM","MP","NT","NTT","CG","BLC","TKTI","TCTK"],
         "subgroups": [
           {"id":"MEN1","label":"Thông tin cá nhân","visible":false},
           {"id":"MEN2","label":"Thông tin cá nhân","visible":false},

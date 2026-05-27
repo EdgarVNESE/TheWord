@@ -5,9 +5,9 @@
       "filename": "VB từ chối nhận Di sản.docx",
       "name": "VB từ chối nhận Di sản",
       "description": "",
-      "groups": ["TTHN","NM","LAND","PAGE"],
+      "groups": ["TTCSD","NM","LAND","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "NM": ["MEN3"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
@@ -34,9 +34,9 @@
       "filename": "VB thoa thuan TS rieng.docx",
       "name": "VB thoa thuan TS rieng",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTCSD","LAND","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "LAND": ["INFO"],
         "PAGE": ["HOME"]
       }
@@ -46,9 +46,9 @@
       "filename": "VB xac lap TS chung Vk+Ck.docx",
       "name": "VB xac lap TS chung Vk+Ck",
       "description": "",
-      "groups": ["TTHN","LAND","ASSET","PAGE"],
+      "groups": ["TTCSD","LAND","ASSET","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"]
@@ -59,9 +59,9 @@
       "filename": "VB P-chia TS chung Vk+Ck.docx",
       "name": "VB P-chia TS chung Vk+Ck",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["TTCSD","LAND","PAGE"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1","MEN2"],
         "LAND": ["INFO","INFO2","INFO3","INFO4"],
         "PAGE": ["HOME"]
       }
