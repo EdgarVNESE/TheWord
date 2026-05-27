@@ -1,9 +1,6 @@
 (function() {
   const BaseModal = window.BaseModal;
-  if (!BaseModal) {
-    console.error('[ReuseDataEditor] BaseModal not found');
-    return;
-  }
+  if (!BaseModal) { return;}
 
   class ReuseDataEditor extends BaseModal {
     constructor() {
