@@ -27,7 +27,11 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
   const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
   const isDefaultVisible = window.defaultVisibleSubgroups && window.defaultVisibleSubgroups.has(subKey);
+  const isWorkflowMode = typeof window !== 'undefined' && window.localStorage?.getItem('genericFormLayoutMode') === 'workflow';
   const visibleSubgroupsInGroup = subgroupKeys.filter(sk => window.visibleSubgroups.has(sk));
+  const workflowGroupVisibleSubgroups = isWorkflowMode && groupKey === 'LAND'
+    ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^INFO(\d+)?$/.test(sk))
+    : visibleSubgroupsInGroup;
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
   const deleteButtonHtml = canDelete ? `
     <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
@@ -79,21 +83,67 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       }) : false;
     return hasPlaceholder;
   });
+  const orderedAvailableSubgroups = isWorkflowMode
+    ? availableSubgroups.sort((a, b) => {
+        const aId = typeof a === 'string' ? a : a.id;
+        const bId = typeof b === 'string' ? b : b.id;
+        const isLandGroup = groupKey === 'LAND';
+        if (isLandGroup) {
+          const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
+          const aInfo = /^INFO\d*$/.test(aId);
+          const bInfo = /^INFO\d*$/.test(bId);
+          if (aInfo && bInfo) return normalize(aId) - normalize(bId);
+          if (aInfo) return -1;
+          if (bInfo) return 1;
+          return 0;
+        }
+        const aMen = /^MEN(\d+)$/.test(aId);
+        const bMen = /^MEN(\d+)$/.test(bId);
+        if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
+        if (aMen) return -1;
+        if (bMen) return 1;
+        return 0;
+      })
+    : availableSubgroups;
   
-  const hiddenSubgroups = availableSubgroups.filter(sg => {
+  const hiddenSubgroups = orderedAvailableSubgroups.filter(sg => {
     const subId = typeof sg === 'string' ? sg : sg.id;
     return !window.visibleSubgroups.has(subId);
   });
   
-  const currentVisibleSubgroups = availableSubgroups.filter(sg => {
+  const currentVisibleSubgroups = orderedAvailableSubgroups.filter(sg => {
     const subId = typeof sg === 'string' ? sg : sg.id;
     return window.visibleSubgroups.has(subId);
   });
+  const workflowVisibleSubgroups = isWorkflowMode && groupKey === 'LAND'
+    ? [...currentVisibleSubgroups].sort((a, b) => {
+        const aId = typeof a === 'string' ? a : a.id;
+        const bId = typeof b === 'string' ? b : b.id;
+        const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
+        const aInfo = /^INFO\d*$/.test(aId);
+        const bInfo = /^INFO\d*$/.test(bId);
+        if (aInfo && bInfo) return normalize(aId) - normalize(bId);
+        if (aInfo) return -1;
+        if (bInfo) return 1;
+        return 0;
+      })
+    : isWorkflowMode
+      ? [...currentVisibleSubgroups].sort((a, b) => {
+          const aId = typeof a === 'string' ? a : a.id;
+          const bId = typeof b === 'string' ? b : b.id;
+          const aMen = /^MEN(\d+)$/.test(aId);
+          const bMen = /^MEN(\d+)$/.test(bId);
+          if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
+          if (aMen) return -1;
+          if (bMen) return 1;
+          return 0;
+        })
+      : currentVisibleSubgroups;
   
-  const isLastVisibleSubgroup = currentVisibleSubgroups.length > 0 && 
-    (typeof currentVisibleSubgroups[currentVisibleSubgroups.length - 1] === 'string' ? 
-     currentVisibleSubgroups[currentVisibleSubgroups.length - 1] : 
-     currentVisibleSubgroups[currentVisibleSubgroups.length - 1].id) === subKey;
+  const isLastVisibleSubgroup = workflowVisibleSubgroups.length > 0 && 
+    (typeof workflowVisibleSubgroups[workflowVisibleSubgroups.length - 1] === 'string' ? 
+     workflowVisibleSubgroups[workflowVisibleSubgroups.length - 1] : 
+     workflowVisibleSubgroups[workflowVisibleSubgroups.length - 1].id) === subKey;
   const isFirstVisibleSubgroup = currentVisibleSubgroups.length > 0 && 
     (typeof currentVisibleSubgroups[0] === 'string' ? 
      currentVisibleSubgroups[0] : 
@@ -108,7 +158,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
   const isFirstGroup = firstGroupId === groupKey;
   const hasFileHistory = checkFileHasHistory();
-  const shouldShowAddButton = hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
+  const shouldShowAddButton = hiddenSubgroups.length > 0 && (groupKey === 'LAND' && isWorkflowMode ? isLastVisibleSubgroup : isLastVisibleSubgroup);
   
   let buttonLabel = subgroupLabels[subKey] || subKey;
   if (buttonLabel) {
