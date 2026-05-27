@@ -5,11 +5,12 @@
       "filename": "HĐ chuyển nhượng.docx",
       "name": "HĐ chuyển nhượng",
       "description": "",
-      "groups": ["BCN","BNCN","LAND","ASSET","CTI","PAGE"],
+      "groups": ["BCN","BNCN","LAND","ASSET","CTI","PAGE","BNUQ"],
       "placeholders": {
         "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
         "LAND": ["INFO","INFO2","INFO3"],
+        "BNUQ": ["MEN20"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"]
