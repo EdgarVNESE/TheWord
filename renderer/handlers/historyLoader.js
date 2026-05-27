@@ -186,7 +186,28 @@
             continue;
           }
           
-          const targetBtn = document.querySelector(`.taskbar-btn[data-section="${parentGroup}"]`);
+          const isWorkflowMode = window.localStorage?.getItem('genericFormLayoutMode') === 'workflow';
+          const isLandSubgroup = parentGroup === 'LAND';
+          
+          let targetBtn = null;
+          if (isWorkflowMode && isLandSubgroup) {
+            const config = window.mainAppInstance?.currentConfig;
+            if (config?.groups) {
+              const sortedGroups = [...config.groups].sort((a, b) => {
+                const orderA = typeof a === 'object' && a.order !== undefined ? a.order : 999;
+                const orderB = typeof b === 'object' && b.order !== undefined ? b.order : 999;
+                return orderA - orderB;
+              });
+              const firstGroupId = sortedGroups.length > 0 ? 
+                (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
+              if (firstGroupId) {
+                targetBtn = document.querySelector(`.taskbar-btn[data-section="${firstGroupId}"]`);
+              }
+            }
+          } else {
+            targetBtn = document.querySelector(`.taskbar-btn[data-section="${parentGroup}"]`);
+          }
+          
           if (!targetBtn) {
             failCount++;
             continue;
@@ -218,16 +239,20 @@
             
             while (!subgroupCreated && attempts < maxAttempts) {
               attempts++;
-              const currentAddButtons = document.querySelectorAll('.add-subgroup-btn-inline');
+              const currentAddButtons = activeSection.querySelectorAll('.add-subgroup-btn-inline');
               let foundButton = false;
               
               for (const addBtn of currentAddButtons) {
                 const btnGroup = addBtn.getAttribute('data-group');
-                if (btnGroup === parentGroup && addBtn.offsetParent !== null) {
+                const matchesGroup = (isWorkflowMode && isLandSubgroup) 
+                  ? (btnGroup === parentGroup || btnGroup === 'LAND')
+                  : (btnGroup === parentGroup);
+                
+                if (matchesGroup && addBtn.offsetParent !== null) {
                   addBtn.click();
                   foundButton = true;
                   await new Promise(resolve => setTimeout(resolve, 150));
-                  const newDropdowns = document.querySelectorAll('.reuse-dropdown-menu');
+                  const newDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
                   for (const dropdown of newDropdowns) {
                     const targetSubgroup = dropdown.getAttribute('data-target-subgroup');
                     if (targetSubgroup === groupKey) {

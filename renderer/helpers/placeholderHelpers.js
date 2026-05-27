@@ -7,16 +7,27 @@ function getAvailableSubgroups(groupMapping, groupKey, phMapping) {
       return sId === subId;
     });
     const suffix = groupMapping.suffixes?.[subIndex] || '';
-    return Object.keys(phMapping).some(ph => {
+    const phEntries = Object.keys(phMapping || {});
+    const exactMatch = phEntries.some(ph => {
       const phDef = phMapping[ph];
       if (!phDef || phDef.group !== groupKey) return false;
       if (suffix) {
         const match = ph.match(/^([A-Za-z_]+?)(\d+)$/);
         return match && match[2] === String(suffix) && phDef.subgroup === subId;
-      } else {
-        return !/\d+$/.test(ph) && phDef.subgroup === subId;
       }
+      return !/\d+$/.test(ph) && phDef.subgroup === subId;
     });
+
+    if (exactMatch) return true;
+
+    if (groupKey === 'LAND' && /^INFO\d*$/.test(subId)) {
+      return phEntries.some(ph => {
+        const phDef = phMapping[ph];
+        return phDef && phDef.group === groupKey;
+      });
+    }
+
+    return false;
   });
 }
 

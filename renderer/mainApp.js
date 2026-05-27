@@ -480,6 +480,7 @@ class MainApp {
           window.enabledGroups = null;
           if (window.renderGenericForm) {
             await window.renderGenericForm(placeholders, filteredConfig, folderPath);
+            if (window.mountGlobalLayoutSwitcher) { window.mountGlobalLayoutSwitcher(); }
           } else {
             throw new Error('renderGenericForm not available');
           } 

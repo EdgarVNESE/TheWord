@@ -12,7 +12,7 @@
 ## Bước 1: Tạo Google Sheet
 
 1. Truy cập: https://sheets.google.com
-2. Tạo sheet mới, đặt tên: **TheWord Activations**
+2. Tạo sheet mới, đặt tên: Ví dụ: **TheWord Activations**
 3. Đổi tên sheet thành: **Activations**
 
 ### Sheet "Activations" - Cột như sau:
@@ -38,6 +38,7 @@
 3. Copy paste code dưới đây:
 
 ```javascript
+
 function doGet(e) {
   try {
     const action = e.parameter.action || 'check';
@@ -200,6 +201,7 @@ function showStats() {
     ui.ButtonSet.OK
   );
 }
+
 ```
 
 4. Click **Save** (💾 icon góc trên)

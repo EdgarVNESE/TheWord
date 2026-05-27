@@ -118,12 +118,156 @@ function registerCleanup(disposer) {
 function setupLandTypeSync() {return window.LandTypeHandlers?.setupLandTypeSync?.();}
 function generateAllLandTypeFormats(...args) {return window.LandTypeHandlers?.generateAllLandTypeFormats?.(...args);}
 function renderSingleSubgroup(...args){return window.SubgroupRenderer?.renderSingleSubgroup?.(...args); }
+function getGenericFormUIMode() {
+  try {
+    return window.localStorage?.getItem('genericFormLayoutMode') || 'domain';
+  } catch (error) {
+    return 'domain';
+  }
+}
+function setGenericFormUIMode(mode) {
+  try { window.localStorage?.setItem('genericFormLayoutMode', mode); } catch (error) {}
+}
+function isWorkflowLayoutMode() {return getGenericFormUIMode() === 'workflow';}
+function getLayoutLabel(mode) {
+  return mode === 'workflow' ? 'WorkflowLayout' : 'DomainLayout';
+}
+
+function renderGlobalLayoutSwitchButton() {
+  const currentMode = getGenericFormUIMode();
+  const nextMode = currentMode === 'workflow' ? 'domain' : 'workflow';
+  const isWorkflow = currentMode === 'workflow';
+  
+  return `
+    <button type="button" class="ui-mode-btn global-layout-switch-btn" data-ui-mode="${nextMode}" title="${isWorkflow ? 'Workflow Layout' : 'Domain Layout'} - Click để chuyển sang ${getLayoutLabel(nextMode)}" style="
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 8px;
+      border: 2px solid ${isWorkflow ? '#10b981' : '#3b82f6'};
+      background: ${isWorkflow ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'};
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 2px 8px ${isWorkflow ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'};
+      transition: all 0.2s ease;
+    " onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px ${isWorkflow ? 'rgba(16, 185, 129, 0.4)' : 'rgba(59, 130, 246, 0.4)'}'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px ${isWorkflow ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'}'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        ${isWorkflow 
+          ? '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>'
+          : '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>'
+        }
+      </svg>
+    </button>
+  `;
+}
+
+function mountGlobalLayoutSwitcher() {
+  const host = document.getElementById('layoutModeSwitcherHost');
+  if (!host) return;
+  host.innerHTML = renderGlobalLayoutSwitchButton();
+  const btn = host.querySelector('.global-layout-switch-btn');
+  if (!btn) return;
+  const onClick = () => {
+    const nextMode = btn.dataset.uiMode || 'domain';
+    setGenericFormUIMode(nextMode);
+    if (window.mainAppInstance && typeof window.mainAppInstance.loadFormForFile === 'function' && window.mainAppInstance.selectedFile) {
+      window.mainAppInstance.loadFormForFile(window.mainAppInstance.selectedFile);
+      mountGlobalLayoutSwitcher();
+    }
+  };
+  btn.addEventListener('click', onClick);
+}
+
 function renderReuseDataDropdown(...args){return window.SubgroupRenderer?.renderReuseDataDropdown?.(...args);}
 function sortGenericFields(...args){return window.SubgroupRenderer?.sortGenericFields?.(...args);}
 function renderGenericInputField(...args){return window.InputFields?.renderGenericInputField?.(...args);}
 function renderDropdownOptions(...args){return window.InputFields?.renderDropdownOptions?.(...args);}
 function fillFormWithMenData(...args){return window.DataFiller?.fillFormWithMenData?.(...args);}
 let idToPhGeneric = {};
+
+function getWorkflowSortedSubgroups(subgroups) {
+  return [...subgroups].sort((a, b) => {
+    const aId = window.PlaceholderHelpers.getSubgroupId(a);
+    const bId = window.PlaceholderHelpers.getSubgroupId(b);
+    const aMen = /^MEN(\d+)$/.test(aId);
+    const bMen = /^MEN(\d+)$/.test(bId);
+    if (aMen && bMen) {
+      return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
+    }
+    if (aMen) return -1;
+    if (bMen) return 1;
+    return 0;
+  });
+}
+
+function getWorkflowLandSortedSubgroups(subgroups) {
+  return [...subgroups].sort((a, b) => {
+    const aId = window.PlaceholderHelpers.getSubgroupId(a);
+    const bId = window.PlaceholderHelpers.getSubgroupId(b);
+    const aInfo = /^INFO(\d*)$/.test(aId);
+    const bInfo = /^INFO(\d*)$/.test(bId);
+    const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
+    if (aInfo && bInfo) {
+      return normalize(aId) - normalize(bId);
+    }
+    if (aInfo) return -1;
+    if (bInfo) return 1;
+    return 0;
+  });
+}
+
+function reorderWorkflowSubgroups(groupDiv) {
+  if (!groupDiv || !isWorkflowLayoutMode()) return;
+  const subgroups = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
+  if (subgroups.length === 0) return;
+  const sorted = subgroups.sort((a, b) => {
+    const aId = a.getAttribute('data-subgroup-id') || '';
+    const bId = b.getAttribute('data-subgroup-id') || '';
+    const isLandSub = /^INFO\d*$/.test(aId) || /^INFO\d*$/.test(bId);
+    if (isLandSub) {
+      const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
+      const aInfo = /^INFO\d*$/.test(aId);
+      const bInfo = /^INFO\d*$/.test(bId);
+      if (aInfo && bInfo) return normalize(aId) - normalize(bId);
+      if (aInfo) return 1;
+      if (bInfo) return -1;
+    }
+    const aMen = /^MEN(\d+)$/.test(aId);
+    const bMen = /^MEN(\d+)$/.test(bId);
+    if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
+    if (aMen) return -1;
+    if (bMen) return 1;
+    return 0;
+  });
+  sorted.forEach(node => groupDiv.appendChild(node));
+}
+function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
+  if (!groupDiv || !isWorkflowLayoutMode()) return null;
+  const nodes = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
+  if (groupKey === 'LAND' && /^INFO\d*$/.test(subgroupId)) {
+    const targetNum = subgroupId === 'INFO' ? 1 : (parseInt(subgroupId.replace('INFO', ''), 10) || 0);
+    return nodes.find(node => {
+      const id = node.getAttribute('data-subgroup-id') || '';
+      if (!/^INFO\d*$/.test(id)) return false;
+      const currentNum = id === 'INFO' ? 1 : (parseInt(id.replace('INFO', ''), 10) || 0);
+      return currentNum > targetNum;
+    }) || null;
+  }
+  if (/^MEN\d+$/.test(subgroupId)) {
+    const targetNum = parseInt(subgroupId.replace('MEN', ''), 10) || 0;
+    return nodes.find(node => {
+      const id = node.getAttribute('data-subgroup-id') || '';
+      const isMen = /^MEN\d+$/.test(id);
+      if (!isMen) return true;
+      const currentNum = parseInt(id.replace('MEN', ''), 10) || 0;
+      return currentNum > targetNum;
+    }) || null;
+  }
+  return null;
+}
 
 function registerListener(target, type, handler, options, bag) {
   if (!target || !target.addEventListener) return;
@@ -322,6 +466,18 @@ async function renderGenericForm(placeholders, config, folderPath) {
               return;
             }
             if (!hasExplicitVisible || subgroup.visible === false) {
+              if (mapping.group === 'LAND') {
+                if (groupPlaceholders.length > 0 && groupPlaceholders.includes(subgroupId)) {
+                  if (subgroupId === 'INFO' || subgroupId === groupPlaceholders[0]) {
+                    window.visibleSubgroups.add(subgroupId);
+                    window.defaultVisibleSubgroups.add(subgroupId);
+                  }
+                } else if (groupPlaceholders.length === 0 && index === 0) {
+                  window.visibleSubgroups.add(subgroupId);
+                  window.defaultVisibleSubgroups.add(subgroupId);
+                }
+                return;
+              }
               if (groupPlaceholders.length > 0 && groupPlaceholders.includes(subgroupId)) {
                 const menPlaceholders = groupPlaceholders.filter(ph => ph.startsWith('MEN'));
                 if (menPlaceholders.length > 0) {
@@ -356,7 +512,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
       window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));
     }
 
-    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey));
+    const workflowLayoutMode = isWorkflowLayoutMode();
+    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || groupKey !== 'LAND'));
+    const getActiveTaskbarGroupKey = () => {
+      const activeTaskbarBtn = formArea.querySelector('.taskbar-btn.active');
+      return activeTaskbarBtn?.dataset?.section || visibleGroups[0] || null;
+    };
     formArea.insertAdjacentHTML('beforeend', `
       <div class="form-taskbar">
         ${visibleGroups.map((groupKey, index) => `<button class="taskbar-btn ${index === 0 ? 'active' : ''}" data-section="${groupKey}" title="Double-click để ẩn group này">${groupLabels[groupKey] || groupKey}</button>`).join('')}
@@ -375,6 +536,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
       if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) continue;
+      if (workflowLayoutMode && groupKey === 'LAND') continue;
 
       const visibleGroupIndex = visibleGroups.indexOf(groupKey);
       const sectionDiv = document.createElement('div');
@@ -411,7 +573,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         `;
       } else {
         const allSubgroups = groupMapping?.subgroups || [];
-        const subgroupKeys = allSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
+        const subgroupKeys = (workflowLayoutMode ? getWorkflowSortedSubgroups(allSubgroups) : allSubgroups).map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
         const groupPlaceholders = templatePlaceholders[groupKey] || [];
         subgroupKeys.forEach(subKey => {
           if (!window.visibleSubgroups.has(subKey)) return;
@@ -419,6 +581,26 @@ async function renderGenericForm(placeholders, config, folderPath) {
           const subgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels);
           groupDiv.appendChild(subgroupDiv);
         });
+
+        if (workflowLayoutMode) {
+          const activeTaskbarGroupKey = getActiveTaskbarGroupKey();
+          const isActiveWorkflowHost = activeTaskbarGroupKey === groupKey;
+          const isOrder1Group = (config.groups.find(g => g.id === groupKey)?.order || 999) === 1;
+          if (isActiveWorkflowHost && isOrder1Group) {
+            const landGroupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === 'LAND') : null;
+            const landAvailableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(landGroupMapping, 'LAND', phMapping);
+            const landPlaceholders = templatePlaceholders.LAND || [];
+            landAvailableSubgroups.forEach(subgroup => {
+              const landSubgroupId = window.PlaceholderHelpers.getSubgroupId(subgroup);
+              if (!window.visibleSubgroups.has(landSubgroupId)) return;
+              if (landPlaceholders.length > 0 && !landPlaceholders.includes(landSubgroupId)) return;
+              const landSubgroupDiv = window.SubgroupRenderer.renderSingleSubgroup('LAND', landSubgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
+              landSubgroupDiv.classList.add('workflow-land-subgroup');
+              groupDiv.appendChild(landSubgroupDiv);
+            });
+            reorderWorkflowSubgroups(groupDiv);
+          }
+        }
       }
 
       sectionDiv.appendChild(groupDiv);
@@ -444,10 +626,20 @@ async function renderGenericForm(placeholders, config, folderPath) {
           const subgroupId = typeof nextHidden === 'string' ? nextHidden : nextHidden.id;
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
-          const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
+          const sectionDiv = btn.closest('.form-section') || window.stateManager.querySelector(`#section-${groupKey}`);
           const groupDiv = sectionDiv?.querySelector('.form-group');
           if (!groupDiv) return;
-          groupDiv.appendChild(newSubgroupDiv);
+          if (isWorkflowLayoutMode() && /^MEN\d+$/.test(subgroupId)) {
+            const childNodes = Array.from(groupDiv.children || []);
+            const firstNonMen = childNodes.find(el => {
+              const id = el.getAttribute?.('data-subgroup-id') || '';
+              return el.classList?.contains('form-subgroup') && id && !/^MEN\d+$/.test(id);
+            });
+            if (firstNonMen) groupDiv.insertBefore(newSubgroupDiv, firstNonMen);
+            else groupDiv.appendChild(newSubgroupDiv);
+          } else {
+            groupDiv.appendChild(newSubgroupDiv);
+          }
           const remainingHidden = availableSubgroups.filter(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
           if (remainingHidden.length === 0) btn.style.display = 'none';
           registerTimer(() => {
@@ -495,6 +687,23 @@ async function renderGenericForm(placeholders, config, folderPath) {
       };
       btn._clickHandler = handler;
       btn.addEventListener('click', handler);
+    });
+
+    window.stateManager.querySelectorAll('.ui-mode-btn').forEach(btn => {
+      const onClick = async () => {
+        setGenericFormUIMode(btn.dataset.uiMode || 'domain');
+        mountGlobalLayoutSwitcher();
+        if (typeof window.renderCurrentForm === 'function') {
+          await window.renderCurrentForm();
+        }
+      };
+      const oldHandler = btn._clickHandler;
+      if (oldHandler) btn.removeEventListener('click', oldHandler);
+      btn._clickHandler = onClick;
+      btn.addEventListener('click', onClick);
+      bag.add(() => {
+        try { btn.removeEventListener('click', onClick); } catch (error) {}
+      });
     });
 
     window.stateManager.querySelectorAll('.taskbar-btn').forEach(btn => {
@@ -602,6 +811,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         setupPersonSelectionListeners(groupSources, grouped);
         setupReuseDataListeners();
         if (window.dataSuggestion?.setupAllSuggestions) window.dataSuggestion.setupAllSuggestions();
+        mountGlobalLayoutSwitcher();
       }, 100, bag);
     }, bag);
 
@@ -1027,8 +1237,11 @@ function setupInlineAddButtonListeners() {
       const { phMapping, grouped, groupLabels, subgroupLabels } = renderData;
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       if (groupMapping && groupMapping.subgroups) {
+        const rawSubgroups = groupMapping.subgroups || [];
         const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-        const nextHidden = availableSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+        const sourceSubgroups = (isWorkflowLayoutMode() && groupKey === 'LAND') ? rawSubgroups : availableSubgroups;
+        const orderedSubgroups = (isWorkflowLayoutMode() && groupKey === 'LAND') ? getWorkflowLandSortedSubgroups(sourceSubgroups) : (isWorkflowLayoutMode() ? getWorkflowSortedSubgroups(sourceSubgroups) : sourceSubgroups);
+        const nextHidden = orderedSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
         if (!nextHidden) return;
         const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
         window.visibleSubgroups.add(subgroupId);
@@ -1108,7 +1321,8 @@ function setupInlineAddButtonListeners() {
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       if (groupMapping && groupMapping.subgroups) {
         const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-        const nextHidden = availableSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
+        const orderedSubgroups = (isWorkflowLayoutMode() ? getWorkflowSortedSubgroups(availableSubgroups) : availableSubgroups);
+        const nextHidden = orderedSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
         if (nextHidden) {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
@@ -1117,7 +1331,9 @@ function setupInlineAddButtonListeners() {
           if (sectionDiv) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {
-              groupDiv.appendChild(newSubgroupDiv);
+              const insertBeforeNode = getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey);
+              if (insertBeforeNode) groupDiv.insertBefore(newSubgroupDiv, insertBeforeNode);
+              else groupDiv.appendChild(newSubgroupDiv);
               btn.style.display = 'none';
               registerTimer(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
@@ -1129,6 +1345,7 @@ function setupInlineAddButtonListeners() {
                     if (!confirmed) return;
                     window.visibleSubgroups.delete(subgroupIdToRemove);
                     groupDiv.removeChild(newSubgroupDiv);
+                    reorderWorkflowSubgroups(groupDiv);
                     const remainingHidden = availableSubgroups.filter(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
                     if (remainingHidden.length > 0) {
                       const visibleSubgroupsInGroup = availableSubgroups.filter(sg => window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
@@ -1178,7 +1395,11 @@ function setupInlineAddButtonListeners() {
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       if (groupMapping && groupMapping.subgroups) {
         const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-        const nextHidden = availableSubgroups.find(sg => {
+        const orderedSubgroups = isWorkflowLayoutMode()
+          ? (groupKey === 'LAND' ? getWorkflowLandSortedSubgroups(availableSubgroups) : getWorkflowSortedSubgroups(availableSubgroups))
+          : availableSubgroups;
+        const orderedIds = orderedSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
+        const nextHidden = orderedSubgroups.find(sg => {
           const subId = window.PlaceholderHelpers.getSubgroupId(sg);
           return !window.visibleSubgroups.has(subId);
         });
@@ -1186,11 +1407,15 @@ function setupInlineAddButtonListeners() {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
-          const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
+          const sectionDiv = isWorkflowLayoutMode() && groupKey === 'LAND'
+            ? window.stateManager.querySelector('.form-section.active')
+            : window.stateManager.querySelector(`#section-${groupKey}`);
           if (sectionDiv) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {
-              groupDiv.appendChild(newSubgroupDiv);
+              const insertBeforeNode = getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey);
+              if (insertBeforeNode) groupDiv.insertBefore(newSubgroupDiv, insertBeforeNode);
+              else groupDiv.appendChild(newSubgroupDiv);
               btn.style.display = 'none';
               setTimeout(() => {
                 const removeBtn = newSubgroupDiv.querySelector('.remove-subgroup-btn');
@@ -1617,5 +1842,6 @@ if (typeof window !== 'undefined') {
   window.showTransferDataModal = showTransferDataModal;
   window.transferDataToProfile = transferDataToProfile;
   window.cleanupGenericFormState = cleanupGenericFormState;
+  window.mountGlobalLayoutSwitcher = mountGlobalLayoutSwitcher;
 }
 if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

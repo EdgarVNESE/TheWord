@@ -71,6 +71,21 @@
     return `${day}/${month}/${year} ${hours}:${minutes}`;
   }
 
+  function getReuseGroupSortKey(group) {
+    return String(group?.timestamp || "");
+  }
+
+  function sortReuseGroups(groups) {
+    return [...groups].sort((a, b) => {
+      const aTime = getReuseGroupSortKey(a);
+      const bTime = getReuseGroupSortKey(b);
+      if (aTime && bTime) {return aTime.localeCompare(bTime);}
+      if (aTime) return -1;
+      if (bTime) return 1;
+      return String(a?.displayName || a?.fileName || '').localeCompare(String(b?.displayName || b?.fileName || ''), 'vi');
+    });
+  }
+
   function getGroupType(groupKey) {
     const withoutTimestamp = groupKey.replace(/_\d{8}_\d{6,9}$/, "");
     return withoutTimestamp;
@@ -920,13 +935,7 @@
         isReference: isReference
       });
     });
-    available.sort((a, b) => {
-      if (a.timestamp && b.timestamp) {return b.timestamp.localeCompare(a.timestamp);}
-      if (a.timestamp) return -1;
-      if (b.timestamp) return 1;
-      return a.displayName.localeCompare(b.displayName);
-    });
-    return available;
+    return sortReuseGroups(available);
   }
 
   function getMenGroupData(fileName, menKey) {
@@ -984,6 +993,8 @@
       isSameEntity,
       getGroupType,
       getGroupTypeFromKey,
+      getReuseGroupSortKey,
+      sortReuseGroups,
       updateHTSDFields,
       syncLandTypes
     };
