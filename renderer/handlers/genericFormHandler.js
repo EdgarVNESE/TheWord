@@ -136,8 +136,31 @@ function getLayoutLabel(mode) {
 function renderGlobalLayoutSwitchButton() {
   const currentMode = getGenericFormUIMode();
   const nextMode = currentMode === 'workflow' ? 'domain' : 'workflow';
+  const isWorkflow = currentMode === 'workflow';
+  
   return `
-    <button type="button" class="ui-mode-btn global-layout-switch-btn" data-ui-mode="${nextMode}" title="Chuyển sang ${getLayoutLabel(nextMode)}" style="padding:6px 10px;border-radius:999px;border:1px solid #d1d5db;background:#f9fafb;color:#374151;cursor:pointer;font-size:12px;font-weight:600;line-height:1;box-shadow:0 1px 1px rgba(0,0,0,0.04);white-space:nowrap;">${getLayoutLabel(currentMode)}</button>
+    <button type="button" class="ui-mode-btn global-layout-switch-btn" data-ui-mode="${nextMode}" title="${isWorkflow ? 'Workflow Layout' : 'Domain Layout'} - Click để chuyển sang ${getLayoutLabel(nextMode)}" style="
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 8px;
+      border: 2px solid ${isWorkflow ? '#10b981' : '#3b82f6'};
+      background: ${isWorkflow ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'};
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 2px 8px ${isWorkflow ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'};
+      transition: all 0.2s ease;
+    " onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px ${isWorkflow ? 'rgba(16, 185, 129, 0.4)' : 'rgba(59, 130, 246, 0.4)'}'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px ${isWorkflow ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'}'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        ${isWorkflow 
+          ? '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>'
+          : '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>'
+        }
+      </svg>
+    </button>
   `;
 }
 
@@ -1205,7 +1228,6 @@ function setupInlineAddButtonListeners() {
   };
 
   inlineAddButtons.forEach(btn => {
-    console.log('[WorkflowLayout][BindInlineAdd]', { groupKey: btn.dataset.group, subgroup: btn.dataset.subgroup, mode: getGenericFormUIMode() });
     bindClick(btn, async () => {
       const groupKey = btn.dataset.group;
       const renderParams = window.stateManager.getRenderParams();
@@ -1303,7 +1325,6 @@ function setupInlineAddButtonListeners() {
         const nextHidden = orderedSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
         if (nextHidden) {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
-          console.log('[WorkflowLayout][AddSubgroup]', { groupKey, subgroupId, nextHidden, orderedSubgroups: orderedSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg)) });
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
           const sectionDiv = window.stateManager.querySelector(`#section-${groupKey}`);
@@ -1366,7 +1387,6 @@ function setupInlineAddButtonListeners() {
     const handler = async () => {
       const groupKey = btn.dataset.group;
       const currentSubgroup = btn.dataset.subgroup;
-      console.log('[WorkflowLayout][AddClick]', { groupKey, currentSubgroup, mode: getGenericFormUIMode() });
       const renderParams = window.stateManager.getRenderParams();
       const renderData = window.stateManager.getRenderDataStructures();
       if (!renderParams || !renderData) {return;}
@@ -1383,7 +1403,6 @@ function setupInlineAddButtonListeners() {
           const subId = window.PlaceholderHelpers.getSubgroupId(sg);
           return !window.visibleSubgroups.has(subId);
         });
-        console.log('[WorkflowLayout][AddDebug]', { groupKey, currentSubgroup, orderedIds, visible: [...window.visibleSubgroups], nextHidden: nextHidden ? window.PlaceholderHelpers.getSubgroupId(nextHidden) : null });
         if (nextHidden) {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
