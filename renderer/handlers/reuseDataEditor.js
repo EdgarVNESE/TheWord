@@ -73,14 +73,9 @@
 
     setupCustomEventListeners() {
       const cancelBtn = this.querySelector('.reuse-editor-cancel-btn');
-      if (cancelBtn) {
-        this.addEventListener(cancelBtn, 'click', () => this.destroy());
-      }
-
+      if (cancelBtn) { this.addEventListener(cancelBtn, 'click', () => this.destroy());}
       const saveBtn = this.querySelector('.reuse-editor-save-btn');
-      if (saveBtn) {
-        this.addEventListener(saveBtn, 'click', () => this.handleSave());
-      }
+      if (saveBtn) { this.addEventListener(saveBtn, 'click', () => this.handleSave());}
     }
 
     async openEditor(fileName, groupKey) {
@@ -99,55 +94,36 @@
       if (fileNameEl) fileNameEl.textContent = fileName;
       if (groupKeyEl) groupKeyEl.textContent = groupKey;
       this.renderForm();
-      
-      // Force background color with inline style
       const container = this.querySelector('.reuse-data-editor-container');
       const body = this.querySelector('.reuse-data-editor-body');
       const header = this.querySelector('.reuse-data-editor-header');
-      
-      // Check if dark mode is active
       const isDarkMode = document.body.classList.contains('dark-mode');
-      console.log('[ReuseDataEditor] Dark mode:', isDarkMode);
       
       if (container) {
         container.style.backgroundColor = isDarkMode ? '#242938' : '#ffffff';
         container.style.opacity = '1';
-        console.log('[ReuseDataEditor] Container style set:', container.style.backgroundColor);
       }
       if (body) {
         body.style.backgroundColor = isDarkMode ? '#242938' : '#ffffff';
         body.style.opacity = '1';
-        console.log('[ReuseDataEditor] Body style set:', body.style.backgroundColor);
       }
       if (header) {
         header.style.backgroundColor = isDarkMode ? '#1a1f2e' : '#f8fafc';
         header.style.opacity = '1';
-        console.log('[ReuseDataEditor] Header style set:', header.style.backgroundColor);
       }
     }
 
     async loadDataFromDatabase() {
       try {
-        console.log('[ReuseDataEditor] Loading data for:', this.currentFileName, this.currentGroupKey);
-        
-        // Get data from sessionStorageManager (this is where reuse data is stored)
         const groupData = window.sessionStorageManager?.getMenGroupData?.(this.currentFileName, this.currentGroupKey);
-        
-        console.log('[ReuseDataEditor] Group data from sessionStorage:', groupData);
-        
         if (!groupData) {
           console.error('[ReuseDataEditor] Group data not found');
           showError('Không tìm thấy dữ liệu');
           return;
         }
 
-        // Clone the data to avoid modifying the original
         this.currentData = JSON.parse(JSON.stringify(groupData));
-        console.log('[ReuseDataEditor] Loaded data:', this.currentData);
-        
-        // Determine group type
         this.groupType = this.determineGroupType(this.currentGroupKey);
-        console.log('[ReuseDataEditor] Group type:', this.groupType);
         
       } catch (error) {
         console.error('[ReuseDataEditor] Error loading data:', error);
@@ -172,9 +148,6 @@
         return;
       }
 
-      console.log('[ReuseDataEditor] Rendering form with data:', this.currentData);
-
-      // Get field definitions from config
       const config = window.stateManager?.getRenderParams?.()?.config;
       const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
       
@@ -183,36 +156,20 @@
         container.innerHTML = '<p class="error-message">Không thể tải cấu hình form</p>';
         return;
       }
-
-      console.log('[ReuseDataEditor] Config loaded, group type:', this.groupType);
-
-      // Get schema for this group type
       const schema = this.getSchemaForGroupType(this.groupType, config);
-      
       if (!schema) {
         console.error('[ReuseDataEditor] Schema not found for group type:', this.groupType);
         container.innerHTML = '<p class="error-message">Không tìm thấy schema cho nhóm dữ liệu này</p>';
         return;
       }
-
-      console.log('[ReuseDataEditor] Schema found:', schema);
-
-      // Build form HTML using renderGenericInputField
       let formHtml = '<div class="reuse-editor-form">';
-      
-      // Sort fields by order
       const sortedFields = [...schema.fields].sort((a, b) => {
         const orderA = a.order || 999;
         const orderB = b.order || 999;
         return orderA - orderB;
       });
 
-      console.log('[ReuseDataEditor] Rendering', sortedFields.length, 'fields');
-
-      // Excluded field types that should not be editable
       const excludedTypes = ['land_type_size', 'land_type_detail', 'land_type', 'htsd_custom'];
-
-      // Filter to only show fields with data
       let renderedCount = 0;
       sortedFields.forEach(field => {
         if (field.hidden) return;
@@ -220,21 +177,15 @@
         const fieldName = field.name;
         const fieldType = field.type || 'text';
         const fieldValue = this.currentData[fieldName];
-        
-        // Skip excluded field types
+      
         if (excludedTypes.includes(fieldType)) {
-          console.log('[ReuseDataEditor] Skipping excluded field type:', fieldName, fieldType);
           return;
         }
         
-        // Only render if field has data
         if (fieldValue === undefined || fieldValue === null || fieldValue === '') {
           return;
         }
         
-        console.log('[ReuseDataEditor] Field:', fieldName, '=', fieldValue);
-        
-        // Use renderGenericInputField from InputFields
         if (window.InputFields?.renderGenericInputField) {
           const { inputHtml } = window.InputFields.renderGenericInputField(
             fieldName,
@@ -242,7 +193,6 @@
             this.groupType,
             this.currentGroupKey
           );
-          
           formHtml += inputHtml;
           renderedCount++;
         } else {
@@ -256,41 +206,27 @@
 
       formHtml += '</div>';
       container.innerHTML = formHtml;
-
-      console.log('[ReuseDataEditor] Form rendered with', renderedCount, 'fields');
-
-      // Fill form with data
       this.fillFormData();
-      
-      // Setup event handlers
       this.setupFormHandlers();
     }
 
     fillFormData() {
-      // Fill all inputs with current data
       Object.keys(this.currentData).forEach(fieldName => {
         const value = this.currentData[fieldName];
         if (value === undefined || value === null || value === '') return;
-        
         const input = this.querySelector(`[data-ph="${fieldName}"]`);
         if (input) {
-          // Check if this is an address-select field
           const addressGroup = input.closest('.address-group');
           if (addressGroup) {
-            // Fill address fields
             this.fillAddressField(addressGroup, value);
-            console.log('[ReuseDataEditor] Filled address field:', fieldName, '=', value);
           } else {
-            // Regular input
             input.value = value;
-            console.log('[ReuseDataEditor] Filled field:', fieldName, '=', value);
           }
         }
       });
     }
 
     fillAddressField(addressGroup, value) {
-      // Parse address value (format: "thôn X, xã Y, tỉnh Z")
       if (!value || typeof value !== 'string') return;
       
       const groupId = addressGroup.id.replace('_address_group', '');
@@ -299,34 +235,23 @@
       const villageInput = document.getElementById(`${groupId}_village`);
       
       if (!provinceInput || !wardInput || !villageInput) return;
-      
-      // Split address by comma
       const parts = value.split(',').map(p => p.trim());
-      
       if (parts.length >= 3) {
-        // Format: "village, ward, province"
         villageInput.value = parts[0] || '';
         wardInput.value = parts[1] || '';
         provinceInput.value = parts[2] || '';
-        
-        // Enable ward and village inputs
         wardInput.disabled = false;
         villageInput.disabled = false;
       } else if (parts.length === 2) {
-        // Format: "ward, province"
         wardInput.value = parts[0] || '';
         provinceInput.value = parts[1] || '';
         wardInput.disabled = false;
       } else if (parts.length === 1) {
-        // Only province
         provinceInput.value = parts[0] || '';
       }
     }
 
     setupFormHandlers() {
-      console.log('[ReuseDataEditor] Setting up form handlers');
-      
-      // Setup date pickers
       const dateInputs = this.querySelectorAll('.date-picker');
       if (dateInputs && dateInputs.length > 0 && window.flatpickr) {
         dateInputs.forEach(input => {
@@ -336,10 +261,8 @@
             locale: 'vn'
           });
         });
-        console.log('[ReuseDataEditor] Setup', dateInputs.length, 'date pickers');
       }
 
-      // Setup custom select dropdowns
       const selectInputs = this.querySelectorAll('.custom-select-input');
       if (selectInputs && selectInputs.length > 0) {
         selectInputs.forEach(input => {
@@ -347,10 +270,8 @@
             window.setupCustomSelectInput(input);
           }
         });
-        console.log('[ReuseDataEditor] Setup', selectInputs.length, 'custom selects');
       }
 
-      // Setup address selects
       const addressGroups = this.querySelectorAll('.address-group');
       if (addressGroups && addressGroups.length > 0) {
         addressGroups.forEach(group => {
@@ -358,15 +279,12 @@
           const provinceInput = document.getElementById(`${groupId}_province`);
           const wardInput = document.getElementById(`${groupId}_ward`);
           const villageInput = document.getElementById(`${groupId}_village`);
-          
           if (provinceInput && wardInput && villageInput && window.setupAddressSearchInput) {
             window.setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId);
           }
         });
-        console.log('[ReuseDataEditor] Setup', addressGroups.length, 'address groups');
       }
 
-      // Setup editable select inputs (for select-or-textarea type)
       const editableSelects = this.querySelectorAll('.editable-select-input');
       if (editableSelects && editableSelects.length > 0) {
         editableSelects.forEach(input => {
@@ -374,10 +292,8 @@
             window.setupEditableSelectInput(input);
           }
         });
-        console.log('[ReuseDataEditor] Setup', editableSelects.length, 'editable selects');
       }
 
-      // Setup multi-date fields
       const multiDateInputs = this.querySelectorAll('input[data-type="multi-date"]');
       if (multiDateInputs && multiDateInputs.length > 0) {
         multiDateInputs.forEach(input => {
@@ -387,10 +303,8 @@
             window.setupMultiDateField(containerId, input.id, ph);
           }
         });
-        console.log('[ReuseDataEditor] Setup', multiDateInputs.length, 'multi-date fields');
       }
 
-      // Setup HTSD custom fields
       const htsdFields = this.querySelectorAll('[data-field-type="htsd_custom"]');
       if (htsdFields && htsdFields.length > 0) {
         htsdFields.forEach(fieldWrapper => {
@@ -400,10 +314,8 @@
             window.setupHTSDInput(fieldWrapper, inputId);
           }
         });
-        console.log('[ReuseDataEditor] Setup', htsdFields.length, 'HTSD fields');
       }
 
-      // Setup land price ref fields
       const landPriceRefInputs = this.querySelectorAll('input[data-type="land_price_ref"]');
       if (landPriceRefInputs && landPriceRefInputs.length > 0) {
         landPriceRefInputs.forEach(input => {
@@ -413,16 +325,10 @@
             input.dataset.landPriceRefSetup = 'true';
           }
         });
-        console.log('[ReuseDataEditor] Setup', landPriceRefInputs.length, 'land price ref fields');
       }
 
-      // Setup land type sync
-      if (window.setupLandTypeSync) {
-        window.setupLandTypeSync();
-        console.log('[ReuseDataEditor] Setup land type sync');
-      }
+      if (window.setupLandTypeSync) { window.setupLandTypeSync();}
 
-      // Setup number-only inputs
       const numberInputs = this.querySelectorAll('.number-only');
       if (numberInputs && numberInputs.length > 0) {
         numberInputs.forEach(input => {
@@ -430,10 +336,8 @@
             window.setupNumberOnlyInput(input);
           }
         });
-        console.log('[ReuseDataEditor] Setup', numberInputs.length, 'number inputs');
       }
 
-      // Setup CCCD inputs
       const cccdInputs = this.querySelectorAll('.cccd-input');
       if (cccdInputs && cccdInputs.length > 0) {
         cccdInputs.forEach(input => {
@@ -441,15 +345,11 @@
             window.setupCCCDInput(input);
           }
         });
-        console.log('[ReuseDataEditor] Setup', cccdInputs.length, 'CCCD inputs');
       }
-
-      console.log('[ReuseDataEditor] All handlers setup complete');
     }
 
     getSchemaForGroupType(groupType, config) {
       if (!config.fieldSchemas) return null;
-
       const schemaMap = {
         'INFO': 'LandInfo',
         'MEN': 'PersonalInfo',
@@ -457,40 +357,25 @@
         'ASSET': 'AssetInfo',
         'HOME': 'PageInfo'
       };
-
       const schemaName = schemaMap[groupType];
       return schemaName ? config.fieldSchemas[schemaName] : null;
     }
 
     renderFormField(fieldName, fieldLabel, fieldValue, fieldType, fieldDef) {
       const inputId = `reuse-edit-${fieldName}`;
-      
       let inputHtml = '';
-      
       if (fieldType === 'textarea') {
         inputHtml = `
           <div class="form-field full-width">
             <label for="${inputId}">${fieldLabel}:</label>
-            <textarea 
-              id="${inputId}" 
-              name="${fieldName}" 
-              class="reuse-edit-input"
-              rows="3"
-            >${fieldValue}</textarea>
+            <textarea id="${inputId}" name="${fieldName}" class="reuse-edit-input"rows="3">${fieldValue}</textarea>
           </div>
         `;
       } else if (fieldType === 'date') {
         inputHtml = `
           <div class="form-field">
             <label for="${inputId}">${fieldLabel}:</label>
-            <input 
-              type="text" 
-              id="${inputId}" 
-              name="${fieldName}" 
-              class="reuse-edit-input date-picker"
-              value="${fieldValue}"
-              placeholder="dd/mm/yyyy"
-            />
+            <input type="text" id="${inputId}" name="${fieldName}" class="reuse-edit-input date-picker "value="${fieldValue}" placeholder="dd/mm/yyyy"/>
           </div>
         `;
       } else if (fieldType === 'select' && fieldDef.options) {
@@ -504,11 +389,7 @@
         inputHtml = `
           <div class="form-field">
             <label for="${inputId}">${fieldLabel}:</label>
-            <select 
-              id="${inputId}" 
-              name="${fieldName}" 
-              class="reuse-edit-input"
-            >
+            <select id="${inputId}" name="${fieldName}" class="reuse-edit-input">
               <option value="">-- Chọn --</option>
               ${options}
             </select>
@@ -518,17 +399,10 @@
         inputHtml = `
           <div class="form-field">
             <label for="${inputId}">${fieldLabel}:</label>
-            <input 
-              type="text" 
-              id="${inputId}" 
-              name="${fieldName}" 
-              class="reuse-edit-input"
-              value="${fieldValue}"
-            />
+            <input type="text" id="${inputId}" name="${fieldName}" class="reuse-edit-input"value="${fieldValue}"/>
           </div>
         `;
       }
-      
       return inputHtml;
     }
 
@@ -549,29 +423,21 @@
 
     collectFormData() {
       const formData = {};
-      
-      // Collect regular inputs
       const inputs = this.querySelectorAll('[data-ph]');
       
       inputs.forEach(input => {
         const fieldName = input.getAttribute('data-ph');
-        
-        // Skip if this is part of an address group (will be handled separately)
         if (input.closest('.address-group') && input.hasAttribute('data-level')) {
           return;
         }
         
         let value = input.value;
-        
-        // Trim string values
         if (typeof value === 'string') {
           value = value.trim();
         }
-        
         formData[fieldName] = value;
       });
       
-      // Collect address-select fields
       const addressGroups = this.querySelectorAll('.address-group');
       addressGroups.forEach(group => {
         const fieldName = group.getAttribute('data-ph');
@@ -583,8 +449,6 @@
         const villageInput = document.getElementById(`${groupId}_village`);
         
         if (!provinceInput) return;
-        
-        // Build address string
         const parts = [];
         if (villageInput && villageInput.value.trim()) {
           parts.push(villageInput.value.trim());
@@ -595,141 +459,83 @@
         if (provinceInput.value.trim()) {
           parts.push(provinceInput.value.trim());
         }
-        
         formData[fieldName] = parts.join(', ');
       });
-      
       return formData;
     }
 
     async handleSave() {
       try {
         const newData = this.collectFormData();
-        
-        // Validate data
         const validation = this.validateData(newData);
         if (!validation.isValid) {
           showError(validation.errors.join('\n'));
           return;
         }
-
-        console.log('[ReuseDataEditor] Saving data:', newData);
-        console.log('[ReuseDataEditor] FileName:', this.currentFileName);
-        console.log('[ReuseDataEditor] GroupKey:', this.currentGroupKey);
-
-        // Get current profile info
         const selectedProfileId = window.profileManager?.getSelectedProfileId?.();
-        
         if (!selectedProfileId || !selectedProfileId.commune || !selectedProfileId.profile) {
           showError('Không thể xác định hồ sơ hiện tại');
           return;
         }
-
-        console.log('[ReuseDataEditor] Current profile:', selectedProfileId);
-
-        // Get current profile data
         const profileData = window.profileManager?.getProfileData?.(selectedProfileId.commune, selectedProfileId.profile);
-        
         if (!profileData) {
           showError('Không tìm thấy dữ liệu hồ sơ');
           return;
         }
 
-        // Get existing data
         const existingData = profileData[this.currentGroupKey] || {};
-        
-        // Start with existing data
         const mergedData = { ...existingData };
-        
-        // Get field schema to check field types
         const config = window.stateManager?.getRenderParams?.()?.config;
         const schema = this.getSchemaForGroupType(this.groupType, config);
-        
-        // Track which land_price_ref fields were deleted
         const deletedLandPriceRefs = [];
-        
-        // Update with new data, removing empty fields
         Object.keys(newData).forEach(key => {
           const value = newData[key];
           if (value === undefined || value === null || value === '') {
-            // Check if this field is a land_price_ref type
             if (schema && schema.fields) {
               const fieldDef = schema.fields.find(f => f.name === key);
               if (fieldDef && fieldDef.type === 'land_price_ref') {
                 deletedLandPriceRefs.push(key);
               }
             }
-            // Remove empty fields from merged data
             delete mergedData[key];
           } else {
-            // Update with new value
             mergedData[key] = value;
           }
         });
         
-        // Delete corresponding price_land fields when land_price_ref is deleted
-        // Pattern: xxx_yyy (land_price_ref) -> Gia1m2_yyy (price_land)
         deletedLandPriceRefs.forEach(landPriceRefKey => {
-          // Extract the suffix after underscore (e.g., DDKV_ont_odt -> ont_odt)
           const underscoreIndex = landPriceRefKey.indexOf('_');
           if (underscoreIndex > 0) {
-            const suffix = landPriceRefKey.substring(underscoreIndex + 1); // Get everything after first underscore
+            const suffix = landPriceRefKey.substring(underscoreIndex + 1);
             const priceLandKey = `Gia1m2_${suffix}`;
-            
-            // Delete the corresponding price_land field
-            if (mergedData[priceLandKey] !== undefined) {
-              delete mergedData[priceLandKey];
-              console.log('[ReuseDataEditor] Deleted corresponding price_land:', priceLandKey, 'for land_price_ref:', landPriceRefKey);
-            }
+            if (mergedData[priceLandKey] !== undefined) { delete mergedData[priceLandKey];}
           }
         });
         
-        // Preserve computed/auto-generated fields that should not be deleted
-        const preservedFields = [
-          'land_type_size', 
-          'land_type_detail', 
-          'land_type', 
-          'MDSD_dat_S', 
-          'MDSD_dat_D', 
-          'MDSD_dat_C_S', 
-          'MDSD_dat_C_D'
-        ];
-        
-        // Preserve HTSD fields (they match pattern HTSD_dat*)
+        const preservedFields = ['land_type_size', 'land_type_detail', 'land_type', 'MDSD_dat_S', 'MDSD_dat_D', 'MDSD_dat_C_S', 'MDSD_dat_C_D'];
         Object.keys(existingData).forEach(key => {
           if (key.startsWith('HTSD_dat')) {
             preservedFields.push(key);
           }
         });
         
-        // Restore preserved fields from existing data
         preservedFields.forEach(field => {
           if (existingData[field] !== undefined) {
             mergedData[field] = existingData[field];
           }
         });
 
-        // Update the specific group
         profileData[this.currentGroupKey] = mergedData;
-
-        console.log('[ReuseDataEditor] Merged data:', mergedData);
-
-        // Save to database
         const success = await window.profileManager?.saveToProfile?.(selectedProfileId.commune, selectedProfileId.profile, profileData);
         
         if (success) {
           showSuccess('Đã lưu thay đổi thành công!');
-          
-          // Refresh the reuse dropdown
           if (window.FormHelpers?.refreshAllReuseDropdowns) {
             window.FormHelpers.refreshAllReuseDropdowns();
           }
-          
-          // Refresh the form if needed
           if (window.mainAppInstance?.renderForm) {
             window.mainAppInstance.renderForm();
           }
-          
           this.destroy();
         } else {
           showError('Không thể lưu dữ liệu. Vui lòng thử lại.');
@@ -743,9 +549,6 @@
 
     validateData(data) {
       const errors = [];
-      
-      // Basic validation - can be extended based on schema
-      // For now, just check if there's at least some data
       const hasData = Object.values(data).some(value => {
         return value !== null && value !== undefined && value !== '';
       });
@@ -761,7 +564,6 @@
     }
   }
 
-  // Initialize and expose globally
   if (typeof window !== 'undefined') {
     window.reuseDataEditor = new ReuseDataEditor();
   }
