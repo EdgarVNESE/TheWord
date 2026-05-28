@@ -204,27 +204,19 @@ function showStats() {
 
 ```
 
-4. Click **Save** (💾 icon góc trên)
-5. Đặt tên project: **TheWord Activation API**
-6. **Đóng tab Apps Script** và quay lại Google Sheet
-7. **Refresh lại trang** (F5 hoặc Ctrl+R)
-8. Sau vài giây, bạn sẽ thấy menu **🔐TheWord** xuất hiện bên cạnh menu Help
-
-**Nếu không thấy menu:**
-- Quay lại Apps Script
-- Click **Run** (▶️) → Chọn function **setupMenu**
-- Click **Run** → Authorize nếu được hỏi
-- Quay lại Sheet → Refresh → Menu sẽ xuất hiện
+4. Bấm "CTRL + S"
 
 ## Bước 3: Deploy Web App
 
-1. Trong Apps Script editor, click **Deploy** (góc trên bên phải) → **New deployment**
-2. Click biểu tượng ⚙️ (Settings/Select type) → Chọn **Web app**
+1. Trong Apps Script editor, click **Deploy** hoặc **Triền khai** (góc trên bên phải) → **New deployment** or **Tùy chọn triển khai mới**
+2. Click biểu tượng ⚙️ (Settings/Select type) → Chọn **Web app** hoặc **Ứng dụng web**
 3. Cấu hình:
-   - **Description:** TheWord Activation API
+   - **Description:**/ **Mô tả**: TheWord Activation API
    - **Execute as:** Me (your-email@gmail.com)
-   - **Who has access:** Anyone (QUAN TRỌNG - phải chọn Anyone!)
-4. Click **Deploy**
+   - **Who has access:** Anyone hoặc Bất kỳ ai (QUAN TRỌNG - phải chọn Anyone hoặc Bất kỳ ai!)
+4. Click **Deploy** or **Triền Khai**
+5. Bấm **Authorrize access** or **Ủy quyền truy cập** 
+6. một trang gg sẽ mở lên bấm chọn advanced -> Go to dự án không có tiêu đề -> Continue 
 5. **QUAN TRỌNG:** Copy **Web app URL** 
    - URL dạng: `https://script.google.com/macros/s/AKfycbxxx.../exec`
    - Lưu URL này lại - cần dùng cho installer
@@ -239,9 +231,8 @@ function showStats() {
 ## Bước 4: Test API
 
 ### Test Register (User gửi Machine ID):
-```
-https://script.google.com/macros/s/AKfycbyquvaQTsEQO0wgcjOsrGtEfbs0qJZJipAZ3JQTXRKOwwjA3UMAIWwrElP9DAR3RokOPw/exec?action=register&machine_id=TEST123
-```
+
+https://script.google.com/macros/s/.../exec?action=register&machine_id=TEST123
 
 Lần đầu trả về: `pending` (đã thêm vào sheet)
 Lần sau trả về: `pending` (đã tồn tại)
@@ -287,13 +278,6 @@ Phải trả về: `1` ✅ (cho phép cài)
    - Installer gọi API check
    - Nếu đúng → Cài đặt thành công ✅
 
-### Vị Trí Menu "🔐 TheWord":
-
-```
-Google Sheet Menu Bar:
-[File] [Edit] [View] [Insert] [Format] [Data] [Tools] [Extensions] [Help] [🔐 TheWord]
-                                                                              ↑
-                                                                         Menu này!
 ```
 
 Khi click vào **🔐 TheWord**, sẽ thấy:
@@ -327,119 +311,5 @@ Sửa file `installer/license-check.nsh`:
 
 ```nsh
 ; Thay URL này bằng Web app URL của bạn
-inetc::get /SILENT /CAPTION "Kiểm tra kích hoạt..." \
-  "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec?machine_id=$MachineID&key=$ActivationKey" \
-  "$TEMP\license_check.txt"
+dòng 19 trong license-check.nsh
 ```
-
-## Tính Năng Nâng Cao
-
-### 1. Auto Email Notification
-Thêm vào Apps Script:
-```javascript
-function sendEmailNotification(customerName, machineId, key) {
-  MailApp.sendEmail({
-    to: 'your-email@gmail.com',
-    subject: 'New TheWord Activation',
-    body: `Customer: ${customerName}\nMachine ID: ${machineId}\nKey: ${key}`
-  });
-}
-```
-
-### 2. Expiry Date
-Thêm cột **Expiry Date** vào sheet, check trong `doGet()`:
-```javascript
-const expiryDate = new Date(row[5]);
-if (expiryDate < new Date()) {
-  return ContentService.createTextOutput('0');
-}
-```
-
-### 3. Rate Limiting
-Thêm check số lần gọi API:
-```javascript
-function checkRateLimit(machineId) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Logs');
-  const data = sheet.getDataRange().getValues();
-  const now = new Date();
-  const oneHourAgo = new Date(now - 60 * 60 * 1000);
-  
-  let count = 0;
-  for (let i = 1; i < data.length; i++) {
-    const logTime = new Date(data[i][0]);
-    if (data[i][1] === machineId && logTime > oneHourAgo) {
-      count++;
-    }
-  }
-  return count < 10;
-}
-```
-
-### 4. Dashboard
-Tạo sheet **Dashboard** với formulas:
-```
-Total Activations: =COUNTA(Activations!A:A)-1
-Active: =COUNTIF(Activations!E:E,"active")
-Revoked: =COUNTIF(Activations!E:E,"revoked")
-Today's Checks: =COUNTIF(Logs!A:A,TODAY())
-```
-
-## Backup & Security
-
-### Auto Backup
-1. **File** → **Version history** → **See version history**
-2. Google tự động backup mỗi khi có thay đổi
-3. Có thể restore bất cứ lúc nào
-
-### Security
-- ✅ HTTPS mặc định (Google SSL)
-- ✅ Không ai xem được sheet trừ khi bạn share
-- ✅ API public nhưng chỉ trả về `1` hoặc `0`
-- ✅ Không lộ thông tin khách hàng qua API
-- ⚠️ Nên enable 2FA cho Gmail của bạn
-
-## Troubleshooting
-
-### API trả về lỗi HTML thay vì `1` hoặc `0`
-- Check deployment: **Execute as** = Me
-- Check deployment: **Who has access** = Anyone
-- Redeploy: **Deploy** → **Manage deployments** → **Edit** → **Deploy**
-
-### API không hoạt động
-- Test trực tiếp URL trong browser
-- Check sheet name: phải là **Activations** (đúng chính tả)
-- Check column order: Machine ID ở cột B, Key ở cột C, Status ở cột E
-
-### Không thấy menu "🔐 TheWord Admin"
-- Refresh lại sheet
-- Chạy function `onOpen()` trong Apps Script
-- Check quyền: **Extensions** → **Apps Script** → **Run** → Authorize
-
-## Ưu Điểm
-
-✅ **Free vĩnh viễn** - Google không tính phí
-✅ **Không giới hạn** - Unlimited activations
-✅ **Sống lâu** - Google host, 99.9% uptime
-✅ **Share dễ** - Chia sẻ quyền cho team
-✅ **Backup tự động** - Version history
-✅ **Không cần server** - Không cần biết DevOps
-✅ **HTTPS mặc định** - Bảo mật
-✅ **Mobile friendly** - Quản lý trên điện thoại
-
-## Nhược Điểm
-
-⚠️ **Giới hạn API calls** - 20,000 calls/day (đủ dùng)
-⚠️ **Chậm hơn VPS** - ~1-2 giây response time
-⚠️ **Phụ thuộc Google** - Nếu Google down thì down
-⚠️ **Không custom domain** - URL dài và xấu
-
-## Kết Luận
-
-Đây là giải pháp **tốt nhất** cho bạn vì:
-- Free vĩnh viễn
-- Setup nhanh (5 phút)
-- Không cần kiến thức server
-- Share quyền dễ dàng
-- Đủ tính năng cho admin page
-
-Nếu sau này cần scale lớn, có thể migrate sang VPS/Cloud.

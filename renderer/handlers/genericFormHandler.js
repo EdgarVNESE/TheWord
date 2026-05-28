@@ -1198,6 +1198,21 @@ function setupReuseDataListeners() {
     });
   });
 
+  activeSection.querySelectorAll('.edit-reuse-btn').forEach(btn => {
+    bindClick(btn, async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const fileName = btn.getAttribute('data-file-name');
+      const groupKey = btn.getAttribute('data-group-key');
+      
+      if (window.reuseDataEditor) {
+        await window.reuseDataEditor.openEditor(fileName, groupKey);
+      } else {
+        showError('Chức năng chỉnh sửa chưa sẵn sàng');
+      }
+    });
+  });
+
   activeSection.querySelectorAll('.transfer-reuse-btn').forEach(btn => {
     bindClick(btn, async (e) => {
       e.stopPropagation();

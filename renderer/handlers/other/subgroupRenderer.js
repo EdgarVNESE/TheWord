@@ -313,6 +313,9 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
             <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
               <div class="reuse-option-actions">
+                <button class="edit-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chỉnh sửa dữ liệu này">
+                  ✏️
+                </button>
                 <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chuyển dữ liệu sang hồ sơ khác">
                   🔄
                 </button>

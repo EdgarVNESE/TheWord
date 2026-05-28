@@ -16,7 +16,7 @@ Var CheckButton
 Var StatusLabel
 Var ShowKeyCheckbox
 
-!define API_URL "https://script.google.com/macros/s/AKfycbxDrM3yY7S49uDlLJ335va_nU11_pAY5_N4gFz2G-4iMdOmPmXeYTRdfJTrGSF74TeLzw/exec"
+!define API_URL "https://script.google.com/macros/s/AKfycbx9G9XGvGMXdn7PJr9JYKzFtTGys_HBE10oYMz4YxQ-6SjVIcNQj2jVuBpMKwSvI1wcNQ/exec"
 
 ; =========================================================
 
