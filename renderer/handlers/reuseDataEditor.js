@@ -22,10 +22,6 @@
             <span class="reuse-editor-label" style="font-weight: 600; color: #64748b; min-width: 120px;">Hồ sơ:</span>
             <span id="reuseEditorFileName" class="reuse-editor-value" style="color: #1e293b; font-weight: 500;"></span>
           </div>
-          <div class="reuse-editor-info-row" style="display: flex; gap: 0.5rem;">
-            <span class="reuse-editor-label" style="font-weight: 600; color: #64748b; min-width: 120px;">Nhóm dữ liệu:</span>
-            <span id="reuseEditorGroupKey" class="reuse-editor-value" style="color: #1e293b; font-weight: 500;"></span>
-          </div>
         </div>
         <div id="reuseEditorFormContainer" class="reuse-editor-form-container" style="max-height: 60vh; overflow-y: auto; padding: 0.5rem;">
           <!-- Form sẽ được render tại đây -->
@@ -166,7 +162,7 @@
         return orderA - orderB;
       });
 
-      const excludedTypes = ['land_type_size', 'land_type_detail', 'land_type', 'htsd_custom'];
+      const excludedTypes = ['land_type_size', 'land_type_detail', 'land_type', 'htsd_custom', 'price_land'];
       let renderedCount = 0;
       sortedFields.forEach(field => {
         if (field.hidden) return;
@@ -180,7 +176,7 @@
         }
         
         if (fieldValue === undefined || fieldValue === null || fieldValue === '') {
-          return;
+            return;
         }
         
         if (window.InputFields?.renderGenericInputField) {
