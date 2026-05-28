@@ -1,38 +1,6 @@
 {
   "templates": [
     {
-      "id": "h-chuy-n-nh-ng-1",
-      "filename": "HĐ chuyển nhượng.docx",
-      "name": "HĐ chuyển nhượng",
-      "description": "",
-      "groups": ["BCN","BNCN","LAND","ASSET","CTI","PAGE","BNUQ"],
-      "placeholders": {
-        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
-        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
-        "LAND": ["INFO","INFO2","INFO3"],
-        "BNUQ": ["MEN20"],
-        "ASSET": ["ASSET","ASSET2","ASSET3"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "hd-t-c-c-1",
-      "filename": "HD Đặt cọc.docx",
-      "name": "HD Đặt cọc",
-      "description": "",
-      "groups": ["BA","BB","BC","LAND","ASSET","CTI","PAGE"],
-      "placeholders": {
-        "BA": ["MEN1","MEN2"],
-        "BB": ["MEN3","MEN4"],
-        "BC": ["MEN5"],
-        "LAND": ["INFO"],
-        "ASSET": ["ASSET"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "h-p-ng-t-ng-cho-1",
       "filename": "Hợp đồng tặng cho.docx",
       "name": "Hợp đồng tặng cho",
@@ -63,19 +31,45 @@
       }
     },
     {
-      "id": "h-chuy-n-nh-ng-thu",
-      "filename": "HĐ chuyển nhượng-thu.docx",
-      "name": "HĐ chuyển nhượng-thu",
+      "id": "hd-tang-cho",
+      "filename": "HD tang cho.docx",
+      "name": "HD tang cho",
       "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTHN","BNUQ","BA","BB"],
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3"],
-        "ASSET": ["ASSET2","ASSET3","ASSET"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"],
-        "BNUQ": ["MEN20"],
-        "BA": ["MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12"],
-        "BB": ["MEN13","MEN14","MEN15","MEN16"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-chuyen-nhuong",
+      "filename": "HD chuyen nhuong.docx",
+      "name": "HD chuyen nhuong",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN3","MEN4","MEN13","MEN14","MEN15","MEN16"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-dat-coc",
+      "filename": "HD Dat coc.docx",
+      "name": "HD Dat coc",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","TTCSD","BLC"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "BLC": ["MEN5"]
       }
     }
   ]

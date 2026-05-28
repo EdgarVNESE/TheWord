@@ -14,34 +14,6 @@
       }
     },
     {
-      "id": "vb-th-a-k-ds-v-t-cho-ts",
-      "filename": "VB thừa kế DS và T-cho TS.docx",
-      "name": "VB thừa kế DS và T-cho TS",
-      "description": "",
-      "groups": ["TKTI","NTK","TCTK","NM","MP","LAND","PAGE"],
-      "placeholders": {
-        "TKTI": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8"],
-        "NTK": ["MEN9"],
-        "TCTK": ["MEN10","MEN11"],
-        "NM": ["MEN20"],
-        "MP": ["MEN12","MEN13"],
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "vb-thoa-thuan-ts-rieng",
-      "filename": "VB thoa thuan TS rieng.docx",
-      "name": "VB thoa thuan TS rieng",
-      "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
-      "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
       "id": "vb-xac-lap-ts-chung-vk-ck",
       "filename": "VB xac lap TS chung Vk+Ck.docx",
       "name": "VB xac lap TS chung Vk+Ck",
@@ -59,11 +31,38 @@
       "filename": "VB P-chia TS chung Vk+Ck.docx",
       "name": "VB P-chia TS chung Vk+Ck",
       "description": "",
-      "groups": ["TTHN","LAND","PAGE"],
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "TTHN": ["MEN1","MEN2"],
         "LAND": ["INFO","INFO2","INFO3","INFO4"],
-        "PAGE": ["HOME"]
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "vb-thoa-thuan-ts-rieng",
+      "filename": "VB thoa thuan TS rieng.docx",
+      "name": "VB thoa thuan TS rieng",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "vb-thua-ke-ds-va-t-cho-ts",
+      "filename": "VB thua ke DS va T-cho TS.docx",
+      "name": "VB thua ke DS va T-cho TS",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN10","MEN11","MEN9"],
+        "BNUQ": ["MEN20"]
       }
     }
   ]

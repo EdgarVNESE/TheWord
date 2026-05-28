@@ -53,6 +53,18 @@
         "PAGE": ["HOME"],
         "TTHN": ["MEN1","MEN2"]
       }
+    },
+    {
+      "id": "ttr-th-c-p-l-i",
+      "filename": "TTr  TH cấp lại.docx",
+      "name": "TTr  TH cấp lại",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }

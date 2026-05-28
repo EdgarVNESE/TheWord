@@ -27,6 +27,20 @@
         "BNUQ": ["MEN20"],
         "BNCN": ["MEN11"]
       }
+    },
+    {
+      "id": "hs-ang-ky-cap-moi",
+      "filename": "HS đang ky cap moi.docx",
+      "name": "HS đang ky cap moi",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }
