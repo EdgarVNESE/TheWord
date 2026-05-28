@@ -229,7 +229,7 @@ function showStats() {
    - URL dạng: `https://script.google.com/macros/s/AKfycbxxx.../exec`
    - Lưu URL này lại - cần dùng cho installer
 6. Click **Done**
-
+https://script.google.com/macros/s/AKfycbx9G9XGvGMXdn7PJr9JYKzFtTGys_HBE10oYMz4YxQ-6SjVIcNQj2jVuBpMKwSvI1wcNQ/exec?action=register&machine_id=TEST123
 **Lưu ý:** Nếu lần đầu deploy, Google sẽ yêu cầu authorize:
 - Click **Authorize access**
 - Chọn Gmail account của bạn
@@ -240,7 +240,7 @@ function showStats() {
 
 ### Test Register (User gửi Machine ID):
 ```
-https://script.google.com/macros/s/AKfycbyquvaQTsEQO0wgcjOsrGtEfbs0qJZJipAZ3JQTXRKOwwjA3UMAIWwrElP9DAR3RokOPw/exec?action=register&machine_id=TEST123
+https://script.google.com/macros/s/AKfycbx9G9XGvGMXdn7PJr9JYKzFtTGys_HBE10oYMz4YxQ-6SjVIcNQj2jVuBpMKwSvI1wcNQ/exec?action=register&machine_id=TEST123
 ```
 
 Lần đầu trả về: `pending` (đã thêm vào sheet)
