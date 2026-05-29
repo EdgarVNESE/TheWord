@@ -1,54 +1,16 @@
 {
   "templates": [
     {
-      "id": "phi-u-y-u-c-u-cctt",
-      "filename": "Phiếu yêu cầu CCTT.docx",
-      "name": "Phiếu yêu cầu CCTT",
-      "description": "",
-      "groups": ["LAND","PAGE","BD"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"],
-        "BD": ["MEN1"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-b",
-      "filename": "Cung cấp TT- Đủ bộ.docx",
-      "name": "Cung cấp TT- Đủ bộ",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTHN"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
-      }
-    },
-    {
       "id": "cac-bb-kiem-tra",
       "filename": "cac BB Kiem tra.docx",
       "name": "cac BB Kiem tra",
       "description": "",
-      "groups": ["LAND","CTI","PAGE","TTHN"],
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
-      }
-    },
-    {
-      "id": "yeu-cau-cctt-yc-do-dac",
-      "filename": "Yêu cầu CCTT- YC đo đạc.docx",
-      "name": "Yêu cầu CCTT- YC đo đạc",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTHN"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
+        "TTCSD": ["MEN1"]
       }
     },
     {
@@ -56,35 +18,50 @@
       "filename": "Hợp đồng dịch vụ.docx",
       "name": "Hợp đồng dịch vụ",
       "description": "",
-      "groups": ["LAND","CTI","TTHN"],
+      "groups": ["LAND","CTI","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
-        "TTHN": ["MEN1"]
+        "TTCSD": ["MEN1"]
       }
     },
     {
-      "id": "tb-do-dac-xa",
-      "filename": "TB đo đạc xa.docx",
-      "name": "TB đo đạc xa",
-      "description": "",
-      "groups": ["LAND","PAGE","TTHN"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
-      }
-    },
-    {
-      "id": "thong-bao-d-dac",
+      "id": "th-ng-b-o-d-c",
       "filename": "Thông Báo D-đạc.docx",
       "name": "Thông Báo D-đạc",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN"],
+      "groups": ["LAND","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "cung-c-p-tt-b",
+      "filename": "Cung cấp TT- Đủ bộ.docx",
+      "name": "Cung cấp TT- Đủ bộ",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac",
+      "filename": "Cung cap TT va Do dac.docx",
+      "name": "Cung cap TT va Do dac",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
       }
     }
   ]

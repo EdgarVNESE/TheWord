@@ -582,7 +582,7 @@
       {"name": "xã Ea Khăl", "villages": []},
       {"name": "xã Ea Kiết", "villages": []},
       {"name": "xã Ea Kly", "villages": []},
-      {"name": "xã Ea Knốp", "villages": ["thôn Ea Sar 9","thôn Quyết thắng 2","thôn Ea Sô 5","thôn Ea Sô 2"]},
+      {"name": "xã Ea Knốp", "villages": ["thôn Ea Sar 9","thôn Quyết thắng 2","thôn Ea Sô 5","thôn Ea Sô 2","thôn An Bình"]},
       {"name": "xã Ea Knuếc", "villages": []},
       {"name": "xã Ea Ktur", "villages": []},
       {"name": "xã Ea Ly", "villages": []},
@@ -653,7 +653,8 @@
       {"name": "xã Xuân Thọ", "villages": []},
       {"name": "xã Yang Mao", "villages": []},
       {"name": "huyện Ea Kar", "villages": ["thôn 9, xã Ea Đar","thôn 10, xã Ea Đar","thôn 14 xã Ea Đar","thôn Quyết Thắng 2 xã Ea Týhh"]},
-      {"name": "TP Buôn Ma Thuột", "villages": ["phường Thành Nhất"]}
+      {"name": "TP Buôn Ma Thuột", "villages": ["phường Thành Nhất"]},
+      {"name": "r", "villages": []}
     ]
   },
   {
@@ -1019,7 +1020,7 @@
       {"name": "xã Phù Cát", "villages": []},
       {"name": "xã Phù Mỹ", "villages": []},
       {"name": "xã Phù Mỹ Bắc", "villages": []},
-      {"name": "xã Phù Mỹ Đông", "villages": []},
+      {"name": "xã Phù Mỹ Đông", "villages": ["thôn Cát Tường"]},
       {"name": "xã Phù Mỹ Nam", "villages": []},
       {"name": "xã Phù Mỹ Tây", "villages": []},
       {"name": "xã Phú Thiện", "villages": []},
@@ -2883,7 +2884,7 @@
       {"name": "phường Quang Trung", "villages": []},
       {"name": "xã Quan Sơn", "villages": []},
       {"name": "xã Quảng Bình", "villages": []},
-      {"name": "xã Quảng Chính", "villages": []},
+      {"name": "xã Quảng Chính", "villages": ["thôn 3"]},
       {"name": "xã Quảng Ngọc", "villages": []},
       {"name": "xã Quảng Ninh", "villages": []},
       {"name": "phường Quảng Phú", "villages": []},

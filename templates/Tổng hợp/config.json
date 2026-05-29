@@ -25,6 +25,19 @@
         "BNUQ": ["MEN20"],
         "PAGE": ["HOME"]
       }
+    },
+    {
+      "id": "gi-y-y-quy-n-cap-moi",
+      "filename": "Giấy ủy quyền-Cap moi.docx",
+      "name": "Giấy ủy quyền-Cap moi",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

@@ -1,17 +1,6 @@
 {
   "templates": [
     {
-      "id": "h-d-ch-v",
-      "filename": "HĐ Dịch Vụ.docx",
-      "name": "HĐ Dịch Vụ",
-      "description": "",
-      "groups": ["BB","LAND"],
-      "placeholders": {
-        "BB": ["MEN2"],
-        "LAND": ["INFO"]
-      }
-    },
-    {
       "id": "h-thu-ph-ng-ti-n",
       "filename": "HĐ thuê phương tiện.docx",
       "name": "HĐ thuê phương tiện",
@@ -27,12 +16,23 @@
       "filename": "Giấy biên nhận.docx",
       "name": "Giấy biên nhận",
       "description": "",
-      "groups": ["TTHN","LAND","CTI","PAGE"],
+      "groups": ["LAND","CTI","TTCSD"],
       "placeholders": {
-        "TTHN": ["MEN1"],
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"]
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "h-d-ch-v",
+      "filename": "HĐ Dịch Vụ.docx",
+      "name": "HĐ Dịch Vụ",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN2"]
       }
     }
   ]

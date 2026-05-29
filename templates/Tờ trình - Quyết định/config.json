@@ -1,31 +1,17 @@
 {
   "templates": [
     {
-      "id": "phi-u-chuy-n-ttnv-t-i-ch-nh",
-      "filename": "Phiếu chuyển TTNV tài chính.docx",
-      "name": "Phiếu chuyển TTNV tài chính",
-      "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "ASSET": ["ASSET"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"]
-      }
-    },
-    {
       "id": "ttr-q-cap-giay",
       "filename": "TTr-QĐ Cap giay.docx",
       "name": "TTr-QĐ Cap giay",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
-        "LAND": ["INFO"],
+        "LAND": ["INFO","INFO2"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2","MEN3","MEN4"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"]
       }
     },
     {
@@ -33,11 +19,12 @@
       "filename": "TTr-QĐ TH cap lai.docx",
       "name": "TTr-QĐ TH cap lai",
       "description": "",
-      "groups": ["LAND","PAGE","TTHN"],
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1"]
+        "TTCSD": ["MEN1"]
       }
     },
     {
@@ -45,13 +32,13 @@
       "filename": "TTr-QĐ CMD.docx",
       "name": "TTr-QĐ CMD",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","PAGE","TTHN"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "ASSET": ["ASSET"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTHN": ["MEN1","MEN2"]
+        "TTCSD": ["MEN1","MEN2"]
       }
     },
     {
@@ -64,6 +51,29 @@
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "q-th-cap-lai",
+      "filename": "QĐ TH cap lai.docx",
+      "name": "QĐ TH cap lai",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "ttr-c-p-gi-y",
+      "filename": "TTr cấp giấy.docx",
+      "name": "TTr cấp giấy",
+      "description": "",
+      "groups": ["LAND","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"]
       }
     }
   ]
