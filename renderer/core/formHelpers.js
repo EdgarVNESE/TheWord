@@ -2819,17 +2819,32 @@ function setupMeasurementPriceAutoUpdate() {
     const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
     const addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) || document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     if (!addressGroup) return;
+    const provinceInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_province`);
     const wardInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_ward`);
-    if (!wardInput?.value) return;
+    const villageInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_village`);
+    if (!provinceInput?.value || !wardInput?.value) return;
 
-    const addressValue = wardInput.value;
+    const provinceValue = provinceInput.value.trim();
+    const wardValue = wardInput.value.trim();
+    const villageValue = villageInput?.value?.trim() || '';
+    const addressValue = [provinceValue, wardValue, villageValue].filter(Boolean).join(', ');
+    const normalize = (v) => window.measurementPriceManager.normalizeAddressText?.(v) || String(v || '').toLowerCase();
+    const provinceText = normalize(provinceValue);
+    const wardText = normalize(wardValue);
+    const allAreas = window.measurementPriceManager.getAllAreas?.() || [];
+    const areaInfo = allAreas.find(area => {
+      if (!area?.name || !area?.province) return false;
+      const areaProvinceText = normalize(area.province);
+      const areaWardText = normalize(area.name);
+      return (areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText)) &&
+        (areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText));
+    });
+    if (!areaInfo) return;
+
     const hskvInput = getField('HSKV');
     if (hskvInput) {
-      const areaInfo = window.measurementPriceManager.priceData.areas.find(area => addressValue?.includes(area.name));
-      if (areaInfo?.HSKV) {
-        hskvInput.value = areaInfo.HSKV;
-        hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
-      }
+      hskvInput.value = areaInfo.HSKV;
+      hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     const quantityData = {};
@@ -2853,6 +2868,11 @@ function setupMeasurementPriceAutoUpdate() {
       const ctdvTxtInput = getField('CTDVTXT');
       if (ctdvTxtInput && window.numberToVietnameseWords) ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
       calculateGTTTFromCTDV(suffix);
+    }
+
+    const ctdvTxtInput = getField('CTDVTXT');
+    if (ctdvTxtInput && window.numberToVietnameseWords) {
+      ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
     }
 
     const tongStInput = getField('Tong_st');

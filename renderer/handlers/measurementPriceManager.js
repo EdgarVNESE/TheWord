@@ -2,20 +2,101 @@
   class MeasurementPriceManager {
     constructor() {
       this.priceData = null;
+      this.addressData = [];
+      this.selectedMainProvince = '';
     }
 
     async init() {
-      await this.loadPriceData();
+      await Promise.all([this.loadPriceData(), this.loadAddressData()]);
       this.render();
     }
 
     async loadPriceData() {
       try {
         this.priceData = await window.ipcRenderer.invoke('measurement-price-read');
+        this.normalizePriceData();
       } catch (error) {
         console.error('Failed to load measurement price data:', error);
-        this.priceData = { areas: [] };
+        this.priceData = { priceRanges: [], provinces: [] };
       }
+    }
+
+    async loadAddressData() {
+      try {
+        if (window.ipcRenderer?.invoke) {
+          this.addressData = await window.ipcRenderer.invoke('address-read');
+        } else {
+          this.addressData = [];
+        }
+      } catch (error) {
+        console.error('Failed to load address data:', error);
+        this.addressData = [];
+      }
+    }
+
+    normalizePriceData() {
+      if (!this.priceData) {
+        this.priceData = { priceRanges: [], provinces: [] };
+        return;
+      }
+
+      if (Array.isArray(this.priceData.areas)) {
+        this.priceData = {
+          priceRanges: this.priceData.priceRanges || [],
+          provinces: [{ name: 'tỉnh Đắk Lắk', areas: this.priceData.areas }]
+        };
+        return;
+      }
+
+      this.priceData.priceRanges = this.priceData.priceRanges || [];
+      this.priceData.provinces = Array.isArray(this.priceData.provinces) ? this.priceData.provinces : [];
+      this.priceData.provinces.forEach(province => {
+        province.areas = Array.isArray(province.areas) ? province.areas : [];
+      });
+    }
+
+    getAllAreas() {
+      return (this.priceData?.provinces || []).flatMap(province => {
+        const provinceName = province?.name || '';
+        return (province?.areas || []).map(area => ({ ...area, province: area.province || provinceName }));
+      });
+    }
+
+    getMainProvinceOptions() {
+      const allowed = new Set((this.priceData?.provinces || []).map(province => province?.name).filter(Boolean));
+      return (this.addressData || []).map(province => province?.name).filter(name => name && allowed.has(name));
+    }
+
+    getFormProvinceOptions() {
+      return (this.addressData || []).map(province => province?.name).filter(Boolean);
+    }
+
+    getWardOptions(provinceName) {
+      const province = (this.addressData || []).find(item => item?.name === provinceName);
+      return (province?.wards || []).map(ward => ward?.name).filter(Boolean);
+    }
+
+    findArea(areaName) {
+      return this.getAllAreas().find(area => area.name === areaName) || null;
+    }
+
+    findProvinceForArea(areaName) {
+      for (const province of this.priceData?.provinces || []) {
+        if ((province.areas || []).some(area => area.name === areaName)) {
+          return province;
+        }
+      }
+      return null;
+    }
+
+    ensureProvince(name) {
+      let province = (this.priceData?.provinces || []).find(item => item.name === name);
+      if (!province) {
+        province = { name, areas: [] };
+        this.priceData.provinces.push(province);
+      }
+      province.areas = Array.isArray(province.areas) ? province.areas : [];
+      return province;
     }
 
     render() {
@@ -36,6 +117,13 @@
           </div>
           
           <div class="mp-toolbar">
+            <div class="mp-toolbar-filter">
+              <label class="mp-form-label" for="mpMainProvince">Tỉnh</label>
+              <select id="mpMainProvince" class="mp-form-input">
+                <option value="">-- Chọn tỉnh --</option>
+                ${this.getMainProvinceOptions().map(name => `<option value="${name}" ${this.selectedMainProvince === name ? 'selected' : ''}>${name}</option>`).join('')}
+              </select>
+            </div>
             <button class="mp-btn mp-btn-add" onclick="window.measurementPriceManager.openFormModal()">
               <span class="mp-btn-icon">➕</span>
               <span class="mp-btn-text">Thêm</span>
@@ -64,7 +152,7 @@
                   </tr>
                 </thead>
                 <tbody id="mpTableBody">
-                  <tr><td colspan="14" class="mp-loading">Đang tải...</td></tr>
+                  <tr><td colspan="14" class="mp-loading">Chọn tỉnh để xem dữ liệu</td></tr>
                 </tbody>
               </table>
             </div>
@@ -73,19 +161,34 @@
       `;
 
       modal.style.display = 'block';
-      this.renderTable();
+      const provinceSelect = document.getElementById('mpMainProvince');
+      provinceSelect?.addEventListener('change', () => {
+        this.selectedMainProvince = provinceSelect.value;
+        this.renderTable(provinceSelect.value);
+      });
+      if (this.selectedMainProvince) {
+        provinceSelect.value = this.selectedMainProvince;
+        this.renderTable(this.selectedMainProvince);
+      } else {
+        this.renderTable('');
+      }
     }
 
-    renderTable() {
+    renderTable(selectedProvince = '') {
       const tbody = document.getElementById('mpTableBody');
-      if (!tbody || !this.priceData || !this.priceData.areas) {
-        if (tbody) {
-          tbody.innerHTML = '<tr><td colspan="14" class="mp-empty">Không có dữ liệu</td></tr>';
-        }
+      const allAreas = this.getAllAreas();
+      const filteredAreas = selectedProvince ? allAreas.filter(area => area.province === selectedProvince) : [];
+      if (!tbody) return;
+      if (!selectedProvince) {
+        tbody.innerHTML = '<tr><td colspan="14" class="mp-empty">Chọn tỉnh để xem dữ liệu</td></tr>';
+        return;
+      }
+      if (!filteredAreas.length) {
+        tbody.innerHTML = '<tr><td colspan="14" class="mp-empty">Không có dữ liệu cho tỉnh đã chọn</td></tr>';
         return;
       }
 
-      const rows = this.priceData.areas.map(area => `
+      const rows = filteredAreas.map(area => `
         <tr>
           <td class="mp-sticky-col mp-area-name">${area.name}</td>
           <td class="mp-sticky-col-2">${area.HSKV}</td>
@@ -116,7 +219,7 @@
 
     openFormModal(areaName = null) {
       const isEdit = !!areaName;
-      const area = isEdit ? this.priceData.areas.find(a => a.name === areaName) : null;
+      const area = isEdit ? this.findArea(areaName) : null;
       let formModal = document.getElementById('mpFormModal');
       if (!formModal) {
         formModal = document.createElement('div');
@@ -136,8 +239,24 @@
             <form id="mpForm">
               <div class="mp-form-section">
                 <div class="mp-form-group">
-                  <label class="mp-form-label">Tên địa bàn <span class="mp-required">*</span></label>
-                  <input type="text" id="mpFormName" class="mp-form-input" placeholder="VD: Ea Knốp" value="${isEdit ? area.name : ''}" ${isEdit ? 'readonly' : ''} required />
+                  <label class="mp-form-label">Tìm tỉnh</label>
+                  <input type="text" id="mpFormProvinceSearch" class="mp-form-input" placeholder="Nhập để tìm tỉnh..." autocomplete="off" />
+                </div>
+                <div class="mp-form-group">
+                  <label class="mp-form-label">Tỉnh <span class="mp-required">*</span></label>
+                  <select id="mpFormProvince" class="mp-form-input" ${isEdit ? 'disabled' : ''} required>
+                    <option value="">-- Chọn tỉnh --</option>
+                    ${this.getFormProvinceOptions().map(name => `<option value="${name}" ${(isEdit && (area.province === name || this.findProvinceForArea(area.name)?.name === name)) ? 'selected' : ''}>${name}</option>`).join('')}
+                  </select>
+                </div>
+                
+                <div class="mp-form-group">
+                  <label class="mp-form-label">Tìm xã/phường</label>
+                  <input type="text" id="mpFormWardSearch" class="mp-form-input" placeholder="Chọn tỉnh trước rồi nhập để tìm..." autocomplete="off" disabled />
+                </div>
+                <div class="mp-form-group">
+                  <label class="mp-form-label">Xã/Phường <span class="mp-required">*</span></label>
+                  <select id="mpFormWard" class="mp-form-input" ${isEdit ? 'disabled' : ''} required></select>
                 </div>
                 
                 <div class="mp-form-group">
@@ -170,6 +289,68 @@
       formModal.style.maxWidth = '700px';
       formModal.style.zIndex = '9999999';
       formModal.style.background = 'transparent';
+
+      const provinceSelect = document.getElementById('mpFormProvince');
+      const provinceSearch = document.getElementById('mpFormProvinceSearch');
+      const wardSearch = document.getElementById('mpFormWardSearch');
+      const wardSelect = document.getElementById('mpFormWard');
+      const formProvinceOptions = this.getFormProvinceOptions();
+      const provinceOptionsLower = formProvinceOptions.map(name => ({ name, lower: this.normalizeAddressText(name) }));
+      const resetWardSelect = () => {
+        if (!wardSelect) return;
+        wardSelect.innerHTML = '<option value="">-- Chọn tỉnh trước --</option>';
+        wardSelect.disabled = true;
+        wardSelect.value = '';
+        if (wardSearch) {
+          wardSearch.value = '';
+          wardSearch.disabled = true;
+          wardSearch.placeholder = 'Chọn tỉnh trước rồi nhập để tìm...';
+        }
+      };
+      const filterProvinceOptions = (term = '') => {
+        if (!provinceSelect) return;
+        const normalized = this.normalizeAddressText(term);
+        const current = provinceSelect.value;
+        provinceSelect.innerHTML = ['<option value="">-- Chọn tỉnh --</option>', ...provinceOptionsLower.filter(item => !normalized || item.lower.includes(normalized)).map(item => `<option value="${item.name}" ${current === item.name ? 'selected' : ''}>${item.name}</option>`)].join('');
+        provinceSelect.value = current;
+      };
+      const refreshWardOptions = () => {
+        if (!provinceSelect || !wardSelect) return;
+        const selectedProvince = provinceSelect.value;
+        if (!selectedProvince) {
+          resetWardSelect();
+          return;
+        }
+        const wards = this.getWardOptions(selectedProvince);
+        const currentWard = wardSelect.value;
+        const wardSearchTerm = this.normalizeAddressText(wardSearch?.value || '');
+        const filteredWards = wards.filter(name => !wardSearchTerm || this.normalizeAddressText(name).includes(wardSearchTerm));
+        wardSelect.innerHTML = ['<option value="">-- Chọn xã/phường --</option>', ...filteredWards.map(name => `<option value="${name}" ${currentWard === name ? 'selected' : ''}>${name}</option>`)].join('');
+        wardSelect.disabled = false;
+        if (wardSearch) {
+          wardSearch.disabled = false;
+          wardSearch.placeholder = `Tìm xã/phường của ${selectedProvince}...`;
+        }
+      };
+      provinceSearch?.addEventListener('input', (e) => filterProvinceOptions(e.target.value));
+      provinceSelect?.addEventListener('change', () => {
+        resetWardSelect();
+        refreshWardOptions();
+      });
+      wardSearch?.addEventListener('input', (e) => {
+        if (!provinceSelect?.value) return;
+        refreshWardOptions();
+      });
+      resetWardSelect();
+      if (isEdit && provinceSelect?.value) {
+        refreshWardOptions();
+      }
+
+      if (!isEdit) {
+        provinceSelect.value = '';
+        provinceSearch.value = '';
+        resetWardSelect();
+      }
 
       const form = document.getElementById('mpForm');
       form.addEventListener('submit', (e) => {
@@ -213,12 +394,21 @@
       try {
         const nameInput = document.getElementById('mpFormName');
         const hskvInput = document.getElementById('mpFormHSKV');
-        const areaName = nameInput.value.trim();
+        const provinceSelect = document.getElementById('mpFormProvince');
+        const wardSelect = document.getElementById('mpFormWard');
+        const provinceName = provinceSelect?.value || '';
+        const areaName = wardSelect?.value || '';
         const hskv = parseFloat(hskvInput.value);
 
+        if (!provinceName) {
+          window.notificationManager?.error('Vui lòng chọn tỉnh');
+          provinceSelect?.focus();
+          return;
+        }
+
         if (!areaName) {
-          window.notificationManager?.error('Vui lòng nhập tên địa bàn');
-          nameInput.focus();
+          window.notificationManager?.error('Vui lòng chọn xã/phường');
+          wardSelect?.focus();
           return;
         }
 
@@ -229,10 +419,10 @@
         }
 
         if (!isEdit || areaName !== oldAreaName) {
-          const exists = this.priceData.areas.some(a => a.name === areaName);
+          const exists = this.getAllAreas().some(a => a.name === areaName && a.province === provinceName);
           if (exists) {
-            window.notificationManager?.error('Địa bàn này đã tồn tại');
-            nameInput.focus();
+            window.notificationManager?.error('Tỉnh và xã/phường này đã có dữ liệu, không thể thêm mới');
+            wardSelect.focus();
             return;
           }
         }
@@ -247,15 +437,24 @@
           }
         });
 
+        const targetProvince = this.ensureProvince(provinceName);
+
         if (isEdit) {
-          const area = this.priceData.areas.find(a => a.name === oldAreaName);
+          const currentProvince = this.findProvinceForArea(oldAreaName);
+          const area = this.findArea(oldAreaName);
           if (area) {
-            area.name = areaName;
-            area.HSKV = hskv;
-            area.prices = prices;
+            if (currentProvince && currentProvince !== targetProvince) {
+              currentProvince.areas = currentProvince.areas.filter(item => item.name !== oldAreaName);
+              targetProvince.areas.push({ name: areaName, HSKV: hskv, prices });
+            } else {
+              area.name = areaName;
+              area.HSKV = hskv;
+              area.prices = prices;
+            }
+            area.province = provinceName;
           }
         } else {
-          this.priceData.areas.push({name: areaName, HSKV: hskv, prices: prices});
+          targetProvince.areas.push({ name: areaName, province: provinceName, HSKV: hskv, prices });
         }
         await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
         window.notificationManager?.success(isEdit ? 'Đã cập nhật địa bàn!' : 'Đã thêm địa bàn mới!');
@@ -291,9 +490,10 @@
     closeConfirm() {}
     async deleteArea(areaName) {
       try {
-        const index = this.priceData.areas.findIndex(a => a.name === areaName);
-        if (index === -1) return;
-        this.priceData.areas.splice(index, 1);
+        const province = this.findProvinceForArea(areaName);
+        const areaIndex = province ? province.areas.findIndex(a => a.name === areaName) : -1;
+        if (!province || areaIndex === -1) return;
+        province.areas.splice(areaIndex, 1);
         await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
         window.notificationManager?.success('Đã xóa địa bàn!');
         this.renderTable();
@@ -309,16 +509,27 @@
     }
 
     calculatePaymentValue(addressD, areaData) {
-      if (!this.priceData || !this.priceData.areas) {
+      if (!this.priceData || !this.priceData.provinces) {
         console.warn('Price data not loaded');
         return null;
       }
 
-      const wardName = this.extractWardName(addressD);
-      const areaInfo = this.priceData.areas.find(area => wardName && wardName.includes(area.name));
+      const addressInfo = this.extractAddressInfo(addressD);
+      const provinceText = this.normalizeAddressText(addressInfo.province || addressInfo.provinceWithoutPrefix);
+      const wardText = this.normalizeAddressText(addressInfo.ward || addressInfo.wardWithoutPrefix);
+      const districtText = this.normalizeAddressText(addressInfo.district || addressInfo.districtWithoutPrefix);
+      const areaInfo = this.getAllAreas().find(area => {
+        if (!area?.name || !area?.province) return false;
+        const areaProvinceText = this.normalizeAddressText(area.province);
+        const areaWardText = this.normalizeAddressText(area.name);
+        const provinceMatches = provinceText && (areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText));
+        const wardMatches = wardText && (areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText));
+        const districtMatches = districtText && (districtText.includes(areaWardText) || areaWardText.includes(districtText));
+        return provinceMatches && (wardMatches || districtMatches);
+      });
 
       if (!areaInfo) {
-        console.warn('Area not found for address:', addressD, 'wardName:', wardName);
+        console.warn('Area not found for address:', addressD, 'parsed:', addressInfo);
         return null;
       }
 
@@ -338,14 +549,31 @@
         }
       });
 
-      return {CTDV: totalValue, CTDVTXT: this.formatCurrency(totalValue), HSKV: areaInfo.HSKV, prices: priceDetails};
+      return {CTDV: totalValue, CTDVTXT: this.formatCurrency(totalValue), HSKV: areaInfo.HSKV, prices: priceDetails, areaName: areaInfo.name};
     }
 
-    extractWardName(address) {
-      if (!address) return null;
-      const match = address.match(/(xã|phường)\s+([^,]+)/i);
-      if (match) {return match[0].trim();}
-      return address;
+    extractAddressInfo(address) {
+      const empty = { province: '', provinceWithoutPrefix: '', district: '', districtWithoutPrefix: '', ward: '', wardWithoutPrefix: '' };
+      if (!address) return empty;
+      const text = String(address).trim();
+      const provinceMatch = text.match(/(?:tỉnh|thành phố|TP\.?|TP)\s+([^,]+)/i);
+      const districtMatch = text.match(/\b(huyện|quận|thị xã|thành phố)\s+([^,]+)/i);
+      const wardMatch = text.match(/\b(xã|phường|thị trấn|thị xã|đặc khu)\s+([^,]+)/i);
+      const province = provinceMatch ? provinceMatch[0].trim() : '';
+      const provinceWithoutPrefix = provinceMatch ? provinceMatch[1].trim() : '';
+      const district = districtMatch ? districtMatch[0].trim() : '';
+      const districtWithoutPrefix = districtMatch ? districtMatch[2].trim() : '';
+      const ward = wardMatch ? wardMatch[0].trim() : '';
+      const wardWithoutPrefix = wardMatch ? wardMatch[2].trim() : '';
+      return { province, provinceWithoutPrefix, district, districtWithoutPrefix, ward, wardWithoutPrefix };
+    }
+
+    normalizeAddressText(value) {
+      return String(value || '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/[.,]/g, '')
+        .trim();
     }
 
     calculateTotalArea(areaData) {
