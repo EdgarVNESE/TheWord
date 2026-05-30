@@ -769,19 +769,61 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
-  const groupedAddresses = new Map();
+  
+  // Process Noi_tt duplicates
+  const groupedNoiTt = new Map();
   Object.keys(data).forEach(key => {
-    const match = key.match(/^(Noi_tt)(\d+)$/);
+    const match = key.match(/^(Noi_tt)(\d*)$/);
     if (!match) return;
     const value = data[key] && data[key].trim ? data[key].trim() : '';
     if (!value) return;
     const phDef = phMapping[key];
     const groupName = (phDef && phDef.group) || 'default';
-    if (!groupedAddresses.has(groupName)) {groupedAddresses.set(groupName, []);}
-    groupedAddresses.get(groupName).push({ key, number: parseInt(match[2]), value });
+    if (!groupedNoiTt.has(groupName)) {groupedNoiTt.set(groupName, []);}
+    const suffix = match[2] || '';
+    const number = suffix ? parseInt(suffix) : 0;
+    groupedNoiTt.get(groupName).push({ key, number, value });
   });
   
-  groupedAddresses.forEach((addresses, groupName) => {
+  groupedNoiTt.forEach((addresses, groupName) => {
+    if (addresses.length < 2) return;
+    addresses.sort((a, b) => a.number - b.number);
+    let currentGroup = [addresses[0]];
+    for (let i = 1; i < addresses.length; i++) {
+      if (addresses[i].value === currentGroup[0].value) {
+        currentGroup.push(addresses[i]);
+      } else {
+        if (currentGroup.length >= 2) {
+          for (let j = 0; j < currentGroup.length - 1; j++) {
+            data._duplicateRemovalSet.add(currentGroup[j].key);
+          }
+        }
+        currentGroup = [addresses[i]];
+      }
+    }
+    if (currentGroup.length >= 2) {
+      for (let j = 0; j < currentGroup.length - 1; j++) {
+        data._duplicateRemovalSet.add(currentGroup[j].key);
+      }
+    }
+  });
+  
+  // Process Dchi_dat duplicates
+  const groupedDchiDat = new Map();
+  Object.keys(data).forEach(key => {
+    const match = key.match(/^(Dchi_dat)(\d*)$/);
+    if (!match) return;
+    const value = data[key] && data[key].trim ? data[key].trim() : '';
+    if (!value) return;
+    const phDef = phMapping[key];
+    const groupName = (phDef && phDef.group) || 'default';
+    if (!groupedDchiDat.has(groupName)) {groupedDchiDat.set(groupName, []);}
+    const suffix = match[2] || '';
+    const number = suffix ? parseInt(suffix) : 0;
+    groupedDchiDat.get(groupName).push({ key, number, value });
+  });
+  
+  groupedDchiDat.forEach((addresses, groupName) => {
     if (addresses.length < 2) return;
     addresses.sort((a, b) => a.number - b.number);
     let currentGroup = [addresses[0]];
@@ -806,17 +848,37 @@ function processDuplicateAddresses(data, phMapping = {}) {
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
-  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
-  if (addressPlaceholders.length === 0) return false;
-  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
-  if (nonAddressPlaceholders.length > 0) {return false;}
-  if (addressPlaceholders.length === 1) {
-    const ph = addressPlaceholders[0];
-    const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
-    if (hasProtectionMark) {return false;}
-    if (data[ph] === '' || !data[ph]) {return true;}
-    if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(ph)) {return true;}
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Noi_tt)(\d*)(\*|_STAR)?$/));
+  const dchiDatPlaceholders = placeholders.filter(ph => ph.match(/^(Dchi_dat)(\d*)(\*|_STAR)?$/));
+  const hasAddressPlaceholders = addressPlaceholders.length > 0;
+  const hasDchiDatPlaceholders = dchiDatPlaceholders.length > 0;
+  
+  if (!hasAddressPlaceholders && !hasDchiDatPlaceholders) return false;
+  
+  if (hasAddressPlaceholders) {
+    const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)(\d*)(\*|_STAR)?$/));
+    if (nonAddressPlaceholders.length === 0 && addressPlaceholders.length === 1) {
+      const ph = addressPlaceholders[0];
+      const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
+      if (hasProtectionMark) return false;
+      const cleanPh = ph.replace(/(\*|_STAR)$/, '');
+      if (data[cleanPh] === '' || !data[cleanPh]) return true;
+      if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(cleanPh)) return true;
+    }
   }
+  
+  if (hasDchiDatPlaceholders) {
+    const nonDchiDatPlaceholders = placeholders.filter(ph => !ph.match(/^(Dchi_dat)(\d*)(\*|_STAR)?$/));
+    if (nonDchiDatPlaceholders.length === 0 && dchiDatPlaceholders.length === 1) {
+      const ph = dchiDatPlaceholders[0];
+      const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
+      if (hasProtectionMark) return false;
+      const cleanPh = ph.replace(/(\*|_STAR)$/, '');
+      if (data[cleanPh] === '' || !data[cleanPh]) return true;
+      if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(cleanPh)) return true;
+    }
+  }
+  
   return false;
 }
 
