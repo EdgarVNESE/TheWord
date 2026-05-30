@@ -894,7 +894,7 @@ class MainApp {
       if (key.endsWith('TXT') || key.endsWith('VND')) {
         return;
       }
-      if (key === 'ThueVND' || key === 'SLXSUM') {
+      if (key === 'ThueVND') {
         return;
       }
       sessionFormData[key] = formData[key];

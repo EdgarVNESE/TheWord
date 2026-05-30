@@ -72,7 +72,7 @@
       "name": "tỉnh Đắk Lắk",
       "areas": [
         {
-          "name": "Ea Kar",
+          "name": "xã Ea Kar",
           "HSKV": 0.4,
           "prices": {
             "SLA": 1076000,
@@ -89,7 +89,7 @@
           }
         },
         {
-          "name": "Ea Ô",
+          "name": "xã Ea Ô",
           "HSKV": 0.5,
           "prices": {
             "SLA": 1098000,
@@ -106,7 +106,7 @@
           }
         },
         {
-          "name": "Ea Păl",
+          "name": "xã Ea Păl",
           "HSKV": 0.5,
           "prices": {
             "SLA": 1098000,
@@ -123,7 +123,7 @@
           }
         },
         {
-          "name": "Cư Yang",
+          "name": "xã Cư Yang",
           "HSKV": 0.5,
           "prices": {
             "SLA": 1098000,
@@ -140,7 +140,7 @@
           }
         },
         {
-          "name": "Ea Knốp",
+          "name": "xã Ea Knốp",
           "HSKV": 0.5,
           "prices": {
             "SLA": 1098000,
@@ -154,29 +154,6 @@
             "SLQ": 4992000,
             "SLK": 5705000,
             "SLO": 6419000
-          }
-        }
-      ]
-    },
-    {
-      "name": "tỉnh An Giang",
-      "areas": [
-        {
-          "name": "xã Ba Chúc",
-          "province": "tỉnh An Giang",
-          "HSKV": 0.3,
-          "prices": {
-            "SLA": 12000000,
-            "SLB": 22200000,
-            "SLC": 0,
-            "SLD": 0,
-            "SLE": 0,
-            "SLF": 0,
-            "SLG": 0,
-            "SLH": 0,
-            "SLQ": 0,
-            "SLK": 0,
-            "SLO": 0
           }
         }
       ]

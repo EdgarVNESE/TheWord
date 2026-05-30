@@ -2780,48 +2780,104 @@ window.setupTotalAreaAutoUpdate = setupTotalAreaAutoUpdate;
 function setupMeasurementPriceAutoUpdate() {
   const cleanupBag = createSetupRegistry(window, '_measurementPriceRegistry');
   if (!cleanupBag) return;
+  const measurementPriceState = window._measurementPriceState || (window._measurementPriceState = { lastCTDVBySuffix: {}, lastThueBySuffix: {}, lastGTTTBySuffix: {} });
 
   const slFields = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
   const slPattern = /^(SLA|SLB|SLC|SLD|SLE|SLF|SLG|SLH|SLQ|SLK|SLO)(\d*)$/;
+  const SCALE = 10000;
 
   const parseNumeric = (value) => {
-    const normalized = String(value || '0').replace(/,/g, '');
+    const raw = String(value ?? '0').trim();
+    if (!raw) return 0;
+    const hasComma = raw.includes(',');
+    const hasDot = raw.includes('.');
+    let normalized = raw;
+    if (hasComma && hasDot) {
+      normalized = raw.lastIndexOf(',') > raw.lastIndexOf('.')
+        ? raw.replace(/\./g, '').replace(/,/g, '.')
+        : raw.replace(/,/g, '');
+    } else if (hasComma) {
+      normalized = raw.replace(/,/g, '.');
+    } else {
+      normalized = raw;
+    }
     const parsed = Number(normalized);
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
-  const calculateGTTTFromCTDV = (suffix = '') => {
-    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
-    const [ctdv, thue, gttt, thueVnd] = ['CTDV', 'Thue', 'GTTT', 'ThueVND'].map(getField);
-    if (!ctdv || !gttt) return;
-
-    const ctdvValue = parseNumeric(ctdv.value);
-    const thuePercent = parseNumeric(thue?.value);
-    const thueVndValue = preciseCalc.multiply(ctdvValue, preciseCalc.divide(thuePercent, 100));
-    const gtttValue = preciseCalc.add(ctdvValue, thueVndValue);
-
-    if (thueVnd && thueVndValue > 0) {
-      thueVnd.value = thueVndValue.toString();
-      thueVnd.dispatchEvent(new Event('blur', { bubbles: true }));
-      const thueVndTxt = getField('ThueVNDTXT');
-      if (thueVndTxt && window.numberToVietnameseWords) thueVndTxt.value = window.numberToVietnameseWords(thueVndValue.toString());
-    }
-
-    gttt.value = gtttValue.toString();
-    gttt.dispatchEvent(new Event('blur', { bubbles: true }));
-    const gtttTxt = getField('GTTTTXT');
-    if (gtttTxt && window.numberToVietnameseWords) gtttTxt.value = window.numberToVietnameseWords(gtttValue.toString());
+  const toScaledInt = (value) => {
+    const parsed = parseNumeric(value);
+    return Number.isFinite(parsed) ? Math.round(parsed * SCALE) : 0;
   };
 
-  const updateMeasurementPrices = (suffix) => {
+  const fromScaledInt = (value) => value / SCALE;
+
+  const formatNumber = (value) => {
+    if (!Number.isFinite(value)) return '';
+    const rounded = Math.round(value * SCALE) / SCALE;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/0+$/, '').replace(/\.$/, '');
+  };
+
+  const getField = (base, suffix = '') => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
+
+  const setFieldValue = (el, value, eventType = 'input') => {
+    if (!el || el.value === value) return;
+    el.value = value;
+    el.dispatchEvent(new Event(eventType, { bubbles: true }));
+    if (eventType !== 'change') el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  const syncVietnameseText = (field, value) => {
+    const txtField = getField(`${field}TXT`, '');
+    if (txtField && window.numberToVietnameseWords) {
+      txtField.value = value ? window.numberToVietnameseWords(String(value)) : '';
+    }
+  };
+
+  const calculateGTTTFromCTDV = (suffix = '', ctdvOverride = null, thueOverride = null) => {
+    const ctdv = getField('CTDV', suffix);
+    const thue = getField('Thue', suffix);
+    const gttt = getField('GTTT', suffix);
+    const thueVnd = getField('ThueVND', suffix);
+    if (!gttt) return;
+
+    const lastCTDV = measurementPriceState.lastCTDVBySuffix[suffix] || 0;
+    const currentCTDV = ctdvOverride !== null && ctdvOverride !== undefined ? parseNumeric(ctdvOverride) : parseNumeric(ctdv?.value);
+    const ctdvValue = currentCTDV > 0 ? currentCTDV : lastCTDV;
+    if (ctdvValue > 0) measurementPriceState.lastCTDVBySuffix[suffix] = ctdvValue;
+
+    const rawThueValue = thueOverride !== null && thueOverride !== undefined ? String(thueOverride).trim() : String(thue?.value ?? '').trim();
+    const thuePercent = rawThueValue === '' ? 0 : Math.max(0, Math.min(100, parseNumeric(rawThueValue)));
+    const thueRate = thuePercent / 100;
+    const thueValue = ctdvValue * thueRate;
+    const gtttValue = ctdvValue + thueValue;
+
+    const prevThue = measurementPriceState.lastThueBySuffix[suffix];
+    const prevGTTT = measurementPriceState.lastGTTTBySuffix[suffix];
+    const nextThue = Number(thuePercent.toFixed(4));
+    const nextGTTT = formatNumber(gtttValue);
+    const shouldUpdate = prevThue !== nextThue || prevGTTT !== nextGTTT;
+    if (!shouldUpdate) return;
+    measurementPriceState.lastThueBySuffix[suffix] = nextThue;
+    measurementPriceState.lastGTTTBySuffix[suffix] = nextGTTT;
+
+    setFieldValue(thueVnd, formatNumber(thueValue));
+    syncVietnameseText('ThueVND', formatNumber(thueValue));
+
+    setFieldValue(gttt, nextGTTT, 'blur');
+    syncVietnameseText('GTTT', nextGTTT);
+  };
+
+  const updateMeasurementPrices = (suffix = '') => {
     if (!window.measurementPriceManager?.priceData) return;
-    const getField = (base) => document.querySelector(`[data-ph="${suffix ? base + suffix : base}"]`);
     const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
     const addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) || document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     if (!addressGroup) return;
-    const provinceInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_province`);
-    const wardInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_ward`);
-    const villageInput = document.getElementById(`${addressGroup.id.replace('_address_group', '')}_village`);
+
+    const groupBaseId = addressGroup.id.replace('_address_group', '');
+    const provinceInput = document.getElementById(`${groupBaseId}_province`);
+    const wardInput = document.getElementById(`${groupBaseId}_ward`);
+    const villageInput = document.getElementById(`${groupBaseId}_village`);
     if (!provinceInput?.value || !wardInput?.value) return;
 
     const provinceValue = provinceInput.value.trim();
@@ -2836,50 +2892,66 @@ function setupMeasurementPriceAutoUpdate() {
       if (!area?.name || !area?.province) return false;
       const areaProvinceText = normalize(area.province);
       const areaWardText = normalize(area.name);
-      return (areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText)) &&
-        (areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText));
+      const provinceMatch = areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText);
+      const wardMatch = areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText);
+      return provinceMatch && wardMatch;
     });
     if (!areaInfo) return;
 
-    const hskvInput = getField('HSKV');
-    if (hskvInput) {
-      hskvInput.value = areaInfo.HSKV;
-      hskvInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    const hskvInput = getField('HSKV', suffix);
+    setFieldValue(hskvInput, String(areaInfo.HSKV ?? ''), 'input');
 
     const quantityData = {};
     let hasAnyQuantity = false;
     slFields.forEach(field => {
-      const input = getField(field);
-      const rawValue = input?.value ? String(input.value).replace(/,/g, '').replace(/m²/g, '') : '0';
-      const value = Number(rawValue);
-      quantityData[field] = Number.isFinite(value) ? value : 0;
+      const input = getField(field, suffix);
+      const value = parseNumeric(input?.value);
+      quantityData[field] = value;
       if (value > 0) hasAnyQuantity = true;
     });
     if (!hasAnyQuantity) return;
 
-    const result = window.measurementPriceManager.calculatePaymentValue(addressValue, quantityData);
-    if (!result) return;
-
-    const ctdvInput = getField('CTDV');
-    if (ctdvInput) {
-      ctdvInput.value = result.CTDV.toString();
-      ctdvInput.dispatchEvent(new Event('blur', { bubbles: true }));
-      const ctdvTxtInput = getField('CTDVTXT');
-      if (ctdvTxtInput && window.numberToVietnameseWords) ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
-      calculateGTTTFromCTDV(suffix);
+    let ctdvScaled = 0;
+    const priceDetails = {};
+    slFields.forEach(field => {
+      const quantity = parseNumeric(quantityData[field]);
+      const unitPrice = parseNumeric(areaInfo.prices?.[field] || 0);
+      const totalPrice = quantity * unitPrice;
+      
+      // Create/update hidden fields for VND and TXT
+      // Format: SLA2VND (not SLAVND2)
+      const vndFieldName = `${field}${suffix}VND`;
+      const txtFieldName = `${field}${suffix}TXT`;
+      const vndField = getOrCreateHiddenField(vndFieldName);
+      const txtField = getOrCreateHiddenField(txtFieldName);
+      
+      setFieldValue(vndField, totalPrice > 0 ? formatNumber(totalPrice) : '', 'input');
+      setFieldValue(txtField, unitPrice > 0 ? formatNumber(unitPrice) : '', 'input');
+      
+      priceDetails[`${field}VND`] = totalPrice;
+      priceDetails[`${field}TXT`] = unitPrice;
+      
+      if (quantity > 0 && unitPrice > 0) {
+        const lineScaled = Math.round(quantity * unitPrice * SCALE);
+        ctdvScaled += lineScaled;
+      }
+    });
+    const ctdvValue = fromScaledInt(ctdvScaled);
+    const ctdvInput = getField('CTDV', suffix);
+    const nextCTDV = formatNumber(ctdvValue);
+    const prevCTDV = measurementPriceState.lastCTDVBySuffix[suffix] ? formatNumber(measurementPriceState.lastCTDVBySuffix[suffix]) : '';
+    if (prevCTDV !== nextCTDV) {
+      setFieldValue(ctdvInput, nextCTDV, 'blur');
+      syncVietnameseText('CTDV', nextCTDV);
+      measurementPriceState.lastCTDVBySuffix[suffix] = ctdvValue;
     }
 
-    const ctdvTxtInput = getField('CTDVTXT');
-    if (ctdvTxtInput && window.numberToVietnameseWords) {
-      ctdvTxtInput.value = window.numberToVietnameseWords(result.CTDV.toString());
-    }
+    calculateGTTTFromCTDV(suffix, ctdvValue, getField('Thue', suffix)?.value);
+  };
 
-    const tongStInput = getField('Tong_st');
-    if (tongStInput && result.Tong_st !== undefined) {
-      tongStInput.value = result.Tong_st;
-      tongStInput.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+  const scheduleUpdate = (fn, delay = 0) => {
+    const timer = setTimeout(fn, delay);
+    cleanupBag.add(() => clearTimeout(timer));
   };
 
   const handleInputEvent = (e) => {
@@ -2887,60 +2959,57 @@ function setupMeasurementPriceAutoUpdate() {
     if (!ph) return;
     const slMatch = ph.match(slPattern);
     if (slMatch) {
-      const timer = setTimeout(() => updateMeasurementPrices(slMatch[2] || ''), 100);
-      cleanupBag.add(() => clearTimeout(timer));
+      scheduleUpdate(() => updateMeasurementPrices(slMatch[2] || ''), 100);
       return;
     }
     const thueMatch = ph.match(/^Thue(\d*)$/);
-    if (thueMatch) {
-      const timer = setTimeout(() => calculateGTTTFromCTDV(thueMatch[1] || ''), 100);
-      cleanupBag.add(() => clearTimeout(timer));
-    }
+    if (thueMatch) scheduleUpdate(() => {
+      const suffix = thueMatch[1] || '';
+      const ctdv = getField('CTDV', suffix);
+      const ctdvValue = ctdv ? parseNumeric(ctdv.value) : (measurementPriceState.lastCTDVBySuffix[suffix] || 0);
+      const thueValue = Math.max(0, Math.min(100, parseNumeric(e.target?.value)));
+      calculateGTTTFromCTDV(suffix, ctdvValue, thueValue);
+    }, 100);
   };
 
-  const onInput = (e) => handleInputEvent(e);
-  const onWardInput = (e) => e.target?.id?.endsWith('_ward') && handleAddressChange(e, 200);
-  const onChange = (e) => handleAddressChange(e, e.target?.id?.endsWith('_ward') ? 200 : 500);
-  const onBlur = (e) => {
-    const ph = e.target?.getAttribute?.('data-ph');
-    const match = ph?.match(slPattern) || ph?.match(/^(Dchi_dat_m)(\d*)$/);
-    if (match) updateMeasurementPrices(match[2] || match[1] || '');
-  };
   const handleAddressChange = (e, delay = 200) => {
     const target = e.target;
     if (!target?.id) return;
     const match = target.id.match(/^(.+)_(province|district|ward)$/);
-    if (match) {
-      const addressGroup = document.getElementById(`${match[1]}_address_group`);
-      if (addressGroup) {
-        const ph = addressGroup.getAttribute('data-ph');
-        const phMatch = ph?.match(/^(Dchi_dat_m)(\d*)$/);
-        const suffix = phMatch ? (phMatch[2] || '') : '';
-        const timer = setTimeout(() => updateMeasurementPrices(suffix), delay);
-        cleanupBag.add(() => clearTimeout(timer));
-      }
-    }
+    if (!match) return;
+    const addressGroup = document.getElementById(`${match[1]}_address_group`);
+    if (!addressGroup) return;
+    const ph = addressGroup.getAttribute('data-ph');
+    const phMatch = ph?.match(/^(Dchi_dat_m)(\d*)$/);
+    const suffix = phMatch ? (phMatch[2] || '') : '';
+    scheduleUpdate(() => updateMeasurementPrices(suffix), delay);
   };
 
-  document.addEventListener('input', onInput);
-  document.addEventListener('input', onWardInput);
-  document.addEventListener('change', onChange);
-  document.addEventListener('blur', onBlur, true);
+  document.addEventListener('input', handleInputEvent);
+  document.addEventListener('change', e => {
+    handleInputEvent(e);
+    handleAddressChange(e, e.target?.id?.endsWith('_ward') ? 200 : 500);
+  });
+  document.addEventListener('blur', e => {
+    handleInputEvent(e);
+    handleAddressChange(e, 200);
+  }, true);
   cleanupBag.add(() => {
-    document.removeEventListener('input', onInput);
-    document.removeEventListener('input', onWardInput);
-    document.removeEventListener('change', onChange);
-    document.removeEventListener('blur', onBlur, true);
+    document.removeEventListener('input', handleInputEvent);
+    document.removeEventListener('change', handleInputEvent);
+    document.removeEventListener('blur', handleInputEvent, true);
   });
 
   const recalculateAll = () => {
     const suffixes = new Set();
-    document.querySelectorAll('input[data-ph]').forEach(el => {
+    document.querySelectorAll('input[data-ph], textarea[data-ph]').forEach(el => {
       const ph = el.getAttribute('data-ph');
-      const match = ph?.match(slPattern) || ph?.match(/^(Dchi_dat_m)(\d*)$/);
-      if (match) suffixes.add(match[2] || match[1] || '');
+      const slMatch = ph?.match(slPattern);
+      if (slMatch) suffixes.add(slMatch[2] || '');
+      const addrMatch = ph?.match(/^(Dchi_dat_m)(\d*)$/);
+      if (addrMatch) suffixes.add(addrMatch[2] || '');
     });
-    suffixes.forEach(updateMeasurementPrices);
+    suffixes.forEach(suffix => updateMeasurementPrices(suffix));
   };
 
   ['form-rendered', 'subgroup-added', 'data-filled'].forEach(eventName => {

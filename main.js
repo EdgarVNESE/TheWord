@@ -3094,9 +3094,6 @@ function processFormDataForImport(data, fieldTypeMap = null) {
   Object.keys(processedData).forEach(key => {
     if (key.match(/^CC\d+$/)) delete processedData[key];
     if (key.match(/^ThueVND\d*$/)) delete processedData[key];
-    if (key.match(/^SL[A-Z]VND\d*$/)) delete processedData[key];
-    if (key.match(/^SL[A-Z]SUM\d*$/)) delete processedData[key];
-    if (key.match(/VND$/)) delete processedData[key];
   });
   
   return processedData;
