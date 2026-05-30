@@ -71,7 +71,7 @@
         {"name":"LB","order":1,"label":"Tiêu đề","type":"text","required":false,"hidden":true},
         {"name":"GCN_so","order":2,"label":"GCNQSD đất(Số sery)","type":"text","placeholder":"Nhập giấy chứng nhận số"},
         {"name":"S_vaoso","order":3,"label":"Số vào sổ","type":"text","required":false,"placeholder":"Nhập số vào sổ"},
-        {"name":"Noi_capG","order":4,"label":"Nơi cấp giấy","type":"select-or-textarea","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng Đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","UBND huyện Ea Kar, tỉnh Đắk Lắk"]},
+        {"name":"Noi_capG","order":4,"label":"Nơi cấp giấy","type":"select-or-textarea","options":["Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Ủy ban xã Ea Knốp","Văn phòng Đăng ký đất đai tỉnh Đắk Lắk","Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh khu vực Ea Kar","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk"]},
         {"name":"Ngay_capG","order":5,"label":"Ngày cấp giấy","type":"date"},
         {"name":"TDCSPL","order":6,"label":"Thay đổi cơ sở pháp lý","type":"multi-date"},
         {"name":"TDS_c","label":"Thửa đất theo GCN","type":"text","order":7,"required":false},
@@ -82,7 +82,6 @@
         {"name":"DTich_dat_c","label":"Diện tích theo GCN","type":"compass","order":12,"required":false},
         {"name":"HTSD_datC","order":13,"label":"H-thức Sdụng theo GCN","type":"htsd_custom","options":["Sử dụng chung","Sử dụng riêng"]},
         {"name":"THSD_datC","order":14,"label":"T-hạn Sdụng theo GCN","type":"textarea","required":false,"placeholder":"Nhập thời hạn sử dụng"},
-        {"name":"Loai_GCN","label":"Loại giấy chứng nhận QSD","type":"select-or-textarea","order":14,"required":false,"options":["Giấy chứng nhận quyền sử dụng đất số:","Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất số:","Giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất số:"]},
         {"name":"NGSD_dat_c","label":"N-gốc Sdụng theo GCN","type":"select-or-textarea","order":15,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê","Công nhận QSĐ như giao đất không thu tiền sử dụng đất"],"placeholder":"Chọn hoặc nhập tay..."},
         {"name":"Tluc_so","label":"Số trích lục","type":"text","order":16,"required":false},
         {"name":"Cquan_capTL","label":"Nơi cấp trích lục","type":"select-or-textarea","order":17,"required":false,"options":["Chi nhánh khu vực Ea Kar- Văn phòng Đăng ký đất đai tỉnh Đắk Lắk"]},
@@ -115,7 +114,7 @@
         {"name":"Trang_Vvon","label":"Tờ vay vốn NH","type":"number","order":41,"required":false},
         {"name":"Bgoc_Vvon","label":"B-gốc tờ V-vốn","type":"number","order":42,"required":false,"placeholder":"B-gốc tờ V-vốn"},
         {"name":"Bsao_Vvon","label":"B-sao tờ V-vốn","type":"number","order":43,"required":false,"placeholder":"B-sao tờ V-vốn"},
-        {"name":"NDBD","order":44,"label":"Nội dung biến động","type":"select-or-textarea","required":false,"aliases":"Ndung_Bdong"},
+        {"name":"NDBD","order":44,"label":"Nội dung biến động","type":"select-or-textarea","options":["Nhận chuyển nhượng quyền sử dụng đất","Nhận tặng cho quyền sử dụng đất","Nhận thừa kế quyền sử dụng đất","Cấp lại, cấp đổi giấy chứng nhận quyền sử dụng đất"],"required":false,"aliases":"Ndung_Bdong"},
         {"name":"Dtuong_mgiam","label":"Lý do đề nghị miễn (giảm) thuế","type":"select-or-textarea","order":45,"required":false,"options":["Hộ nghèo thuộc xã có điều kiện kinh tế đặc biệt khó khăn","Dân tộc thiểu số thuộc xã có điều kiện kinh tế đặc biệt khó khăn","Hộ nghèo","Dân tộc thiểu số","Gia đình chính sách"]},
         {"name":"Ly_do","label":"Lý do thu hồi","type":"select-or-textarea","order":45,"required":false,"options":["Cấp không đúng diện tích, hình thể thửa đất"]},
         {"name":"Resp","order":47,"label":"Trách nhiệm thuế phí","type":"select","options":["A","B"],"required":false,"aliases":"Ben_NThue"},
@@ -145,7 +144,6 @@
         {"name":"Uq_Bs","label":"Ủy Quyền bản sao","type":"number","order":64,"required":false,"placeholder":"Số bản ủy quyền bản sao"},
         {"name":"LP_Tba","label":"Tờ khai lệ phí Trước bạ","type":"number","order":64,"required":false},
         {"name":"TN_Cnhan","label":"Tờ khai thuế thu nhập cá nhân","type":"number","order":64,"required":false},
-        {"name":"Chieu_sau","label":"Chiều sâu cách vị trí Tdat","type":"number","order":64,"required":false},
         {"name":"D_T_N_Bac","label":"Phương hướng","type":"select","order":65,"required":false,"options":["Đông","Tây","Nam","Bắc"]},
         {"name":"Csau_Ttu_VTdat","order":66,"label":"Csâu-từ Vtrí: 1,2,3,4","type":"textarea","required":false},
         {"name":"SPHQH","order":67,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
@@ -153,7 +151,6 @@
         {"name":"TDTich_dat","label":"Diện tích đất tổng mới","type":"compass","order":67,"required":false},
         {"name":"Tgiam_TDTich","label":"Tăng-giảm diện tích tổng","type":"select","order":68,"required":false,"options":["Tăng","Giảm"]},
         {"name":"TDTich_TG","label":"Dtích tăng-giảm tổng","type":"compass","order":68,"required":false},
-        {"name":"DTich_Ntien","label":"Diện tích nộp TSD đất","type":"compass","order":68,"required":false},
         {"name":"Dchi_dat_m","order":69,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
         {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":70,"required":false},
         {"name":"Dchi_dat","order":70,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
@@ -249,8 +246,7 @@
         {"name":"Dmuc_canXDNVTchinh","label":"Danh mục cần XDNV tài chính","type":"select-or-textarea","order":18,"required":false,"options":["Cấp giấy CNQSD đất quyền sở hữu tài sản gắn liên với đất  ","Cấp lại, cấp đổi QSD đất do tăng diện tích","Chuyển mục đích sử dụng đất quyền sở hữu tài sản gắn liên với đất  ","Chuyển nhượng QSD đất quyền sở hữu tài sản gắn liên với đất  ","Tặng cho QSD đất quyền sở hữu tài sản gắn liên với đất  ","Chuyển đổi QSD đất quyền sở hữu tài sản gắn liên với đất  ","Phân chia di sản, tặng cho tài sản do thừa kế QSD đất QSH tài sản gắn liên với đất  ","Công nhận QSD đất quyền sở hữu tài sản gắn liên với đất Chung của vợ và chồng","Công nhận QSD đất quyền sở hữu tài sản gắn liên với đất Riêng của vợ hoặc chồng","Khai nhận di sản do thừa kế QSD đất quyền sở hữu tài sản gắn liên với đất  ","Từ chối nhận di sản, tài sản là QSD đất quyền sở hữu tài sản gắn liên với đất "]},
         {"name":"PTN","label":"Phương thức nhận ","type":"text","order":19,"required":false},
         {"name":"Ngay_Full","order":20,"label":"Địa chỉ và ngày (tự động)","type":"text","hidden":true},
-        {"name":"Noi_capTu","label":"Nơi cấp giấy hứng tử","type":"text","order":21,"required":false},
-        {"name":"TEN_XA","label":"Tên xã","type":"text","order":21,"required":false}
+        {"name":"Noi_capTu","label":"Nơi cấp giấy hứng tử","type":"text","order":21,"required":false}
       ]
     }
   },

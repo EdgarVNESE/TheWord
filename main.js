@@ -800,15 +800,15 @@ ipcMain.handle("measurement-price-read", async () => {
     const fileDir = path.dirname(filePath);
     if (!fs.existsSync(fileDir)) {fs.mkdirSync(fileDir, { recursive: true });}
     if (!fs.existsSync(filePath)) {
-      const defaultData = { areas: [] };
-      fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf-8');
+      const defaultData = { priceRanges: [], provinces: [] };
+      fs.writeFileSync(filePath, JSON.stringify(defaultData, null, 2), 'utf8');
       return defaultData;
     }
     const fileContent = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(fileContent);
   } catch (error) {
     console.error('Error reading measurement price data:', error);
-    return { areas: [] };
+    return { priceRanges: [], provinces: [] };
   }
 });
 
@@ -3094,9 +3094,6 @@ function processFormDataForImport(data, fieldTypeMap = null) {
   Object.keys(processedData).forEach(key => {
     if (key.match(/^CC\d+$/)) delete processedData[key];
     if (key.match(/^ThueVND\d*$/)) delete processedData[key];
-    if (key.match(/^SL[A-Z]VND\d*$/)) delete processedData[key];
-    if (key.match(/^SL[A-Z]SUM\d*$/)) delete processedData[key];
-    if (key.match(/VND$/)) delete processedData[key];
   });
   
   return processedData;

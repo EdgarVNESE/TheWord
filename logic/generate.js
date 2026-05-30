@@ -237,35 +237,52 @@ function processMeasurementPriceFields(dataObj) {
 
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
-    const match = key.match(/^(Dchi_dat_[cm])(\d+)$/);
+    const match = key.match(/^(Dchi_dat_m)(\d+)$/);
     if (match && match[2]) suffixes.add(match[2]);
   });
 
   suffixes.forEach(suffix => {
     const addressMKey = `Dchi_dat_m${suffix}`;
-    const addressCKey = `Dchi_dat_c${suffix}`;
-    const addressD = dataObj[addressMKey] || dataObj[addressCKey];
+    const addressD = dataObj[addressMKey];
+    
     if (!addressD) return;
-    const wardMatch = addressD.match(/(xã|phường)\s+([^,]+)/i);
-    const wardName = wardMatch ? wardMatch[0].trim() : addressD;
-    const areaInfo = priceData.areas.find(area => wardName && wardName.includes(area.name));
+    const addressText = String(addressD).toLowerCase();
+    const wardMatch = addressText.match(/(xã|phường|thị trấn|đặc khu)\s+[^,]+/i);
+    const wardName = wardMatch ? wardMatch[0].trim() : addressText.trim();
+    const provinceMatch = addressText.match(/^(tỉnh|thành phố|tp\.?|tp)\s+[^,]+/i);
+    const provinceName = provinceMatch ? provinceMatch[0].trim() : '';
+    
+    const areaInfo = priceData.areas.find(area => {
+      if (!area?.name || !area?.province) return false;
+      const areaProvince = String(area.province || '').trim().toLowerCase();
+      const areaWard = String(area.name || '').trim().toLowerCase();
+      const provinceOk = !provinceName || areaProvince === provinceName || areaProvince.includes(provinceName) || provinceName.includes(areaProvince);
+      const wardOk = !wardName || areaWard === wardName || areaWard.includes(wardName) || wardName.includes(areaWard);
+      return provinceOk && wardOk;
+    });
+    
     if (!areaInfo) return;
+    
     dataObj[`HSKV${suffix}`] = areaInfo.HSKV;
     const priceRanges = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
     let totalValue = 0;
-    let totalQuantity = 0;
     priceRanges.forEach(rangeId => {
       const quantityKey = `${rangeId}${suffix}`;
-      const quantity = parseInt(dataObj[quantityKey] || 0);
-      const unitPrice = areaInfo.prices[rangeId] || 0;
-      dataObj[`${rangeId}VND${suffix}`] = formatCurrency(unitPrice);
+      const quantity = parseFloat(String(dataObj[quantityKey] || 0).replace(/,/g, '.')) || 0;
+      const unitPrice = Number(areaInfo.prices?.[rangeId] || 0) || 0;
+      const totalPrice = quantity * unitPrice;
+      // Format: SLA2VND (not SLAVND2)
+      dataObj[`${rangeId}${suffix}VND`] = totalPrice > 0 ? formatCurrency(totalPrice) : '';
+      dataObj[`${rangeId}${suffix}TXT`] = unitPrice > 0 ? formatCurrency(unitPrice) : '';
+      
       if (quantity > 0) {
-        totalValue += quantity * unitPrice;
-        totalQuantity += quantity;
+        totalValue += totalPrice;
       }
     });
-    dataObj[`Tong_st${suffix}`] = totalQuantity;
-    dataObj[`Tong_stTXT${suffix}`] = totalQuantity.toString();
+    dataObj[`CTDV${suffix}`] = totalValue > 0 ? formatCurrency(totalValue) : '';
+    dataObj[`CTDVTXT${suffix}`] = totalValue > 0 ? numberToVietnameseWords(totalValue) : '';
+    dataObj[`Tong_st${suffix}`] = totalValue > 0 ? totalValue.toString() : '';
+    dataObj[`Tong_stTXT${suffix}`] = totalValue > 0 ? totalValue.toString() : '';
   });
 }
 
@@ -343,38 +360,18 @@ function computeCtdvTaxValues(data) {
     const suffix = match[1];
     const thueKey = `Thue${suffix}`;
     const thueVndKey = `ThueVND${suffix}`;
+    const gtttKey = `GTTT${suffix}`;
     const ctdvValue = parseFloat(String(data[ctdvKey] || '0').replace(/,/g, '')) || 0;
     const thueValue = parseFloat(String(data[thueKey] || '0').replace(/,/g, '')) || 0;
-    if (ctdvValue > 0 && thueValue > 0) {
+    if (ctdvValue > 0 && thueValue >= 0) {
       const thueVndValue = ctdvValue * (thueValue / 100);
+      const gtttValue = ctdvValue + thueVndValue;
       data[thueVndKey] = thueVndValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      data[gtttKey] = gtttValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     } else {
       data[thueVndKey] = '';
+      data[gtttKey] = ctdvValue > 0 ? ctdvValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
     }
-  });
-}
-
-function computeSlSumValues(data, slFieldNames) {
-  const processedSlSuffixes = new Set();
-  slFieldNames.forEach(field => {
-    Object.keys(data).forEach(key => {
-      const match = key.match(new RegExp(`^${field}(\\d*)$`));
-      if (!match) return;
-      const suffix = match[1];
-      const slKey = `${field}${suffix}`;
-      if (processedSlSuffixes.has(slKey)) return;
-      processedSlSuffixes.add(slKey);
-      const slValue = data[slKey];
-      const slVndKey = `${field}VND${suffix}`;
-      const slSumKey = `${field}SUM${suffix}`;
-      const slVndValue = data[slVndKey];
-      if (slValue && slVndValue) {
-        const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
-        const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-        const result = sl * slVnd;
-        data[slSumKey] = result > 0 ? result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
-      }
-    });
   });
 }
 
@@ -772,19 +769,61 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
-  const groupedAddresses = new Map();
+  
+  // Process Noi_tt duplicates
+  const groupedNoiTt = new Map();
   Object.keys(data).forEach(key => {
-    const match = key.match(/^(Noi_tt)(\d+)$/);
+    const match = key.match(/^(Noi_tt)(\d*)$/);
     if (!match) return;
     const value = data[key] && data[key].trim ? data[key].trim() : '';
     if (!value) return;
     const phDef = phMapping[key];
     const groupName = (phDef && phDef.group) || 'default';
-    if (!groupedAddresses.has(groupName)) {groupedAddresses.set(groupName, []);}
-    groupedAddresses.get(groupName).push({ key, number: parseInt(match[2]), value });
+    if (!groupedNoiTt.has(groupName)) {groupedNoiTt.set(groupName, []);}
+    const suffix = match[2] || '';
+    const number = suffix ? parseInt(suffix) : 0;
+    groupedNoiTt.get(groupName).push({ key, number, value });
   });
   
-  groupedAddresses.forEach((addresses, groupName) => {
+  groupedNoiTt.forEach((addresses, groupName) => {
+    if (addresses.length < 2) return;
+    addresses.sort((a, b) => a.number - b.number);
+    let currentGroup = [addresses[0]];
+    for (let i = 1; i < addresses.length; i++) {
+      if (addresses[i].value === currentGroup[0].value) {
+        currentGroup.push(addresses[i]);
+      } else {
+        if (currentGroup.length >= 2) {
+          for (let j = 0; j < currentGroup.length - 1; j++) {
+            data._duplicateRemovalSet.add(currentGroup[j].key);
+          }
+        }
+        currentGroup = [addresses[i]];
+      }
+    }
+    if (currentGroup.length >= 2) {
+      for (let j = 0; j < currentGroup.length - 1; j++) {
+        data._duplicateRemovalSet.add(currentGroup[j].key);
+      }
+    }
+  });
+  
+  // Process Dchi_dat duplicates
+  const groupedDchiDat = new Map();
+  Object.keys(data).forEach(key => {
+    const match = key.match(/^(Dchi_dat)(\d*)$/);
+    if (!match) return;
+    const value = data[key] && data[key].trim ? data[key].trim() : '';
+    if (!value) return;
+    const phDef = phMapping[key];
+    const groupName = (phDef && phDef.group) || 'default';
+    if (!groupedDchiDat.has(groupName)) {groupedDchiDat.set(groupName, []);}
+    const suffix = match[2] || '';
+    const number = suffix ? parseInt(suffix) : 0;
+    groupedDchiDat.get(groupName).push({ key, number, value });
+  });
+  
+  groupedDchiDat.forEach((addresses, groupName) => {
     if (addresses.length < 2) return;
     addresses.sort((a, b) => a.number - b.number);
     let currentGroup = [addresses[0]];
@@ -809,17 +848,37 @@ function processDuplicateAddresses(data, phMapping = {}) {
 }
 
 function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
-  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
-  if (addressPlaceholders.length === 0) return false;
-  const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)\d+(\*|_STAR)?$/));
-  if (nonAddressPlaceholders.length > 0) {return false;}
-  if (addressPlaceholders.length === 1) {
-    const ph = addressPlaceholders[0];
-    const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
-    if (hasProtectionMark) {return false;}
-    if (data[ph] === '' || !data[ph]) {return true;}
-    if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(ph)) {return true;}
+  const addressPlaceholders = placeholders.filter(ph => ph.match(/^(Noi_tt)(\d*)(\*|_STAR)?$/));
+  const dchiDatPlaceholders = placeholders.filter(ph => ph.match(/^(Dchi_dat)(\d*)(\*|_STAR)?$/));
+  const hasAddressPlaceholders = addressPlaceholders.length > 0;
+  const hasDchiDatPlaceholders = dchiDatPlaceholders.length > 0;
+  
+  if (!hasAddressPlaceholders && !hasDchiDatPlaceholders) return false;
+  
+  if (hasAddressPlaceholders) {
+    const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)(\d*)(\*|_STAR)?$/));
+    if (nonAddressPlaceholders.length === 0 && addressPlaceholders.length === 1) {
+      const ph = addressPlaceholders[0];
+      const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
+      if (hasProtectionMark) return false;
+      const cleanPh = ph.replace(/(\*|_STAR)$/, '');
+      if (data[cleanPh] === '' || !data[cleanPh]) return true;
+      if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(cleanPh)) return true;
+    }
   }
+  
+  if (hasDchiDatPlaceholders) {
+    const nonDchiDatPlaceholders = placeholders.filter(ph => !ph.match(/^(Dchi_dat)(\d*)(\*|_STAR)?$/));
+    if (nonDchiDatPlaceholders.length === 0 && dchiDatPlaceholders.length === 1) {
+      const ph = dchiDatPlaceholders[0];
+      const hasProtectionMark = ph.endsWith('*') || ph.endsWith('_STAR');
+      if (hasProtectionMark) return false;
+      const cleanPh = ph.replace(/(\*|_STAR)$/, '');
+      if (data[cleanPh] === '' || !data[cleanPh]) return true;
+      if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(cleanPh)) return true;
+    }
+  }
+  
   return false;
 }
 
@@ -1066,6 +1125,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     });
     
     computeCtdvTaxValues(data);
+    processMeasurementPriceFields(data);
     const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
     let landTypeMap = {};
     try {
@@ -1200,34 +1260,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);
-    const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-    const processedSlSuffixes = new Set();
-    slFieldNames.forEach(field => {
-      Object.keys(data).forEach(key => {
-        const match = key.match(new RegExp(`^${field}(\\d*)$`));
-        if (match) {
-          const suffix = match[1];
-          const slKey = `${field}${suffix}`;
-          if (!processedSlSuffixes.has(slKey)) {
-            processedSlSuffixes.add(slKey);
-            const slValue = data[slKey];
-            const slVndKey = `${field}VND${suffix}`;
-            const slSumKey = `${field}SUM${suffix}`;
-            const slVndValue = data[slVndKey];
-            if (slValue && slVndValue) {
-              const sl = parseFloat(String(slValue).replace(/,/g, '')) || 0;
-              const slVnd = parseFloat(String(slVndValue).replace(/,/g, '')) || 0;
-              const result = sl * slVnd;
-              if (result > 0) {
-                data[slSumKey] = result.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-              } else {
-                data[slSumKey] = '';
-              }
-            }
-          }
-        }
-      });
-    });
     
     processSLFields(data);
     processCurrencyFields(data, options.phMapping);
@@ -1245,8 +1277,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
     computeCtdvTaxValues(fullData);
-    const slFieldNamesForFullData = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-    computeSlSumValues(fullData, slFieldNamesForFullData);
     processSLFields(fullData);
     processCurrencyFields(fullData, options.phMapping);
     sanitizeDataStrings(fullData);
@@ -1285,6 +1315,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }
       });
     }
+    
     try {
       doc.render(filteredData);
     } catch (error) {
@@ -1649,8 +1680,6 @@ function processFormDataForExport(data, phMapping = {}) {
   
   computeCtdvTaxValues(processedData);
   processMeasurementPriceFields(processedData);
-  const slFieldNames = ['SLA', 'SLB', 'SLC', 'SLD', 'SLE', 'SLF', 'SLG', 'SLH', 'SLQ', 'SLK', 'SLO'];
-  computeSlSumValues(processedData, slFieldNames);
   applyLandPriceFormatting(processedData, landPricesData);
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = collectLoaiDatSuffixes(processedData);

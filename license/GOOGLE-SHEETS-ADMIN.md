@@ -1,14 +1,5 @@
 # 🌐 Google Sheets Admin Page (FREE & FOREVER)
 
-## Tại Sao Dùng Google Sheets?
-
-✅ **Free vĩnh viễn** - Không tốn tiền hosting
-✅ **Sống lâu** - Google host, không bao giờ down
-✅ **Share dễ dàng** - Chia sẻ quyền cho Gmail khác
-✅ **Có API** - Google Apps Script tạo web endpoint
-✅ **Không cần code** - Setup trong 5 phút
-✅ **Auto backup** - Google tự động backup
-
 ## Bước 1: Tạo Google Sheet
 
 1. Truy cập: https://sheets.google.com
