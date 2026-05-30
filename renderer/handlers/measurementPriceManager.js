@@ -1057,6 +1057,23 @@
       }
     }
 
+    formatCurrency(value) {
+      if (!value || isNaN(value)) return '';
+      return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    normalizeAddressText(text) {
+      if (!text) return '';
+      // Remove Vietnamese diacritics and convert to lowercase for comparison
+      return text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'd')
+        .trim();
+    }
+
     // Data-only manager: pricing/calculation logic lives in formHelpers.js
   }
 
