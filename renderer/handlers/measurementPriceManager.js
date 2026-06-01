@@ -1073,8 +1073,6 @@
         .replace(/Đ/g, 'd')
         .trim();
     }
-
-    // Data-only manager: pricing/calculation logic lives in formHelpers.js
   }
 
   if (typeof window !== 'undefined') {

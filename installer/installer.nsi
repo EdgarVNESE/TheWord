@@ -9,15 +9,15 @@
 
 ; Application Information
 !define APP_NAME "TheWord"
-!define APP_DISPLAY_NAME "PM Tich Hop HS Dia Chinh"
+!define APP_DISPLAY_NAME "Ho so Dia chinh"
 !define APP_VERSION "10.6.0"
 !define APP_PUBLISHER "Product of BBCOIN. Developer: LuuTung0102"
-!define APP_DESCRIPTION "Phan Mem Tich Hop Ho So Dia Chinh"
+!define APP_DESCRIPTION "Ho so Dia chinh"
 !define APP_EXE "TheWord.exe"
 
 ; Installer settings
 Name "${APP_DISPLAY_NAME}"
-OutFile "..\dist\PM Tich Hop HS Dia Chinh.exe"
+OutFile "..\dist\Ho so Dia Chinh.exe"
 InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
