@@ -3,21 +3,22 @@
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "LogicLib.nsh"
 
 !addplugindir "plugins"
 !include "license-check.nsh"
 
 ; Application Information
 !define APP_NAME "TheWord"
-!define APP_DISPLAY_NAME "PM HS Dia Chinh"
+!define APP_DISPLAY_NAME "Ho So Dia Chinh"
 !define APP_VERSION "10.6.0"
 !define APP_PUBLISHER "Product of BBCOIN. Developer: LuuTung0102"
-!define APP_DESCRIPTION "Phan Mem Ho So Dia Chinh"
+!define APP_DESCRIPTION "Ho So Dia Chinh"
 !define APP_EXE "TheWord.exe"
 
 ; Installer settings
 Name "${APP_DISPLAY_NAME}"
-OutFile "..\dist\PM HS Dia Chinh.exe"
+OutFile "..\dist\HS Dia Chinh.exe"
 InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
@@ -85,7 +86,29 @@ Section "MainSection" SEC01
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayVersion" "${APP_VERSION}"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "NoRepair" 1
+  
+  ; Refresh icon cache to show new icon
+  Call RefreshIconCache
 SectionEnd
+
+; Function to refresh Windows icon cache
+Function RefreshIconCache
+  DetailPrint "Refreshing icon cache..."
+  
+  ; Delete icon cache database files (Windows 7+)
+  ${If} ${FileExists} "$LOCALAPPDATA\IconCache.db"
+    Delete "$LOCALAPPDATA\IconCache.db"
+  ${EndIf}
+  
+  ; Delete Windows 10/11 icon cache files
+  Delete "$LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db"
+  Delete "$LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache_*.db"
+  
+  ; Notify Windows Shell to refresh icons
+  System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
+  
+  DetailPrint "Icon cache refreshed successfully"
+FunctionEnd
 
 ; Function to create desktop shortcut
 Function CreateDesktopShortcut
