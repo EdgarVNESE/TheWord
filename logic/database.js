@@ -250,6 +250,52 @@ class TheWordDatabase {
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        
+        // Tìm tất cả các data groups derived từ groupKey này
+        const findDerivedStmt = this.db.prepare(`
+            SELECT dg.id, dg.profile_id, dg.group_key, dg.data, p.name as profile_name, c.name as commune_name
+            FROM data_groups dg
+            JOIN profiles p ON dg.profile_id = p.id
+            JOIN communes c ON p.commune_id = c.id
+        `);
+        
+        const allDataGroups = findDerivedStmt.all();
+        const derivedGroups = [];
+        
+        allDataGroups.forEach(row => {
+            try {
+                const data = JSON.parse(row.data);
+                if (data && data.fromProfile && data.sourceGroup) {
+                    // Kiểm tra nếu data này được tạo từ groupKey đang xóa
+                    if (data.fromProfile.commune === communeName && 
+                        data.fromProfile.profile === profileName && 
+                        data.sourceGroup === groupKey) {
+                        derivedGroups.push({
+                            id: row.id,
+                            profile_id: row.profile_id,
+                            group_key: row.group_key,
+                            commune_name: row.commune_name,
+                            profile_name: row.profile_name
+                        });
+                    }
+                }
+            } catch (e) {
+                // Bỏ qua nếu không parse được JSON
+            }
+        });
+        
+        // Xóa tất cả derived groups trước
+        const deleteStmt = this.db.prepare('DELETE FROM data_groups WHERE id = ?');
+        let cascadeDeleted = 0;
+        derivedGroups.forEach(derived => {
+            const result = deleteStmt.run(derived.id);
+            if (result.changes > 0) {
+                cascadeDeleted++;
+                console.log(`✅ Cascade deleted: ${derived.commune_name}/${derived.profile_name}/${derived.group_key}`);
+            }
+        });
+        
+        // Xóa data group gốc
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -257,10 +303,13 @@ class TheWordDatabase {
         const result = stmt.run(profile.id, groupKey);
         if (result.changes > 0) {
             this.updateProfileLastUsed(profile.id);
-            return true;
+            if (cascadeDeleted > 0) {
+                console.log(`✅ Cascade deleted ${cascadeDeleted} derived data group(s)`);
+            }
+            return { success: true, cascadeDeleted };
         }
         console.warn(`⚠️ Data group not found: ${groupKey}`);
-        return false;
+        return { success: false, cascadeDeleted: 0 };
     }
 
     getDataGroup(communeName, profileName, groupKey) {

@@ -136,7 +136,10 @@ class StorageAdapter {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
             const result = this.db.deleteDataGroup(communeName, profileName, groupKey);
-            return { success: result };
+            if (result && result.success) {
+                return { success: true, cascadeDeleted: result.cascadeDeleted || 0 };
+            }
+            return { success: false };
         } catch (error) {
             console.error('❌ Error deleting data group:', error);
             return { success: false, error: error.message };

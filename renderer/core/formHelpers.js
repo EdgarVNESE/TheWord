@@ -255,6 +255,9 @@ function setupEditableSelectInput(textarea) {
     if (success) {
       options = newOptions;
       window.notificationManager.success('Đã xóa tùy chọn');
+      if (window.FormHelpers?.refreshAllReuseDropdowns) {
+        window.FormHelpers.refreshAllReuseDropdowns();
+      }
       return true;
     }
     return false;
@@ -692,6 +695,28 @@ function setupHTSDInput(fieldWrapper, inputId) {
   privateInput.addEventListener('input', updateHiddenValue);
 }
 
+function invalidateGenericFormCaches() {
+  if (window.stateManager?.invalidateDOMCache) { window.stateManager.invalidateDOMCache(); }
+  if (window.stateManager?.clearDOMCache) { window.stateManager.clearDOMCache(); }
+}
+
+async function rerenderAllOpenFormSections() {
+  invalidateGenericFormCaches();
+  if (window.mainAppInstance?.selectedFile && typeof window.mainAppInstance.loadFormForFile === 'function') {
+    await window.mainAppInstance.loadFormForFile(window.mainAppInstance.selectedFile);
+    return true;
+  }
+  if (window.FormHelpers?.refreshAllReuseDropdowns) {
+    window.FormHelpers.refreshAllReuseDropdowns();
+  }
+  return false;
+}
+
+if (typeof window !== 'undefined') {
+  window.invalidateGenericFormCaches = invalidateGenericFormCaches;
+  window.rerenderAllOpenFormSections = rerenderAllOpenFormSections;
+}
+
 function fillHTSDField(groupData, targetSuffix) {
   const htsdFields = Object.keys(groupData).filter(key => key.match(/^HTSD_dat[A-Z]*\d*$/));
   const isNumericToken = (token) => {
@@ -986,8 +1011,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
 
   const showDropdown = (dropdown, items, onSelect, itemType = 'generic') => {
     if (!dropdown) return;
-    
-    // Remove old event listeners if they exist
     if (dropdown._onMouseDown) {
       dropdown.removeEventListener('mousedown', dropdown._onMouseDown);
     }
@@ -1036,10 +1059,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
         const confirmMsg = itemType === 'province' ? `Xóa tỉnh "${itemValue}"?` : 
                           itemType === 'ward' ? `Xóa xã "${itemValue}"?` : 
                           `Xóa thôn "${itemValue}"?`;
-        
-        console.log('Showing confirm dialog for:', itemValue, 'type:', itemType);
-        
-        // Sử dụng notificationManager để confirm
         let confirmed = false;
         try {
           if (window.showConfirm) {
@@ -1047,15 +1066,11 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           } else if (window.notificationManager?.confirm) {
             confirmed = await window.notificationManager.confirm(confirmMsg);
           } else {
-            confirmed = confirm(confirmMsg); // Fallback to native confirm
+            confirmed = confirm(confirmMsg);
           }
           
-          console.log('Confirm result:', confirmed);
           if (!confirmed) return;
-          
-          console.log('Starting delete process...');
           const addressData = await window.ipcRenderer.invoke('address-read');
-          
           if (itemType === 'province') {
             const index = addressData.findIndex(p => p.name === itemValue);
             if (index !== -1) {
@@ -1065,7 +1080,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
               if (window.notificationManager) {
                 window.notificationManager.success(`Đã xóa tỉnh: "${itemValue}"`);
               }
-              console.log('Province deleted, refreshing dropdown...');
               provinceHandler();
             }
           } else if (itemType === 'ward' && addressSetup.selectedProvince) {
@@ -1080,7 +1094,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
                 if (window.notificationManager) {
                   window.notificationManager.success(`Đã xóa xã: "${itemValue}"`);
                 }
-                console.log('Ward deleted, refreshing dropdown...');
                 wardHandler();
               }
             }
@@ -1098,13 +1111,11 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
                   if (window.notificationManager) {
                     window.notificationManager.success(`Đã xóa thôn: "${itemValue}"`);
                   }
-                  console.log('Village deleted, refreshing dropdown...');
                   villageHandler();
                 }
               }
             }
           }
-          console.log('Delete process completed');
         } catch (error) {
           console.error('Error deleting item:', error);
           if (window.notificationManager) {
@@ -1121,8 +1132,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
 
     dropdown.addEventListener('mousedown', onMouseDown);
     dropdown.addEventListener('click', onClick);
-    
-    // Store references for cleanup
     dropdown._onMouseDown = onMouseDown;
     dropdown._onClick = onClick;
     
@@ -2917,9 +2926,6 @@ function setupMeasurementPriceAutoUpdate() {
       const quantity = parseNumeric(quantityData[field]);
       const unitPrice = parseNumeric(areaInfo.prices?.[field] || 0);
       const totalPrice = quantity * unitPrice;
-      
-      // Create/update hidden fields for VND and TXT
-      // Format: SLA2VND (not SLAVND2)
       const vndFieldName = `${field}${suffix}VND`;
       const txtFieldName = `${field}${suffix}TXT`;
       const vndField = getOrCreateHiddenField(vndFieldName);
