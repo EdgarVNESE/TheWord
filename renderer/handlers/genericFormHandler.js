@@ -65,9 +65,7 @@ function cleanupGenericFormState() {
     window._reuseDataClickHandler = null;
   }
   
-  // Cleanup flatpickr instances and their DOM elements
   try {
-    // Destroy all flatpickr instances
     document.querySelectorAll('input[type="text"]').forEach(input => {
       if (input._flatpickr) {
         try {
@@ -79,7 +77,6 @@ function cleanupGenericFormState() {
       }
     });
     
-    // Remove all flatpickr-calendar elements
     document.querySelectorAll('.flatpickr-calendar').forEach(calendar => {
       try {
         calendar.remove();
@@ -88,7 +85,6 @@ function cleanupGenericFormState() {
       }
     });
     
-    // Remove hidden input fields with data-ph attributes (TXT fields)
     document.querySelectorAll('input[type="hidden"][data-ph]').forEach(hiddenInput => {
       try {
         hiddenInput.remove();
@@ -714,6 +710,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
         window.stateManager.querySelectorAll('.form-section').forEach(section => {
           section.classList.toggle('active', section.id === `section-${targetSection}`);
         });
+        if (window.invalidateGenericFormCaches) {
+          window.invalidateGenericFormCaches();
+        }
+        if (window.FormHelpers?.refreshAllReuseDropdowns) {
+          window.FormHelpers.refreshAllReuseDropdowns();
+        }
         setupReuseDataListeners();
       };
       const onDblClick = async () => {
@@ -1184,7 +1186,11 @@ function setupReuseDataListeners() {
           try {
             const result = await window.profileManager.deleteDataGroup(selectedProfileId.commune, selectedProfileId.profile, groupKey);
             if (result.success) {
-              showSuccess(`Đã xóa ${displayName}`);
+              let message = `Đã xóa ${displayName}`;
+              if (result.cascadeDeleted && result.cascadeDeleted > 0) {
+                message += ` và ${result.cascadeDeleted} dữ liệu liên quan`;
+              }
+              showSuccess(message);
               if (window.FormHelpers?.refreshAllReuseDropdowns) window.FormHelpers.refreshAllReuseDropdowns();
             } else {
               showError(`Không thể xóa: ${result.error || 'Lỗi không xác định'}`);

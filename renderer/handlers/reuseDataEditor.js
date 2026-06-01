@@ -83,9 +83,24 @@
       await this.init();
       
       const fileNameEl = this.querySelector('#reuseEditorFileName');
-      const groupKeyEl = this.querySelector('#reuseEditorGroupKey');
-      if (fileNameEl) fileNameEl.textContent = fileName;
-      if (groupKeyEl) groupKeyEl.textContent = groupKey;
+      if (fileNameEl) {
+        if (this.sourceInfo) {
+          fileNameEl.innerHTML = `
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <div style="color: #1e293b; font-weight: 500;">${fileName}</div>
+              <div style="color: #f59e0b; font-size: 0.875rem; font-weight: 600;">
+                ⚠️ Đang chỉnh sửa dữ liệu gốc: ${this.sourceInfo.commune} - ${this.sourceInfo.profile}
+              </div>
+              <div style="color: #64748b; font-size: 0.75rem;">
+                Thay đổi sẽ ảnh hưởng đến tất cả dữ liệu liên quan
+              </div>
+            </div>
+          `;
+        } else {
+          fileNameEl.textContent = fileName;
+        }
+      }
+      
       this.renderForm();
       const container = this.querySelector('.reuse-data-editor-container');
       const body = this.querySelector('.reuse-data-editor-body');
@@ -108,15 +123,47 @@
 
     async loadDataFromDatabase() {
       try {
-        const groupData = window.sessionStorageManager?.getMenGroupData?.(this.currentFileName, this.currentGroupKey);
-        if (!groupData) {
-          console.error('[ReuseDataEditor] Group data not found');
+        const selectedProfileId = window.profileManager?.getSelectedProfileId?.();
+        if (!selectedProfileId || !selectedProfileId.commune || !selectedProfileId.profile) {
+          console.error('[ReuseDataEditor] Cannot get current profile');
+          showError('Không thể xác định hồ sơ hiện tại');
+          return;
+        }
+        
+        const profileData = window.profileManager?.getProfileData?.(selectedProfileId.commune, selectedProfileId.profile);
+        if (!profileData || !profileData[this.currentGroupKey]) {
+          console.error('[ReuseDataEditor] Group data not found in profile');
           showError('Không tìm thấy dữ liệu');
           return;
         }
-
-        this.currentData = JSON.parse(JSON.stringify(groupData));
-        this.groupType = this.determineGroupType(this.currentGroupKey);
+        const rawGroupData = profileData[this.currentGroupKey];
+        if (rawGroupData.fromProfile && rawGroupData.sourceGroup) {
+          const sourceCommune = rawGroupData.fromProfile.commune;
+          const sourceProfile = rawGroupData.fromProfile.profile;
+          const sourceGroupKey = rawGroupData.sourceGroup;
+          const sourceProfileData = window.profileManager?.getProfileData?.(sourceCommune, sourceProfile);
+          if (!sourceProfileData || !sourceProfileData[sourceGroupKey]) {
+            console.error('[ReuseDataEditor] Source data not found!');
+            showError('Không tìm thấy dữ liệu gốc');
+            return;
+          }
+          
+          this.sourceInfo = {
+            commune: sourceCommune,
+            profile: sourceProfile,
+            groupKey: sourceGroupKey
+          };
+          
+          this.currentData = JSON.parse(JSON.stringify(sourceProfileData[sourceGroupKey]));
+          this.groupType = this.determineGroupType(sourceGroupKey);
+          if (window.showInfo) {
+            window.showInfo(`Đang chỉnh sửa dữ liệu gốc từ: ${sourceCommune} - ${sourceProfile}`);
+          }
+        } else {
+          this.sourceInfo = null;
+          this.currentData = JSON.parse(JSON.stringify(rawGroupData));
+          this.groupType = this.determineGroupType(this.currentGroupKey);
+        }
         
       } catch (error) {
         console.error('[ReuseDataEditor] Error loading data:', error);
@@ -465,18 +512,31 @@
           showError(validation.errors.join('\n'));
           return;
         }
-        const selectedProfileId = window.profileManager?.getSelectedProfileId?.();
-        if (!selectedProfileId || !selectedProfileId.commune || !selectedProfileId.profile) {
-          showError('Không thể xác định hồ sơ hiện tại');
-          return;
+        
+        let targetCommune, targetProfile, targetGroupKey;
+        
+        if (this.sourceInfo) {
+          targetCommune = this.sourceInfo.commune;
+          targetProfile = this.sourceInfo.profile;
+          targetGroupKey = this.sourceInfo.groupKey;
+        } else {
+          const selectedProfileId = window.profileManager?.getSelectedProfileId?.();
+          if (!selectedProfileId || !selectedProfileId.commune || !selectedProfileId.profile) {
+            showError('Không thể xác định hồ sơ hiện tại');
+            return;
+          }
+          targetCommune = selectedProfileId.commune;
+          targetProfile = selectedProfileId.profile;
+          targetGroupKey = this.currentGroupKey;
         }
-        const profileData = window.profileManager?.getProfileData?.(selectedProfileId.commune, selectedProfileId.profile);
+        
+        const profileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile);
         if (!profileData) {
           showError('Không tìm thấy dữ liệu hồ sơ');
           return;
         }
 
-        const existingData = profileData[this.currentGroupKey] || {};
+        const existingData = profileData[targetGroupKey] || {};
         const mergedData = { ...existingData };
         const config = window.stateManager?.getRenderParams?.()?.config;
         const schema = this.getSchemaForGroupType(this.groupType, config);
@@ -517,17 +577,21 @@
             mergedData[field] = existingData[field];
           }
         });
-
-        profileData[this.currentGroupKey] = mergedData;
-        const success = await window.profileManager?.saveToProfile?.(selectedProfileId.commune, selectedProfileId.profile, profileData);
+        
+        delete mergedData.fromProfile;
+        delete mergedData.sourceGroup;
+        profileData[targetGroupKey] = mergedData;
+        const success = await window.profileManager?.saveToProfile?.(targetCommune, targetProfile, profileData);
         
         if (success) {
-          showSuccess('Đã lưu thay đổi thành công!');
-          if (window.FormHelpers?.refreshAllReuseDropdowns) {
-            window.FormHelpers.refreshAllReuseDropdowns();
+          if (this.sourceInfo) {
+            showSuccess(`Đã cập nhật dữ liệu gốc thành công!\nTất cả dữ liệu liên quan sẽ được cập nhật tự động.`);
+          } else {
+            showSuccess('Đã lưu thay đổi thành công!');
           }
-          if (window.mainAppInstance?.renderForm) {
-            window.mainAppInstance.renderForm();
+          
+          if (window.rerenderAllOpenFormSections) {
+            await window.rerenderAllOpenFormSections();
           }
           this.destroy();
         } else {

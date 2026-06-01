@@ -772,6 +772,21 @@
     return { actuallyReusedLocalStorageGroups, allSubgroupsToExclude };
   }
 
+  function removeReferencedGroupVariants(allDataGroups, deletedGroupKey) {
+    if (!allDataGroups || !deletedGroupKey) return [];
+    const deletedBase = deletedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+    const deletedKeys = [];
+    Object.keys(allDataGroups).forEach(key => {
+      const data = allDataGroups[key];
+      if (!data || !data.fromProfile || !data.sourceGroup) return;
+      const sourceBase = String(data.sourceGroup).replace(/_\d{8}_\d{6,9}$/, '');
+      if (sourceBase !== deletedBase) return;
+      delete allDataGroups[key];
+      deletedKeys.push(key);
+    });
+    return deletedKeys;
+  }
+
   async function persistCurrentProfileData(allDataGroups, currentProfileId) {
     if (!window.profileManager || !currentProfileId) return false;
     const selectedId = window.profileManager.getSelectedProfileId();
@@ -838,6 +853,9 @@
         applyRemainingGroupUpdate(groupKey, newData, allDataGroups, dataGroups, processedGroups);
       }
 
+      if (dataGroups.__deletedSourceGroupKey) {
+        removeReferencedGroupVariants(allDataGroups, dataGroups.__deletedSourceGroupKey);
+      }
       const result = await persistCurrentProfileData(allDataGroups, currentProfileId);
       return result;
     } catch (err) {

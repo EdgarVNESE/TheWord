@@ -381,10 +381,33 @@
       const result = await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
       if (!result.success) {return { success: false, error: result.error };}
       delete profileData[groupKey];
+      
+      const derivedGroups = [];
+      Object.keys(profiles).forEach(c => {
+        const communeData = profiles[c];
+        if (!communeData || typeof communeData !== 'object') return;
+        Object.keys(communeData).forEach(p => {
+          const pData = communeData[p];
+          if (!pData || typeof pData !== 'object') return;
+          Object.keys(pData).forEach(gKey => {
+            const gData = pData[gKey];
+            if (gData && typeof gData === 'object' && gData.fromProfile && gData.sourceGroup) {
+              if (gData.fromProfile.commune === commune && 
+                  gData.fromProfile.profile === profileName && 
+                  gData.sourceGroup === groupKey) {
+                derivedGroups.push({ commune: c, profile: p, groupKey: gKey });
+                delete profiles[c][p][gKey];
+              }
+            }
+          });
+        });
+      });
+      
       profilesCache = profiles;
       window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
       if (window.clearBCNBNCNCache) {window.clearBCNBNCNCache();}
-      return { success: true };
+      const cascadeDeleted = result.cascadeDeleted || derivedGroups.length;
+      return { success: true, cascadeDeleted };
     } catch (error) {
       console.error('❌ Error deleting data group:', error);
       return { success: false, error: error.message };

@@ -128,7 +128,52 @@ function refreshAllReuseDropdowns() {
   }
 }
 
+function buildReuseDropdownOptions(filteredGroups, config) {
+  let optionsHtml = `
+    <div class="reuse-option" data-value="">
+      <span>-- Nhập mới --</span>
+    </div>
+  `;
+
+  filteredGroups.forEach(group => {
+    let finalDisplayName = group.displayName;
+    if (!group.groupKey.startsWith('MEN') && !group.groupKey.startsWith('HOME')) {
+      let groupLabel = null;
+      if (config.groups) {
+        const groupDef = config.groups.find(g => g.id === group.groupKey);
+        if (groupDef && groupDef.label) {groupLabel = groupDef.label;}
+      }
+      if (!groupLabel && config.fieldMappings) {
+        const mapping = config.fieldMappings.find(m => m.subgroups && m.subgroups.includes(group.groupKey));
+        if (mapping && mapping.label) {groupLabel = mapping.label;}
+      }
+      if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
+    }
+    const actualFileName = group.fileName || '';
+    const actualSourceGroupKey = group.sourceGroupKey || group.groupKey;
+    optionsHtml += `
+      <div class="reuse-option" data-value="${actualFileName}|${actualSourceGroupKey}" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">
+        <span>${finalDisplayName}</span>
+        <div class="reuse-option-actions">
+          <button class="edit-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chỉnh sửa dữ liệu này">✏️</button>
+          <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
+          <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+        </div>
+      </div>
+    `;
+  });
+
+  return optionsHtml;
+}
+
+function invalidateReuseDropdownCache() {
+  if (!window.stateManager) return;
+  window.stateManager.clearDOMCache?.();
+  window.stateManager.invalidateDOMCache?.();
+}
+
 function updateDropdownsUI() {
+  invalidateReuseDropdownCache();
   const activeSection = document.querySelector('.form-section.active');
   if (!activeSection) return;
   const allDropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
@@ -152,55 +197,30 @@ function updateDropdownsUI() {
       } else if (targetSubgroup.startsWith('HOME')) {
         filteredGroups = availableGroups.filter(g => g.groupKey.startsWith('HOME'));
       }
-      
-      let optionsHtml = `
-        <div class="reuse-option" data-value="">
-          <span>-- Nhập mới --</span>
-        </div>
-      `;
-      
-      filteredGroups.forEach(group => {
-        let finalDisplayName = group.displayName;
-        if (!group.groupKey.startsWith('MEN') && !group.groupKey.startsWith('HOME')) {
-          let groupLabel = null;
-          if (config.groups) {
-            const groupDef = config.groups.find(g => g.id === group.groupKey);
-            if (groupDef && groupDef.label) {groupLabel = groupDef.label;}
-          }
-          if (!groupLabel && config.fieldMappings) {
-            const mapping = config.fieldMappings.find(m => m.subgroups && m.subgroups.includes(group.groupKey));
-            if (mapping && mapping.label) {groupLabel = mapping.label;}
-          }
-          if (groupLabel) {finalDisplayName = group.displayName.replace(group.groupKey, groupLabel);}
-        }
-        const actualFileName = group.fileName || '';
-        const actualSourceGroupKey = group.groupKey;
-        optionsHtml += `
-          <div class="reuse-option" data-value="${actualFileName}|${actualSourceGroupKey}" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">
-            <span>${finalDisplayName}</span>
-            <div class="reuse-option-actions">
-              <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
-              <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
-            </div>
-          </div>
-        `;
-      });
-      menu.innerHTML = optionsHtml;
+      menu.innerHTML = buildReuseDropdownOptions(filteredGroups, config);
     }
   });
   if (window.setupReuseDataListeners) {window.setupReuseDataListeners();}
 }
 
+function refreshDropdownsAfterReuseMutation() {
+  if (window.FormHelpers?.refreshAllReuseDropdowns) {
+    window.FormHelpers.refreshAllReuseDropdowns();
+  } else {
+    updateDropdownsUI();
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.FormHelpers = {processGTField, attachClickHandler, confirmAction, shouldSkipField,
     clearFieldValue, clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue,
-    refreshAllReuseDropdowns, SKIP_FIELD_TYPES
+    refreshAllReuseDropdowns, refreshDropdownsAfterReuseMutation, invalidateReuseDropdownCache, SKIP_FIELD_TYPES
   };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     processGTField, attachClickHandler, confirmAction, shouldSkipField, clearFieldValue,
-    clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue, refreshAllReuseDropdowns, SKIP_FIELD_TYPES
+    clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue, refreshAllReuseDropdowns, refreshDropdownsAfterReuseMutation, invalidateReuseDropdownCache, SKIP_FIELD_TYPES
   };
 }

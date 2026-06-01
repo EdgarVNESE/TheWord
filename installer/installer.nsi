@@ -17,7 +17,7 @@
 
 ; Installer settings
 Name "${APP_DISPLAY_NAME}"
-OutFile "..\dist\Ho so Dia Chinh.exe"
+OutFile "..\dist\Ho so Dia chinh.exe"
 InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
