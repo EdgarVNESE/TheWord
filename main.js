@@ -146,12 +146,12 @@ async function shutdownApplication() {
 
 function getUserDataDir() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  return path.join(localAppData, 'TheWord');
+  return path.join(localAppData, 'TheWord', 'user-data');
 }
 
 function getStorageFilePath() {
-  const userDataDir = getUserDataDir();
-  const storageDir = path.join(userDataDir, 'storage');
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const storageDir = path.join(localAppData, 'TheWord', 'storage');
   if (!fs.existsSync(storageDir)) {
     try {
       fs.mkdirSync(storageDir, { recursive: true, mode: 0o755 });
@@ -169,13 +169,17 @@ function migrateDatabaseIfNeeded() {
     if (fs.existsSync(correctPath)) { return correctPath;}
     
     const oldPaths = [
-      path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data', 'storage', 'storage.db'),
+      // Old paths without user-data folder
+      path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'storage', 'storage.db'),
       path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage.db'),
-      path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage', 'storage.db')
+      path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage', 'storage.db'),
+      // Legacy paths
+      path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data', 'storage', 'storage.db')
     ];
     
     for (const oldPath of oldPaths) {
       if (fs.existsSync(oldPath)) {
+        console.log(`📦 Migrating database from: ${oldPath}`);
         const targetDir = path.dirname(correctPath);
         if (!fs.existsSync(targetDir)) { fs.mkdirSync(targetDir, { recursive: true });}
         fs.copyFileSync(oldPath, correctPath);
@@ -183,6 +187,7 @@ function migrateDatabaseIfNeeded() {
         const shmPath = oldPath + '-shm';
         if (fs.existsSync(walPath)) { fs.copyFileSync(walPath, correctPath + '-wal');}
         if (fs.existsSync(shmPath)) { fs.copyFileSync(shmPath, correctPath + '-shm');}
+        console.log(`✅ Database migrated successfully to: ${correctPath}`);
         break;
       }
     }
@@ -383,19 +388,57 @@ function ensureBaseConfig() {
   const baseConfigPath = getBaseConfigPath();
   const baseConfigDir = path.dirname(baseConfigPath);
   if (!fs.existsSync(baseConfigDir)) {fs.mkdirSync(baseConfigDir, { recursive: true });}
+  
+  // Migrate từ vị trí cũ nếu có
   if (!fs.existsSync(baseConfigPath)) {
-    let sourceConfigPath;
-    if (app.isPackaged) {
-      sourceConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'baseConfig.json');
-      if (!fs.existsSync(sourceConfigPath)) {
-        sourceConfigPath = path.join(process.resourcesPath, 'renderer', 'config', 'baseConfig.json');
-      }
-    } else {
-      sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'baseConfig.json');
+    if (fs.existsSync(oldPath)) {
+      console.log('📦 Migrating baseConfig.json to user-data folder');
+      fs.copyFileSync(oldPath, baseConfigPath);
+      console.log('✅ Migration completed');
     }
+  }
+  
+  // Xác định source config path
+  let sourceConfigPath;
+  if (app.isPackaged) {
+    sourceConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'baseConfig.json');
+    if (!fs.existsSync(sourceConfigPath)) {
+      sourceConfigPath = path.join(process.resourcesPath, 'renderer', 'config', 'baseConfig.json');
+    }
+  } else {
+    sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
+  }
+  
+  // Kiểm tra và copy/update config
+  if (!fs.existsSync(baseConfigPath)) {
+    // File chưa tồn tại, copy mới
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
-    } else {}
+      console.log('✅ Copied baseConfig.json to user-data directory');
+    }
+  } else {
+    // File đã tồn tại, kiểm tra version để update
+    try {
+      const sourceConfig = JSON.parse(fs.readFileSync(sourceConfigPath, 'utf8'));
+      const targetConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
+      
+      const sourceVersion = sourceConfig.version || '0.0.0';
+      const targetVersion = targetConfig.version || '0.0.0';
+      
+      // So sánh version (simple string comparison, có thể cải thiện)
+      if (sourceVersion > targetVersion) {
+        // Backup config cũ
+        const backupPath = baseConfigPath + '.backup';
+        fs.copyFileSync(baseConfigPath, backupPath);
+        
+        // Copy config mới
+        fs.copyFileSync(sourceConfigPath, baseConfigPath);
+        console.log(`✅ Updated baseConfig.json from ${targetVersion} to ${sourceVersion}`);
+      }
+    } catch (error) {
+      console.error('❌ Error checking baseConfig version:', error);
+    }
   }
 }
 
@@ -526,10 +569,22 @@ function ensureLocalStorage() {
   const localStoragePath = getLocalStoragePath();
   const localStorageDir = path.dirname(localStoragePath);
   if (!fs.existsSync(localStorageDir)) {fs.mkdirSync(localStorageDir, { recursive: true });}
+  
+  // Migrate từ vị trí cũ nếu có
+  if (!fs.existsSync(localStoragePath)) {
+    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'local_storage.json');
+    if (fs.existsSync(oldPath)) {
+      console.log('📦 Migrating local_storage.json to user-data folder');
+      fs.copyFileSync(oldPath, localStoragePath);
+      console.log('✅ Migration completed');
+    }
+  }
+  
   if (!fs.existsSync(localStoragePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'local_storage.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, localStoragePath);
+      console.log('✅ Copied local_storage.json to user-data directory');
     } else {
       fs.writeFileSync(localStoragePath, JSON.stringify({ saved_people: [] }, null, 2), 'utf8');
     }
@@ -541,10 +596,22 @@ function ensureLandPriceStorage() {
   const landPricePath = getLandPriceStoragePath();
   const landPriceDir = path.dirname(landPricePath);
   if (!fs.existsSync(landPriceDir)) {fs.mkdirSync(landPriceDir, { recursive: true });}
+  
+  // Migrate từ vị trí cũ nếu có
+  if (!fs.existsSync(landPricePath)) {
+    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'land_prices.json');
+    if (fs.existsSync(oldPath)) {
+      console.log('📦 Migrating land_prices.json to user-data folder');
+      fs.copyFileSync(oldPath, landPricePath);
+      console.log('✅ Migration completed');
+    }
+  }
+  
   if (!fs.existsSync(landPricePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, landPricePath);
+      console.log('✅ Copied land_prices.json to user-data directory');
     } else {
       fs.writeFileSync(landPricePath, JSON.stringify([], null, 2), 'utf8');
     }
@@ -556,10 +623,22 @@ function ensureMeasurementPriceStorage() {
   const measurementPricePath = getMeasurementPriceStoragePath();
   const measurementPriceDir = path.dirname(measurementPricePath);
   if (!fs.existsSync(measurementPriceDir)) {fs.mkdirSync(measurementPriceDir, { recursive: true });}
+  
+  // Migrate từ vị trí cũ nếu có
+  if (!fs.existsSync(measurementPricePath)) {
+    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'measurement_prices.json');
+    if (fs.existsSync(oldPath)) {
+      console.log('📦 Migrating measurement_prices.json to user-data folder');
+      fs.copyFileSync(oldPath, measurementPricePath);
+      console.log('✅ Migration completed');
+    }
+  }
+  
   if (!fs.existsSync(measurementPricePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, measurementPricePath);
+      console.log('✅ Copied measurement_prices.json to user-data directory');
     } else {
       fs.writeFileSync(measurementPricePath, JSON.stringify({ areas: [] }, null, 2), 'utf8');
     }
@@ -571,20 +650,51 @@ function ensureAddressStorage() {
   const addressPath = getAddressStoragePath();
   const addressDir = path.dirname(addressPath);
   if (!fs.existsSync(addressDir)) {fs.mkdirSync(addressDir, { recursive: true });}
+  
+  // Migrate từ vị trí cũ nếu có
   if (!fs.existsSync(addressPath)) {
-    let defaultPath;
-    if (app.isPackaged) {
-      defaultPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'address.json');
-      if (!fs.existsSync(defaultPath)) { defaultPath = path.join(process.resourcesPath, 'renderer', 'config', 'address.json');}
-    } else {
-      defaultPath = path.join(__dirname, 'renderer', 'config', 'address.json');
+    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'address.json');
+    if (fs.existsSync(oldPath)) {
+      console.log('📦 Migrating address.json to user-data folder');
+      fs.copyFileSync(oldPath, addressPath);
+      console.log('✅ Migration completed');
     }
+  }
+  
+  let defaultPath;
+  if (app.isPackaged) {
+    defaultPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'address.json');
+    if (!fs.existsSync(defaultPath)) { defaultPath = path.join(process.resourcesPath, 'renderer', 'config', 'address.json');}
+  } else {
+    defaultPath = path.join(__dirname, 'renderer', 'config', 'address.json');
+  }
+  
+  if (!fs.existsSync(addressPath)) {
+    // File chưa tồn tại, copy mới
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, addressPath);
+      console.log('✅ Copied address.json to user-data directory');
     } else {
       fs.writeFileSync(addressPath, JSON.stringify([], null, 2), 'utf8');
     }
+  } else if (app.isPackaged && fs.existsSync(defaultPath)) {
+    // File đã tồn tại, update nếu source mới hơn
+    try {
+      const sourceStats = fs.statSync(defaultPath);
+      const targetStats = fs.statSync(addressPath);
+      
+      // Update nếu source file mới hơn (dựa vào modification time)
+      if (sourceStats.mtimeMs > targetStats.mtimeMs) {
+        const backupPath = addressPath + '.backup';
+        fs.copyFileSync(addressPath, backupPath);
+        fs.copyFileSync(defaultPath, addressPath);
+        console.log('✅ Updated address.json');
+      }
+    } catch (error) {
+      console.error('❌ Error updating address.json:', error);
+    }
   }
+  
   return addressPath;
 }
 
