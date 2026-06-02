@@ -9,7 +9,7 @@
       "placeholders": {
         "LAND": ["INFO","INFO2"],
         "CTI": ["CONTRACT","CONTRACT2"],
-        "TTCSD": ["MEN1","MEN2"]
+        "TTCSD": ["MEN1","MEN2","MEN3"]
       }
     }
   ]
