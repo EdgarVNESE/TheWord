@@ -1172,7 +1172,7 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     }
     
     tempFilesTracker.delete(normalizedPath);
-    const deleted = deleteFileSafe(normalizedPath, 3, 100);
+    const deleted = await deleteFileSafe(normalizedPath, 3, 100);
     if (!deleted) {
       console.warn(`⚠️ Could not delete temp file (may be locked): ${normalizedPath}`);
     }

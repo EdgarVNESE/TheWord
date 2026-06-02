@@ -956,7 +956,10 @@
     async cleanupTempFile(tempFilePath) {
       if (!tempFilePath) return;
       try {
-        await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
+        const result = await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
+        if (result && !result.success) {
+          console.warn('Không thể xóa file tạm:', result.error);
+        }
       } catch (error) {
         console.warn('Không thể dọn dẹp tệp tạm thời:', error);
       }
