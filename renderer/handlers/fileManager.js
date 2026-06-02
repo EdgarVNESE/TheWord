@@ -141,6 +141,11 @@
 
       const fileContainer = this.querySelector('#fileListContainer');
       if (fileContainer) {
+        this.addDelegatedListener(fileContainer, '.file-config-btn', 'click', function(e) {
+          const fileName = this.getAttribute('data-file-name');
+          if (fileName) {window.fileManager.handleConfigFile(fileName);}
+        });
+
         this.addDelegatedListener(fileContainer, '.file-open-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
           if (fileName) {window.fileManager.handleOpenFile(fileName);}
@@ -244,6 +249,9 @@
               <div class="file-item-name">${fileName}</div>
             </div>
             <div class="file-item-actions">
+              <button class="file-item-btn file-config-btn" data-file-name="${fileName}" title="Cấu hình">
+                ⚙️
+              </button>
               <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}" title="Xuất Excel">
                 📊
               </button>
@@ -318,6 +326,222 @@
         await window.ipcRenderer.invoke('open-file-path', filePath);
       } catch (error) {
         showError('Không thể mở file');
+      }
+    }
+
+    async handleConfigFile(fileName) {
+      if (!this.selectedFolder) {
+        showError('Không có folder nào được chọn');
+        return;
+      }
+
+      try {
+        const path = require('path');
+        const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
+        const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+        const filePath = path.join(folderPath, fileName);
+        
+        // Quét lại file Word để phát hiện placeholders
+        const analyzer = new window.PlaceholderAnalyzer();
+        const analysis = await analyzer.analyzePlaceholders(filePath);
+        
+        if (!analysis || !analysis.placeholders || analysis.placeholders.length === 0) {
+          showWarning('File này không có placeholder nào để cấu hình');
+          return;
+        }
+
+        const placeholders = analysis.placeholders;
+
+        // Load merged config (baseConfig + folder config)
+        if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {
+          window.clearConfigCache(folderPath);
+        }
+        let finalMergedConfig = await window.loadFolderConfig(folderPath, true);
+        if (!finalMergedConfig) {
+          showError('Không thể tải cấu hình folder');
+          return;
+        }
+
+        // Phát hiện placeholder mới (chưa có trong baseConfig)
+        if (placeholders && placeholders.length > 0 && finalMergedConfig) {
+          const detector = new window.PlaceholderDetector();
+          const detectionResult = detector.detectNewPlaceholders(placeholders, finalMergedConfig);
+          
+          if (detectionResult.hasNewPlaceholders) {
+            const shouldAddNew = await new Promise((resolve) => {
+              showConfirm(
+                `Phát hiện ${detectionResult.newPlaceholders.length} placeholder mới trong file "${fileName}"!\n\nBạn có muốn thêm vào hệ thống không?\n\n${detectionResult.newPlaceholders.slice(0, 5).join(', ')}${detectionResult.newPlaceholders.length > 5 ? '...' : ''}`,
+                () => resolve(true),
+                () => resolve(false)
+              );
+            });
+            
+            if (shouldAddNew) {
+              const placeholderConfigWizard = window.placeholderConfigWizard;
+              const placeholderConfigs = await placeholderConfigWizard.open(
+                detectionResult.newPlaceholders,
+                finalMergedConfig
+              );
+              
+              if (placeholderConfigs) {
+                try {
+                  await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
+                  showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
+                  
+                  // Clear cache và reload config
+                  if (window.clearConfigCache) {
+                    window.clearConfigCache();
+                  }
+                  finalMergedConfig = await window.loadFolderConfig(folderPath, true);
+                  
+                  // Cập nhật template config với placeholder mới
+                  const configManager = window.configManager;
+                  const folderConfigOnly = await configManager.readConfig(folderPath);
+                  if (folderConfigOnly && folderConfigOnly.templates) {
+                    const templateEntry = folderConfigOnly.templates.find(t => t.filename === fileName);
+                    if (templateEntry) {
+                      let needUpdate = false;
+                      const newGroups = new Set(templateEntry.groups || []);
+                      const newPlaceholders = { ...templateEntry.placeholders };
+                      const suggestionResult = analyzer.suggestSubgroupMapping(placeholders, finalMergedConfig);
+                      const placeholderToSubgroup = suggestionResult.placeholderToSubgroup || {};
+                      
+                      Object.keys(placeholderConfigs).forEach(placeholderName => {
+                        const config = placeholderConfigs[placeholderName];
+                        const schema = config.schema;
+                        
+                        if (!schema) return;
+                        const mapping = placeholderToSubgroup[placeholderName];
+                        if (!mapping) return;
+                        const groupId = mapping.group;
+                        const subgroupId = mapping.subgroup;
+                        if (!groupId || !subgroupId) return;
+                        
+                        if (!newGroups.has(groupId)) {
+                          newGroups.add(groupId);
+                          needUpdate = true;
+                        }
+                        
+                        if (!newPlaceholders[groupId]) {
+                          newPlaceholders[groupId] = [];
+                        }
+                        if (!newPlaceholders[groupId].includes(subgroupId)) {
+                          newPlaceholders[groupId].push(subgroupId);
+                          needUpdate = true;
+                        }
+                      });
+                      
+                      if (needUpdate) {
+                        templateEntry.groups = Array.from(newGroups);
+                        templateEntry.placeholders = newPlaceholders;
+                        await configManager.writeConfig(folderPath, folderConfigOnly);
+                        showInfo('Đã cập nhật cấu hình template trong config.json');
+                      }
+                    }
+                  }
+                } catch (error) {
+                  console.error('Error adding to baseConfig:', error);
+                  showWarning(`Không thể thêm placeholder mới vào baseConfig.json.\n\nLỗi: ${error.message}`);
+                }
+              } else {
+                // User hủy thêm placeholder mới, vẫn tiếp tục mở config wizard
+              }
+            }
+          }
+        }
+
+        // Tạo lại template entry từ việc phân tích file (để phát hiện subgroups mới)
+        const generator = new window.ConfigGenerator();
+        const templateEntry = generator.generateTemplateEntry(fileName, analysis, finalMergedConfig);
+        
+        if (!templateEntry || typeof templateEntry !== 'object') {
+          showError('Không thể tạo cấu hình template');
+          return;
+        }
+
+        // Lấy autoCreatedSubgroups từ metadata
+        const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || [];
+        
+        // Mở config wizard với template entry mới được generate
+        const wizard = window.configWizard;
+        const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
+        
+        if (result) {
+          const { templateEntry: updatedTemplateEntry } = result;
+          
+          // Kiểm tra nếu tên file thay đổi
+          const newTemplateName = updatedTemplateEntry.name;
+          const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+          let newFileName = fileName;
+          let needsRename = false;
+          
+          if (newTemplateName && newTemplateName !== currentFileNameWithoutExt) {
+            const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
+            newFileName = newTemplateName + fileExt;
+            updatedTemplateEntry.filename = newFileName;
+            needsRename = true;
+          }
+          
+          // Rename file nếu cần
+          if (needsRename) {
+            try {
+              const oldFilePath = path.join(folderPath, fileName);
+              const newFilePath = path.join(folderPath, newFileName);
+              await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
+              
+              // Cập nhật metadata trong profiles
+              if (window.profileManager) {
+                const metadata = window.profileManager.getProfileMetadata();
+                let hasChanges = false;
+                Object.keys(metadata).forEach(commune => {
+                  Object.keys(metadata[commune]).forEach(profileName => {
+                    const profileMeta = metadata[commune][profileName];
+                    if (profileMeta.wordFiles && profileMeta.wordFiles[fileName]) {
+                      profileMeta.wordFiles[newFileName] = profileMeta.wordFiles[fileName];
+                      delete profileMeta.wordFiles[fileName];
+                      hasChanges = true;
+                    }
+                  });
+                });
+                if (hasChanges) {
+                  window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
+                  if (window.clearBCNBNCNCache) {
+                    window.clearBCNBNCNCache();
+                  }
+                }
+              }
+            } catch (renameError) {
+              showError(`Không thể đổi tên file: ${renameError.message}`);
+              return;
+            }
+          }
+          
+          // Load config của folder để cập nhật
+          const configManager = window.configManager;
+          const config = await configManager.readConfig(folderPath);
+          
+          if (config && config.templates) {
+            const existingIndex = config.templates.findIndex(t => t.filename === fileName);
+            if (existingIndex !== -1) {
+              config.templates[existingIndex] = updatedTemplateEntry;
+            } else {
+              config.templates.push(updatedTemplateEntry);
+            }
+            await configManager.writeConfig(folderPath, config);
+          }
+          
+          // Refresh danh sách files
+          this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+          this.renderFileList();
+          
+          // Dispatch event để cập nhật UI chính
+          window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
+          
+          showSuccess('Đã lưu cấu hình template thành công!');
+        }
+      } catch (error) {
+        console.error('Error in handleConfigFile:', error);
+        showError(`Không thể cấu hình file: ${error.message}`);
       }
     }
 
@@ -732,7 +956,10 @@
     async cleanupTempFile(tempFilePath) {
       if (!tempFilePath) return;
       try {
-        await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
+        const result = await window.ipcRenderer.invoke('delete-temp-file', tempFilePath);
+        if (result && !result.success) {
+          console.warn('Không thể xóa file tạm:', result.error);
+        }
       } catch (error) {
         console.warn('Không thể dọn dẹp tệp tạm thời:', error);
       }
