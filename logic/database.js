@@ -21,6 +21,8 @@ class TheWordDatabase {
             if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
             this.db = new Database(this.dbPath);
             this.statementCache = new Map();
+            this.statementCacheOrder = [];
+            this.statementCacheLimit = 128;
             this.db.pragma('journal_mode = WAL');
             this.db.pragma('foreign_keys = ON');
             this.createTables();
@@ -33,11 +35,29 @@ class TheWordDatabase {
     createTables() { this.db.exec(this.getSchemaSQL());}
 
     getStatement(sql) {
-        if (!this.statementCache) {this.statementCache = new Map();}
+        if (!this.statementCache) {
+            this.statementCache = new Map();
+            this.statementCacheOrder = [];
+            this.statementCacheLimit = 128;
+        }
         let stmt = this.statementCache.get(sql);
-        if (!stmt) {
-            stmt = this.db.prepare(sql);
-            this.statementCache.set(sql, stmt);
+        if (stmt) {
+            const index = this.statementCacheOrder.indexOf(sql);
+            if (index !== -1) {
+                this.statementCacheOrder.splice(index, 1);
+            }
+            this.statementCacheOrder.push(sql);
+            return stmt;
+        }
+
+        stmt = this.db.prepare(sql);
+        this.statementCache.set(sql, stmt);
+        this.statementCacheOrder.push(sql);
+        if (this.statementCacheOrder.length > this.statementCacheLimit) {
+            const oldestSql = this.statementCacheOrder.shift();
+            if (oldestSql !== undefined) {
+                this.statementCache.delete(oldestSql);
+            }
         }
         return stmt;
     }

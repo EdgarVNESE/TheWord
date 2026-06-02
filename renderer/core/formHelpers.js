@@ -236,13 +236,38 @@ function setupEditableSelectInput(textarea) {
   let selectedIndex = -1;
   let searchDebounce = null;
 
-  const hideDropdown = () => {
+  const isDarkTheme = () => document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
+
+  const hideDropdown = (suppressReopen = false) => {
     dropdown.style.display = 'none';
     selectedIndex = -1;
+    if (suppressReopen) textarea._suppressNextDropdownOpen = true;
   };
 
   const updateSelection = (items) => {
-    items.forEach((item, index) => item.classList.toggle('selected', index === selectedIndex));
+    const dark = isDarkTheme();
+    const selectedBg = dark ? '#1d4ed8' : '#dbeafe';
+    const selectedColor = dark ? '#ffffff' : '#0f172a';
+    const selectedBorder = dark ? '#1e40af' : '#60a5fa';
+    const selectedShadow = dark ? 'inset 0 0 0 1px rgba(255,255,255,0.12)' : 'inset 0 0 0 1px rgba(15,23,42,0.08)';
+
+    items.forEach((item, index) => {
+      const isSelected = index === selectedIndex;
+      item.classList.toggle('selected', isSelected);
+      if (isSelected) {
+        item.style.backgroundColor = selectedBg;
+        item.style.color = selectedColor;
+        item.style.border = `1px solid ${selectedBorder}`;
+        item.style.boxShadow = selectedShadow;
+        item.style.textShadow = dark ? '0 1px 1px rgba(0,0,0,0.35)' : 'none';
+      } else {
+        item.style.textShadow = '';
+        item.style.backgroundColor = '';
+        item.style.color = '';
+        item.style.border = '';
+        item.style.boxShadow = '';
+      }
+    });
     const selected = items[selectedIndex];
     if (selected) selected.scrollIntoView({ block: 'nearest' });
   };
@@ -296,9 +321,19 @@ function setupEditableSelectInput(textarea) {
     dropdown.addEventListener('click', onDropdownClick);
   };
 
-  const onFocus = () => showDropdown();
-  const onInput = () => showDropdown();
+  const onFocus = () => {
+    if (textarea._suppressNextDropdownOpen) {
+      textarea._suppressNextDropdownOpen = false;
+      return;
+    }
+    showDropdown();
+  };
+  const onInput = () => {
+    if (textarea._suppressNextDropdownOpen) return;
+    showDropdown();
+  };
   const onBlur = () => {
+    textarea._suppressNextDropdownOpen = true;
     searchDebounce = setTimeout(async () => {
       const value = textarea.value.trim();
       if (value && !options.includes(value)) {
@@ -316,6 +351,18 @@ function setupEditableSelectInput(textarea) {
 
   const onKeydown = (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      hideDropdown(true);
+      setTimeout(() => {
+        const focusableInputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+          .filter(el => el.offsetParent !== null || el.getClientRects().length > 0);
+        const currentIndex = focusableInputs.indexOf(textarea);
+        const nextInput = focusableInputs[currentIndex + 1];
+        nextInput?.focus();
+      }, 0);
+      return;
+    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
@@ -369,6 +416,8 @@ function setupCustomSelectInput(input) {
     input._customSelectCleanup();
   }
 
+  const isDarkTheme = () => document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
+
   const hideDropdown = () => {
     dropdown.style.display = 'none';
     wrapper.classList.remove('open');
@@ -377,7 +426,29 @@ function setupCustomSelectInput(input) {
   };
 
   const updateSelection = (items) => {
-    items.forEach((item, index) => item.classList.toggle('active', index === selectedIndex));
+    const dark = isDarkTheme();
+    const selectedBg = dark ? '#1d4ed8' : '#dbeafe';
+    const selectedColor = dark ? '#ffffff' : '#0f172a';
+    const selectedBorder = dark ? '#1e40af' : '#60a5fa';
+    const selectedShadow = dark ? 'inset 0 0 0 1px rgba(255,255,255,0.12)' : 'inset 0 0 0 1px rgba(15,23,42,0.08)';
+
+    items.forEach((item, index) => {
+      const isSelected = index === selectedIndex;
+      item.classList.toggle('active', isSelected);
+      if (isSelected) {
+        item.style.backgroundColor = selectedBg;
+        item.style.color = selectedColor;
+        item.style.border = `1px solid ${selectedBorder}`;
+        item.style.boxShadow = selectedShadow;
+        item.style.textShadow = dark ? '0 1px 1px rgba(0,0,0,0.35)' : 'none';
+      } else {
+        item.style.textShadow = '';
+        item.style.backgroundColor = '';
+        item.style.color = '';
+        item.style.border = '';
+        item.style.boxShadow = '';
+      }
+    });
     const selected = items[selectedIndex];
     if (selected) selected.scrollIntoView({ block: 'nearest' });
   };
@@ -1002,7 +1073,10 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
           hideDropdown(dropdown);
           nextInput.focus();
         }
-      } else if (e.key === 'Escape' || e.key === 'Tab') {
+      } else if (e.key === 'Escape') {
+        hideDropdown(dropdown);
+        selectedIndex = -1;
+      } else if (e.key === 'Tab') {
         hideDropdown(dropdown);
         selectedIndex = -1;
       }
@@ -1327,13 +1401,123 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
 
 
 function setupTabNavigation() {
+  const isNavigableField = (el) => {
+    if (!el || el.disabled || el.readOnly) return false;
+    if (el.type === 'hidden') return false;
+    return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+  };
+
+  const isCompositeControl = (el) => {
+    if (!el) return false;
+    return Boolean(
+      el.closest('.address-group') ||
+      el.closest('.editable-select-wrapper') ||
+      el.closest('.custom-select-wrapper') ||
+      el.closest('[data-field-type="htsd_custom"]') ||
+      el.closest('.land-type-size-container') ||
+      el.closest('.land-price-ref-chips-container') ||
+      el.closest('.price-land-display-container')
+    );
+  };
+
+  const getFocusableInputsInSection = (section) => Array.from(section.querySelectorAll('input:not([disabled]):not([type="hidden"]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'))
+    .filter(el => el.offsetParent !== null || el.getClientRects().length > 0);
+
+  const focusByOffset = (currentInput, offset) => {
+    const section = currentInput.closest('.form-section');
+    if (!section) return false;
+    const focusables = getFocusableInputsInSection(section).filter(isNavigableField);
+    const currentIndex = focusables.indexOf(currentInput);
+    if (currentIndex === -1 || focusables.length === 0) return false;
+
+    let nextIndex = currentIndex + offset;
+    if (nextIndex < 0) nextIndex = focusables.length - 1;
+    if (nextIndex >= focusables.length) nextIndex = 0;
+
+    const nextInput = focusables[nextIndex];
+    if (nextInput && nextInput !== currentInput) {
+      nextInput.focus();
+      if (typeof nextInput.select === 'function' && nextInput.tagName === 'INPUT') {
+        try { nextInput.select(); } catch {}
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const moveToNextSection = (section) => {
+    const allTabs = Array.from(document.querySelectorAll('.taskbar-btn'));
+    const allSections = Array.from(document.querySelectorAll('.form-section'));
+    const currentSectionIndex = allSections.indexOf(section);
+    if (currentSectionIndex < 0 || currentSectionIndex >= allSections.length - 1) return false;
+
+    const nextTab = allTabs[currentSectionIndex + 1];
+    if (!nextTab) return false;
+    nextTab.click();
+    setTimeout(() => {
+      const nextSection = allSections[currentSectionIndex + 1];
+      if (nextSection) {
+        const firstInput = getFocusableInputsInSection(nextSection).find(isNavigableField);
+        if (firstInput) firstInput.focus();
+      }
+    }, 100);
+    return true;
+  };
+
   document.querySelectorAll('.form-section').forEach(section => {
     const allInputs = Array.from(section.querySelectorAll('input:not([type="hidden"]), select, textarea'));
     allInputs.forEach(input => {
       if (input._tabNavigationHandler) {input.removeEventListener('keydown', input._tabNavigationHandler);}
       const handler = (e) => {
+        if (!isNavigableField(input) || isCompositeControl(input)) return;
+
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+          const target = e.target;
+          const hasSelectionApi = typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number';
+          const isTextInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+          const isSelect = target.tagName === 'SELECT';
+
+          if (isSelect) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              if (!focusByOffset(input, 1)) moveToNextSection(section);
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              if (!focusByOffset(input, -1)) focusByOffset(input, -1);
+            }
+            return;
+          }
+
+          if (isTextInput && hasSelectionApi) {
+            const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
+            const isAtEnd = target.selectionStart === String(target.value || '').length && target.selectionEnd === String(target.value || '').length;
+
+            if ((e.key === 'ArrowLeft' && !isAtStart) || (e.key === 'ArrowRight' && !isAtEnd)) {
+              return;
+            }
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!focusByOffset(input, -1)) focusByOffset(input, -1);
+              return;
+            }
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (!focusByOffset(input, 1)) moveToNextSection(section);
+              return;
+            }
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+              if (!focusByOffset(input, -1)) focusByOffset(input, -1);
+            } else {
+              if (!focusByOffset(input, 1)) moveToNextSection(section);
+            }
+            return;
+          }
+        }
+
         if (e.key === 'Tab' && !e.shiftKey) {
-          const focusableInputs = Array.from(section.querySelectorAll('input:not([disabled]):not([type="hidden"]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'));
+          const focusableInputs = getFocusableInputsInSection(section).filter(isNavigableField);
           const currentIndex = focusableInputs.indexOf(input);
           let hasNextField = false;
           for (let i = currentIndex + 1; i < focusableInputs.length; i++) {
@@ -1342,22 +1526,7 @@ function setupTabNavigation() {
           }
           if (!hasNextField) {
             e.preventDefault();
-            const allTabs = Array.from(document.querySelectorAll('.taskbar-btn'));
-            const allSections = Array.from(document.querySelectorAll('.form-section'));
-            const currentSectionIndex = allSections.indexOf(section);
-            if (currentSectionIndex < allSections.length - 1) {
-              const nextTab = allTabs[currentSectionIndex + 1];
-              if (nextTab) {
-                nextTab.click();
-                setTimeout(() => {
-                  const nextSection = allSections[currentSectionIndex + 1];
-                  if (nextSection) {
-                    const firstInput = nextSection.querySelector('input:not([disabled]):not([type="hidden"]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])');
-                    if (firstInput) firstInput.focus();
-                  }
-                }, 100);
-              }
-            }
+            moveToNextSection(section);
           }
         }
       };
@@ -1385,6 +1554,14 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
 
   function handleKeydown(e, nextFocusElement) {
     const items = dropdown.querySelectorAll('.suggestion-item');
+    if (e.key === 'Tab') {
+      dropdown.style.display = 'none';
+      selectedIndex = -1;
+      if (nextFocusElement) {
+        requestAnimationFrame(() => nextFocusElement.focus());
+      }
+      return;
+    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (items.length > 0) {
@@ -1518,7 +1695,17 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
   const nextInput = hasLocation ? locationInput : areaInput;
   const onTypeInput = (e) => dropdownHelper.updateDropdown(e.target.value.trim().toUpperCase(), tags.map(t => t.code));
   const onTypeFocus = () => dropdownHelper.updateDropdown(typeInput.value.trim().toUpperCase(), tags.map(t => t.code));
-  const onTypeKeydown = (e) => dropdownHelper.handleKeydown(e, nextInput);
+  const onTypeKeydown = (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      dropdown.style.display = 'none';
+      if (nextInput) {
+        requestAnimationFrame(() => nextInput.focus());
+      }
+      return;
+    }
+    dropdownHelper.handleKeydown(e, nextInput);
+  };
   const onDropdownClick = (e) => {
     e.preventDefault();
     e.stopPropagation();

@@ -26,17 +26,59 @@ let shutdownFallbackTimer = null;
 const configCache = new Map();
 const configMapCache = new Map();
 const jsonCache = new Map();
+const statementCache = new Map();
+const CACHE_LIMITS = {
+  config: 32,
+  configMap: 16,
+  json: 64,
+  statement: 128
+};
+const CACHE_TTL_MS = {
+  config: 5 * 60 * 1000,
+  configMap: 10 * 60 * 1000,
+  json: 2 * 60 * 1000,
+  statement: 15 * 60 * 1000
+};
 
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms));}
+function getCacheEntry(cache, key) {
+  const entry = cache.get(key);
+  if (!entry) {
+    return null;
+  }
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return null;
+  }
+  cache.delete(key);
+  cache.set(key, entry);
+  return entry.value;
+}
+
+function setCacheEntry(cache, key, value, ttlMs, limit) {
+  cache.delete(key);
+  cache.set(key, {
+    value,
+    expiresAt: Date.now() + ttlMs
+  });
+  while (cache.size > limit) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey === undefined) {
+      break;
+    }
+    cache.delete(oldestKey);
+  }
+}
+
 function readJsonFileCached(filePath) {
   try {
     const stats = fs.statSync(filePath);
-    const cached = jsonCache.get(filePath);
-    if (cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
-      return cached.data;
+    const cachedData = getCacheEntry(jsonCache, filePath);
+    if (cachedData && cachedData.mtimeMs === stats.mtimeMs && cachedData.size === stats.size) {
+      return cachedData.data;
     }
     const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    jsonCache.set(filePath, { mtimeMs: stats.mtimeMs, size: stats.size, data });
+    setCacheEntry(jsonCache, filePath, { mtimeMs: stats.mtimeMs, size: stats.size, data }, CACHE_TTL_MS.json, CACHE_LIMITS.json);
     return data;
   } catch (error) {
     jsonCache.delete(filePath);
@@ -49,11 +91,13 @@ function invalidateConfigCache(filePath) {
     configCache.delete(filePath);
     configMapCache.delete(filePath);
     jsonCache.delete(filePath);
+    statementCache.delete(filePath);
     return;
   }
   configCache.clear();
   configMapCache.clear();
   jsonCache.clear();
+  statementCache.clear();
 }
 
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
@@ -2519,7 +2563,7 @@ ipcMain.handle("get-word-file-mappings-by-file", async (event, communeName, prof
 
 function loadBaseConfigMaps() {
   const baseConfigPath = getBaseConfigPath();
-  const cached = configMapCache.get(baseConfigPath);
+  const cached = getCacheEntry(configMapCache, baseConfigPath);
   if (cached) {
     return cached;
   }
@@ -2555,7 +2599,7 @@ function loadBaseConfigMaps() {
   }
 
   const maps = { fieldOrderMap, fieldLabelMap, fieldSchemaMap, aliasToMainMap };
-  configMapCache.set(baseConfigPath, maps);
+  setCacheEntry(configMapCache, baseConfigPath, maps, CACHE_TTL_MS.configMap, CACHE_LIMITS.configMap);
   return maps;
 }
 
