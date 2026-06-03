@@ -832,12 +832,6 @@ class LandPriceUI {
         return;
       }
 
-      if (!this.XLSX) {
-        showError('Thư viện XLSX chưa được tải. Vui lòng khởi động lại ứng dụng.');
-        console.error('XLSX is null');
-        return;
-      }
-
       let filteredData = window.landPriceManager.getAllLandPrices();
       filteredData = filteredData.filter(lp => lp.landType === this.filterLandType);
       if (this.filterCommune) {filteredData = filteredData.filter(lp => lp.commune === this.filterCommune);}
@@ -847,15 +841,14 @@ class LandPriceUI {
       }
 
       const landTypeName = this.landTypes[this.filterLandType] || this.filterLandType;
-      const XLSX = this.XLSX;
-      const workbook = XLSX.utils.book_new();
+      
+      // Sử dụng ExcelJS để hỗ trợ merge cells và styling
+      const ExcelJS = require('exceljs');
+      const workbook = new ExcelJS.Workbook();
 
       if (this.filterCommune) {
-        const sheetData = this.prepareSheetData(filteredData);
-        const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-        const colWidths = [{ wch: 5 },{ wch: 30 },{ wch: 35 },{ wch: 35 },{ wch: 10 },{ wch: 10 },{ wch: 10 },{ wch: 10 }];
-        worksheet['!cols'] = colWidths;
-        XLSX.utils.book_append_sheet(workbook, worksheet, this.filterCommune.substring(0, 31));
+        const worksheet = workbook.addWorksheet(this.filterCommune.substring(0, 31));
+        this.createStyledWorksheet(worksheet, filteredData);
       } else {
         const groupedByCommune = {};
         filteredData.forEach(item => {
@@ -864,12 +857,9 @@ class LandPriceUI {
         });
 
         Object.keys(groupedByCommune).sort().forEach(commune => {
-          const sheetData = this.prepareSheetData(groupedByCommune[commune]);
-          const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
-          const colWidths = [{ wch: 5 },{ wch: 30 },{ wch: 35 },{ wch: 35 },{ wch: 10 },{ wch: 10 },{ wch: 10 },{ wch: 10 }];
-          worksheet['!cols'] = colWidths;
           const sheetName = commune.substring(0, 31);
-          XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+          const worksheet = workbook.addWorksheet(sheetName);
+          this.createStyledWorksheet(worksheet, groupedByCommune[commune]);
         });
       }
 
@@ -880,24 +870,159 @@ class LandPriceUI {
       if (window.ipcRenderer) {
         const { filePath, canceled } = await window.ipcRenderer.invoke('save-excel-dialog', defaultFileName);
         if (canceled || !filePath) {return;}
-        const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
-        await window.ipcRenderer.invoke('save-excel-file', filePath, Array.from(buffer));
+        const buffer = await workbook.xlsx.writeBuffer();
+        await window.ipcRenderer.invoke('save-excel-file', filePath, Array.from(new Uint8Array(buffer)));
+        const totalSheets = workbook.worksheets.length;
         const exportInfo = this.filterCommune
           ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
-          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
+          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${totalSheets} xã`;
         
         showSuccess(exportInfo + `\n\nFile: ${filePath}`);
       } else {
-        XLSX.writeFile(workbook, defaultFileName);
+        await workbook.xlsx.writeFile(defaultFileName);
+        const totalSheets = workbook.worksheets.length;
         const exportInfo = this.filterCommune
           ? `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" tại xã "${this.filterCommune}"`
-          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${Object.keys(workbook.Sheets).length} xã`;
+          : `Đã xuất ${filteredData.length} bản ghi của loại đất "${landTypeName}" từ ${totalSheets} xã`;
         showSuccess(exportInfo);
       }
     } catch (error) {
       showError('Lỗi khi xuất dữ liệu: ' + error.message);
       console.error('Export error:', error);
     }
+  }
+
+  createStyledWorksheet(worksheet, data) {
+    // Sắp xếp data theo STT
+    data.sort((a, b) => {
+      const sttA = a.stt || '';
+      const sttB = b.stt || '';
+      const partsA = sttA.split('.').map(p => parseInt(p) || 0);
+      const partsB = sttB.split('.').map(p => parseInt(p) || 0);
+      
+      for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+        const numA = partsA[i] || 0;
+        const numB = partsB[i] || 0;
+        if (numA !== numB) { return numA - numB;}
+      }
+      return 0;
+    });
+
+    // Thiết lập độ rộng cột
+    worksheet.columns = [
+      { width: 6 },   // STT
+      { width: 32 },  // Đơn vị hành chính
+      { width: 38 },  // Đoạn đường từ
+      { width: 38 },  // Đoạn đường đến
+      { width: 12 },  // VT1
+      { width: 12 },  // VT2
+      { width: 12 },  // VT3
+      { width: 12 }   // VT4
+    ];
+
+    // Thêm header row
+    const headerRow = worksheet.addRow(['STT', 'ĐƠN VỊ HÀNH CHÍNH', 'ĐOẠN ĐƯỜNG TỪ', 'ĐOẠN ĐƯỜNG ĐẾN', 'VT1', 'VT2', 'VT3', 'VT4']);
+    
+    // Style cho header
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFD9E1F2' }
+      };
+    });
+
+    // Nhóm data theo STT chính và subUnit
+    const groupedData = [];
+    let currentSttGroup = null;
+    
+    data.forEach(item => {
+      const stt = item.stt || '';
+      const mainStt = stt.split('.')[0];
+      const subUnit = item.subUnit || item.commune;
+      
+      if (!currentSttGroup || currentSttGroup.mainStt !== mainStt) {
+        currentSttGroup = { mainStt, subUnitGroups: [] };
+        groupedData.push(currentSttGroup);
+      }
+      
+      let currentSubUnitGroup = currentSttGroup.subUnitGroups.find(g => g.subUnit === subUnit);
+      if (!currentSubUnitGroup) {
+        currentSubUnitGroup = { subUnit, items: [] };
+        currentSttGroup.subUnitGroups.push(currentSubUnitGroup);
+      }
+      
+      currentSubUnitGroup.items.push(item);
+    });
+
+    // Thêm data và merge cells
+    groupedData.forEach(sttGroup => {
+      const sttStartRow = worksheet.rowCount + 1;
+      let totalRowsInSttGroup = 0;
+      
+      sttGroup.subUnitGroups.forEach(subUnitGroup => {
+        totalRowsInSttGroup += subUnitGroup.items.length;
+      });
+      
+      let rowIndex = 0;
+      sttGroup.subUnitGroups.forEach(subUnitGroup => {
+        const subUnitStartRow = worksheet.rowCount + 1;
+        
+        subUnitGroup.items.forEach((item, itemIndex) => {
+          const row = worksheet.addRow([
+            rowIndex === 0 ? sttGroup.mainStt : '',
+            itemIndex === 0 ? subUnitGroup.subUnit : '',
+            item.roadFrom || '',
+            item.roadTo || '',
+            item.vt1 || '',
+            item.vt2 || '',
+            item.vt3 || '',
+            item.vt4 || ''
+          ]);
+          
+          // Style cho từng cell
+          row.eachCell((cell, colNumber) => {
+            cell.border = {
+              top: { style: 'thin' },
+              left: { style: 'thin' },
+              bottom: { style: 'thin' },
+              right: { style: 'thin' }
+            };
+            
+            // Alignment
+            if (colNumber === 1) {
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            } else if (colNumber >= 2 && colNumber <= 4) {
+              cell.alignment = { vertical: 'middle', horizontal: 'left' };
+            } else {
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            }
+          });
+          
+          rowIndex++;
+        });
+        
+        // Merge subUnit cells nếu có nhiều hơn 1 item
+        if (subUnitGroup.items.length > 1) {
+          const subUnitEndRow = worksheet.rowCount;
+          worksheet.mergeCells(subUnitStartRow, 2, subUnitEndRow, 2); // Merge cột "ĐƠN VỊ HÀNH CHÍNH"
+        }
+      });
+      
+      // Merge STT cells nếu có nhiều hơn 1 row trong group
+      if (totalRowsInSttGroup > 1) {
+        const sttEndRow = worksheet.rowCount;
+        worksheet.mergeCells(sttStartRow, 1, sttEndRow, 1); // Merge cột "STT"
+      }
+    });
   }
 
   prepareSheetData(data) {
