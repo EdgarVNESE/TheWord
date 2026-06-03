@@ -9,7 +9,19 @@
       "placeholders": {
         "LAND": ["INFO","INFO2"],
         "CTI": ["CONTRACT","CONTRACT2"],
-        "TTCSD": ["MEN1","MEN2","MEN3"]
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "test2",
+      "filename": "Test2.docx",
+      "name": "Test2",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
       }
     }
   ]

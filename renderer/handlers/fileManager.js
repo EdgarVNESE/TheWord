@@ -555,8 +555,10 @@
               return;
             }
 
+            // Lưu selectedFolder vào biến local để tránh bị null khi modal đóng
+            const selectedFolder = this.selectedFolder;
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
-            const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+            const folderPath = window.joinTemplatePath(templatesRoot, selectedFolder.path);
             const filePath = tempFilePath;
             if (!tempFilePath) { throw new Error('Temp file path is missing');}
             const analyzer = new window.PlaceholderAnalyzer();
@@ -670,7 +672,7 @@
               
               try {
                 const path = require('path');
-                const targetFolder = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+                const targetFolder = window.joinTemplatePath(templatesRoot, selectedFolder.path);
                 let finalFileName = null;
                 try {
                   finalFileName = await window.ipcRenderer.invoke('copy-file-to-folder', {sourcePath: tempFilePath, targetFolder: targetFolder, fileName: newFileName});
@@ -700,9 +702,9 @@
                 }
 
                 await configManager.writeConfig(folderPath, existingConfig);
-                this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+                this.files = await this.loadFilesInFolder(selectedFolder.path);
                 this.renderFileList();
-                window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
+                window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: selectedFolder.name } }));
                 showSuccess(`File "${fileName}" đã được thêm và cấu hình thành công!`);
               } catch (error) {
                 if (fileCopied && targetFilePath) {
@@ -729,7 +731,7 @@
                 throw error;
               }
             } else {
-              this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+              this.files = await this.loadFilesInFolder(selectedFolder.path);
               this.renderFileList();
               showInfo(`Đã hủy thêm file "${fileName}"`);
               await this.cleanupTempFile(tempFilePath);
@@ -752,7 +754,7 @@
             errorMessage += 'Chi tiết lỗi đã được ghi vào console.';
             showError(errorMessage);
             try {
-              this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+              this.files = await this.loadFilesInFolder(selectedFolder.path);
               this.renderFileList();
             } catch (reloadError) {}
           }
