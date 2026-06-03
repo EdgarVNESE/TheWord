@@ -100,6 +100,22 @@ function invalidateConfigCache(filePath) {
   statementCache.clear();
 }
 
+function convertLandPricesToFlat(landPricesData) {
+  if (Array.isArray(landPricesData)) {
+    return landPricesData;
+  }
+  
+  const flat = [];
+  Object.entries(landPricesData).forEach(([landType, communes]) => {
+    Object.entries(communes).forEach(([commune, items]) => {
+      items.forEach(item => {
+        flat.push({ landType, commune, ...item });
+      });
+    });
+  });
+  return flat;
+}
+
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
   if (!storageAdapter) { 
     return { success: true, message: 'Storage adapter not initialized' };
@@ -2981,7 +2997,8 @@ function processFormDataForImport(data, fieldTypeMap = null) {
   const landPricesPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
   let landPricesData = [];
   try {
-    landPricesData = readJsonFileCached(landPricesPath);
+    const rawData = readJsonFileCached(landPricesPath);
+    landPricesData = convertLandPricesToFlat(rawData);
   } catch (e) {}
   
   const getBaseName = (fieldName) => {

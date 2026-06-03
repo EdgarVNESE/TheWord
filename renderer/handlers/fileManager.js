@@ -3,12 +3,21 @@
   if (!BaseModal) {return;}
 
   const ExcelLoadingModal = {
-    show(message = 'Đang xử lý...', subtext = 'Vui lòng đợi trong giây lát') {
+    abortController: null,
+    
+    show(message = 'Đang xử lý...', subtext = 'Vui lòng đợi trong giây lát', showCancelButton = true) {
       const existing = document.getElementById('excelLoadingModal');
       if (existing) existing.remove();
 
+      // Tạo AbortController mới
+      this.abortController = new AbortController();
+
+      const cancelButtonHTML = showCancelButton ? 
+        '<button class="excel-loading-cancel-btn" onclick="window.ExcelLoadingModal.cancel()">Hủy</button>' : '';
+
       const modalHTML = `
         <div id="excelLoadingModal" class="excel-loading-modal show">
+          <div class="excel-loading-overlay"></div>
           <div class="excel-loading-content">
             <div class="excel-loading-spinner"></div>
             <div class="excel-loading-text">${message}</div>
@@ -16,11 +25,21 @@
             <div class="excel-loading-progress">
               <div class="excel-loading-progress-bar"></div>
             </div>
+            ${cancelButtonHTML}
           </div>
         </div>
       `;
       
       document.body.insertAdjacentHTML('beforeend', modalHTML);
+      
+      // Chặn click bên ngoài
+      const overlay = document.querySelector('.excel-loading-overlay');
+      if (overlay) {
+        overlay.addEventListener('click', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        });
+      }
     },
 
     updateMessage(message, subtext) {
@@ -43,12 +62,31 @@
       }
     },
 
+    cancel() {
+      if (this.abortController) {
+        this.abortController.abort();
+      }
+      this.hide();
+      if (typeof showError === 'function') {
+        showError('Đã hủy thao tác');
+      }
+    },
+
     hide() {
       const modal = document.getElementById('excelLoadingModal');
       if (modal) {
         modal.classList.remove('show');
         setTimeout(() => modal.remove(), 300);
       }
+      this.abortController = null;
+    },
+
+    getAbortSignal() {
+      return this.abortController ? this.abortController.signal : null;
+    },
+
+    isAborted() {
+      return this.abortController ? this.abortController.signal.aborted : false;
     }
   };
 
