@@ -7135,6 +7135,26 @@ body.dark-mode .person-data-field strong {
   color: #93c5fd;
 }
 
+/* Global scrollbar styling for light mode */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 /* Scrollbar for dark mode */
 body.dark-mode ::-webkit-scrollbar {
   width: 10px;
@@ -18178,4 +18198,27 @@ body.dark-mode .edit-reuse-btn:hover {
     width: 95%;
     max-width: none;
   }
+}
+
+
+/* ========================================
+   FORCE SHOW SCROLLBARS (ENABLED)
+   ======================================== */
+/* Force show vertical scrollbar on all scrollable elements */
+html {
+  overflow-y: scroll !important;
+}
+
+body {
+  overflow-y: scroll !important;
+}
+
+* {
+  scrollbar-width: auto !important; /* Firefox */
+}
+
+::-webkit-scrollbar {
+  width: 12px !important;
+  height: 12px !important;
+  display: block !important; /* Force display */
 }
