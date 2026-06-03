@@ -213,11 +213,9 @@ function migrateDatabaseIfNeeded() {
     if (fs.existsSync(correctPath)) { return correctPath;}
     
     const oldPaths = [
-      // Old paths without user-data folder
       path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'storage', 'storage.db'),
       path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage.db'),
       path.join(os.homedir(), 'AppData', 'Roaming', 'TheWord', 'storage', 'storage.db'),
-      // Legacy paths
       path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'user-data', 'storage', 'storage.db')
     ];
     
@@ -318,8 +316,6 @@ async function decryptStreamToFile(inputPath, outputPath) {
     fs.closeSync(fd);
   }
 }
-
-
 
 function decodePathIfNeeded(inputPath) {
   try {
@@ -433,17 +429,6 @@ function ensureBaseConfig() {
   const baseConfigDir = path.dirname(baseConfigPath);
   if (!fs.existsSync(baseConfigDir)) {fs.mkdirSync(baseConfigDir, { recursive: true });}
   
-  // Migrate từ vị trí cũ nếu có
-  if (!fs.existsSync(baseConfigPath)) {
-    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'baseConfig.json');
-    if (fs.existsSync(oldPath)) {
-      console.log('📦 Migrating baseConfig.json to user-data folder');
-      fs.copyFileSync(oldPath, baseConfigPath);
-      console.log('✅ Migration completed');
-    }
-  }
-  
-  // Xác định source config path
   let sourceConfigPath;
   if (app.isPackaged) {
     sourceConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'baseConfig.json');
@@ -454,29 +439,21 @@ function ensureBaseConfig() {
     sourceConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
   }
   
-  // Kiểm tra và copy/update config
   if (!fs.existsSync(baseConfigPath)) {
-    // File chưa tồn tại, copy mới
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
       console.log('✅ Copied baseConfig.json to user-data directory');
     }
   } else {
-    // File đã tồn tại, kiểm tra version để update
     try {
       const sourceConfig = JSON.parse(fs.readFileSync(sourceConfigPath, 'utf8'));
       const targetConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
-      
       const sourceVersion = sourceConfig.version || '0.0.0';
       const targetVersion = targetConfig.version || '0.0.0';
       
-      // So sánh version (simple string comparison, có thể cải thiện)
       if (sourceVersion > targetVersion) {
-        // Backup config cũ
         const backupPath = baseConfigPath + '.backup';
         fs.copyFileSync(baseConfigPath, backupPath);
-        
-        // Copy config mới
         fs.copyFileSync(sourceConfigPath, baseConfigPath);
         console.log(`✅ Updated baseConfig.json from ${targetVersion} to ${sourceVersion}`);
       }
@@ -613,17 +590,6 @@ function ensureLocalStorage() {
   const localStoragePath = getLocalStoragePath();
   const localStorageDir = path.dirname(localStoragePath);
   if (!fs.existsSync(localStorageDir)) {fs.mkdirSync(localStorageDir, { recursive: true });}
-  
-  // Migrate từ vị trí cũ nếu có
-  if (!fs.existsSync(localStoragePath)) {
-    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'local_storage.json');
-    if (fs.existsSync(oldPath)) {
-      console.log('📦 Migrating local_storage.json to user-data folder');
-      fs.copyFileSync(oldPath, localStoragePath);
-      console.log('✅ Migration completed');
-    }
-  }
-  
   if (!fs.existsSync(localStoragePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'local_storage.json');
     if (fs.existsSync(defaultPath)) {
@@ -640,17 +606,6 @@ function ensureLandPriceStorage() {
   const landPricePath = getLandPriceStoragePath();
   const landPriceDir = path.dirname(landPricePath);
   if (!fs.existsSync(landPriceDir)) {fs.mkdirSync(landPriceDir, { recursive: true });}
-  
-  // Migrate từ vị trí cũ nếu có
-  if (!fs.existsSync(landPricePath)) {
-    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'land_prices.json');
-    if (fs.existsSync(oldPath)) {
-      console.log('📦 Migrating land_prices.json to user-data folder');
-      fs.copyFileSync(oldPath, landPricePath);
-      console.log('✅ Migration completed');
-    }
-  }
-  
   if (!fs.existsSync(landPricePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
     if (fs.existsSync(defaultPath)) {
@@ -667,17 +622,6 @@ function ensureMeasurementPriceStorage() {
   const measurementPricePath = getMeasurementPriceStoragePath();
   const measurementPriceDir = path.dirname(measurementPricePath);
   if (!fs.existsSync(measurementPriceDir)) {fs.mkdirSync(measurementPriceDir, { recursive: true });}
-  
-  // Migrate từ vị trí cũ nếu có
-  if (!fs.existsSync(measurementPricePath)) {
-    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'measurement_prices.json');
-    if (fs.existsSync(oldPath)) {
-      console.log('📦 Migrating measurement_prices.json to user-data folder');
-      fs.copyFileSync(oldPath, measurementPricePath);
-      console.log('✅ Migration completed');
-    }
-  }
-  
   if (!fs.existsSync(measurementPricePath)) {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
     if (fs.existsSync(defaultPath)) {
@@ -694,17 +638,6 @@ function ensureAddressStorage() {
   const addressPath = getAddressStoragePath();
   const addressDir = path.dirname(addressPath);
   if (!fs.existsSync(addressDir)) {fs.mkdirSync(addressDir, { recursive: true });}
-  
-  // Migrate từ vị trí cũ nếu có
-  if (!fs.existsSync(addressPath)) {
-    const oldPath = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'TheWord', 'address.json');
-    if (fs.existsSync(oldPath)) {
-      console.log('📦 Migrating address.json to user-data folder');
-      fs.copyFileSync(oldPath, addressPath);
-      console.log('✅ Migration completed');
-    }
-  }
-  
   let defaultPath;
   if (app.isPackaged) {
     defaultPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', 'address.json');
@@ -714,7 +647,6 @@ function ensureAddressStorage() {
   }
   
   if (!fs.existsSync(addressPath)) {
-    // File chưa tồn tại, copy mới
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, addressPath);
       console.log('✅ Copied address.json to user-data directory');
@@ -722,12 +654,10 @@ function ensureAddressStorage() {
       fs.writeFileSync(addressPath, JSON.stringify([], null, 2), 'utf8');
     }
   } else if (app.isPackaged && fs.existsSync(defaultPath)) {
-    // File đã tồn tại, update nếu source mới hơn
     try {
       const sourceStats = fs.statSync(defaultPath);
       const targetStats = fs.statSync(addressPath);
       
-      // Update nếu source file mới hơn (dựa vào modification time)
       if (sourceStats.mtimeMs > targetStats.mtimeMs) {
         const backupPath = addressPath + '.backup';
         fs.copyFileSync(addressPath, backupPath);
@@ -1074,53 +1004,39 @@ ipcMain.handle("get-templates", async () => {
 
 ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
   try {
-    // Validate inputs
     if (!buffer || !fileName || typeof fileName !== 'string') {
       throw new Error('Invalid buffer or fileName');
     }
-    
-    // Sanitize fileName - only use basename to prevent path traversal
+  
     const sanitizedName = path.basename(fileName);
     
-    // Validate sanitized name is not empty and doesn't contain dangerous characters
     if (!sanitizedName || sanitizedName.length === 0 || sanitizedName === '.' || sanitizedName === '..') {
       throw new Error('Invalid file name');
     }
     
-    // Validate file extension (whitelist approach)
     const ext = path.extname(sanitizedName).toLowerCase();
     const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.webp', '.json', '.txt', '.docx'];
     if (!allowedExtensions.includes(ext)) {
       throw new Error(`File extension ${ext} not allowed for temp files`);
     }
     const isWordDocument = ext === '.docx';
-    
-    // Create TheWord-specific temp directory
     const tempDir = os.tmpdir();
     const thewordTempDir = path.join(tempDir, 'theword_ocr');
     if (!fs.existsSync(thewordTempDir)) {
       fs.mkdirSync(thewordTempDir, { recursive: true, mode: 0o755 });
     }
     
-    // Generate unique filename using UUID to prevent collisions and overwrites
     const timestamp = Date.now();
     const randomId = crypto.randomBytes(8).toString('hex');
     const nameWithoutExt = path.basename(sanitizedName, ext);
     const uniqueFileName = `theword_${timestamp}_${randomId}_${nameWithoutExt}${ext}`;
-    
-    // Construct final path
     const tempPath = path.join(thewordTempDir, uniqueFileName);
-    
-    // Double-check the final path is within our temp directory (defense in depth)
     const relativePath = path.relative(thewordTempDir, tempPath);
     if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
       throw new Error('Invalid temp file path');
     }
     
-    // Write file
     fs.writeFileSync(tempPath, Buffer.from(buffer), { mode: 0o644 });
-    
-    // Track for cleanup
     trackTempFile(tempPath);
     
     return tempPath;
@@ -1132,29 +1048,23 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
 
 ipcMain.handle("delete-temp-file", async (event, filePath) => {
   try {
-    // Validate filePath is provided
     if (!filePath || typeof filePath !== 'string') {
       return { success: false, error: 'Invalid file path' };
     }
     
-    // Normalize path to prevent path traversal
     const normalizedPath = path.normalize(filePath);
-    
-    // Define allowed temp directories
     const systemTempDir = os.tmpdir();
     const allowedDirs = [
       path.join(systemTempDir, 'theword_ocr'),
       path.join(systemTempDir, 'theword_preview'),
-      systemTempDir // Allow root temp dir for files like preview_*.docx
+      systemTempDir
     ];
     
-    // Check if file is within allowed directories
     const isAllowed = allowedDirs.some(allowedDir => {
       const relative = path.relative(allowedDir, normalizedPath);
       return relative && !relative.startsWith('..') && !path.isAbsolute(relative);
     });
     
-    // Additional check: file must be in temp directory and match theword patterns
     const isInTempDir = normalizedPath.startsWith(systemTempDir);
     const fileName = path.basename(normalizedPath);
     const isTheWordFile = fileName.startsWith('theword_') || 
@@ -1166,7 +1076,6 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
       return { success: false, error: 'Unauthorized file path' };
     }
     
-    // Verify file exists before attempting delete
     if (!fs.existsSync(normalizedPath)) {
       return { success: true, deleted: false, message: 'File does not exist' };
     }
@@ -2057,41 +1966,32 @@ ipcMain.handle("get-stats-by-commune", async (event) => {
 const ocrService = require('./scripts/ocrService');
 ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
   try {
-    // Validate inputs
     if (!base64Data || typeof base64Data !== 'string') {
       throw new Error('Invalid base64 data');
     }
     
-    // Validate and sanitize 'side' parameter (whitelist approach)
     const allowedSides = ['front', 'back', 'mat_truoc', 'mat_sau'];
     const sanitizedSide = String(side).toLowerCase().replace(/[^a-z_]/g, '');
     if (!allowedSides.includes(sanitizedSide)) {
       throw new Error(`Invalid side parameter: ${side}. Allowed values: ${allowedSides.join(', ')}`);
     }
     
-    // Create temp directory
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true, mode: 0o755 });
     }
     
-    // Generate unique filename with UUID to prevent collisions
     const timestamp = Date.now();
     const randomId = crypto.randomBytes(6).toString('hex');
     const fileName = `cccd_${sanitizedSide}_${timestamp}_${randomId}.png`;
     const filePath = path.join(tempDir, fileName);
-    
-    // Validate buffer size (prevent DoS with huge images)
     const buffer = Buffer.from(base64Data, 'base64');
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    const maxSize = 10 * 1024 * 1024;
     if (buffer.length > maxSize) {
       throw new Error(`Image too large: ${buffer.length} bytes (max: ${maxSize})`);
     }
     
-    // Write file with restricted permissions
     fs.writeFileSync(filePath, buffer, { mode: 0o644 });
-    
-    // Track for cleanup
     trackTempFile(filePath);
     
     return filePath;
@@ -2113,18 +2013,15 @@ ipcMain.handle("run-ocr", async (event, imagePath, side) => {
 
 ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formData, options }) => {
   try {
-    // Validate inputs
     if (!folderPath || !fileName || !formData) {
       throw new Error('Missing required parameters');
     }
     
-    // Sanitize fileName to prevent path traversal
     const sanitizedFileName = path.basename(fileName);
     if (!sanitizedFileName || sanitizedFileName === '.' || sanitizedFileName === '..') {
       throw new Error('Invalid file name');
     }
     
-    // Validate file extension
     const ext = path.extname(sanitizedFileName).toLowerCase();
     if (ext !== '.docx') {
       throw new Error('Only .docx files are allowed for preview');
@@ -2138,20 +2035,16 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
       throw new Error(`Không tìm thấy file: ${sanitizedFileName} trong ${folderPath}`);
     }
     
-    // Create preview temp directory
     const previewTempDir = path.join(os.tmpdir(), 'theword_preview');
     if (!fs.existsSync(previewTempDir)) {
       fs.mkdirSync(previewTempDir, { recursive: true, mode: 0o755 });
     }
     
-    // Generate unique preview filename with crypto random
     const timestamp = Date.now();
     const randomId = crypto.randomBytes(6).toString('hex');
     const nameWithoutExt = path.basename(sanitizedFileName, ext);
     const previewFileName = `preview_${timestamp}_${randomId}_${nameWithoutExt}.docx`;
     const previewPath = path.join(previewTempDir, previewFileName);
-    
-    // Double-check the final path is within preview directory
     const relativePath = path.relative(previewTempDir, previewPath);
     if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
       throw new Error('Invalid preview file path');
@@ -2169,7 +2062,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
       throw new Error('Tạo preview thất bại');
     }
     
-    // Track for cleanup
     trackTempFile(previewPath);
     
     const result = await mammoth.convertToHtml({ 
@@ -2212,23 +2104,15 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
 
 ipcMain.handle("delete-preview-file", async (event, filePath) => {
   try {
-    // Validate filePath is provided
     if (!filePath || typeof filePath !== 'string') {
       return { success: false, error: 'Invalid file path' };
     }
     
-    // Normalize path to prevent path traversal
     const normalizedPath = path.normalize(filePath);
-    
-    // Define allowed preview temp directory
     const systemTempDir = os.tmpdir();
     const previewDir = path.join(systemTempDir, 'theword_preview');
-    
-    // Check if file is within preview directory
     const relative = path.relative(previewDir, normalizedPath);
     const isInPreviewDir = relative && !relative.startsWith('..') && !path.isAbsolute(relative);
-    
-    // Additional check: must be in temp dir and be a preview file
     const isInTempDir = normalizedPath.startsWith(systemTempDir);
     const fileName = path.basename(normalizedPath);
     const isPreviewFile = fileName.startsWith('preview_') && fileName.endsWith('.docx');
@@ -2238,19 +2122,16 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
       return { success: false, error: 'Unauthorized file path' };
     }
     
-    // Verify file exists before attempting delete
     if (!fs.existsSync(normalizedPath)) {
       return { success: true, deleted: false, message: 'File does not exist' };
     }
     
-    // Actually delete the file
     const deleted = deleteFileSafe(normalizedPath, 3, 100);
     if (!deleted) {
       console.warn(`⚠️ Could not delete preview file (may be locked): ${normalizedPath}`);
       return { success: false, error: 'Failed to delete file' };
     }
     
-    // Try to cleanup empty preview directory
     try {
       if (fs.existsSync(previewDir)) {
         const files = fs.readdirSync(previewDir);
@@ -2258,9 +2139,7 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
           fs.rmdirSync(previewDir);
         }
       }
-    } catch (err) {
-      // Ignore cleanup errors
-    }
+    } catch (err) {}
     
     return { success: true, deleted: true };
   } catch (error) {
@@ -2268,6 +2147,7 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
     return { success: false, error: error.message };
   }
 });
+
 ipcMain.handle("read-base-config", async () => {
   try {
     const baseConfigPath = getBaseConfigPath();
@@ -2707,7 +2587,6 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
           }
         }
       }
-      
       allFields.add(finalFieldName);
       mergedData[finalFieldName] = fieldValue;
     });

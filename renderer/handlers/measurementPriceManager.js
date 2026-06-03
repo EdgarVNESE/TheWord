@@ -646,9 +646,7 @@
       return province;
     }
 
-    async onInit() {
-      // BaseModal lifecycle hook; we render manually.
-    }
+    async onInit() {}
 
     getModalBodyHTML() {
       return this.buildMainModalHTML();
@@ -1064,7 +1062,6 @@
 
     normalizeAddressText(text) {
       if (!text) return '';
-      // Remove Vietnamese diacritics and convert to lowercase for comparison
       return text
         .toLowerCase()
         .normalize('NFD')
@@ -1073,8 +1070,6 @@
         .replace(/Đ/g, 'd')
         .trim();
     }
-
-    // Data-only manager: pricing/calculation logic lives in formHelpers.js
   }
 
   if (typeof window !== 'undefined') {

@@ -104,7 +104,6 @@ function setupTemplateEventListeners() {
 
 async function updateForm() {
   if (!selectedTemplates.length) {
-    // Cleanup before clearing form area
     if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
       try {
         window.cleanupGenericFormState();

@@ -193,15 +193,27 @@
           if (isWorkflowMode && isLandSubgroup) {
             const config = window.mainAppInstance?.currentConfig;
             if (config?.groups) {
-              const sortedGroups = [...config.groups].sort((a, b) => {
-                const orderA = typeof a === 'object' && a.order !== undefined ? a.order : 999;
-                const orderB = typeof b === 'object' && b.order !== undefined ? b.order : 999;
-                return orderA - orderB;
-              });
-              const firstGroupId = sortedGroups.length > 0 ? 
-                (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
-              if (firstGroupId) {
-                targetBtn = document.querySelector(`.taskbar-btn[data-section="${firstGroupId}"]`);
+              let order1GroupId = null;
+              for (const group of config.groups) {
+                const groupId = typeof group === 'string' ? group : group.id;
+                const groupOrder = typeof group === 'object' && group.order !== undefined ? group.order : 999;
+              
+                if (groupOrder === 1 && groupId !== 'LAND') {
+                  order1GroupId = groupId;
+                  break;
+                }
+              }
+              
+              if (order1GroupId) {
+                targetBtn = document.querySelector(`.taskbar-btn[data-section="${order1GroupId}"]`);
+              }
+              
+              if (!targetBtn) {
+                const allTabs = document.querySelectorAll('.taskbar-btn');
+                targetBtn = document.querySelector('.taskbar-btn.active');
+                if (!targetBtn && allTabs.length > 0) {
+                  targetBtn = allTabs[0];
+                }
               }
             }
           } else {

@@ -52,7 +52,6 @@
     info(message, duration = 2000) {return this.show(message, 'info', duration);}
     confirm(message, onConfirm, onCancel) {
       return new Promise((resolve) => {
-        // Remove any existing modals first
         const existingModals = document.querySelectorAll('.notification-modal');
         existingModals.forEach(m => m.remove());
         

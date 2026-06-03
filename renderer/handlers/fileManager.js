@@ -340,8 +340,6 @@
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
         const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
         const filePath = path.join(folderPath, fileName);
-        
-        // Quét lại file Word để phát hiện placeholders
         const analyzer = new window.PlaceholderAnalyzer();
         const analysis = await analyzer.analyzePlaceholders(filePath);
         
@@ -351,8 +349,6 @@
         }
 
         const placeholders = analysis.placeholders;
-
-        // Load merged config (baseConfig + folder config)
         if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {
           window.clearConfigCache(folderPath);
         }
@@ -362,7 +358,6 @@
           return;
         }
 
-        // Phát hiện placeholder mới (chưa có trong baseConfig)
         if (placeholders && placeholders.length > 0 && finalMergedConfig) {
           const detector = new window.PlaceholderDetector();
           const detectionResult = detector.detectNewPlaceholders(placeholders, finalMergedConfig);
@@ -387,14 +382,9 @@
                 try {
                   await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);
                   showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
-                  
-                  // Clear cache và reload config
-                  if (window.clearConfigCache) {
-                    window.clearConfigCache();
-                  }
+                  if (window.clearConfigCache) { window.clearConfigCache();}
                   finalMergedConfig = await window.loadFolderConfig(folderPath, true);
-                  
-                  // Cập nhật template config với placeholder mới
+              
                   const configManager = window.configManager;
                   const folderConfigOnly = await configManager.readConfig(folderPath);
                   if (folderConfigOnly && folderConfigOnly.templates) {
@@ -443,14 +433,11 @@
                   console.error('Error adding to baseConfig:', error);
                   showWarning(`Không thể thêm placeholder mới vào baseConfig.json.\n\nLỗi: ${error.message}`);
                 }
-              } else {
-                // User hủy thêm placeholder mới, vẫn tiếp tục mở config wizard
               }
             }
           }
         }
 
-        // Tạo lại template entry từ việc phân tích file (để phát hiện subgroups mới)
         const generator = new window.ConfigGenerator();
         const templateEntry = generator.generateTemplateEntry(fileName, analysis, finalMergedConfig);
         
@@ -459,17 +446,12 @@
           return;
         }
 
-        // Lấy autoCreatedSubgroups từ metadata
         const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || [];
-        
-        // Mở config wizard với template entry mới được generate
         const wizard = window.configWizard;
         const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
         
         if (result) {
           const { templateEntry: updatedTemplateEntry } = result;
-          
-          // Kiểm tra nếu tên file thay đổi
           const newTemplateName = updatedTemplateEntry.name;
           const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
           let newFileName = fileName;
@@ -482,14 +464,12 @@
             needsRename = true;
           }
           
-          // Rename file nếu cần
           if (needsRename) {
             try {
               const oldFilePath = path.join(folderPath, fileName);
               const newFilePath = path.join(folderPath, newFileName);
               await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
-              
-              // Cập nhật metadata trong profiles
+      
               if (window.profileManager) {
                 const metadata = window.profileManager.getProfileMetadata();
                 let hasChanges = false;
@@ -516,7 +496,6 @@
             }
           }
           
-          // Load config của folder để cập nhật
           const configManager = window.configManager;
           const config = await configManager.readConfig(folderPath);
           
@@ -530,13 +509,9 @@
             await configManager.writeConfig(folderPath, config);
           }
           
-          // Refresh danh sách files
           this.files = await this.loadFilesInFolder(this.selectedFolder.path);
           this.renderFileList();
-          
-          // Dispatch event để cập nhật UI chính
           window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
-          
           showSuccess('Đã lưu cấu hình template thành công!');
         }
       } catch (error) {
@@ -555,7 +530,6 @@
               return;
             }
 
-            // Lưu selectedFolder vào biến local để tránh bị null khi modal đóng
             const selectedFolder = this.selectedFolder;
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
             const folderPath = window.joinTemplatePath(templatesRoot, selectedFolder.path);
