@@ -4,12 +4,9 @@ class StorageManagerUI {
     this.clickHandler = null;
   }
 
-  async init() {
-    // Don't create modal on init - create it only when needed
-  }
+  async init() {}
 
   createModal() {
-    // Remove existing modal if any
     const existingModal = document.getElementById('storageManagerModal');
     if (existingModal) {
       existingModal.remove();
@@ -67,12 +64,10 @@ class StorageManagerUI {
   attachEventListeners() {
     if (!this.modal) return;
     
-    // Remove old listener if exists
     if (this.clickHandler) {
       this.modal.removeEventListener('click', this.clickHandler);
     }
     
-    // Create and attach new listener
     this.clickHandler = (e) => {
       if (e.target === this.modal) {
         this.close();
@@ -82,20 +77,16 @@ class StorageManagerUI {
   }
 
   async show() {
-    // Create modal only when showing
     this.createModal();
   }
 
   close() {
-    // Destroy modal instead of hiding
     if (this.modal) {
-      // Remove event listener
       if (this.clickHandler) {
         this.modal.removeEventListener('click', this.clickHandler);
         this.clickHandler = null;
       }
       
-      // Remove modal from DOM
       this.modal.remove();
       this.modal = null;
     }
@@ -182,12 +173,8 @@ class StorageManagerUI {
 
 if (typeof window !== 'undefined') {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      window.storageManagerUI = new StorageManagerUI();
-      // Don't call init() - modal will be created only when show() is called
-    });
+    document.addEventListener('DOMContentLoaded', () => { window.storageManagerUI = new StorageManagerUI();});
   } else {
     window.storageManagerUI = new StorageManagerUI();
-    // Don't call init() - modal will be created only when show() is called
   }
 }

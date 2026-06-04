@@ -271,7 +271,6 @@ class TheWordDatabase {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         
-        // Tìm tất cả các data groups derived từ groupKey này
         const findDerivedStmt = this.db.prepare(`
             SELECT dg.id, dg.profile_id, dg.group_key, dg.data, p.name as profile_name, c.name as commune_name
             FROM data_groups dg
@@ -286,7 +285,6 @@ class TheWordDatabase {
             try {
                 const data = JSON.parse(row.data);
                 if (data && data.fromProfile && data.sourceGroup) {
-                    // Kiểm tra nếu data này được tạo từ groupKey đang xóa
                     if (data.fromProfile.commune === communeName && 
                         data.fromProfile.profile === profileName && 
                         data.sourceGroup === groupKey) {
@@ -299,12 +297,9 @@ class TheWordDatabase {
                         });
                     }
                 }
-            } catch (e) {
-                // Bỏ qua nếu không parse được JSON
-            }
+            } catch (e) {}
         });
         
-        // Xóa tất cả derived groups trước
         const deleteStmt = this.db.prepare('DELETE FROM data_groups WHERE id = ?');
         let cascadeDeleted = 0;
         derivedGroups.forEach(derived => {
@@ -314,8 +309,7 @@ class TheWordDatabase {
                 console.log(`✅ Cascade deleted: ${derived.commune_name}/${derived.profile_name}/${derived.group_key}`);
             }
         });
-        
-        // Xóa data group gốc
+
         const stmt = this.db.prepare(`
             DELETE FROM data_groups 
             WHERE profile_id = ? AND group_key = ?
@@ -568,7 +562,7 @@ class TheWordDatabase {
             return { success: true, message: 'Database closed successfully' };
         } catch (error) {
             console.error('❌ Error closing database:', error);
-            this.db = null; // Mark as closed even on error
+            this.db = null;
             return { success: false, error: error.message };
         }
     }

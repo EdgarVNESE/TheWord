@@ -42,6 +42,21 @@ try {
   console.error('Error loading land_types.json:', e);
 }
 
+function convertLandPricesToFlat(landPricesData) {
+  if (Array.isArray(landPricesData)) {
+    return landPricesData;
+  }
+  const flat = [];
+  Object.entries(landPricesData).forEach(([landType, communes]) => {
+    Object.entries(communes).forEach(([commune, items]) => {
+      items.forEach(item => {
+        flat.push({ landType, commune, ...item });
+      });
+    });
+  });
+  return flat;
+}
+
 function numberToVietnameseWords(number) {
   number = Number(number);
   if (!Number.isFinite(number) || isNaN(number)) return "";
@@ -271,7 +286,6 @@ function processMeasurementPriceFields(dataObj) {
       const quantity = parseFloat(String(dataObj[quantityKey] || 0).replace(/,/g, '.')) || 0;
       const unitPrice = Number(areaInfo.prices?.[rangeId] || 0) || 0;
       const totalPrice = quantity * unitPrice;
-      // Format: SLA2VND (not SLAVND2)
       dataObj[`${rangeId}${suffix}VND`] = totalPrice > 0 ? formatCurrency(totalPrice) : '';
       dataObj[`${rangeId}${suffix}TXT`] = unitPrice > 0 ? formatCurrency(unitPrice) : '';
       
@@ -769,8 +783,6 @@ function markElementWithPlaceholders(xmlString, tagPattern, templatePhs, options
 
 function processDuplicateAddresses(data, phMapping = {}) {
   if (!data._duplicateRemovalSet) {data._duplicateRemovalSet = new Set();}
-  
-  // Process Noi_tt duplicates
   const groupedNoiTt = new Map();
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Noi_tt)(\d*)$/);
@@ -808,7 +820,6 @@ function processDuplicateAddresses(data, phMapping = {}) {
     }
   });
   
-  // Process Dchi_dat duplicates
   const groupedDchiDat = new Map();
   Object.keys(data).forEach(key => {
     const match = key.match(/^(Dchi_dat)(\d*)$/);
@@ -1137,7 +1148,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
     let landPricesData = [];
     try {
-      landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+      const rawData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+      landPricesData = convertLandPricesToFlat(rawData);
     } catch (e) {}
     
     applyLandPriceFormatting(data, landPricesData);
@@ -1651,7 +1663,8 @@ function processFormDataForExport(data, phMapping = {}) {
   const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
   let landPricesData = [];
   try {
-    landPricesData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    const rawData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    landPricesData = convertLandPricesToFlat(rawData);
   } catch (e) {}
   
   delete processedData.Ngay_Full;

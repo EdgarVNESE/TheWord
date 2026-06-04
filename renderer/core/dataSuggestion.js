@@ -158,7 +158,6 @@
     if (savedFile && savedFolder && app) {
       try {
         await app.loadFormForFile(savedFile);
-        // Đợi một chút để form được render hoàn toàn, đặc biệt là các address-select
         await new Promise(resolve => setTimeout(resolve, 100));
       } catch (err) {
         console.error('dataSuggestion: loadFormForFile', err);
@@ -168,7 +167,6 @@
     }
 
     if (savedFile && profileWordFileHasHistory(commune, profileName, savedFile) && window.historyLoader) {
-      // Đợi thêm một chút nữa để đảm bảo tất cả các field đã sẵn sàng
       await new Promise(resolve => setTimeout(resolve, 50));
       window.historyLoader.loadHistoryForCurrentFile();
     }

@@ -1730,7 +1730,5 @@ ISC License - Xem file LICENSE để biết chi tiết
 ## 👨‍💻 Tác Giả
 **LuuTung0102**
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
-git fetch
-git checkout origin\main -- renderer\config\baseConfig.json renderer\core\formHelpers.js style.css main.js logic\database.js logic\generate.js
-git checkout origin\main -- renderer\mainApp.js
+
 **Made with ❤️ by LuuTung0102**

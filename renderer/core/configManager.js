@@ -1,15 +1,40 @@
 (function() {
   class ConfigManager {
-    constructor() {this.configCache = new Map();}
+    constructor() {
+      this.configCache = new Map();
+      this.configCacheOrder = [];
+      this.configCacheLimit = 32;
+    }
+
+    _touchConfigCache(folderPath) {
+      const index = this.configCacheOrder.indexOf(folderPath);
+      if (index !== -1) {
+        this.configCacheOrder.splice(index, 1);
+      }
+      this.configCacheOrder.push(folderPath);
+      while (this.configCacheOrder.length > this.configCacheLimit) {
+        const oldestFolder = this.configCacheOrder.shift();
+        if (oldestFolder !== undefined) {
+          this.configCache.delete(oldestFolder);
+        }
+      }
+    }
+
     async readConfig(folderPath) {
       try {
         if (!folderPath || typeof folderPath !== 'string') { throw new Error('Invalid folder path');}
         if (!window.ipcRenderer) { throw new Error('IPC renderer not available');}
+        const cachedConfig = this.configCache.get(folderPath);
+        if (cachedConfig) {
+          this._touchConfigCache(folderPath);
+          return cachedConfig;
+        }
         const config = await window.ipcRenderer.invoke('read-folder-config', folderPath);
         if (config) {
           const validation = this.validateConfig(config);
           if (!validation.valid) {}
           this.configCache.set(folderPath, config);
+          this._touchConfigCache(folderPath);
         }
         return config;
       } catch (error) {
@@ -52,6 +77,10 @@
         const success = await window.ipcRenderer.invoke('restore-folder-config', backupPath, folderPath);
         if (!success) { throw new Error('Failed to restore config from backup');}
         this.configCache.delete(folderPath);
+        const index = this.configCacheOrder.indexOf(folderPath);
+        if (index !== -1) {
+          this.configCacheOrder.splice(index, 1);
+        }
         return success;
       } catch (error) {
         throw new Error(`Failed to restore from backup: ${error.message}`);
@@ -274,8 +303,13 @@
     clearCache(folderPath) {
       if (folderPath) {
         this.configCache.delete(folderPath);
+        const index = this.configCacheOrder.indexOf(folderPath);
+        if (index !== -1) {
+          this.configCacheOrder.splice(index, 1);
+        }
       } else {
         this.configCache.clear();
+        this.configCacheOrder = [];
       }
     }
     

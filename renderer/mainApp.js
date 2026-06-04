@@ -412,7 +412,6 @@ class MainApp {
 
   async loadFormForFile(fileName) {
     try {
-      // Cleanup previous form state before loading new file
       if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
         try {
           window.cleanupGenericFormState();
@@ -1086,7 +1085,6 @@ class MainApp {
   }
 
   clearFormArea() {
-    // Cleanup before clearing form area
     if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
       try {
         window.cleanupGenericFormState();
