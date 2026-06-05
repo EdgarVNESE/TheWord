@@ -946,18 +946,39 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
 function setupPersonButtonListeners(groupKey, bag = createDisposerBag()) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
+
+  const moveToNextTaskbar = () => {
+    const taskbars = Array.from(document.querySelectorAll('.taskbar-btn'));
+    const activeTab = document.querySelector('.taskbar-btn.active');
+    const currentIndex = taskbars.indexOf(activeTab);
+    const nextTab = currentIndex >= 0 ? taskbars[currentIndex + 1] : taskbars[0];
+    if (nextTab) {
+      nextTab.click();
+      return true;
+    }
+    return false;
+  };
+
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
   buttons.forEach(button => {
     const oldHandler = button._clickHandler;
     if (oldHandler) {
       button.removeEventListener('click', oldHandler);
     }
-    const handler = (e) => { handlePersonButtonClick(e.currentTarget, buttons, groupKey); };
-    button._clickHandler = handler;
-    button.addEventListener('click', handler);
+    const clickHandler = (e) => { handlePersonButtonClick(e.currentTarget, buttons, groupKey); };
+    const keydownHandler = (e) => {
+      if (e.key === 'Tab' && !e.shiftKey && button.classList.contains('active')) {
+        e.preventDefault();
+        moveToNextTaskbar();
+      }
+    };
+    button._clickHandler = clickHandler;
+    button.addEventListener('click', clickHandler);
+    button.addEventListener('keydown', keydownHandler);
     bag.add(() => {
       try {
-        button.removeEventListener('click', handler);
+        button.removeEventListener('click', clickHandler);
+        button.removeEventListener('keydown', keydownHandler);
       } catch (error) {
         console.error('genericFormHandler person button cleanup error:', error);
       }

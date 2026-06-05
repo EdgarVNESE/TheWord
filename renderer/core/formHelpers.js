@@ -1445,31 +1445,52 @@ function setupTabNavigation() {
     return false;
   };
 
-  const moveToNextSection = (section) => {
-    const allTabs = Array.from(document.querySelectorAll('.taskbar-btn'));
+  const moveToNextSection = (section, triggerInfo = {}) => {
     const allSections = Array.from(document.querySelectorAll('.form-section'));
-    const currentSectionIndex = allSections.indexOf(section);
-    if (currentSectionIndex < 0 || currentSectionIndex >= allSections.length - 1) return false;
+    const visibleSections = allSections.filter(sec => sec.offsetParent !== null || sec.getClientRects().length > 0);
+    const currentSectionIndex = visibleSections.indexOf(section);
+    const fallbackIndex = allSections.indexOf(section);
+    const sectionIndex = currentSectionIndex >= 0 ? currentSectionIndex : fallbackIndex;
+    if (sectionIndex < 0) {
+      return false;
+    }
 
-    const nextTab = allTabs[currentSectionIndex + 1];
-    if (!nextTab) return false;
-    nextTab.click();
+    const nextSection = visibleSections[sectionIndex + 1] || allSections[fallbackIndex + 1];
+
+    if (!nextSection) {
+      return false;
+    }
+
+    const nextSectionKey = (nextSection.id || '').replace(/^section-/, '');
+    const nextTab = nextSectionKey ? Array.from(document.querySelectorAll('.taskbar-btn')).find(btn => btn.dataset.section === nextSectionKey) : null;
+
+    if (nextTab) {
+      nextTab.click();
+    }
+
     setTimeout(() => {
-      const nextSection = allSections[currentSectionIndex + 1];
-      if (nextSection) {
-        const firstInput = getFocusableInputsInSection(nextSection).find(isNavigableField);
-        if (firstInput) firstInput.focus();
+      const activeSection = document.querySelector('.form-section.active') || nextSection;
+      const focusableInActive = activeSection ? getFocusableInputsInSection(activeSection).filter(isNavigableField) : [];
+      const firstInput = focusableInActive[0] || activeSection?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])') || null;
+      if (firstInput) {
+        firstInput.focus();
+        if (typeof firstInput.select === 'function' && firstInput.tagName === 'INPUT') {
+          try { firstInput.select(); } catch {}
+        }
       }
-    }, 100);
+    }, 120);
     return true;
-  };
+  }
 
   document.querySelectorAll('.form-section').forEach(section => {
     const allInputs = Array.from(section.querySelectorAll('input:not([type="hidden"]), select, textarea'));
     allInputs.forEach(input => {
       if (input._tabNavigationHandler) {input.removeEventListener('keydown', input._tabNavigationHandler);}
       const handler = (e) => {
-        if (!isNavigableField(input) || isCompositeControl(input)) return;
+        if (!isNavigableField(input)) return;
+        const isAddressGroupInput = Boolean(input.closest('.address-group'));
+        const isComposite = isCompositeControl(input);
+        if (isComposite && !isAddressGroupInput) return;
 
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
           const target = e.target;
@@ -1519,14 +1540,23 @@ function setupTabNavigation() {
         if (e.key === 'Tab' && !e.shiftKey) {
           const focusableInputs = getFocusableInputsInSection(section).filter(isNavigableField);
           const currentIndex = focusableInputs.indexOf(input);
-          let hasNextField = false;
-          for (let i = currentIndex + 1; i < focusableInputs.length; i++) {
-            const rect = focusableInputs[i].getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {hasNextField = true; break;}
-          }
-          if (!hasNextField) {
+          const isLastField = currentIndex === focusableInputs.length - 1;
+          const inputPh = input.getAttribute('data-ph') || '';
+          const addressGroupPh = input.closest('.address-group')?.getAttribute('data-ph') || '';
+          const isNoiTtCField = inputPh === 'Noi_tt_c' || addressGroupPh === 'Noi_tt_c' || input.id?.includes('Noi_tt_c');
+          if (isLastField) {
             e.preventDefault();
-            moveToNextSection(section);
+            moveToNextSection(section, {
+              reason: isNoiTtCField ? 'tab-at-end-noi_tt_c' : 'tab-at-end-last-field',
+              inputId: input.id,
+              inputPh,
+              addressGroupPh,
+              inputTag: input.tagName,
+              sectionId: section?.id,
+              currentIndex,
+              focusableCount: focusableInputs.length,
+              isNoiTtCField
+            });
           }
         }
       };
