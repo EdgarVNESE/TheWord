@@ -18249,11 +18249,6 @@ body.dark-mode .edit-reuse-btn:hover {
   }
 }
 
-
-/* ========================================
-   FORCE SHOW SCROLLBARS (ENABLED)
-   ======================================== */
-/* Force show vertical scrollbar on scrollable elements only (not on html/body) */
 html {
   overflow: hidden;
 }
