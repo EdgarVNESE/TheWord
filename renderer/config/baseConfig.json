@@ -6,7 +6,7 @@
     {"id":"BUQ","label":"Bên ủy quyền","order":1},
     {"id":"BNUQ","label":"Bên N-Uỷ quyền","order":2},
     {"id":"TTCSD","label":"TTin chủ SD đất","order":1},
-    {"id":"LAND","label":"TT Thửa đất","order":1},
+    {"id":"LAND","label":"TT Thửa đất","order":2},
     {"id":"TKTI","label":"Hàng T-kế thứ I","order":1},
     {"id":"NTK","label":"Người thừa kế","order":2},
     {"id":"TCTK","label":"Người từ chối TK","order":3},
@@ -15,7 +15,6 @@
     {"id":"NT","label":"Người nộp thuế","order":6},
     {"id":"NTT","label":"Người nộp thuế","order":6},
     {"id":"CG","label":"Người chuyển giao","order":7},
-    {"id":"CSPL","label":"Cơ sở PLý","order":7},
     {"id":"CTI","label":"TT Hợp đồng","order":8},
     {"id":"PAGE","label":"Cơ quan QLNN","order":9},
     {"id":"ASSET","label":"CMD-TSGL-Vđất ","order":10}
@@ -60,7 +59,7 @@
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
         {"name":"Noi_tt_m","order":31,"label":"Nơi thường trú hiện tại","type":"address-select","required":false},
-        {"name":"Noi_tt_c","order":32,"label":"Nơi thường trú trước đây","type":"address-select","required":false},
+        {"name":"Noi_tt_c","order":32,"label":"Nơi thường trú cũ","type":"address-select","required":false},
         {"name":"Noi_tt","order":32,"label":"Nơi thường trú","type":"address-select","required":false,"hidden":true},
         {"name":"Cong_tac","order":33,"label":"Công tác tại","type":"textarea","required":false}
       ]
