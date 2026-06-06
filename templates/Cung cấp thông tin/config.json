@@ -38,23 +38,22 @@
       }
     },
     {
-      "id": "cung-c-p-tt-b",
-      "filename": "Cung cấp TT- Đủ bộ.docx",
-      "name": "Cung cấp TT- Đủ bộ",
+      "id": "cung-cap-tt-va-do-dac",
+      "filename": "Cung cap TT va Do dac.docx",
+      "name": "Cung cap TT va Do dac",
       "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
+        "TTCSD": ["MEN1"]
       }
     },
     {
-      "id": "cung-cap-tt-va-do-dac",
-      "filename": "Cung cap TT va Do dac.docx",
-      "name": "Cung cap TT va Do dac",
+      "id": "cung-cap-tt-va-do-dac-m",
+      "filename": "Cung cap TT va Do dac-m.docx",
+      "name": "Cung cap TT va Do dac-m",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
