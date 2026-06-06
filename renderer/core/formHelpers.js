@@ -1451,22 +1451,13 @@ function setupTabNavigation() {
     const currentSectionIndex = visibleSections.indexOf(section);
     const fallbackIndex = allSections.indexOf(section);
     const sectionIndex = currentSectionIndex >= 0 ? currentSectionIndex : fallbackIndex;
-    if (sectionIndex < 0) {
-      return false;
-    }
+    if (sectionIndex < 0) { return false;}
 
     const nextSection = visibleSections[sectionIndex + 1] || allSections[fallbackIndex + 1];
-
-    if (!nextSection) {
-      return false;
-    }
-
+    if (!nextSection) { return false;}
     const nextSectionKey = (nextSection.id || '').replace(/^section-/, '');
     const nextTab = nextSectionKey ? Array.from(document.querySelectorAll('.taskbar-btn')).find(btn => btn.dataset.section === nextSectionKey) : null;
-
-    if (nextTab) {
-      nextTab.click();
-    }
+    if (nextTab) { nextTab.click();}
 
     setTimeout(() => {
       const activeSection = document.querySelector('.form-section.active') || nextSection;

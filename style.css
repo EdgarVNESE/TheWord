@@ -179,6 +179,9 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   transition: background-color 0.3s ease, color 0.3s ease;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 /* Force text color in light mode */
@@ -222,6 +225,7 @@ button[onclick*="finishSelection"]:hover {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  overflow: hidden;
 }
 
 .main-header {
@@ -18249,13 +18253,13 @@ body.dark-mode .edit-reuse-btn:hover {
 /* ========================================
    FORCE SHOW SCROLLBARS (ENABLED)
    ======================================== */
-/* Force show vertical scrollbar on all scrollable elements */
+/* Force show vertical scrollbar on scrollable elements only (not on html/body) */
 html {
-  overflow-y: scroll !important;
+  overflow: hidden;
 }
 
 body {
-  overflow-y: scroll !important;
+  overflow: hidden;
 }
 
 * {
