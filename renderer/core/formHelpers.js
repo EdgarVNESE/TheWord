@@ -211,7 +211,7 @@ function setupEditableSelectInput(textarea) {
   if (!wrapper) return;
   const dropdown = wrapper.querySelector('.editable-select-dropdown');
   if (!dropdown) return;
-  const fieldName = textarea.getAttribute('data-ph');
+  const fieldName = textarea.getAttribute('data-field-name') || textarea.getAttribute('data-ph');
   if (!fieldName) return;
 
   if (textarea._editableSelectCleanup) {
@@ -223,7 +223,8 @@ function setupEditableSelectInput(textarea) {
   const updateBaseConfigOptions = async (newOptions) => {
     try {
       if (!window.ipcRenderer) return false;
-      await window.ipcRenderer.invoke('update-field-options', { fieldName, newOptions });
+      const baseFieldName = fieldName.replace(/\d+$/, '');
+      await window.ipcRenderer.invoke('update-field-options', { fieldName: baseFieldName, newOptions });
       textarea.setAttribute('data-options', JSON.stringify(newOptions));
       return true;
     } catch (error) {
@@ -800,12 +801,16 @@ function fillHTSDField(groupData, targetSuffix) {
     let value, printMode;
     if (typeof htsdData === 'object' && htsdData !== null) {
       value = htsdData.value;
+      if (typeof value === 'object' && value !== null) {
+        value = value.value || '';
+      }
       printMode = htsdData.printMode;
     } else if (typeof htsdData === 'string') {
       value = htsdData;
       printMode = null;
     } else {return;}
     if (!value) return;
+    value = String(value);
     let fieldName;
     const match = sourceFieldName.match(/^(HTSD_dat[A-Z]*)(\d*)$/);
     if (match) {

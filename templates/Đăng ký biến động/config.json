@@ -5,9 +5,10 @@
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["LAND","CTI","TTCSD"],
+      "groups": ["LAND","ASSET","CTI","TTCSD"],
       "placeholders": {
         "LAND": ["INFO","INFO2"],
+        "ASSET": ["ASSET","ASSET2"],
         "CTI": ["CONTRACT","CONTRACT2"],
         "TTCSD": ["MEN1","MEN2"]
       }

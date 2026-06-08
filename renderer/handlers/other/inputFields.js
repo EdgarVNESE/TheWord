@@ -252,7 +252,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           <div class="editable-select-wrapper" style="position: relative;">
             <textarea 
               class="htsd-select input-field editable-select-input" 
-              data-ph="${ph}"
+              data-field-name="${ph}"
               data-type="select-or-textarea"
               rows="2" 
               placeholder="Chọn hoặc nhập..." 

@@ -2300,7 +2300,7 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
   }
 });
 
-ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
+ipcMain.handle("update-field-options", async (event, { fieldName, newOptions }) => {
   try {
     if (!fieldName) { throw new Error('Field name is required');}
     const baseConfigPath = getBaseConfigPath();
@@ -2311,7 +2311,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
       const schema = config.fieldSchemas[schemaName];
       const field = schema.fields?.find(f => f.name === fieldName);
       if (field) {
-        field.options = options;
+        field.options = newOptions;
         fieldFound = true;
         break;
       }
