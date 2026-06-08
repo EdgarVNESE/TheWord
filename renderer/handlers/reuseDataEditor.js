@@ -209,7 +209,7 @@
         return orderA - orderB;
       });
 
-      const excludedTypes = ['land_type_size', 'land_type_detail', 'land_type', 'htsd_custom', 'price_land'];
+      const excludedTypes = ['land_type_size', 'land_type_detail', 'land_type', 'htsd_custom', 'price_land', 'land_price_ref'];
       let renderedCount = 0;
       sortedFields.forEach(field => {
         if (field.hidden) return;
@@ -352,17 +352,6 @@
           const inputId = hiddenInput?.id;
           if (inputId && window.setupHTSDInput && !fieldWrapper.dataset.htsdSetup) {
             window.setupHTSDInput(fieldWrapper, inputId);
-          }
-        });
-      }
-
-      const landPriceRefInputs = this.querySelectorAll('input[data-type="land_price_ref"]');
-      if (landPriceRefInputs && landPriceRefInputs.length > 0) {
-        landPriceRefInputs.forEach(input => {
-          const inputId = input.id;
-          if (inputId && window.setupLandPriceRefInput && !input.dataset.landPriceRefSetup) {
-            window.setupLandPriceRefInput(input, inputId);
-            input.dataset.landPriceRefSetup = 'true';
           }
         });
       }
@@ -565,7 +554,7 @@
           }
         });
         
-        const preservedFields = ['land_type_size', 'land_type_detail', 'land_type', 'MDSD_dat_S', 'MDSD_dat_D', 'MDSD_dat_C_S', 'MDSD_dat_C_D'];
+        const preservedFields = ['land_type_size', 'land_type_detail', 'land_type','MDSD_dat_S', 'MDSD_dat_D', 'MDSD_dat_C_S', 'MDSD_dat_C_D'];
         Object.keys(existingData).forEach(key => {
           if (key.startsWith('HTSD_dat')) {
             preservedFields.push(key);

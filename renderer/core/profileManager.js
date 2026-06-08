@@ -333,6 +333,19 @@
     
     if (window.ipcRenderer) {
       try {
+        const existingProfileData = profiles[commune][profileName] || {};
+        const nextGroupKeys = new Set(Object.keys(data || {}));
+        const existingGroupKeys = Object.keys(existingProfileData);
+
+        for (const groupKey of existingGroupKeys) {
+          if (!nextGroupKeys.has(groupKey) && !groupKey.startsWith('fromProfile') && !groupKey.startsWith('sourceGroup')) {
+            const deleteResult = await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
+            if (!deleteResult.success) {
+              console.error(`❌ Failed to delete stale group ${groupKey}:`, deleteResult.error);
+            }
+          }
+        }
+
         for (const [groupKey, groupData] of Object.entries(data)) {
           if (groupData && typeof groupData === 'object' && groupData.fromProfile && groupData.sourceGroup) {
             continue;
