@@ -13388,24 +13388,29 @@ body.dark-mode .btn-close-modal:hover {
 
 /* Measurement Price Button */
 .measurement-price-btn {
-  background: none;
-  border: none;
-  font-size: 20px;
+  padding: 0.2rem 0.4rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 0.5rem;
   cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: all 0.2s;
+  font-size: 0.875rem;
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.25rem;
+  color: var(--text-primary);
 }
 
 .measurement-price-btn:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: #f59e0b;
+  border-color: #f59e0b;
+  transform: scale(1.05);
+  box-shadow: var(--shadow-md);
 }
 
 body.dark-mode .measurement-price-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #f59e0b;
+  border-color: #f59e0b;
 }
 
 

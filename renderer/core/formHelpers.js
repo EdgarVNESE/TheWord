@@ -1395,7 +1395,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     villageInput._addressSetup = null;
     provinceInput._addressSearchCleanup = null;
   });
-
   provinceInput._addressSearchCleanup = () => cleanupBag.dispose();
 }
 
@@ -1429,11 +1428,9 @@ function setupTabNavigation() {
     const focusables = getFocusableInputsInSection(section).filter(isNavigableField);
     const currentIndex = focusables.indexOf(currentInput);
     if (currentIndex === -1 || focusables.length === 0) return false;
-
     let nextIndex = currentIndex + offset;
     if (nextIndex < 0) nextIndex = focusables.length - 1;
     if (nextIndex >= focusables.length) nextIndex = 0;
-
     const nextInput = focusables[nextIndex];
     if (nextInput && nextInput !== currentInput) {
       nextInput.focus();
@@ -1452,7 +1449,6 @@ function setupTabNavigation() {
     const fallbackIndex = allSections.indexOf(section);
     const sectionIndex = currentSectionIndex >= 0 ? currentSectionIndex : fallbackIndex;
     if (sectionIndex < 0) { return false;}
-
     const nextSection = visibleSections[sectionIndex + 1] || allSections[fallbackIndex + 1];
     if (!nextSection) { return false;}
     const nextSectionKey = (nextSection.id || '').replace(/^section-/, '');
@@ -1482,13 +1478,11 @@ function setupTabNavigation() {
         const isAddressGroupInput = Boolean(input.closest('.address-group'));
         const isComposite = isCompositeControl(input);
         if (isComposite && !isAddressGroupInput) return;
-
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
           const target = e.target;
           const hasSelectionApi = typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number';
           const isTextInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
           const isSelect = target.tagName === 'SELECT';
-
           if (isSelect) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
               e.preventDefault();
@@ -1503,7 +1497,6 @@ function setupTabNavigation() {
           if (isTextInput && hasSelectionApi) {
             const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
             const isAtEnd = target.selectionStart === String(target.value || '').length && target.selectionEnd === String(target.value || '').length;
-
             if ((e.key === 'ArrowLeft' && !isAtStart) || (e.key === 'ArrowRight' && !isAtEnd)) {
               return;
             }
@@ -1627,11 +1620,9 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
   const addBtn = document.getElementById(`${inputId}_addBtn`);
   const tagsWrapper = document.getElementById(`${inputId}_tags`);
   if (!typeInput || !areaInput || !dropdown || !addBtn || !tagsWrapper || (hasLocation && !locationInput)) return;
-
   const registryKey = hasLocation ? '_landTypeDetailRegistry' : '_landTypeSizeRegistry';
   const cleanupBag = createSetupRegistry(container, registryKey);
   if (!cleanupBag) return;
-
   let tags = [];
   let currentTagIndex = -1;
   const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {

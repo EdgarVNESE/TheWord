@@ -209,6 +209,54 @@ function getUserDataDir() {
   return path.join(localAppData, 'TheWord', 'user-data');
 }
 
+function getPackagedConfigPath(fileName) {
+  if (!app.isPackaged) {
+    return path.join(__dirname, 'renderer', 'config', fileName);
+  }
+
+  const packedAppConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', fileName);
+  if (fs.existsSync(packedAppConfigPath)) {
+    return packedAppConfigPath;
+  }
+
+  return path.join(process.resourcesPath, 'renderer', 'config', fileName);
+}
+
+function syncPackagedUserDataFiles() {
+  if (!app.isPackaged) {
+    return;
+  }
+
+  const userDataDir = getUserDataDir();
+  if (!fs.existsSync(userDataDir)) {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  }
+
+  const overwriteFiles = [
+    'measurement_prices.json',
+    'local_storage.json',
+    'land_prices.json',
+    'baseConfig.json'
+  ];
+
+  for (const fileName of overwriteFiles) {
+    const sourcePath = getPackagedConfigPath(fileName);
+    const targetPath = path.join(userDataDir, fileName);
+
+    if (!fs.existsSync(sourcePath)) {
+      console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
+      continue;
+    }
+
+    try {
+      fs.copyFileSync(sourcePath, targetPath);
+      console.log(`✅ Synced ${fileName} to user-data`);
+    } catch (error) {
+      console.error(`❌ Failed to sync ${fileName}:`, error.message);
+    }
+  }
+}
+
 function getStorageFilePath() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const storageDir = path.join(localAppData, 'TheWord', 'storage');
@@ -985,7 +1033,7 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(async () => {ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
+app.whenReady().then(async () => {syncPackagedUserDataFiles(); ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
   ensureAddressStorage(); ensureBaseConfig(); await cleanupTempFiles(); initializeStorage(); createWindow();
 });
 
