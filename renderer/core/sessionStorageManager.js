@@ -332,6 +332,15 @@
     const groupMatch = groupKey.match(/^([A-Z]+)(\d*)$/);
     const groupSuffix = groupMatch ? groupMatch[2] : '';
     const inputFieldName = groupSuffix ? `HTSD_dat${groupSuffix}` : 'HTSD_dat';
+    
+    if (inputFieldName === 'HTSD_dat' || inputFieldName.match(/^HTSD_dat\d+$/)) {
+      return false;
+    }
+    
+    if (targetData[inputFieldName]) {
+      return true;
+    }
+    
     const htsdInput = document.querySelector(`[data-ph="${inputFieldName}"]`);
     if (!htsdInput) return false;
     const htsdContainer = htsdInput.closest('[data-field-type="htsd_custom"]');

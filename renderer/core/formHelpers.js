@@ -211,7 +211,7 @@ function setupEditableSelectInput(textarea) {
   if (!wrapper) return;
   const dropdown = wrapper.querySelector('.editable-select-dropdown');
   if (!dropdown) return;
-  const fieldName = textarea.getAttribute('data-ph');
+  const fieldName = textarea.getAttribute('data-field-name') || textarea.getAttribute('data-ph');
   if (!fieldName) return;
 
   if (textarea._editableSelectCleanup) {
@@ -223,7 +223,8 @@ function setupEditableSelectInput(textarea) {
   const updateBaseConfigOptions = async (newOptions) => {
     try {
       if (!window.ipcRenderer) return false;
-      await window.ipcRenderer.invoke('update-field-options', { fieldName, newOptions });
+      const baseFieldName = fieldName.replace(/\d+$/, '');
+      await window.ipcRenderer.invoke('update-field-options', { fieldName: baseFieldName, newOptions });
       textarea.setAttribute('data-options', JSON.stringify(newOptions));
       return true;
     } catch (error) {
@@ -800,12 +801,16 @@ function fillHTSDField(groupData, targetSuffix) {
     let value, printMode;
     if (typeof htsdData === 'object' && htsdData !== null) {
       value = htsdData.value;
+      if (typeof value === 'object' && value !== null) {
+        value = value.value || '';
+      }
       printMode = htsdData.printMode;
     } else if (typeof htsdData === 'string') {
       value = htsdData;
       printMode = null;
     } else {return;}
     if (!value) return;
+    value = String(value);
     let fieldName;
     const match = sourceFieldName.match(/^(HTSD_dat[A-Z]*)(\d*)$/);
     if (match) {
@@ -1395,7 +1400,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     villageInput._addressSetup = null;
     provinceInput._addressSearchCleanup = null;
   });
-
   provinceInput._addressSearchCleanup = () => cleanupBag.dispose();
 }
 
@@ -1429,11 +1433,9 @@ function setupTabNavigation() {
     const focusables = getFocusableInputsInSection(section).filter(isNavigableField);
     const currentIndex = focusables.indexOf(currentInput);
     if (currentIndex === -1 || focusables.length === 0) return false;
-
     let nextIndex = currentIndex + offset;
     if (nextIndex < 0) nextIndex = focusables.length - 1;
     if (nextIndex >= focusables.length) nextIndex = 0;
-
     const nextInput = focusables[nextIndex];
     if (nextInput && nextInput !== currentInput) {
       nextInput.focus();
@@ -1451,22 +1453,12 @@ function setupTabNavigation() {
     const currentSectionIndex = visibleSections.indexOf(section);
     const fallbackIndex = allSections.indexOf(section);
     const sectionIndex = currentSectionIndex >= 0 ? currentSectionIndex : fallbackIndex;
-    if (sectionIndex < 0) {
-      return false;
-    }
-
+    if (sectionIndex < 0) { return false;}
     const nextSection = visibleSections[sectionIndex + 1] || allSections[fallbackIndex + 1];
-
-    if (!nextSection) {
-      return false;
-    }
-
+    if (!nextSection) { return false;}
     const nextSectionKey = (nextSection.id || '').replace(/^section-/, '');
     const nextTab = nextSectionKey ? Array.from(document.querySelectorAll('.taskbar-btn')).find(btn => btn.dataset.section === nextSectionKey) : null;
-
-    if (nextTab) {
-      nextTab.click();
-    }
+    if (nextTab) { nextTab.click();}
 
     setTimeout(() => {
       const activeSection = document.querySelector('.form-section.active') || nextSection;
@@ -1491,13 +1483,11 @@ function setupTabNavigation() {
         const isAddressGroupInput = Boolean(input.closest('.address-group'));
         const isComposite = isCompositeControl(input);
         if (isComposite && !isAddressGroupInput) return;
-
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
           const target = e.target;
           const hasSelectionApi = typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number';
           const isTextInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
           const isSelect = target.tagName === 'SELECT';
-
           if (isSelect) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
               e.preventDefault();
@@ -1512,7 +1502,6 @@ function setupTabNavigation() {
           if (isTextInput && hasSelectionApi) {
             const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
             const isAtEnd = target.selectionStart === String(target.value || '').length && target.selectionEnd === String(target.value || '').length;
-
             if ((e.key === 'ArrowLeft' && !isAtStart) || (e.key === 'ArrowRight' && !isAtEnd)) {
               return;
             }
@@ -1636,11 +1625,9 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
   const addBtn = document.getElementById(`${inputId}_addBtn`);
   const tagsWrapper = document.getElementById(`${inputId}_tags`);
   if (!typeInput || !areaInput || !dropdown || !addBtn || !tagsWrapper || (hasLocation && !locationInput)) return;
-
   const registryKey = hasLocation ? '_landTypeDetailRegistry' : '_landTypeSizeRegistry';
   const cleanupBag = createSetupRegistry(container, registryKey);
   if (!cleanupBag) return;
-
   let tags = [];
   let currentTagIndex = -1;
   const dropdownHelper = setupLandTypeDropdown(typeInput, dropdown, (key, nextFocus) => {

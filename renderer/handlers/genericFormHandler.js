@@ -1532,6 +1532,11 @@ function collectGenericFormData() {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
     const fieldType = el.getAttribute('data-type');
+    
+    if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) {
+      return;
+    }
+    
     if (fieldType === 'land_price_ref') {
       const value = (el.value || '').trim();
       if (value) {
@@ -1719,11 +1724,6 @@ function collectGenericFormData() {
         if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {data.MDSD_dat_D = sourceData.MDSD_dat_D;}
         if (sourceData.MDSD_dat_S && !data.MDSD_dat_S) {data.MDSD_dat_S = sourceData.MDSD_dat_S;}
         if (sourceData.MDSD_dat && !data.MDSD_dat) {data.MDSD_dat = sourceData.MDSD_dat;}
-        Object.keys(sourceData).forEach(key => {
-          if (key.match(/^HTSD_dat[A-Z]*\d*$/) && !data[key]) {
-            data[key] = sourceData[key];
-          }
-        });
       }
     });
   }

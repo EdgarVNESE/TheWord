@@ -209,6 +209,54 @@ function getUserDataDir() {
   return path.join(localAppData, 'TheWord', 'user-data');
 }
 
+function getPackagedConfigPath(fileName) {
+  if (!app.isPackaged) {
+    return path.join(__dirname, 'renderer', 'config', fileName);
+  }
+
+  const packedAppConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', fileName);
+  if (fs.existsSync(packedAppConfigPath)) {
+    return packedAppConfigPath;
+  }
+
+  return path.join(process.resourcesPath, 'renderer', 'config', fileName);
+}
+
+function syncPackagedUserDataFiles() {
+  if (!app.isPackaged) {
+    return;
+  }
+
+  const userDataDir = getUserDataDir();
+  if (!fs.existsSync(userDataDir)) {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  }
+
+  const overwriteFiles = [
+    'measurement_prices.json',
+    'local_storage.json',
+    'land_prices.json',
+    'baseConfig.json'
+  ];
+
+  for (const fileName of overwriteFiles) {
+    const sourcePath = getPackagedConfigPath(fileName);
+    const targetPath = path.join(userDataDir, fileName);
+
+    if (!fs.existsSync(sourcePath)) {
+      console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
+      continue;
+    }
+
+    try {
+      fs.copyFileSync(sourcePath, targetPath);
+      console.log(`✅ Synced ${fileName} to user-data`);
+    } catch (error) {
+      console.error(`❌ Failed to sync ${fileName}:`, error.message);
+    }
+  }
+}
+
 function getStorageFilePath() {
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const storageDir = path.join(localAppData, 'TheWord', 'storage');
@@ -460,22 +508,6 @@ function ensureBaseConfig() {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
       console.log('✅ Copied baseConfig.json to user-data directory');
     }
-  } else {
-    try {
-      const sourceConfig = JSON.parse(fs.readFileSync(sourceConfigPath, 'utf8'));
-      const targetConfig = JSON.parse(fs.readFileSync(baseConfigPath, 'utf8'));
-      const sourceVersion = sourceConfig.version || '0.0.0';
-      const targetVersion = targetConfig.version || '0.0.0';
-      
-      if (sourceVersion > targetVersion) {
-        const backupPath = baseConfigPath + '.backup';
-        fs.copyFileSync(baseConfigPath, backupPath);
-        fs.copyFileSync(sourceConfigPath, baseConfigPath);
-        console.log(`✅ Updated baseConfig.json from ${targetVersion} to ${sourceVersion}`);
-      }
-    } catch (error) {
-      console.error('❌ Error checking baseConfig version:', error);
-    }
   }
 }
 
@@ -669,22 +701,7 @@ function ensureAddressStorage() {
     } else {
       fs.writeFileSync(addressPath, JSON.stringify([], null, 2), 'utf8');
     }
-  } else if (app.isPackaged && fs.existsSync(defaultPath)) {
-    try {
-      const sourceStats = fs.statSync(defaultPath);
-      const targetStats = fs.statSync(addressPath);
-      
-      if (sourceStats.mtimeMs > targetStats.mtimeMs) {
-        const backupPath = addressPath + '.backup';
-        fs.copyFileSync(addressPath, backupPath);
-        fs.copyFileSync(defaultPath, addressPath);
-        console.log('✅ Updated address.json');
-      }
-    } catch (error) {
-      console.error('❌ Error updating address.json:', error);
-    }
-  }
-  
+  } 
   return addressPath;
 }
 
@@ -822,7 +839,7 @@ async function cleanupTempFiles() {
           } else if (file.endsWith('.tmp.json')) {
             filePath = path.join(tempDir, file);
             shouldDelete = true;
-          } else if (file.startsWith('theword_') || file.includes('.import.') || file.includes('.export.')) {
+          } else if (file.startsWith('theword_') || file.includes('.import.') || file.includes('.export.') || file.includes('.restore.')) {
             filePath = path.join(tempDir, file);
             shouldDelete = true;
           }
@@ -985,7 +1002,7 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(async () => {ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
+app.whenReady().then(async () => {syncPackagedUserDataFiles(); ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
   ensureAddressStorage(); ensureBaseConfig(); await cleanupTempFiles(); initializeStorage(); createWindow();
 });
 
@@ -1776,6 +1793,8 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 
     if (!metadata || metadata.version !== TWDATA_VERSION) {
       if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
+      if (fs.existsSync(`${tempDbPath}-wal`)) { try { fs.unlinkSync(`${tempDbPath}-wal`); } catch (_) {} }
+      if (fs.existsSync(`${tempDbPath}-shm`)) { try { fs.unlinkSync(`${tempDbPath}-shm`); } catch (_) {} }
       return {
         success: false,
         error: 'File không đúng định dạng. Chỉ hỗ trợ file .twdata streaming mới.'
@@ -1915,6 +1934,8 @@ ipcMain.handle("storage-import", async (event, storageType) => {
     } finally {
       importDb.close();
       if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
+      if (fs.existsSync(`${tempDbPath}-wal`)) { try { fs.unlinkSync(`${tempDbPath}-wal`); } catch (_) {} }
+      if (fs.existsSync(`${tempDbPath}-shm`)) { try { fs.unlinkSync(`${tempDbPath}-shm`); } catch (_) {} }
     }
   } catch (error) {
     console.error('❌ Error in storage-import:', error);
@@ -2279,7 +2300,7 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
   }
 });
 
-ipcMain.handle("update-field-options", async (event, { fieldName, options }) => {
+ipcMain.handle("update-field-options", async (event, { fieldName, newOptions }) => {
   try {
     if (!fieldName) { throw new Error('Field name is required');}
     const baseConfigPath = getBaseConfigPath();
@@ -2290,7 +2311,7 @@ ipcMain.handle("update-field-options", async (event, { fieldName, options }) => 
       const schema = config.fieldSchemas[schemaName];
       const field = schema.fields?.find(f => f.name === fieldName);
       if (field) {
-        field.options = options;
+        field.options = newOptions;
         fieldFound = true;
         break;
       }
@@ -2325,7 +2346,7 @@ app.on('will-quit', async () => {
     const tmpDir = os.tmpdir();
     const files = fs.readdirSync(tmpDir);
     files.forEach(file => {
-      if (file.endsWith('.tmp.ico')) {
+      if (file.endsWith('.tmp.ico') || file.includes('.restore.')) {
         try {
           fs.unlinkSync(path.join(tmpDir, file));
         } catch (err) {}
