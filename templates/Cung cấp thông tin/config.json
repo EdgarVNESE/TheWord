@@ -38,9 +38,9 @@
       }
     },
     {
-      "id": "cung-cap-tt-va-do-dac",
-      "filename": "Cung cap TT va Do dac.docx",
-      "name": "Cung cap TT va Do dac",
+      "id": "cung-cap-tt-va-do-dac-cm",
+      "filename": "Cung cap TT va Do dac-CM.docx",
+      "name": "Cung cap TT va Do dac-CM",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
@@ -51,9 +51,9 @@
       }
     },
     {
-      "id": "cung-cap-tt-va-do-dac-m",
-      "filename": "Cung cap TT va Do dac-m.docx",
-      "name": "Cung cap TT va Do dac-m",
+      "id": "cung-cap-tt-va-do-dac-cd",
+      "filename": "Cung cap TT va Do dac-CD.docx",
+      "name": "Cung cap TT va Do dac-CD",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
