@@ -100,9 +100,7 @@ function cleanupGenericFormState() {
 function registerCleanup(disposer) {
   const state = getGenericFormState();
   if (typeof disposer === 'function') {
-    if (typeof state.cleanup !== 'function') {
-      state.cleanup = () => {};
-    }
+    if (typeof state.cleanup !== 'function') { state.cleanup = () => {};}
     const previousCleanup = state.cleanup;
     state.cleanup = () => {
       try { previousCleanup(); } catch (error) { console.error('genericFormHandler chained cleanup error:', error); }
@@ -190,9 +188,7 @@ function getWorkflowSortedSubgroups(subgroups) {
     const bId = window.PlaceholderHelpers.getSubgroupId(b);
     const aMen = /^MEN(\d+)$/.test(aId);
     const bMen = /^MEN(\d+)$/.test(bId);
-    if (aMen && bMen) {
-      return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
-    }
+    if (aMen && bMen) { return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);}
     if (aMen) return -1;
     if (bMen) return 1;
     return 0;
@@ -206,9 +202,7 @@ function getWorkflowLandSortedSubgroups(subgroups) {
     const aInfo = /^INFO(\d*)$/.test(aId);
     const bInfo = /^INFO(\d*)$/.test(bId);
     const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
-    if (aInfo && bInfo) {
-      return normalize(aId) - normalize(bId);
-    }
+    if (aInfo && bInfo) { return normalize(aId) - normalize(bId);}
     if (aInfo) return -1;
     if (bInfo) return 1;
     return 0;
@@ -283,9 +277,7 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
 
   Object.keys(templatePlaceholders).forEach(groupKey => {
     const groupPlaceholders = templatePlaceholders[groupKey] || [];
-    groupPlaceholders.forEach(subgroupId => {
-      subgroupToGroup[subgroupId] = groupKey;
-    });
+    groupPlaceholders.forEach(subgroupId => { subgroupToGroup[subgroupId] = groupKey;});
   });
 
   const originalMapping = window.buildPlaceholderMapping(config, allPlaceholders) || {};
@@ -298,7 +290,6 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
     const mappedGroup = subgroupToGroup[subgroupId];
     correctedMapping[placeholder] = mappedGroup ? { ...def, group: mappedGroup } : def;
   });
-
   return correctedMapping;
 }
 
@@ -319,9 +310,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
   const templatePlaceholders = window.currentTemplate?.selectedFile?.placeholders || {};
 
   try {
-    if (window.personDataService && !window.personDataService.labelsLoaded) {
-      await window.personDataService.loadPeople();
-    }
+    if (window.personDataService && !window.personDataService.labelsLoaded) { await window.personDataService.loadPeople();}
 
     const placeholderList = Array.isArray(placeholders) ? placeholders : [];
     const resolvedPlaceholders = placeholderList.map(ph => window.PlaceholderHelpers.resolveAlias(ph, config));
@@ -333,9 +322,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!nameTMatch) return;
       const number = nameTMatch[1];
       const namePlaceholder = `Name${number}`;
-      if (!resolvedPlaceholders.includes(namePlaceholder) && !expandedPlaceholders.includes(namePlaceholder)) {
-        expandedPlaceholders.push(namePlaceholder);
-      }
+      if (!resolvedPlaceholders.includes(namePlaceholder) && !expandedPlaceholders.includes(namePlaceholder)) { expandedPlaceholders.push(namePlaceholder);}
       nameTToRemove.add(ph);
     });
 
@@ -383,6 +370,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
       }
     });
+
     dependentFields.forEach(field => {
       if (!expandedPlaceholders.includes(field)) expandedPlaceholders.push(field);
     });
@@ -417,7 +405,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
     const normalizedExpandedPlaceholders = [...new Set(validPlaceholders.map(placeholder => window.PlaceholderHelpers.resolveAlias(placeholder, config)))];
     window.stateManager.setRenderParams({ placeholders: normalizedExpandedPlaceholders, config, folderPath });
-
     const phMapping = buildTemplateAwarePlaceholderMapping(config, allPlaceholders);
     const groupLabels = window.getGroupLabels(config);
     const subgroupLabels = window.getSubgroupLabels(config);
@@ -437,14 +424,11 @@ async function renderGenericForm(placeholders, config, folderPath) {
     window.stateManager.setRenderDataStructures({ phMapping, grouped, groupLabels, subgroupLabels, skipLandFields });
     window.stateManager.resetReuse();
     window.stateManager.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => { el.value = ''; });
-
     if (formArea) formArea.innerHTML = '';
     window.stateManager.invalidateDOMCache();
     idToPhGeneric = {};
     window.idToPhGeneric = idToPhGeneric;
-
     if (!config?.groups || !formArea) return;
-
     const groupOrder = [...config.groups].sort((a, b) => (a.order || 999) - (b.order || 999)).map(group => group.id);
     if (!window.defaultVisibleSubgroups) window.defaultVisibleSubgroups = new Set();
     if (!window.visibleSubgroups || window.visibleSubgroups.size === 0) {
@@ -504,10 +488,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (availableSubgroups.length > 0) availableGroupsWithSubgroups[groupKey] = availableSubgroups;
     });
 
-    if (!window.enabledGroups || window.enabledGroups === null) {
-      window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));
-    }
-
+    if (!window.enabledGroups || window.enabledGroups === null) { window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
     const workflowLayoutMode = isWorkflowLayoutMode();
     const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || groupKey !== 'LAND'));
     const getActiveTaskbarGroupKey = () => {
@@ -533,12 +514,10 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
       if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) continue;
       if (workflowLayoutMode && groupKey === 'LAND') continue;
-
       const visibleGroupIndex = visibleGroups.indexOf(groupKey);
       const sectionDiv = document.createElement('div');
       sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
       sectionDiv.id = `section-${groupKey}`;
-
       const groupDiv = document.createElement('div');
       groupDiv.className = 'form-group';
 
@@ -598,7 +577,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
           }
         }
       }
-
       sectionDiv.appendChild(groupDiv);
       formArea.appendChild(sectionDiv);
     }
@@ -666,7 +644,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
     });
 
     setupInlineAddButtonListeners(bag);
-
     const removeButtons = window.stateManager.querySelectorAll('.remove-subgroup-btn');
     removeButtons.forEach(btn => {
       const oldHandler = btn._clickHandler;
@@ -689,9 +666,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const onClick = async () => {
         setGenericFormUIMode(btn.dataset.uiMode || 'domain');
         mountGlobalLayoutSwitcher();
-        if (typeof window.renderCurrentForm === 'function') {
-          await window.renderCurrentForm();
-        }
+        if (typeof window.renderCurrentForm === 'function') { await window.renderCurrentForm();}
       };
       const oldHandler = btn._clickHandler;
       if (oldHandler) btn.removeEventListener('click', oldHandler);
@@ -707,15 +682,9 @@ async function renderGenericForm(placeholders, config, folderPath) {
         const targetSection = btn.dataset.section;
         window.stateManager.querySelectorAll('.taskbar-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        window.stateManager.querySelectorAll('.form-section').forEach(section => {
-          section.classList.toggle('active', section.id === `section-${targetSection}`);
-        });
-        if (window.invalidateGenericFormCaches) {
-          window.invalidateGenericFormCaches();
-        }
-        if (window.FormHelpers?.refreshAllReuseDropdowns) {
-          window.FormHelpers.refreshAllReuseDropdowns();
-        }
+        window.stateManager.querySelectorAll('.form-section').forEach(section => { section.classList.toggle('active', section.id === `section-${targetSection}`);});
+        if (window.invalidateGenericFormCaches) { window.invalidateGenericFormCaches();}
+        if (window.FormHelpers?.refreshAllReuseDropdowns) { window.FormHelpers.refreshAllReuseDropdowns();}
         setupReuseDataListeners();
       };
       const onDblClick = async () => {
@@ -848,9 +817,7 @@ function getLandFieldsToSkip(allPlaceholders) {
   const suffixes = new Set(['']);
   allPlaceholders.forEach(ph => {
     const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
-    if (numericMatch && numericMatch[2]) {
-      suffixes.add(numericMatch[2]);
-    }
+    if (numericMatch && numericMatch[2]) { suffixes.add(numericMatch[2]);}
     const letterNumberBasicMatch = ph.match(/^MDSD_dat_([A-Z])(\d+)$/);
     if (letterNumberBasicMatch) {
       const letter = letterNumberBasicMatch[1];
@@ -894,16 +861,10 @@ function getLandFieldsToSkip(allPlaceholders) {
     const hasLoaiDatS = allPlaceholders.some(ph => ph === loaiDatSKey);
     const hasLoaiDat = allPlaceholders.some(ph => ph === loaiDatKey);
     if (hasLoaiDatD) {
-      if (hasLoaiDatS) {
-        skipFields.add(loaiDatSKey);
-      }
-      if (hasLoaiDat) {
-        skipFields.add(loaiDatKey);
-      }
+      if (hasLoaiDatS) { skipFields.add(loaiDatSKey);}
+      if (hasLoaiDat) { skipFields.add(loaiDatKey);}
     } else if (hasLoaiDatS) {
-      if (hasLoaiDat) {
-        skipFields.add(loaiDatKey);
-      }
+      if (hasLoaiDat) { skipFields.add(loaiDatKey);}
     }
   });
   return skipFields;
@@ -943,10 +904,10 @@ function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   if (previewContent) previewContent.innerHTML = html;
   if (previewDiv) previewDiv.style.display = 'block';
 }
+
 function setupPersonButtonListeners(groupKey, bag = createDisposerBag()) {
   const buttonsContainer = document.getElementById(`person-buttons-${groupKey}`);
   if (!buttonsContainer) return;
-
   const moveToNextTaskbar = () => {
     const taskbars = Array.from(document.querySelectorAll('.taskbar-btn'));
     const activeTab = document.querySelector('.taskbar-btn.active');
@@ -962,9 +923,7 @@ function setupPersonButtonListeners(groupKey, bag = createDisposerBag()) {
   const buttons = buttonsContainer.querySelectorAll('.person-btn');
   buttons.forEach(button => {
     const oldHandler = button._clickHandler;
-    if (oldHandler) {
-      button.removeEventListener('click', oldHandler);
-    }
+    if (oldHandler) { button.removeEventListener('click', oldHandler);}
     const clickHandler = (e) => { handlePersonButtonClick(e.currentTarget, buttons, groupKey); };
     const keydownHandler = (e) => {
       if (e.key === 'Tab' && !e.shiftKey && button.classList.contains('active')) {
@@ -1048,6 +1007,7 @@ function setupReuseDataListeners() {
       document.querySelectorAll('.reuse-dropdown-menu').forEach(menu => { menu.style.display = 'none'; });
     }
   };
+
   document.addEventListener('click', window._reuseDataClickHandler);
   bag.add(() => {
     if (window._reuseDataClickHandler) {
@@ -1231,7 +1191,6 @@ function setupReuseDataListeners() {
       e.preventDefault();
       const fileName = btn.getAttribute('data-file-name');
       const groupKey = btn.getAttribute('data-group-key');
-      
       if (window.reuseDataEditor) {
         await window.reuseDataEditor.openEditor(fileName, groupKey);
       } else {
@@ -1247,14 +1206,12 @@ function setupReuseDataListeners() {
       await showTransferDataModal(btn.getAttribute('data-group-key'), btn.getAttribute('data-file-name'));
     });
   });
-
   getGenericFormState().cleanup = () => bag.dispose();
 }
 
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   const bag = createDisposerBag();
-
   const bindClick = (btn, handler) => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) btn.removeEventListener('click', oldHandler);
@@ -1330,14 +1287,12 @@ function setupInlineAddButtonListeners() {
       }
     });
   });
-
   getGenericFormState().cleanup = () => bag.dispose();
 }
 
 function setupInlineAddButtonListeners() {
   const inlineAddButtons = window.stateManager.querySelectorAll('.add-subgroup-btn-inline');
   const bag = createDisposerBag();
-
   const bindClick = (btn, handler) => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) btn.removeEventListener('click', oldHandler);
@@ -1417,7 +1372,6 @@ function setupInlineAddButtonListeners() {
       }
     });
   });
-
   getGenericFormState().cleanup = () => bag.dispose();
 }
 
@@ -1449,9 +1403,7 @@ function setupInlineAddButtonListeners() {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
-          const sectionDiv = isWorkflowLayoutMode() && groupKey === 'LAND'
-            ? window.stateManager.querySelector('.form-section.active')
-            : window.stateManager.querySelector(`#section-${groupKey}`);
+          const sectionDiv = isWorkflowLayoutMode() && groupKey === 'LAND' ? window.stateManager.querySelector('.form-section.active') : window.stateManager.querySelector(`#section-${groupKey}`);
           if (sectionDiv) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {
@@ -1465,9 +1417,7 @@ function setupInlineAddButtonListeners() {
                   removeBtn.addEventListener('click', async () => {
                     const subgroupIdToRemove = removeBtn.dataset.subgroup;
                     const subgroupLabel = removeBtn.getAttribute('title')?.replace('Xóa ', '') || subgroupIdToRemove;
-                    const confirmed = await window.FormHelpers.confirmAction(
-                      `Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`
-                    );
+                    const confirmed = await window.FormHelpers.confirmAction(`Bạn có chắc muốn xóa "${subgroupLabel}"?\n\nDữ liệu đã nhập sẽ bị xóa.`);
                     if (!confirmed) return;   
                     window.visibleSubgroups.delete(subgroupIdToRemove);
                     groupDiv.removeChild(newSubgroupDiv);
@@ -1532,23 +1482,15 @@ function collectGenericFormData() {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
     const fieldType = el.getAttribute('data-type');
-    
-    if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) {
-      return;
-    }
-    
+    if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) { return;}
     if (fieldType === 'land_price_ref') {
       const value = (el.value || '').trim();
-      if (value) {
-        data[ph] = value;
-      }
+      if (value) { data[ph] = value;}
       return;
     }
     if (fieldType === 'price_land') {
       const value = (el.value || '').trim();
-      if (value) {
-        data[ph] = value;
-      }
+      if (value) { data[ph] = value;}
       return;
     }
     let value = (el.value || '').trim();
@@ -1729,7 +1671,6 @@ function collectGenericFormData() {
   }
   
   window.LandTypeProcessor.processLandTypeFields(data);
-  
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
       const suffix = key.replace('GT', '');
@@ -1809,10 +1750,7 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    const confirmed = await window.FormHelpers.confirmAction(
-      `Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`
-    );
-
+    const confirmed = await window.FormHelpers.confirmAction(`Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`);
     if (!confirmed) return;
     const targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
     targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
@@ -1824,9 +1762,7 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
     }
 
     try {
-      const saveResult = await window.ipcRenderer.invoke('save-data-group', 
-        targetCommune, targetProfile, groupKey, dataToTransfer);
-      
+      const saveResult = await window.ipcRenderer.invoke('save-data-group', targetCommune, targetProfile, groupKey, dataToTransfer);
       if (!saveResult.success) {
         console.error('Failed to save to target SQLite:', saveResult.error);
         showError(`Lưu vào SQLite thất bại: ${saveResult.error}`);
@@ -1846,9 +1782,7 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
     );
     
     try {
-      const deleteResult = await window.ipcRenderer.invoke('delete-data-group', 
-        currentProfile.commune, currentProfile.profile, groupKey);
-      
+      const deleteResult = await window.ipcRenderer.invoke('delete-data-group', currentProfile.commune, currentProfile.profile, groupKey);
       if (!deleteResult.success) {
         console.error('Failed to delete from source SQLite:', deleteResult.error);
         showError(`Xóa khỏi SQLite thất bại: ${deleteResult.error}`);
@@ -1865,7 +1799,6 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       if (window.FormHelpers && window.FormHelpers.refreshAllReuseDropdowns) {
         window.FormHelpers.refreshAllReuseDropdowns();
       }
-
       window._transferDataContext = null;
     } else {
       showError('Không thể xóa dữ liệu khỏi hồ sơ gốc');

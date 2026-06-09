@@ -17,12 +17,10 @@
     checkAndShowReminder() {
       const lastReminderStr = localStorage.getItem(BACKUP_REMINDER_KEY);
       const now = Date.now();
-      
       if (!lastReminderStr) {
         localStorage.setItem(BACKUP_REMINDER_KEY, now.toString());
         return;
       }
-
       const lastReminder = parseInt(lastReminderStr);
       const timeSinceLastReminder = now - lastReminder;
       if (timeSinceLastReminder >= THREE_MONTHS_MS) {
@@ -30,15 +28,11 @@
       }
     }
 
-    showReminderModal() {
-      this.createModal();
-    }
+    showReminderModal() { this.createModal();}
 
     createModal() {
       const existingModal = document.getElementById('backupReminderModal');
-      if (existingModal) {
-        existingModal.remove();
-      }
+      if (existingModal) { existingModal.remove();}
 
       const modalHTML = `
         <div id="backupReminderModal" class="modal backup-reminder-modal" style="display: flex;">
@@ -72,14 +66,9 @@
 
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       this.modal = document.getElementById('backupReminderModal');
-      
-
       this.noClickHandler = () => this.handleNo();
       this.yesClickHandler = () => this.handleYes();
-      this.modalClickHandler = (e) => {
-        if (e.target === this.modal) {}
-      };
-      
+      this.modalClickHandler = (e) => { if (e.target === this.modal) {}};
       document.getElementById('backupReminderNo').addEventListener('click', this.noClickHandler);
       document.getElementById('backupReminderYes').addEventListener('click', this.yesClickHandler);
       this.modal.addEventListener('click', this.modalClickHandler);
@@ -90,10 +79,7 @@
       localStorage.setItem(BACKUP_REMINDER_KEY, now.toString());
       this.closeModal();
       if (window.notificationManager) {
-        window.notificationManager.show(
-          'Sẽ nhắc lại sau 3 tháng nữa',
-          'info'
-        );
+        window.notificationManager.show('Sẽ nhắc lại sau 3 tháng nữa', 'info');
       }
     }
 
@@ -110,10 +96,7 @@
       } catch (error) {
         console.error('Error exporting data:', error);
         if (window.notificationManager) {
-          window.notificationManager.show(
-            'Lỗi khi xuất dữ liệu: ' + error.message,
-            'error'
-          );
+          window.notificationManager.show('Lỗi khi xuất dữ liệu: ' + error.message, 'error');
         }
       }
     }
@@ -163,7 +146,6 @@
       const now = Date.now();
       const timeSinceLastReminder = now - lastReminder;
       const daysRemaining = Math.ceil((THREE_MONTHS_MS - timeSinceLastReminder) / (24 * 60 * 60 * 1000));
-      
       console.log('📊 Backup Reminder Info:');
       console.log('  Last reminder:', new Date(lastReminder).toLocaleString('vi-VN'));
       console.log('  Current time:', new Date(now).toLocaleString('vi-VN'));
@@ -177,15 +159,11 @@
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         window.backupReminder = new BackupReminder();
-        setTimeout(() => {
-          window.backupReminder.init();
-        }, 2000);
+        setTimeout(() => { window.backupReminder.init();}, 2000);
       });
     } else {
       window.backupReminder = new BackupReminder();
-      setTimeout(() => {
-        window.backupReminder.init();
-      }, 2000);
+      setTimeout(() => { window.backupReminder.init();}, 2000);
     }
   }
 })();

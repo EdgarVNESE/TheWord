@@ -3,9 +3,7 @@
 
   function getKeyboardShortcutsState() {
     if (!window[KEYBOARD_SHORTCUTS_STATE_KEY]) {
-      window[KEYBOARD_SHORTCUTS_STATE_KEY] = {
-        cleanup: null,
-      };
+      window[KEYBOARD_SHORTCUTS_STATE_KEY] = { cleanup: null,};
     }
     return window[KEYBOARD_SHORTCUTS_STATE_KEY];
   }
@@ -51,15 +49,10 @@
   function setupKeyboardShortcuts() {
     const state = getKeyboardShortcutsState();
     if (typeof state.cleanup === 'function') state.cleanup();
-
     const bag = createDisposerBag();
     const onKeyDown = handleKeyboardShortcut;
     registerListener(document, 'keydown', onKeyDown, false, bag);
-
-    state.cleanup = () => {
-      bag.dispose();
-    };
-
+    state.cleanup = () => { bag.dispose();};
     return state.cleanup;
   }
 

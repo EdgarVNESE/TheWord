@@ -1,20 +1,13 @@
 (function() {
   const BaseModal = window.BaseModal;
   if (!BaseModal) {return;}
-
   const ExcelLoadingModal = {
     abortController: null,
-    
     show(message = 'Đang xử lý...', subtext = 'Vui lòng đợi trong giây lát', showCancelButton = true) {
       const existing = document.getElementById('excelLoadingModal');
       if (existing) existing.remove();
-
-      // Tạo AbortController mới
       this.abortController = new AbortController();
-
-      const cancelButtonHTML = showCancelButton ? 
-        '<button class="excel-loading-cancel-btn" onclick="window.ExcelLoadingModal.cancel()">Hủy</button>' : '';
-
+      const cancelButtonHTML = showCancelButton ? '<button class="excel-loading-cancel-btn" onclick="window.ExcelLoadingModal.cancel()">Hủy</button>' : '';
       const modalHTML = `
         <div id="excelLoadingModal" class="excel-loading-modal show">
           <div class="excel-loading-overlay"></div>
@@ -31,8 +24,6 @@
       `;
       
       document.body.insertAdjacentHTML('beforeend', modalHTML);
-      
-      // Chặn click bên ngoài
       const overlay = document.querySelector('.excel-loading-overlay');
       if (overlay) {
         overlay.addEventListener('click', (e) => {
@@ -340,14 +331,12 @@
             } catch (tempError) {
               throw new Error(`Không thể lưu file tạm: ${tempError.message}`);
             }
-
             if (!tempPath) { throw new Error('Không nhận được đường dẫn file tạm từ hệ thống');}
             await this.showConfigWizard(file.name, tempPath);
           } catch (error) {
             showError(`Không thể thêm file\n\n${error.message}\n\nVui lòng thử lại.`);
           }
         };
-
         input.click();
       } catch (error) {
         showError(`Đã xảy ra lỗi\n\n${error.message}\n\nVui lòng thử lại.`);
@@ -355,8 +344,7 @@
     }
 
     async handleOpenFile(fileName) {
-      if (!this.selectedFolder) return;
-
+      if (!this.selectedFolder) return
       try {
         const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
@@ -399,7 +387,6 @@
         if (placeholders && placeholders.length > 0 && finalMergedConfig) {
           const detector = new window.PlaceholderDetector();
           const detectionResult = detector.detectNewPlaceholders(placeholders, finalMergedConfig);
-          
           if (detectionResult.hasNewPlaceholders) {
             const shouldAddNew = await new Promise((resolve) => {
               showConfirm(
@@ -433,26 +420,20 @@
                       const newPlaceholders = { ...templateEntry.placeholders };
                       const suggestionResult = analyzer.suggestSubgroupMapping(placeholders, finalMergedConfig);
                       const placeholderToSubgroup = suggestionResult.placeholderToSubgroup || {};
-                      
                       Object.keys(placeholderConfigs).forEach(placeholderName => {
                         const config = placeholderConfigs[placeholderName];
                         const schema = config.schema;
-                        
                         if (!schema) return;
                         const mapping = placeholderToSubgroup[placeholderName];
                         if (!mapping) return;
                         const groupId = mapping.group;
                         const subgroupId = mapping.subgroup;
                         if (!groupId || !subgroupId) return;
-                        
                         if (!newGroups.has(groupId)) {
                           newGroups.add(groupId);
                           needUpdate = true;
                         }
-                        
-                        if (!newPlaceholders[groupId]) {
-                          newPlaceholders[groupId] = [];
-                        }
+                        if (!newPlaceholders[groupId]) { newPlaceholders[groupId] = [];}
                         if (!newPlaceholders[groupId].includes(subgroupId)) {
                           newPlaceholders[groupId].push(subgroupId);
                           needUpdate = true;
@@ -494,7 +475,6 @@
           const currentFileNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
           let newFileName = fileName;
           let needsRename = false;
-          
           if (newTemplateName && newTemplateName !== currentFileNameWithoutExt) {
             const fileExt = fileName.match(/\.[^/.]+$/)?.[0] || '.docx';
             newFileName = newTemplateName + fileExt;
@@ -507,7 +487,6 @@
               const oldFilePath = path.join(folderPath, fileName);
               const newFilePath = path.join(folderPath, newFileName);
               await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
-      
               if (window.profileManager) {
                 const metadata = window.profileManager.getProfileMetadata();
                 let hasChanges = false;
@@ -536,7 +515,6 @@
           
           const configManager = window.configManager;
           const config = await configManager.readConfig(folderPath);
-          
           if (config && config.templates) {
             const existingIndex = config.templates.findIndex(t => t.filename === fileName);
             if (existingIndex !== -1) {
@@ -546,7 +524,6 @@
             }
             await configManager.writeConfig(folderPath, config);
           }
-          
           this.files = await this.loadFilesInFolder(this.selectedFolder.path);
           this.renderFileList();
           window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
@@ -567,7 +544,6 @@
               await this.cleanupTempFile(tempFilePath);
               return;
             }
-
             const selectedFolder = this.selectedFolder;
             const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
             const folderPath = window.joinTemplatePath(templatesRoot, selectedFolder.path);
@@ -611,7 +587,6 @@
 
             const detector = new window.PlaceholderDetector();
             const detectionResult = detector.detectNewPlaceholders(analysis.placeholders, mergedConfig);
-
             if (detectionResult.hasNewPlaceholders) {
               const placeholderConfigWizard = window.placeholderConfigWizard;
               const placeholderConfigs = await placeholderConfigWizard.open(detectionResult.newPlaceholders, mergedConfig);
@@ -694,9 +669,7 @@
                     oldFilePath = path.join(targetFolder, fileName);
                     try {
                       const fs = require('fs');
-                      if (fs.existsSync(oldFilePath)) {
-                        fs.unlinkSync(oldFilePath);
-                      }
+                      if (fs.existsSync(oldFilePath)) { fs.unlinkSync(oldFilePath);}
                     } catch (deleteError) {
                       console.warn('Không thể xóa tệp cũ:', deleteError);
                     }
@@ -771,7 +744,6 @@
             } catch (reloadError) {}
           }
         }
-
 
     async handleDeleteFile(fileName) {
       if (!this.selectedFolder) {

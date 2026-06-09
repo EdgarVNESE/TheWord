@@ -10,17 +10,13 @@
     loadHistoryForCurrentFile() {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile) {
-        if (window.showError) {
-          window.showError('Vui lòng chọn hồ sơ trước');
-        }
+        if (window.showError) { window.showError('Vui lòng chọn hồ sơ trước');}
         return;
       }
 
       const currentFileName = window.mainAppInstance?.selectedFile;
       if (!currentFileName) {
-        if (window.showError) {
-          window.showError('Vui lòng chọn file trước');
-        }
+        if (window.showError) { window.showError('Vui lòng chọn file trước');}
         return;
       }
 
@@ -29,17 +25,13 @@
       const profileMeta = metadata[commune]?.[profile];
       
       if (!profileMeta || !profileMeta.wordFiles) {
-        if (window.showWarning) {
-          window.showWarning('Chưa có lịch sử xuất Word cho hồ sơ này');
-        }
+        if (window.showWarning) { window.showWarning('Chưa có lịch sử xuất Word cho hồ sơ này');}
         return;
       }
 
       const fileHistory = profileMeta.wordFiles[currentFileName];
       if (!fileHistory) {
-        if (window.showWarning) {
-          window.showWarning(`Chưa có lịch sử xuất cho file: ${currentFileName}`);
-        }
+        if (window.showWarning) { window.showWarning(`Chưa có lịch sử xuất cho file: ${currentFileName}`);}
         return;
       }
       this.loadDataFromHistory(fileHistory, currentFileName);
@@ -51,9 +43,7 @@
       try {
         const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
         if (!currentProfile) {
-          if (window.showError) {
-            window.showError('Không tìm thấy thông tin hồ sơ');
-          }
+          if (window.showError) { window.showError('Không tìm thấy thông tin hồ sơ');}
           return;
         }
 
@@ -62,29 +52,20 @@
         const profileData = allProfiles[commune]?.[profile];
         
         if (!profileData) {
-          if (window.showError) {
-            window.showError('Không tìm thấy dữ liệu hồ sơ');
-          }
+          if (window.showError) { window.showError('Không tìm thấy dữ liệu hồ sơ');}
           return;
         }
         let placeholdersConfig = null;
-        if (window.currentTemplate?.selectedFile?.placeholders) {
-          placeholdersConfig = window.currentTemplate.selectedFile.placeholders;
-        }
-        
+        if (window.currentTemplate?.selectedFile?.placeholders) { placeholdersConfig = window.currentTemplate.selectedFile.placeholders;}
         else if (window.mainAppInstance?.currentConfig) {
           const config = window.mainAppInstance.currentConfig;
           const currentFileName = window.mainAppInstance.selectedFile;
           const template = config.templates?.find(t => t.filename === currentFileName);
-          if (template?.placeholders) {
-            placeholdersConfig = template.placeholders;
-          }
+          if (template?.placeholders) { placeholdersConfig = template.placeholders;}
           else if (template?.groups) {
             placeholdersConfig = {};
             template.groups.forEach(group => {
-              if (group.id && group.subgroups) {
-                placeholdersConfig[group.id] = group.subgroups;
-              }
+              if (group.id && group.subgroups) { placeholdersConfig[group.id] = group.subgroups;}
             });
           }
         }
@@ -96,7 +77,6 @@
           }
           return;
         }
-
         this.processGroupMappings(groupMappings, profileData, placeholdersConfig, fileName);
       } catch (error) {
         console.error('Error loading history data:', error);
@@ -110,17 +90,13 @@
       try {
         if (!groupMappings || typeof groupMappings !== 'object') {
           console.error('[ERROR] Invalid groupMappings:', groupMappings);
-          if (window.showError) {
-            window.showError('Dữ liệu lịch sử không hợp lệ');
-          }
+          if (window.showError) { window.showError('Dữ liệu lịch sử không hợp lệ');}
           return;
         }
 
         if (!placeholdersConfig || typeof placeholdersConfig !== 'object') {
           console.error('[ERROR] Invalid placeholdersConfig:', placeholdersConfig);
-          if (window.showError) {
-            window.showError('Cấu hình placeholders không hợp lệ');
-          }
+          if (window.showError) { window.showError('Cấu hình placeholders không hợp lệ');}
           return;
         }
 
@@ -155,10 +131,7 @@
         `;
         
         const originalPosition = dataPanel.style.position;
-        if (!originalPosition || originalPosition === 'static') {
-          dataPanel.style.position = 'relative';
-        }
-        
+        if (!originalPosition || originalPosition === 'static') { dataPanel.style.position = 'relative';}
         dataPanel.appendChild(loadingOverlay);
         const subgroupToGroupMap = {};
         
@@ -175,17 +148,9 @@
         
         for (const [groupKey, groupId] of Object.entries(groupMappings)) {
           const groupData = profileData[groupId];
-          if (!groupData) {
-            failCount++;
-            continue;
-          }
-          
+          if (!groupData) { failCount++; continue;}
           const parentGroup = subgroupToGroupMap[groupKey];
-          if (!parentGroup) {
-            failCount++;
-            continue;
-          }
-          
+          if (!parentGroup) { failCount++; continue;}
           const isWorkflowMode = window.localStorage?.getItem('genericFormLayoutMode') === 'workflow';
           const isLandSubgroup = parentGroup === 'LAND';
           
@@ -197,41 +162,30 @@
               for (const group of config.groups) {
                 const groupId = typeof group === 'string' ? group : group.id;
                 const groupOrder = typeof group === 'object' && group.order !== undefined ? group.order : 999;
-              
                 if (groupOrder === 1 && groupId !== 'LAND') {
                   order1GroupId = groupId;
                   break;
                 }
               }
               
-              if (order1GroupId) {
-                targetBtn = document.querySelector(`.taskbar-btn[data-section="${order1GroupId}"]`);
-              }
-              
+              if (order1GroupId) { targetBtn = document.querySelector(`.taskbar-btn[data-section="${order1GroupId}"]`);}
+        
               if (!targetBtn) {
                 const allTabs = document.querySelectorAll('.taskbar-btn');
                 targetBtn = document.querySelector('.taskbar-btn.active');
-                if (!targetBtn && allTabs.length > 0) {
-                  targetBtn = allTabs[0];
-                }
+                if (!targetBtn && allTabs.length > 0) { targetBtn = allTabs[0];}
               }
             }
           } else {
             targetBtn = document.querySelector(`.taskbar-btn[data-section="${parentGroup}"]`);
           }
           
-          if (!targetBtn) {
-            failCount++;
-            continue;
-          }
+          if (!targetBtn) { failCount++; continue;}
           
           targetBtn.click();
           await new Promise(resolve => setTimeout(resolve, 50));
           const activeSection = document.querySelector('.form-section.active');
-          if (!activeSection) {
-            failCount++;
-            continue;
-          }
+          if (!activeSection) { failCount++; continue;}
 
           const dropdowns = activeSection.querySelectorAll('.reuse-dropdown-menu');
           let targetDropdown = null;
@@ -273,19 +227,12 @@
                       break;
                     }
                   }
-                  
                   if (subgroupCreated) break;
                 }
               }
-              if (!foundButton) {
-                break;
-              }
+              if (!foundButton) { break;}
             }
-            
-            if (!subgroupCreated) {
-              failCount++;
-              continue;
-            }
+            if (!subgroupCreated) { failCount++; continue;}
           }
           
           const options = targetDropdown.querySelectorAll('.reuse-option');
@@ -299,24 +246,17 @@
             }
           }
           
-          if (!targetOption) {
-            failCount++;
-            continue;
-          }
+          if (!targetOption) { failCount++; continue;}
           targetOption.click();
           successCount++;
           await new Promise(resolve => setTimeout(resolve, 50));
         }
         if (window.reSetupAllInputs && typeof window.reSetupAllInputs === 'function') {
-          setTimeout(() => {
-            window.reSetupAllInputs();
-          }, 100);
+          setTimeout(() => { window.reSetupAllInputs();}, 100);
         }
         
         setTimeout(() => {
-          if (loadingOverlay && loadingOverlay.parentNode) {
-            loadingOverlay.remove();
-          }
+          if (loadingOverlay && loadingOverlay.parentNode) { loadingOverlay.remove();}
         }, 200);
         
         if (window.showSuccess) {
@@ -332,21 +272,14 @@
       } catch (error) {
         console.error('Error in processGroupMappings:', error);
         const loadingOverlay = document.querySelector('.history-loading-overlay');
-        if (loadingOverlay) {
-          loadingOverlay.remove();
-        }
-        
-        if (window.showError) {
-          window.showError('Không thể load dữ liệu từ lịch sử');
-        }
+        if (loadingOverlay) { loadingOverlay.remove();}
+        if (window.showError) { window.showError('Không thể load dữ liệu từ lịch sử');}
       }
     }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      window.historyLoader = new HistoryLoader();
-    });
+    document.addEventListener('DOMContentLoaded', () => { window.historyLoader = new HistoryLoader();});
   } else {
     window.historyLoader = new HistoryLoader();
   }

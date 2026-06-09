@@ -1,13 +1,9 @@
 (function() {
   'use strict';
-
   const AREA_SUGGESTION_STATE_KEY = '__areaSuggestionHandlerState';
-
   function getAreaSuggestionState() {
     if (!window[AREA_SUGGESTION_STATE_KEY]) {
-      window[AREA_SUGGESTION_STATE_KEY] = {
-        cleanup: null,
-      };
+      window[AREA_SUGGESTION_STATE_KEY] = { cleanup: null,};
     }
     return window[AREA_SUGGESTION_STATE_KEY];
   }
@@ -62,9 +58,7 @@
     return observer;
   }
 
-  function setupAreaSuggestions(bag) {
-    setupLandTypeToAreaSuggestions(bag);
-  }
+  function setupAreaSuggestions(bag) { setupLandTypeToAreaSuggestions(bag);}
 
   function setupLandTypeToAreaSuggestions(bag) {
     const onFocus = (e) => {
@@ -96,7 +90,6 @@
       if (!areaValue) return;
       showAreaSuggestionTooltip(target, areaValue, sourceAreaPh, bag);
     };
-
     registerListener(document, 'focus', onFocus, true, bag);
   }
 
@@ -137,9 +130,7 @@
       removeAreaSuggestionTooltip();
     };
 
-    const onClose = () => {
-      removeAreaSuggestionTooltip();
-    };
+    const onClose = () => { removeAreaSuggestionTooltip();};
 
     applyBtn.addEventListener('click', onApply, { once: true });
     closeBtn.addEventListener('click', onClose, { once: true });
@@ -228,7 +219,6 @@
       clearTimeout(target._areaUpdateTimeout);
       updateAreaFromLandType(target, ph, dataType);
     };
-
     registerListener(document, 'input', onInput, false, bag);
     registerListener(document, 'change', onChange, false, bag);
   }
@@ -269,7 +259,6 @@
     const oldValue = targetAreaInput.value ? targetAreaInput.value.trim() : '';
     const oldValueNum = oldValue ? parseFloat(oldValue) : 0;
     const newValue = totalArea.toString();
-    
     if (oldValue !== newValue) {
       targetAreaInput.value = newValue;
       targetAreaInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -285,11 +274,9 @@
   function init() {
     const state = getAreaSuggestionState();
     if (typeof state.cleanup === 'function') state.cleanup();
-
     const bag = createDisposerBag();
     setupAreaSuggestions(bag);
     setupAutoFillRemainingArea(bag);
-
     const observer = new MutationObserver((mutations) => {
       let shouldRebind = false;
       mutations.forEach((mutation) => {
@@ -316,7 +303,6 @@
       }
     });
     registerObserver(observer, bag).observe(document.body, { childList: true, subtree: true });
-
     state.cleanup = () => {
       bag.dispose();
       removeAreaSuggestionTooltip();
@@ -327,7 +313,6 @@
         }
       });
     };
-
     return state.cleanup;
   }
 

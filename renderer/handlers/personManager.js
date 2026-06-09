@@ -32,7 +32,6 @@
     setupCustomEventListeners() {
       const addBtn = this.querySelector('.person-add-btn');
       if (addBtn) {this.addEventListener(addBtn, 'click', () => this.handleAddPerson());}
-
       const listContainer = this.querySelector('#personListContainer');
       if (listContainer) {
         this.addDelegatedListener(listContainer, '.person-edit-btn', 'click', function(e) {
@@ -193,11 +192,8 @@
         window.FormBuilder.setupDatePickers('add');
       }
     }
-
-    cancelAdd() {
-      this.renderPersonList();
-    }
-
+    
+    cancelAdd() { this.renderPersonList();}
     async saveAdd() {
       const newData = window.FormBuilder.collectPersonFormData('add');
       const validation = window.personDataService.validatePersonData(newData);

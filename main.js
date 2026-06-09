@@ -2000,6 +2000,76 @@ ipcMain.handle("get-stats-by-commune", async (event) => {
     return { success: false, error: error.message };
   }
 });
+
+ipcMain.handle("get-template-folders", async (event) => {
+  try {
+    const templatesDir = getTemplatesDir();
+    
+    if (!fs.existsSync(templatesDir)) {
+      return { success: true, folders: [] };
+    }
+    
+    const items = fs.readdirSync(templatesDir, { withFileTypes: true });
+    const folders = items
+      .filter(item => item.isDirectory())
+      .map(item => item.name)
+      .sort();
+    
+    return { success: true, folders };
+  } catch (error) {
+    console.error('❌ [Main] Error in get-template-folders:', error);
+    return { success: false, error: error.message, folders: [] };
+  }
+});
+
+ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    if (!folderName) {
+      return { success: false, error: 'Folder name is required' };
+    }
+    
+    // Get all word files in this folder
+    const templatesDir = getTemplatesDir();
+    const folderPath = path.join(templatesDir, folderName);
+    
+    if (!fs.existsSync(folderPath)) {
+      return { success: true, profiles: [] };
+    }
+    
+    const files = fs.readdirSync(folderPath)
+      .filter(file => file.endsWith('.docx') && !file.startsWith('~$'));
+    
+    if (files.length === 0) {
+      return { success: true, profiles: [] };
+    }
+    
+    // Query database for profiles that used these word files
+    const db = storageAdapter.db.db;
+    const placeholders = files.map(() => '?').join(',');
+    const query = `
+      SELECT DISTINCT c.name as commune_name, p.name as profile_name
+      FROM profiles p
+      INNER JOIN communes c ON c.id = p.commune_id
+      INNER JOIN word_files_mapping wfm ON wfm.profile_id = p.id
+      WHERE wfm.word_file IN (${placeholders})
+      ORDER BY c.name, p.name
+    `;
+    
+    const profiles = db.prepare(query).all(...files);
+    
+    return { 
+      success: true, 
+      profiles: profiles.map(p => ({
+        commune: p.commune_name,
+        profile: p.profile_name
+      }))
+    };
+  } catch (error) {
+    console.error('❌ [Main] Error in get-profiles-by-folder:', error);
+    return { success: false, error: error.message, profiles: [] };
+  }
+});
 const ocrService = require('./scripts/ocrService');
 ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
   try {

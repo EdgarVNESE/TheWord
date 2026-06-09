@@ -75,13 +75,11 @@
       this.currentFileName = fileName;
       this.currentGroupKey = groupKey;
       await this.loadDataFromDatabase();
-      
       if (!this.currentData) {
         showError('Không thể tải dữ liệu');
         return;
       }
       await this.init();
-      
       const fileNameEl = this.querySelector('#reuseEditorFileName');
       if (fileNameEl) {
         if (this.sourceInfo) {
@@ -136,6 +134,7 @@
           showError('Không tìm thấy dữ liệu');
           return;
         }
+
         const rawGroupData = profileData[this.currentGroupKey];
         if (rawGroupData.fromProfile && rawGroupData.sourceGroup) {
           const sourceCommune = rawGroupData.fromProfile.commune;
@@ -164,7 +163,6 @@
           this.currentData = JSON.parse(JSON.stringify(rawGroupData));
           this.groupType = this.determineGroupType(this.currentGroupKey);
         }
-        
       } catch (error) {
         console.error('[ReuseDataEditor] Error loading data:', error);
         showError('Lỗi khi tải dữ liệu: ' + error.message);
@@ -196,12 +194,15 @@
         container.innerHTML = '<p class="error-message">Không thể tải cấu hình form</p>';
         return;
       }
+
       const schema = this.getSchemaForGroupType(this.groupType, config);
+
       if (!schema) {
         console.error('[ReuseDataEditor] Schema not found for group type:', this.groupType);
         container.innerHTML = '<p class="error-message">Không tìm thấy schema cho nhóm dữ liệu này</p>';
         return;
       }
+
       let formHtml = '<div class="reuse-editor-form">';
       const sortedFields = [...schema.fields].sort((a, b) => {
         const orderA = a.order || 999;
@@ -213,26 +214,13 @@
       let renderedCount = 0;
       sortedFields.forEach(field => {
         if (field.hidden) return;
-        
         const fieldName = field.name;
         const fieldType = field.type || 'text';
         const fieldValue = this.currentData[fieldName];
-      
-        if (excludedTypes.includes(fieldType)) {
-          return;
-        }
-        
-        if (fieldValue === undefined || fieldValue === null || fieldValue === '') {
-            return;
-        }
-        
+        if (excludedTypes.includes(fieldType)) { return;}
+        if (fieldValue === undefined || fieldValue === null || fieldValue === '') { return;}
         if (window.InputFields?.renderGenericInputField) {
-          const { inputHtml } = window.InputFields.renderGenericInputField(
-            fieldName,
-            field,
-            this.groupType,
-            this.currentGroupKey
-          );
+          const { inputHtml } = window.InputFields.renderGenericInputField( fieldName, field, this.groupType, this.currentGroupKey);
           formHtml += inputHtml;
           renderedCount++;
         } else {
@@ -268,12 +256,10 @@
 
     fillAddressField(addressGroup, value) {
       if (!value || typeof value !== 'string') return;
-      
       const groupId = addressGroup.id.replace('_address_group', '');
       const provinceInput = document.getElementById(`${groupId}_province`);
       const wardInput = document.getElementById(`${groupId}_ward`);
       const villageInput = document.getElementById(`${groupId}_village`);
-      
       if (!provinceInput || !wardInput || !villageInput) return;
       const parts = value.split(',').map(p => p.trim());
       if (parts.length >= 3) {
@@ -306,9 +292,7 @@
       const selectInputs = this.querySelectorAll('.custom-select-input');
       if (selectInputs && selectInputs.length > 0) {
         selectInputs.forEach(input => {
-          if (window.setupCustomSelectInput) {
-            window.setupCustomSelectInput(input);
-          }
+          if (window.setupCustomSelectInput) { window.setupCustomSelectInput(input);}
         });
       }
 
@@ -355,24 +339,18 @@
           }
         });
       }
-
       if (window.setupLandTypeSync) { window.setupLandTypeSync();}
-
       const numberInputs = this.querySelectorAll('.number-only');
       if (numberInputs && numberInputs.length > 0) {
         numberInputs.forEach(input => {
-          if (window.setupNumberOnlyInput) {
-            window.setupNumberOnlyInput(input);
-          }
+          if (window.setupNumberOnlyInput) { window.setupNumberOnlyInput(input);}
         });
       }
 
       const cccdInputs = this.querySelectorAll('.cccd-input');
       if (cccdInputs && cccdInputs.length > 0) {
         cccdInputs.forEach(input => {
-          if (window.setupCCCDInput) {
-            window.setupCCCDInput(input);
-          }
+          if (window.setupCCCDInput) { window.setupCCCDInput(input);}
         });
       }
     }
@@ -438,7 +416,6 @@
     setupDatePickers() {
       const dateInputs = this.querySelectorAll('.date-picker');
       if (!dateInputs || dateInputs.length === 0) return;
-
       dateInputs.forEach(input => {
         if (window.flatpickr) {
           window.flatpickr(input, {
@@ -456,14 +433,9 @@
       
       inputs.forEach(input => {
         const fieldName = input.getAttribute('data-ph');
-        if (input.closest('.address-group') && input.hasAttribute('data-level')) {
-          return;
-        }
-        
+        if (input.closest('.address-group') && input.hasAttribute('data-level')) { return;}
         let value = input.value;
-        if (typeof value === 'string') {
-          value = value.trim();
-        }
+        if (typeof value === 'string') { value = value.trim();}
         formData[fieldName] = value;
       });
       
@@ -471,7 +443,6 @@
       addressGroups.forEach(group => {
         const fieldName = group.getAttribute('data-ph');
         if (!fieldName) return;
-        
         const groupId = group.id.replace('_address_group', '');
         const provinceInput = document.getElementById(`${groupId}_province`);
         const wardInput = document.getElementById(`${groupId}_ward`);
@@ -479,12 +450,15 @@
         
         if (!provinceInput) return;
         const parts = [];
+
         if (villageInput && villageInput.value.trim()) {
           parts.push(villageInput.value.trim());
         }
+
         if (wardInput && wardInput.value.trim()) {
           parts.push(wardInput.value.trim());
         }
+
         if (provinceInput.value.trim()) {
           parts.push(provinceInput.value.trim());
         }
@@ -556,15 +530,11 @@
         
         const preservedFields = ['land_type_size', 'land_type_detail', 'land_type','MDSD_dat_S', 'MDSD_dat_D', 'MDSD_dat_C_S', 'MDSD_dat_C_D'];
         Object.keys(existingData).forEach(key => {
-          if (key.startsWith('HTSD_dat')) {
-            preservedFields.push(key);
-          }
+          if (key.startsWith('HTSD_dat')) { preservedFields.push(key);}
         });
         
         preservedFields.forEach(field => {
-          if (existingData[field] !== undefined) {
-            mergedData[field] = existingData[field];
-          }
+          if (existingData[field] !== undefined) { mergedData[field] = existingData[field];}
         });
         
         delete mergedData.fromProfile;
@@ -578,10 +548,7 @@
           } else {
             showSuccess('Đã lưu thay đổi thành công!');
           }
-          
-          if (window.rerenderAllOpenFormSections) {
-            await window.rerenderAllOpenFormSections();
-          }
+          if (window.rerenderAllOpenFormSections) { await window.rerenderAllOpenFormSections();}
           this.destroy();
         } else {
           showError('Không thể lưu dữ liệu. Vui lòng thử lại.');
@@ -595,13 +562,8 @@
 
     validateData(data) {
       const errors = [];
-      const hasData = Object.values(data).some(value => {
-        return value !== null && value !== undefined && value !== '';
-      });
-      
-      if (!hasData) {
-        errors.push('Vui lòng nhập ít nhất một trường dữ liệu');
-      }
+      const hasData = Object.values(data).some(value => { return value !== null && value !== undefined && value !== '';});
+      if (!hasData) { errors.push('Vui lòng nhập ít nhất một trường dữ liệu');}
       
       return {
         isValid: errors.length === 0,
@@ -610,7 +572,5 @@
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.reuseDataEditor = new ReuseDataEditor();
-  }
+  if (typeof window !== 'undefined') { window.reuseDataEditor = new ReuseDataEditor();}
 })();

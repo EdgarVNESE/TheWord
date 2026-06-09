@@ -1,7 +1,6 @@
 function renderGenericInputField(ph, fieldDef, group, subgroup) {
   const inputId = `input-${ph}-${Date.now()}-${Math.random()}`;
   idToPhGeneric[inputId] = ph;
-
   let inputHtml = "";
   const label = fieldDef.label || ph;
   const type = fieldDef.type || "text";
@@ -24,11 +23,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="custom-select-wrapper" style="position: relative;">
         <input type="text" id="${safeId}" data-ph="${ph}" class="input-field custom-select-input" placeholder="-- Chọn --" readonly
-          autocomplete="off"
-          data-options='${JSON.stringify(options)}'
-          data-default="${defaultValue}"
-          value="${defaultValue}"
-        />
+          autocomplete="off" data-options='${JSON.stringify(options)}' data-default="${defaultValue}" value="${defaultValue}"/>
         <span class="custom-select-arrow">▼</span>
         <div class="custom-select-dropdown" style="display: none;"></div>
       </div>
@@ -176,11 +171,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="area-input-container" id="${safeId}_container">
-        <input type="text" id="${safeId}" data-ph="${ph}" data-type="area-input" class="input-field area-input-field" 
-          placeholder="${placeholder}"
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <input type="text" id="${safeId}" data-ph="${ph}" data-type="area-input" class="input-field area-input-field" placeholder="${placeholder}" autocomplete="off" spellcheck="false"/>
         <div class="area-suggestions-dropdown" id="${safeId}_suggestions" style="display: none;"></div>
       </div>
       ${wrapperEnd}
@@ -250,17 +241,10 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
         </div>
         <div class="htsd-loai1-content hidden">
           <div class="editable-select-wrapper" style="position: relative;">
-            <textarea 
-              class="htsd-select input-field editable-select-input" 
-              data-field-name="${ph}"
-              data-type="select-or-textarea"
-              rows="2" 
-              placeholder="Chọn hoặc nhập..." 
-              spellcheck="false"
-              autocomplete="off"
-              data-options='${JSON.stringify(options)}'
-              style="resize: vertical; min-height: 60px;"
-            ></textarea>
+            <textarea class="htsd-select input-field editable-select-input" 
+              data-field-name="${ph}" data-type="select-or-textarea" rows="2" 
+              placeholder="Chọn hoặc nhập..." spellcheck="false" autocomplete="off"
+              data-options='${JSON.stringify(options)}' style="resize: vertical; min-height: 60px;"></textarea>
             <div class="htsd-select-dropdown editable-select-dropdown" style="display: none;"></div>
           </div>
         </div>
@@ -275,12 +259,9 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="land_price_ref" />
-      <div 
-        id="${safeId}_display" 
-        class="land-price-ref-chips-container" 
+      <div id="${safeId}_display" class="land-price-ref-chips-container" 
         style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
-        title="Click để chọn từ bảng giá đất"
-      >
+        title="Click để chọn từ bảng giá đất">
         <span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>
       </div>
       ${wrapperEnd}
@@ -290,12 +271,9 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="price_land" />
-      <div 
-        id="${safeId}_display" 
-        class="price-land-display-container" 
+      <div id="${safeId}_display" class="price-land-display-container" 
         style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
-        title="Giá trị tự động từ bảng giá đất"
-      >
+        title="Giá trị tự động từ bảng giá đất">
         <span class="price-land-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Chưa có giá</span>
       </div>
       ${wrapperEnd}
@@ -307,18 +285,9 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperStart}
       <label for="${safeId}"${requiredClass}><b>${label}</b></label>
       <div class="editable-select-wrapper" style="position: relative;">
-        <textarea 
-          id="${safeId}" 
-          data-ph="${ph}" 
-          data-type="select-or-textarea"
-          rows="${rows}" 
-          class="input-field editable-select-input" 
-          placeholder="${placeholder || 'Chọn hoặc nhập...'}" 
-          spellcheck="false"
-          autocomplete="off"
-          data-options='${JSON.stringify(options)}'
-          style="resize: vertical; min-height: 40px;"
-        ></textarea>
+        <textarea id="${safeId}" data-ph="${ph}" data-type="select-or-textarea" rows="${rows}" 
+          class="input-field editable-select-input" placeholder="${placeholder || 'Chọn hoặc nhập...'}" 
+          spellcheck="false" autocomplete="off" data-options='${JSON.stringify(options)}' style="resize: vertical; min-height: 40px;"></textarea>
         <div class="editable-select-dropdown" style="display: none;"></div>
       </div>
       ${wrapperEnd}

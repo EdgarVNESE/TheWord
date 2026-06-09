@@ -22,7 +22,6 @@
       this.existingConfig = existingConfig;
       this.placeholderConfigs.clear();
       await this._loadBaseConfig();
-    
       this.newPlaceholders.forEach(ph => {
         const existing = existingConfig && existingConfig[ph] ? existingConfig[ph] : {};
         this.placeholderConfigs.set(ph, {
@@ -36,7 +35,6 @@
           options: existing.options || []
         });
       });
-
       return new Promise((resolve, reject) => {
         this.resolveCallback = resolve;
         this.rejectCallback = reject;

@@ -49,13 +49,11 @@
     async open(fileName, templateEntry, autoCreatedSubgroups, folderPath, existingConfig) {
       this.fileName = fileName;
       if (!templateEntry || typeof templateEntry !== 'object') { throw new Error('Template entry must be a valid object');}
-      
       this.templateEntry = JSON.parse(JSON.stringify(templateEntry));
       this.autoCreatedSubgroups = autoCreatedSubgroups || [];
       this.folderPath = folderPath;
       this.existingConfig = existingConfig;
       this.originalGroupIds = new Set(existingConfig?.groups?.map(g => g.id) || []);
-
       return new Promise((resolve, reject) => {
         this.resolveCallback = resolve;
         this.rejectCallback = reject;
@@ -293,7 +291,6 @@
       const errors = [];
       const warnings = [];
       const templateName = this.querySelector('#templateName')?.value?.trim();
-
       if (!templateName) {
         errors.push('Tên template không được để trống');
       } else if (templateName.length < 3) {
@@ -303,7 +300,6 @@
       } else if (/<[^>]*>/g.test(templateName)) {
         errors.push('Tên template không được chứa HTML tags');
       }
-
       if (!this.templateEntry.groups || this.templateEntry.groups.length === 0) { errors.push('Phải chọn ít nhất một group');}
       if (this.templateEntry.groups && this.templateEntry.placeholders) {
         const uniqueGroups = [...new Set(this.templateEntry.groups)];
