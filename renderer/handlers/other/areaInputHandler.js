@@ -3,9 +3,7 @@
 
   function getAreaInputState() {
     if (!window[AREA_INPUT_STATE_KEY]) {
-      window[AREA_INPUT_STATE_KEY] = {
-        cleanup: null,
-      };
+      window[AREA_INPUT_STATE_KEY] = { cleanup: null,};
     }
     return window[AREA_INPUT_STATE_KEY];
   }
@@ -65,13 +63,10 @@
     if (!container) return;
     const dropdown = container.querySelector('.area-suggestions-dropdown');
     if (!dropdown) return;
-
     let programmaticChange = false;
     const ph = input.getAttribute('data-ph');
     const suffix = window.OtherHelpers.SuffixHelpers.extractNumericSuffix(ph);
-
     loadValueFromSession(input);
-
     const onChange = (e) => {
       if (!e.isTrusted) {
         programmaticChange = true;
@@ -95,9 +90,7 @@
     };
 
     const onDocumentClick = (e) => {
-      if (!container.contains(e.target)) {
-        dropdown.style.display = 'none';
-      }
+      if (!container.contains(e.target)) { dropdown.style.display = 'none';}
     };
 
     const onInput = (e) => {
@@ -134,7 +127,7 @@
     }
   }
   
-  function loadValueFromSession(input) {return;}
+  function loadValueFromSession(input) { return;}
   
   function getAreaSuggestions(suffix = '') {
     const suggestions = [];
@@ -142,7 +135,6 @@
     const { loaiDatSKey, loaiDatDKey } = window.OtherHelpers.PlaceholderKeyHelpers.buildLandTypeKeys(suffix);
     const loaiDatSInput = document.querySelector(`[data-ph="${loaiDatSKey}"]`);
     const loaiDatDInput = document.querySelector(`[data-ph="${loaiDatDKey}"]`);
-    
     if (loaiDatSInput && loaiDatSInput.value) {
       const entries = loaiDatSInput.value.split(';').map(e => e.trim()).filter(Boolean);
       entries.forEach(entry => {
@@ -211,9 +203,7 @@
     const qshValue = formData[qshKey];
     const tdsValue = formData[tdsKey];
     const tbdValue = formData[tbdKey];
-    
     if (!qshValue && !tdsValue && !tbdValue) {return {};}
-    
     if (window.profileManager) {
       const selectedProfile = window.profileManager.getSelectedProfile();
       if (selectedProfile && typeof selectedProfile === 'object') {
@@ -285,11 +275,9 @@
   function initAreaInputs() {
     const state = getAreaInputState();
     if (typeof state.cleanup === 'function') state.cleanup();
-
     const bag = createDisposerBag();
     const areaInputs = document.querySelectorAll('[data-type="area-input"]');
     areaInputs.forEach(input => { setupAreaInput(input, bag); });
-
     const onFormRendered = () => initAreaInputs();
     const onSubgroupAdded = () => initAreaInputs();
     const onDataFilled = () => refreshAreaInputSuggestions();
@@ -330,9 +318,7 @@
     state.cleanup = () => {
       bag.dispose();
       const dropdowns = document.querySelectorAll('.area-suggestions-dropdown');
-      dropdowns.forEach(dropdown => {
-        dropdown.style.display = 'none';
-      });
+      dropdowns.forEach(dropdown => { dropdown.style.display = 'none';});
       document.querySelectorAll('[data-type="area-input"]').forEach(input => {
         if (input && input._areaUpdateTimeout) {
           clearTimeout(input._areaUpdateTimeout);
@@ -340,7 +326,6 @@
         }
       });
     };
-
     return state.cleanup;
   }
   

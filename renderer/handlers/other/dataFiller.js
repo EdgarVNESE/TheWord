@@ -181,9 +181,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
         const containerId = `${element.id}_container`;
         const ph = element.getAttribute('data-ph');
         if (window.setupMultiDateField) {
-          setTimeout(() => {
-            window.setupMultiDateField(containerId, element.id, ph);
-          }, 50);
+          setTimeout(() => { window.setupMultiDateField(containerId, element.id, ph);}, 50);
         }
         return;
       }
@@ -228,7 +226,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
         }
       });
     }, 100);
-    
     document.querySelectorAll('.editable-select-dropdown').forEach(dropdown => {dropdown.style.display = 'none';});
     window.dispatchEvent(new Event('data-filled'));
   }, 50);
@@ -237,7 +234,6 @@ function fillFormWithMenData(groupData, targetSuffix) {
 function fillAddressField(placeholder, addressString) {
   let provinceInput = null;
   const allProvinceInputs = document.querySelectorAll('input[data-level="province"]');
-  
   for (const input of allProvinceInputs) {
     const dataMain = input.getAttribute('data-main');
     if (dataMain && dataMain.includes(`-${placeholder}-`)) {
@@ -263,7 +259,6 @@ function fillAddressField(placeholder, addressString) {
   
   if (!province) {return;}
   if (!provinceInput._addressSetup) {return;}
-  
   provinceInput.value = province.name;
   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
   provinceInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -272,7 +267,6 @@ function fillAddressField(placeholder, addressString) {
   
   setTimeout(() => {
     if (parts.length < 2) return;
-  
     let wardName = null;
     let wardIndex = -1;
     for (let i = 0; i < parts.length - 1; i++) {
@@ -318,7 +312,6 @@ function fillAddressField(placeholder, addressString) {
       if ((wardIsDistrict && wIsDistrict) || (wardIsWard && wIsWard) || (!wardPrefix && !wPrefix)) {
         return cleanWName.toLowerCase().includes(cleanWardName.toLowerCase()) || cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
       }
-      
       return false;
     });
     
@@ -356,5 +349,4 @@ function fillAddressField(placeholder, addressString) {
     }
   }, 100);
 }
-
 window.DataFiller = {fillFormWithMenData, fillAddressField};

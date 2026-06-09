@@ -135,9 +135,7 @@ async function updateForm() {
     if (folderConfig && typeof window.renderGenericForm === 'function') {
       await window.renderGenericForm([...phSet], folderConfig, folderPath);
     } else {
-      const errorMsg = !folderConfig ? 
-        "⚠️ Vui lòng thêm config.json vào folder template" : 
-        "⚠️ Không thể tải form";
+      const errorMsg = !folderConfig ? "⚠️ Vui lòng thêm config.json vào folder template" : "⚠️ Không thể tải form";
       window.stateManager.getElement("formArea").innerHTML = `<p style='padding: 20px; color: #dc3545;'>${errorMsg}</p>`;
     }
   } catch (error) {

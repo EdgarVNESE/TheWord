@@ -162,7 +162,6 @@ function buildReuseDropdownOptions(filteredGroups, config) {
       </div>
     `;
   });
-
   return optionsHtml;
 }
 

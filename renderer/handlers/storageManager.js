@@ -8,9 +8,7 @@ class StorageManagerUI {
 
   createModal() {
     const existingModal = document.getElementById('storageManagerModal');
-    if (existingModal) {
-      existingModal.remove();
-    }
+    if (existingModal) { existingModal.remove();}
     
     const modalHTML = `
       <div id="storageManagerModal" class="modal" style="display: flex;">
@@ -63,22 +61,12 @@ class StorageManagerUI {
 
   attachEventListeners() {
     if (!this.modal) return;
-    
-    if (this.clickHandler) {
-      this.modal.removeEventListener('click', this.clickHandler);
-    }
-    
-    this.clickHandler = (e) => {
-      if (e.target === this.modal) {
-        this.close();
-      }
-    };
+    if (this.clickHandler) { this.modal.removeEventListener('click', this.clickHandler);}
+    this.clickHandler = (e) => { if (e.target === this.modal) { this.close();}};
     this.modal.addEventListener('click', this.clickHandler);
   }
 
-  async show() {
-    this.createModal();
-  }
+  async show() { this.createModal();}
 
   close() {
     if (this.modal) {
@@ -86,7 +74,6 @@ class StorageManagerUI {
         this.modal.removeEventListener('click', this.clickHandler);
         this.clickHandler = null;
       }
-      
       this.modal.remove();
       this.modal = null;
     }
@@ -122,11 +109,7 @@ class StorageManagerUI {
           const commune = profile.commune;
           const profileName = profile.profileName;
           if (commune && profileName) {
-            const autoSelectData = {
-              commune: commune,
-              profileName: profileName,
-              timestamp: Date.now()
-            };
+            const autoSelectData = { commune: commune, profileName: profileName, timestamp: Date.now()};
             localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
             window.notificationManager.show(`${message}\n\nSẽ tự động chọn hồ sơ: ${profileName}\n\nĐang reload hệ thống...`,'success');
           } else {
@@ -135,7 +118,6 @@ class StorageManagerUI {
         } else {
           window.notificationManager.show(`${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,'success');
         }
-        
         setTimeout(() => {window.location.reload();}, 2000);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Import thất bại: ${result.error}`,'error');

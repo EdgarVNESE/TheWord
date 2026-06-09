@@ -24,7 +24,6 @@ class PreviewHandler {
       this.createPreviewModal();
       return this.openPreviewModal(previewData);
     }
-
     const fileNameEl = document.getElementById('previewFileName');
     const fileSizeEl = document.getElementById('previewFileSize');
     const previewContentEl = document.getElementById('previewContent');
@@ -85,14 +84,12 @@ class PreviewHandler {
       if (window.showError) {window.showError('Không có dữ liệu để xuất');}
       return;
     }
-
     const exportData = {
       folderPath: this.currentData.folderPath,
       fileName: this.currentData.fileName,
       formData: this.currentData.formData,
       options: this.currentData.options
     };
-
     await this.executeExport(exportData);
   }
 
@@ -123,7 +120,6 @@ class PreviewHandler {
         formData: exportData.formData,
         options: exportData.options
       });
-
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
         const sessionFormData = this.createSessionFormData(exportData.formData);
@@ -136,7 +132,6 @@ class PreviewHandler {
             window.mainAppInstance.currentConfig
           );
         }
-        
         if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         await new Promise(resolve => setTimeout(resolve, 100));
         if (window.profileManager) {
@@ -324,9 +319,7 @@ class PreviewHandler {
                   const candidates = [];
                   for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                     const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    if (baseGroupKey === subgroupId) {
-                      candidates.push(savedGroupKey);
-                    }
+                    if (baseGroupKey === subgroupId) { candidates.push(savedGroupKey);}
                   }
                   
                   if (candidates.length > 0) {
@@ -364,7 +357,6 @@ class PreviewHandler {
                     }
                   }
                 }
-                
                 if (matchedGroupKey && this._subgroupHasExportedFormData(subgroupId, exportFormData, phMapping)) {
                   groupMappings[subgroupId] = matchedGroupKey;
                 }
@@ -376,7 +368,6 @@ class PreviewHandler {
                 exportData.fileName,
                 groupMappings
               );
-              
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
               }

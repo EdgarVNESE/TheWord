@@ -2,11 +2,9 @@ function checkFileHasHistory() {
   try {
     const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
     if (!currentProfile) return false;
-    
     const { commune, profile } = currentProfile;
     const currentFileName = window.mainAppInstance?.selectedFile;
     if (!currentFileName) return false;
-    
     const metadata = window.profileManager?.getProfileMetadata?.() || {};
     const profileMeta = metadata[commune]?.[profile];
     if (!profileMeta || !profileMeta.wordFiles) return false;
@@ -22,16 +20,13 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const subgroupDiv = document.createElement("div");
   subgroupDiv.className = "form-subgroup";
   subgroupDiv.setAttribute('data-subgroup-id', subKey);
-  
   const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
   const allSubgroups = groupMapping && groupMapping.subgroups ? groupMapping.subgroups : [];
   const subgroupKeys = allSubgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
   const isDefaultVisible = window.defaultVisibleSubgroups && window.defaultVisibleSubgroups.has(subKey);
   const isWorkflowMode = typeof window !== 'undefined' && window.localStorage?.getItem('genericFormLayoutMode') === 'workflow';
   const visibleSubgroupsInGroup = subgroupKeys.filter(sk => window.visibleSubgroups.has(sk));
-  const workflowGroupVisibleSubgroups = isWorkflowMode && groupKey === 'LAND'
-    ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^INFO(\d+)?$/.test(sk))
-    : visibleSubgroupsInGroup;
+  const workflowGroupVisibleSubgroups = isWorkflowMode && groupKey === 'LAND' ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^INFO(\d+)?$/.test(sk)) : visibleSubgroupsInGroup;
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
   const deleteButtonHtml = canDelete ? `
     <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
@@ -61,7 +56,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       return sId === subId;
     });
     const suffix = groupMapping && groupMapping.suffixes && groupMapping.suffixes[subIndex] ? groupMapping.suffixes[subIndex] : '';
-    
     const hasPlaceholder = window.stateManager && window.stateManager.getRenderDataStructures() ? 
       Object.keys(window.stateManager.getRenderDataStructures().phMapping || {}).some(ph => {
         const phDef = window.stateManager.getRenderDataStructures().phMapping[ph];
@@ -115,6 +109,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     const subId = typeof sg === 'string' ? sg : sg.id;
     return window.visibleSubgroups.has(subId);
   });
+
   const workflowVisibleSubgroups = isWorkflowMode && groupKey === 'LAND'
     ? [...currentVisibleSubgroups].sort((a, b) => {
         const aId = typeof a === 'string' ? a : a.id;
@@ -149,13 +144,14 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
      currentVisibleSubgroups[0] : 
      currentVisibleSubgroups[0].id) === subKey;
   const allGroups = config.groups || [];
+
   const sortedGroups = [...allGroups].sort((a, b) => {
     const orderA = typeof a === 'object' && a.order !== undefined ? a.order : 999;
     const orderB = typeof b === 'object' && b.order !== undefined ? b.order : 999;
     return orderA - orderB;
   });
-  const firstGroupId = sortedGroups.length > 0 ? 
-    (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
+
+  const firstGroupId = sortedGroups.length > 0 ? (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
   const isFirstGroup = firstGroupId === groupKey;
   const hasFileHistory = checkFileHasHistory();
   const shouldShowAddButton = hiddenSubgroups.length > 0 && (groupKey === 'LAND' && isWorkflowMode ? isLastVisibleSubgroup : isLastVisibleSubgroup);

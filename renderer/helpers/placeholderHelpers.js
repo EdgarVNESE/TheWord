@@ -17,16 +17,13 @@ function getAvailableSubgroups(groupMapping, groupKey, phMapping) {
       }
       return !/\d+$/.test(ph) && phDef.subgroup === subId;
     });
-
     if (exactMatch) return true;
-
     if (groupKey === 'LAND' && /^INFO\d*$/.test(subId)) {
       return phEntries.some(ph => {
         const phDef = phMapping[ph];
         return phDef && phDef.group === groupKey;
       });
     }
-
     return false;
   });
 }
