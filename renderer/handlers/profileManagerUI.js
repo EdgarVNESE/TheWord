@@ -21,7 +21,7 @@
       this.itemsPerPage = 20;
       this.searchResults = null;
       this.templateFolders = [];
-      this.folderProfilesCache = {}; // Cache for folder -> profiles mapping
+      this.folderProfilesCache = {};
     }
 
     async onInit() {
@@ -152,7 +152,7 @@
         let searchTimeout;
         this.addEventListener(searchInput, "input", (e) => {
           clearTimeout(searchTimeout);
-          searchTimeout = setTimeout(() => {this.handleSearch(e.target.value);}, 400); // Increased debounce to 400ms
+          searchTimeout = setTimeout(() => {this.handleSearch(e.target.value);}, 400);
           this.communePages = {};
         });
       }
@@ -273,7 +273,6 @@
 
       let filteredProfiles = allProfilesList;
       
-      // Use advanced search if search query is long enough
       if (this.searchQuery && this.searchQuery.length >= 2) {
         try {
           let result;
@@ -299,7 +298,6 @@
           }
         } catch (error) {
           console.error('❌ Search error:', error);
-          // Fallback to simple search
           const searchLower = this.searchQuery.toLowerCase();
           const searchTerms = searchLower.split(/\s+/).filter(term => term.length > 0);
           filteredProfiles = filteredProfiles.filter(profile => {
@@ -311,11 +309,9 @@
           });
         }
       }
-      
-      // Filter by folder if selected (with caching)
+
       if (this.selectedFolder) {
         try {
-          // Check cache first
           if (!this.folderProfilesCache[this.selectedFolder]) {
             const result = await window.ipcRenderer.invoke('get-profiles-by-folder', this.selectedFolder);
             if (result.success && result.profiles) {
@@ -337,7 +333,6 @@
         }
       }
 
-      // Filter by year if selected
       if (this.selectedYear) {
         filteredProfiles = filteredProfiles.filter(profile => {
           const profileMeta = metadata[profile.commune]?.[profile.profile];
@@ -541,8 +536,6 @@
     handleSearch(query) {
       this.searchQuery = query.trim();
       this.searchResults = null;
-      
-      // Always render with combined filters instead of using separate search
       this.renderProfileList();
     }
     
@@ -1519,20 +1512,56 @@
   if (typeof window !== "undefined") {window.profileManagerUI = new ProfileManagerUI();}
 })();
 
+let profileIndicatorClickHandler = null;
+
 function updateProfileIndicator() {
   const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
   const indicator = document.getElementById("activeProfileIndicator");
-  if (!indicator) return;
+  
+  if (!indicator) {
+    console.warn('⚠️ activeProfileIndicator element not found');
+    return;
+  }
+  
+  if (profileIndicatorClickHandler) {
+    indicator.removeEventListener('click', profileIndicatorClickHandler);
+  }
+  
   if (currentProfile) {
     indicator.innerHTML = `<span class="profile-icon">📁</span><span class="profile-name">${currentProfile.displayName}</span>`;
     indicator.style.display = "flex";
+    indicator.style.cursor = "pointer";
+    indicator.title = "Click để mở quản lý hồ sơ";
+    
+    profileIndicatorClickHandler = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openProfileManagement();
+    };
+    
+    indicator.addEventListener('click', profileIndicatorClickHandler);
   } else {
     indicator.innerHTML = `<button class="btn btn-primary btn-sm" onclick="openProfileManagement()">Chọn hồ sơ</button>`;
     indicator.style.display = "flex";
+    indicator.style.cursor = "default";
+    indicator.title = "";
+    profileIndicatorClickHandler = null;
   }
 }
 
-function openProfileManagement() {if (window.managementPage) {window.managementPage.openProfileManagement();}}
+function openProfileManagement() {
+  if (window.profileManagerUI) {
+    if (!window.profileManagerUI.isInitialized) {
+      window.profileManagerUI.init();
+    } else {
+      window.profileManagerUI.show();
+    }
+  } else if (window.managementPage) {
+    window.managementPage.openProfileManagement();
+  } else {
+    console.error('❌ Profile management not available');
+  }
+}
 
 if (typeof window !== "undefined") {
   window.updateProfileIndicator = updateProfileIndicator;
