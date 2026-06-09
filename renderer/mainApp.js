@@ -787,6 +787,68 @@ class MainApp {
       });
 
       if (result.success) {
+        // Track Word file usage - similar to export logic
+        if (this.selectedFile && window.profileManager && window.profileManager.trackWordFileUsage) {
+          try {
+            const profileId = window.profileManager.getSelectedProfileId();
+            if (profileId && profileId.commune && profileId.profile) {
+              const profileData = window.profileManager.getProfileData(profileId.commune, profileId.profile) || {};
+              
+              // Build group mappings
+              const groupMappings = {};
+              const renderParams = window.stateManager?.getRenderParams?.();
+              const config = renderParams?.config;
+              const visibleSubgroups = window.visibleSubgroups || new Set();
+              const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
+              const formData = this.collectFormData();
+              
+              visibleSubgroups.forEach(subgroupId => {
+                let matchedGroupKey = null;
+                
+                if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
+                  matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
+                } else {
+                  // Find matching saved group by timestamp
+                  const candidates = [];
+                  for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
+                    const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
+                    if (baseGroupKey === subgroupId) {
+                      candidates.push(savedGroupKey);
+                    }
+                  }
+                  
+                  if (candidates.length > 0) {
+                    candidates.sort((a, b) => {
+                      const timestampA = a.match(/_(\d{8}_\d{6,9})$/)?.[1] || '';
+                      const timestampB = b.match(/_(\d{8}_\d{6,9})$/)?.[1] || '';
+                      return timestampB.localeCompare(timestampA);
+                    });
+                    matchedGroupKey = candidates[0];
+                  }
+                }
+                
+                if (matchedGroupKey) {
+                  groupMappings[subgroupId] = matchedGroupKey;
+                }
+              });
+              
+              await window.profileManager.trackWordFileUsage(
+                profileId.commune,
+                profileId.profile,
+                this.selectedFile,
+                groupMappings
+              );
+              
+              if (window.profileManager.updateLastUsed) {
+                window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
+              }
+            }
+          } catch (trackError) {
+            console.error('❌ Error tracking Word file usage:', trackError);
+            // Don't fail the save operation if tracking fails
+          }
+        }
+        
         window.notificationManager.show(
           `Đã lưu dữ liệu và xuất hồ sơ thành công!\nFile: ${result.exportPath}`,
           'success'

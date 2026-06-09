@@ -14,16 +14,20 @@
       this.searchQuery = "";
       this.searchType = "profiles";
       this.selectedYear = "";
+      this.selectedFolder = "";
       this.communePages = {};
       this.expandedCommunes = new Set();
       this.showAll = false;
       this.itemsPerPage = 20;
       this.searchResults = null;
+      this.templateFolders = [];
+      this.folderProfilesCache = {}; // Cache for folder -> profiles mapping
     }
 
     async onInit() {
       this.closeAllReuseDropdowns();
       await window.profileManager.ensureCache();
+      await this.loadTemplateFolders();
       this.loadProfiles();
       this.renderProfileList();
     }
@@ -37,15 +41,45 @@
       this.profiles = {};
       this.selectedProfileId = null;
       this.searchQuery = "";
+      this.selectedFolder = "";
       this.communePages = {};
       this.expandedCommunes = new Set();
       this.showAll = false;
+      this.templateFolders = [];
+      this.folderProfilesCache = {};
     }
 
     loadProfiles() {
       this.profiles = window.profileManager.getAllProfiles();
       this.selectedProfileId = window.profileManager.getSelectedProfileId();
       this.populateYearFilter();
+      this.populateFolderFilter();
+    }
+
+    async loadTemplateFolders() {
+      try {
+        const result = await window.ipcRenderer.invoke('get-template-folders');
+        if (result.success) {
+          this.templateFolders = result.folders || [];
+        } else {
+          this.templateFolders = [];
+        }
+      } catch (error) {
+        console.error('❌ [ProfileManagerUI] Error loading template folders:', error);
+        this.templateFolders = [];
+      }
+    }
+
+    populateFolderFilter() {
+      const folderFilter = this.querySelector("#folderFilterSelect");
+      if (!folderFilter) return;
+      
+      let options = '<option value="">📁 Tất cả loại</option>';
+      this.templateFolders.forEach(folder => {
+        const selected = this.selectedFolder === folder ? 'selected' : '';
+        options += `<option value="${folder}" ${selected}>${folder}</option>`;
+      });
+      folderFilter.innerHTML = options;
     }
 
     populateYearFilter() {
@@ -89,6 +123,9 @@
                   <option value="profiles">📋 Hồ sơ</option>
                   <option value="people">👤 Người</option>
                 </select>
+                <select id="folderFilterSelect">
+                  <option value="">📁 Tất cả loại</option>
+                </select>
                 <select id="yearFilterSelect">
                   <option value="">📅</option>
                 </select>
@@ -115,7 +152,7 @@
         let searchTimeout;
         this.addEventListener(searchInput, "input", (e) => {
           clearTimeout(searchTimeout);
-          searchTimeout = setTimeout(() => {this.handleSearch(e.target.value);}, 300);
+          searchTimeout = setTimeout(() => {this.handleSearch(e.target.value);}, 400); // Increased debounce to 400ms
           this.communePages = {};
         });
       }
@@ -135,6 +172,14 @@
       if (yearFilter) {
         this.addEventListener(yearFilter, "change", (e) => {
           this.handleYearFilter(e.target.value);
+          this.communePages = {};
+        });
+      }
+
+      const folderFilter = this.querySelector("#folderFilterSelect");
+      if (folderFilter) {
+        this.addEventListener(folderFilter, "change", (e) => {
+          this.handleFolderFilter(e.target.value);
           this.communePages = {};
         });
       }
@@ -209,11 +254,12 @@
       }
     }
 
-    renderProfileList() {
+    async renderProfileList() {
       const container = document.getElementById("profileListContainer");
       if (!container) return;
       const metadata = window.profileManager.getProfileMetadata();
-      const allProfilesList = window.profileHelper?.getAllProfilesList?.() || [];
+      let allProfilesList = window.profileHelper?.getAllProfilesList?.() || [];
+      
       if (allProfilesList.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
@@ -226,18 +272,72 @@
       }
 
       let filteredProfiles = allProfilesList;
-      if (this.searchQuery) {
-        const searchLower = this.searchQuery.toLowerCase();
-        const searchTerms = searchLower.split(/\s+/).filter(term => term.length > 0);
-        filteredProfiles = filteredProfiles.filter(profile => {
-          const communeLower = profile.commune.toLowerCase();
-          const profileLower = profile.profile.toLowerCase();
-          const displayLower = profile.displayName.toLowerCase();
-          const profileNormalized = profileLower.replace(/[-\/]/g, ' ');
-          return searchTerms.every(term => communeLower.includes(term) || profileLower.includes(term) || displayLower.includes(term) || profileNormalized.includes(term));
-        });
+      
+      // Use advanced search if search query is long enough
+      if (this.searchQuery && this.searchQuery.length >= 2) {
+        try {
+          let result;
+          switch (this.searchType) {
+            case 'people':
+              result = await window.ipcRenderer.invoke('search-people', this.searchQuery, { limit: 100});
+              break;
+            case 'profiles':
+            default:
+              result = await window.ipcRenderer.invoke('search-profiles', this.searchQuery, { limit: 100});
+              break;
+          }
+          
+          if (result.success && result.data) {
+            const searchSet = new Set(
+              result.data.map(p => `${p.commune_name || p.commune}|||${p.profile_name || p.name}`)
+            );
+            filteredProfiles = allProfilesList.filter(profile => 
+              searchSet.has(`${profile.commune}|||${profile.profile}`)
+            );
+          } else {
+            filteredProfiles = [];
+          }
+        } catch (error) {
+          console.error('❌ Search error:', error);
+          // Fallback to simple search
+          const searchLower = this.searchQuery.toLowerCase();
+          const searchTerms = searchLower.split(/\s+/).filter(term => term.length > 0);
+          filteredProfiles = filteredProfiles.filter(profile => {
+            const communeLower = profile.commune.toLowerCase();
+            const profileLower = profile.profile.toLowerCase();
+            const displayLower = profile.displayName.toLowerCase();
+            const profileNormalized = profileLower.replace(/[-\/]/g, ' ');
+            return searchTerms.every(term => communeLower.includes(term) || profileLower.includes(term) || displayLower.includes(term) || profileNormalized.includes(term));
+          });
+        }
+      }
+      
+      // Filter by folder if selected (with caching)
+      if (this.selectedFolder) {
+        try {
+          // Check cache first
+          if (!this.folderProfilesCache[this.selectedFolder]) {
+            const result = await window.ipcRenderer.invoke('get-profiles-by-folder', this.selectedFolder);
+            if (result.success && result.profiles) {
+              this.folderProfilesCache[this.selectedFolder] = new Set(
+                result.profiles.map(p => `${p.commune}|||${p.profile}`)
+              );
+            } else {
+              this.folderProfilesCache[this.selectedFolder] = new Set();
+            }
+          }
+          
+          const profilesSet = this.folderProfilesCache[this.selectedFolder];
+          filteredProfiles = filteredProfiles.filter(profile => 
+            profilesSet.has(`${profile.commune}|||${profile.profile}`)
+          );
+        } catch (error) {
+          console.error('❌ Error filtering by folder:', error);
+          filteredProfiles = [];
+        }
       }
 
+      // Filter by year if selected
       if (this.selectedYear) {
         filteredProfiles = filteredProfiles.filter(profile => {
           const profileMeta = metadata[profile.commune]?.[profile.profile];
@@ -260,6 +360,9 @@
           <div class="profile-empty-state">
             <div class="profile-empty-state-icon">🔍</div>
             <p>Không tìm thấy hồ sơ nào</p>
+            ${(this.searchQuery || this.selectedFolder || this.selectedYear) ? 
+              '<button class="btn btn-secondary" onclick="window.profileManagerUI.clearAllFilters()">✕ Xóa tất cả filter</button>' : 
+              ''}
           </div>
         `;
         return;
@@ -439,16 +542,8 @@
       this.searchQuery = query.trim();
       this.searchResults = null;
       
-      if (!this.searchQuery) {
-        this.renderProfileList();
-        return;
-      }
-      
-      if (this.searchQuery.length < 2) {
-        this.renderProfileList();
-        return;
-      }
-      this.performSearch();
+      // Always render with combined filters instead of using separate search
+      this.renderProfileList();
     }
     
     async performSearch() {
@@ -575,6 +670,24 @@
       if (searchInput) { searchInput.value = '';}
       this.renderProfileList();
     }
+
+    clearAllFilters() {
+      this.searchQuery = '';
+      this.selectedFolder = '';
+      this.selectedYear = '';
+      this.searchResults = null;
+      
+      const searchInput = this.querySelector("#profileSearchInput");
+      if (searchInput) { searchInput.value = '';}
+      
+      const folderFilter = this.querySelector("#folderFilterSelect");
+      if (folderFilter) { folderFilter.value = '';}
+      
+      const yearFilter = this.querySelector("#yearFilterSelect");
+      if (yearFilter) { yearFilter.value = '';}
+      
+      this.renderProfileList();
+    }
     
     async showStats() {
       try {
@@ -677,6 +790,11 @@
 
     handleYearFilter(year) {
       this.selectedYear = year;
+      this.renderProfileList();
+    }
+
+    handleFolderFilter(folder) {
+      this.selectedFolder = folder;
       this.renderProfileList();
     }
 
