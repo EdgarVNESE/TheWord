@@ -1231,16 +1231,49 @@ ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   }
 });
 
-ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options }) => {
+ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName }) => {
   try {
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
     const filePath = path.join(fullFolderPath, fileName);
     if (!fs.existsSync(filePath)) { throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
-    const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+    
+    let defaultPath;
+    let defaultFolder;
+    
+    if (commune && profileName) {
+      const baseFolder = await getOrCreateBaseFolder();
+      if (baseFolder) {
+        const folderName = path.basename(folderPath);
+        const communeFolder = path.join(baseFolder, commune);
+        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const templateSubFolder = path.join(profileSubFolder, folderName);
+        
+        if (!fs.existsSync(communeFolder)) {
+          fs.mkdirSync(communeFolder, { recursive: true });
+        }
+        if (!fs.existsSync(profileSubFolder)) {
+          fs.mkdirSync(profileSubFolder, { recursive: true });
+        }
+        if (!fs.existsSync(templateSubFolder)) {
+          fs.mkdirSync(templateSubFolder, { recursive: true });
+        }
+        
+        defaultFolder = templateSubFolder;
+        defaultPath = path.join(templateSubFolder, fileName);
+      } else {
+        defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+        defaultPath = path.join(defaultFolder, fileName);
+      }
+    } else {
+      defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+      defaultPath = path.join(defaultFolder, fileName);
+    }
+    
     const result = await dialog.showSaveDialog({
       title: 'Lưu văn bản',
-      defaultPath: path.join(defaultFolder, fileName),
+      defaultPath: defaultPath,
       filters: [
         { name: 'Word Documents', extensions: ['docx'] },
         { name: 'All Files', extensions: ['*'] }
@@ -1891,21 +1924,25 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         }
         
         const communeFolder = path.join(baseFolder, commune);
-        const targetFolder = path.join(communeFolder, templateFolder);
+        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const templateSubFolder = path.join(profileSubFolder, templateFolder);
         
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
-        if (!fs.existsSync(targetFolder)) {
-          fs.mkdirSync(targetFolder, { recursive: true });
+        if (!fs.existsSync(profileSubFolder)) {
+          fs.mkdirSync(profileSubFolder, { recursive: true });
+        }
+        if (!fs.existsSync(templateSubFolder)) {
+          fs.mkdirSync(templateSubFolder, { recursive: true });
         }
         
         const dateStr = new Date().toISOString().split('T')[0];
-        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const fileName = `${sanitizedProfileName}_${dateStr}.twdata`;
         
-        defaultDir = targetFolder;
-        defaultPath = path.join(targetFolder, fileName);
+        defaultDir = templateSubFolder;
+        defaultPath = path.join(templateSubFolder, fileName);
       } else {
         defaultPath = `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`;
       }

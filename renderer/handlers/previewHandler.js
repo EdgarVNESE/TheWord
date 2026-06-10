@@ -114,12 +114,21 @@ class PreviewHandler {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
-      const result = await window.ipcRenderer.invoke("export-single-document", {
+      
+      const profileId = window.profileManager?.getSelectedProfileId?.();
+      const exportParams = {
         folderPath: exportData.folderPath,
         fileName: exportData.fileName,
         formData: exportData.formData,
         options: exportData.options
-      });
+      };
+      
+      if (profileId && profileId.commune && profileId.profile) {
+        exportParams.commune = profileId.commune;
+        exportParams.profileName = profileId.profile;
+      }
+      
+      const result = await window.ipcRenderer.invoke("export-single-document", exportParams);
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       if (result.success) {
         const sessionFormData = this.createSessionFormData(exportData.formData);
