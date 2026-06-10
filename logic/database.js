@@ -32,7 +32,33 @@ class TheWordDatabase {
         }
     }
 
-    createTables() { this.db.exec(this.getSchemaSQL());}
+    createTables() { 
+        this.db.exec(this.getSchemaSQL());
+        this.seedDefaultCommunes();
+    }
+
+    seedDefaultCommunes() {
+        const defaultCommunes = [
+            "Xã Ea Kar",
+            "Xã Ea Ô", 
+            "Xã Ea Knốp",
+            "Xã Cư Yang",
+            "Xã Ea Păl"
+        ];
+
+        const checkStmt = this.getStatement('SELECT COUNT(*) as count FROM communes');
+        const result = checkStmt.get();
+        
+        if (result.count === 0) {
+            const insertStmt = this.getStatement('INSERT OR IGNORE INTO communes (name) VALUES (?)');
+            const insertTxn = this.db.transaction((communes) => {
+                communes.forEach(commune => {
+                    insertStmt.run(commune);
+                });
+            });
+            insertTxn(defaultCommunes);
+        }
+    }
 
     getStatement(sql) {
         if (!this.statementCache) {

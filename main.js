@@ -1676,6 +1676,21 @@ ipcMain.handle("get-all-communes", async () => {
   }
 });
 
+ipcMain.handle("delete-commune", async (event, communeName) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.deleteCommune(communeName);
+    if (result) {
+      return { success: true };
+    } else {
+      return { success: false, error: 'Commune not found or already deleted' };
+    }
+  } catch (error) {
+    console.error('❌ Error in delete-commune:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("get-commune-profiles", async (event, commune) => {
   try {
     if (!storageAdapter) {initializeStorage();}

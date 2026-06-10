@@ -16291,6 +16291,14 @@ body.dark-mode .commune-count {
   background: #4a90e2;
 }
 
+body.dark-mode .commune-delete-btn {
+  color: #f87171;
+}
+
+body.dark-mode .commune-delete-btn:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.15);
+}
+
 body.dark-mode .profile-item-card {
   background: #2d3748;
   border-color: #4a5568;

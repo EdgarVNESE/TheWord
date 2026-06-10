@@ -241,6 +241,14 @@
           }
         );
 
+        this.addDelegatedListener(profileContainer, ".commune-delete-btn", "click",
+          function (e) {
+            e.stopPropagation();
+            const commune = this.getAttribute("data-commune");
+            if (commune) { window.profileManagerUI.handleDeleteCommune(commune);}
+          }
+        );
+
         this.addDelegatedListener(profileContainer, ".commune-pagination-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
@@ -403,6 +411,7 @@
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${communeProfiles.length} hồ sơ</span>
+                <button class="commune-delete-btn" data-commune="${commune}" title="Xóa xã này">🗑️</button>
               </div>
             </div>
             <div class="commune-profiles ${expandClass}" data-commune-profiles="${commune}">
@@ -609,6 +618,7 @@
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${profiles.length} hồ sơ</span>
+                <button class="commune-delete-btn" data-commune="${commune}" title="Xóa xã này">🗑️</button>
               </div>
             </div>
             <div class="commune-profiles expanded">
@@ -815,13 +825,13 @@
     }
 
     handleCreateProfile() {this.showCreateProfileModal();}
-    showCreateProfileModal() {
+    async showCreateProfileModal() {
       const mainModal = document.getElementById('profileManagerModal');
       if (mainModal) { mainModal.style.display = 'none';}
       const existingModal = document.getElementById('createProfileModalOverlay');
       if (existingModal) {existingModal.remove();}
       const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
-      const predefinedCommunes = window.profileHelper?.getPredefinedCommunes?.() || [];
+      const predefinedCommunes = (await window.profileHelper?.getPredefinedCommunes?.()) || [];
       const allCommunes = [...new Set([...predefinedCommunes, ...existingCommunes])];
       const modalHTML = `
         <div class="create-profile-modal-overlay" id="createProfileModalOverlay">
@@ -833,14 +843,14 @@
             <div class="create-profile-modal-body">
               <div class="form-group">
                 <label for="communeSelect">
-                  Chọn xã: <span class="required">*</span>
+                  Chọn xã/phường: <span class="required">*</span>
                 </label>
                 <select id="communeSelect" class="form-control">
                   <option value="">-- Chọn xã --</option>
                   ${allCommunes.map(commune => `<option value="${commune}">${commune}</option>`).join('')}
-                  <option value="__NEW__">➕ Thêm xã mới...</option>
+                  <option value="__NEW__">➕ Thêm xã/phường mới...</option>
                 </select>
-                <input type="text" id="newCommuneInput" class="form-control" placeholder="Nhập tên xã mới" maxlength="50"/>
+                <input type="text" id="newCommuneInput" class="form-control" placeholder="Nhập tên xã/phường mới" maxlength="50"/>
               </div>
               
               <div class="form-group">
@@ -871,7 +881,7 @@
       const closeBtn = document.getElementById('closeCreateProfileModal');
       const cancelBtn = document.getElementById('cancelCreateProfile');
       const confirmBtn = document.getElementById('confirmCreateProfile');
-      const updatePreview = () => {
+      const updatePreview = async () => {
         let selectedCommune = communeSelect.value;
         if (selectedCommune === '__NEW__') {selectedCommune = newCommuneInput.value.trim();}
         let profileName = profileNameInput.value.trim();
@@ -880,7 +890,7 @@
             if (communeSelect.value === '__NEW__') {
               profileName = 'Hồ sơ 1';
             } else {
-              profileName = window.profileHelper?.getNextProfileNameForCommune?.(selectedCommune) || 'Hồ sơ 1';
+              profileName = (await window.profileHelper?.getNextProfileNameForCommune?.(selectedCommune)) || 'Hồ sơ 1';
             }
           }
           previewText.textContent = `${selectedCommune} - ${profileName}`;
@@ -911,7 +921,11 @@
         }
       };
 
+      let isCreating = false;
+
       const createProfile = async () => {
+        if (isCreating) return;
+        
         let selectedCommune = communeSelect.value;
         if (selectedCommune === '__NEW__') {
           selectedCommune = newCommuneInput.value.trim();
@@ -941,6 +955,12 @@
         }
 
         let profileName = profileNameInput.value.trim();
+        
+        isCreating = true;
+        confirmBtn.disabled = true;
+        const originalText = confirmBtn.textContent;
+        confirmBtn.textContent = '⏳ Đang tạo...';
+        
         try {
           const result = await window.profileManager?.createProfile?.(selectedCommune, profileName || null);
           if (result && result.commune && result.profile) {
@@ -955,6 +975,9 @@
             throw new Error('Không thể tạo hồ sơ - kết quả không hợp lệ');
           }
         } catch (error) {
+          isCreating = false;
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = originalText;
           if (window.notificationManager) {
             window.notificationManager.show(`Lỗi tạo hồ sơ: ${error.message}`, 'error');
           }
@@ -1036,6 +1059,11 @@
     async handleDeleteCommune(commune) {
       const communeProfiles = window.profileManager?.getCommuneProfiles?.(commune) || {};
       const profileCount = Object.keys(communeProfiles).length;
+      
+      // Check if current selected profile belongs to this commune
+      const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+      const isDeletingCurrentProfile = currentProfile && currentProfile.commune === commune;
+      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
           `Bạn có chắc muốn xóa xã "${commune}"?\n\nSẽ xóa ${profileCount} hồ sơ trong xã này. Tất cả dữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
@@ -1046,11 +1074,45 @@
 
       if (!confirmed) return;
       try {
-        const profileNames = Object.keys(communeProfiles);
-        for (const profileName of profileNames) {window.profileManager.deleteProfile(commune, profileName);}
+        // Delete commune from database (CASCADE will delete all profiles)
+        if (window.ipcRenderer) {
+          const result = await window.ipcRenderer.invoke('delete-commune', commune);
+          if (!result.success) {
+            throw new Error(result.error || 'Không thể xóa xã khỏi database');
+          }
+        } else {
+          throw new Error('IPC not available');
+        }
+        
+        // Invalidate and reload cache from database
+        if (window.profileManager) {
+          window.profileManager.invalidateCache();
+          await window.profileManager.ensureCache();
+        }
+        
+        // Clear cached communes in profileHelper
+        if (window.profileHelper && window.profileHelper.clearCache) {
+          window.profileHelper.clearCache();
+        }
+        
+        // If current profile was deleted, auto-select a new one
+        if (isDeletingCurrentProfile && window.profileManager) {
+          const success = window.profileManager.autoSelectLastUsedProfile();
+          if (!success) {
+            // No profiles left, clear selection
+            window.profileManager.selectProfile(null, null);
+          }
+        }
+        
         this.loadProfiles();
         this.renderProfileList();
         updateProfileIndicator();
+        
+        // Refresh the main app to reflect the new selected profile
+        if (isDeletingCurrentProfile) {
+          this.refreshSystemAfterProfileChange();
+        }
+        
         showSuccess(`Đã xóa xã "${commune}" và ${profileCount} hồ sơ`);
       } catch (error) {
         showError(`Lỗi khi xóa xã: ${error.message}`);
