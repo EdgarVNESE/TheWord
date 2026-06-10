@@ -46,6 +46,9 @@ RequestExecutionLevel user
 ; Custom License Key Page
 Page custom LicenseKeyPage LicenseKeyPageLeave
 
+; Custom Data Folder Page
+Page custom DataFolderPage DataFolderPageLeave
+
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -57,12 +60,50 @@ Page custom LicenseKeyPage LicenseKeyPageLeave
 ; Languages
 !insertmacro MUI_LANGUAGE "English"
 
+; Variables
+Var DataFolderDrive
+Var DataFolderDialog
+Var DataFolderLabel
+Var DataFolderDriveList
+
 ; Installer Sections
 Section "MainSection" SEC01
   SetOutPath "$INSTDIR"
   
   ; Add all application files here
   File /r "..\dist\win-unpacked\*.*"
+  
+  ; Construct the full path for data folder
+  StrCpy $0 "$DataFolderDrive"
+  StrCpy $0 "$0Ho So Dia Chinh"
+  
+  ; Create "Ho So Dia Chinh" folder on selected drive
+  CreateDirectory "$0"
+  DetailPrint "Created data folder: $0"
+  
+  ; Create TheWord folder in APPDATA (Roaming) - same as Electron userData
+  CreateDirectory "$APPDATA\TheWord"
+  
+  ; Delete old settings file if exists (to ensure we write new one)
+  Delete "$APPDATA\TheWord\base-folder-settings.json"
+  
+  ; Save the data folder path to app settings
+  ; Replace \ with \\ for JSON
+  Push $0
+  Push "\"
+  Push "\\"
+  Call StrReplace
+  Pop $1
+  
+  ; Write JSON file to APPDATA (Roaming) not LOCALAPPDATA
+  FileOpen $2 "$APPDATA\TheWord\base-folder-settings.json" w
+  FileWrite $2 '{"baseFolder":"$1"}'
+  FileClose $2
+  DetailPrint "Saved base folder settings: $1"
+  DetailPrint "Settings file location: $APPDATA\TheWord\base-folder-settings.json"
+  
+  ; Also save to registry as backup
+  WriteRegStr HKCU "Software\${APP_NAME}" "BaseFolderPath" "$0"
   
   ; Create Start Menu shortcuts
   CreateDirectory "$SMPROGRAMS\${APP_DISPLAY_NAME}"
@@ -74,6 +115,7 @@ Section "MainSection" SEC01
   ; Write registry keys
   WriteRegStr HKCU "Software\${APP_NAME}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\${APP_NAME}" "Version" "${APP_VERSION}"
+  WriteRegStr HKCU "Software\${APP_NAME}" "DataFolder" "$0"
   
   ; Write uninstaller
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -110,9 +152,103 @@ Function RefreshIconCache
   DetailPrint "Icon cache refreshed successfully"
 FunctionEnd
 
+; Function to show data folder selection page
+Function DataFolderPage
+  !insertmacro MUI_HEADER_TEXT "Select the drive to save the file" "Select the drive to create the 'Ho So Dia Chinh' folder."
+  
+  nsDialogs::Create 1018
+  Pop $DataFolderDialog
+  
+  ${If} $DataFolderDialog == error
+    Abort
+  ${EndIf}
+  
+  ; Initialize default drive
+  ${If} $DataFolderDrive == ""
+    StrCpy $DataFolderDrive "D:\"
+  ${EndIf}
+  
+  ; Label
+  ${NSD_CreateLabel} 0 0 100% 24u "Select the drive to create the file storage folder. The folder will be created at: [Drive]\Ho So Dia Chinh"
+  Pop $DataFolderLabel
+  
+  ; Drive selection dropdown
+  ${NSD_CreateDropList} 0 30u 100% 12u ""
+  Pop $DataFolderDriveList
+  
+  ; Populate with available drives
+  ${GetDrives} "HDD" "PopulateDrives"
+  
+  ; Set default selection
+  ${NSD_CB_SelectString} $DataFolderDriveList $DataFolderDrive
+  
+  nsDialogs::Show
+FunctionEnd
+
+; Callback function to populate drives
+Function PopulateDrives
+  ${NSD_CB_AddString} $DataFolderDriveList "$9"
+  Push $0
+FunctionEnd
+
+; Function to validate and save data folder selection
+Function DataFolderPageLeave
+  ${NSD_GetText} $DataFolderDriveList $DataFolderDrive
+  
+  ; Remove trailing backslash if present for consistency
+  StrCpy $0 $DataFolderDrive 1 -1
+  ${If} $0 == "\"
+    StrLen $1 $DataFolderDrive
+    IntOp $1 $1 - 1
+    StrCpy $DataFolderDrive $DataFolderDrive $1
+  ${EndIf}
+  
+  ; Add backslash
+  StrCpy $DataFolderDrive "$DataFolderDrive\"
+  
+  DetailPrint "Selected data folder drive: $DataFolderDrive"
+FunctionEnd
+
 ; Function to create desktop shortcut
 Function CreateDesktopShortcut
   CreateShortcut "$DESKTOP\${APP_DISPLAY_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+FunctionEnd
+
+; String replace function for JSON escaping
+Function StrReplace
+  Exch $R0 ; Replacement string
+  Exch
+  Exch $R1 ; String to find
+  Exch 2
+  Exch $R2 ; Source string
+  Push $R3
+  Push $R4
+  Push $R5
+  StrLen $R4 $R1
+  StrCpy $R3 0
+  loop:
+    StrCpy $R5 $R2 $R4 $R3
+    StrCmp $R5 $R1 found
+    StrCmp $R5 "" done
+    IntOp $R3 $R3 + 1
+    Goto loop
+  found:
+    StrCpy $R5 $R2 $R3
+    IntOp $R3 $R3 + $R4
+    StrCpy $R2 $R2 "" $R3
+    StrCpy $R2 $R5$R0$R2
+    StrLen $R5 $R0
+    IntOp $R3 $R3 + $R5
+    IntOp $R3 $R3 - $R4
+    Goto loop
+  done:
+    StrCpy $R0 $R2
+    Pop $R5
+    Pop $R4
+    Pop $R3
+    Pop $R2
+    Pop $R1
+    Exch $R0
 FunctionEnd
 
 ; Uninstaller Section

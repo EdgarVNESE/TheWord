@@ -247,10 +247,13 @@ function syncPackagedUserDataFiles() {
       console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
       continue;
     }
+    
+    if (fs.existsSync(targetPath)) {
+      continue;
+    }
 
     try {
       fs.copyFileSync(sourcePath, targetPath);
-      console.log(`✅ Synced ${fileName} to user-data`);
     } catch (error) {
       console.error(`❌ Failed to sync ${fileName}:`, error.message);
     }
@@ -285,7 +288,6 @@ function migrateDatabaseIfNeeded() {
     
     for (const oldPath of oldPaths) {
       if (fs.existsSync(oldPath)) {
-        console.log(`📦 Migrating database from: ${oldPath}`);
         const targetDir = path.dirname(correctPath);
         if (!fs.existsSync(targetDir)) { fs.mkdirSync(targetDir, { recursive: true });}
         fs.copyFileSync(oldPath, correctPath);
@@ -293,7 +295,6 @@ function migrateDatabaseIfNeeded() {
         const shmPath = oldPath + '-shm';
         if (fs.existsSync(walPath)) { fs.copyFileSync(walPath, correctPath + '-wal');}
         if (fs.existsSync(shmPath)) { fs.copyFileSync(shmPath, correctPath + '-shm');}
-        console.log(`✅ Database migrated successfully to: ${correctPath}`);
         break;
       }
     }
@@ -506,7 +507,6 @@ function ensureBaseConfig() {
   if (!fs.existsSync(baseConfigPath)) {
     if (fs.existsSync(sourceConfigPath)) {
       fs.copyFileSync(sourceConfigPath, baseConfigPath);
-      console.log('✅ Copied baseConfig.json to user-data directory');
     }
   }
 }
@@ -642,7 +642,6 @@ function ensureLocalStorage() {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'local_storage.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, localStoragePath);
-      console.log('✅ Copied local_storage.json to user-data directory');
     } else {
       fs.writeFileSync(localStoragePath, JSON.stringify({ saved_people: [] }, null, 2), 'utf8');
     }
@@ -658,7 +657,6 @@ function ensureLandPriceStorage() {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, landPricePath);
-      console.log('✅ Copied land_prices.json to user-data directory');
     } else {
       fs.writeFileSync(landPricePath, JSON.stringify([], null, 2), 'utf8');
     }
@@ -674,7 +672,6 @@ function ensureMeasurementPriceStorage() {
     const defaultPath = path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, measurementPricePath);
-      console.log('✅ Copied measurement_prices.json to user-data directory');
     } else {
       fs.writeFileSync(measurementPricePath, JSON.stringify({ areas: [] }, null, 2), 'utf8');
     }
@@ -697,7 +694,6 @@ function ensureAddressStorage() {
   if (!fs.existsSync(addressPath)) {
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, addressPath);
-      console.log('✅ Copied address.json to user-data directory');
     } else {
       fs.writeFileSync(addressPath, JSON.stringify([], null, 2), 'utf8');
     }
@@ -1002,8 +998,22 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(async () => {syncPackagedUserDataFiles(); ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
-  ensureAddressStorage(); ensureBaseConfig(); await cleanupTempFiles(); initializeStorage(); createWindow();
+app.whenReady().then(async () => {
+  syncPackagedUserDataFiles();
+  ensureTemplatesDir();
+  ensureLocalStorage();
+  ensureLandPriceStorage();
+  ensureMeasurementPriceStorage();
+  ensureAddressStorage();
+  ensureBaseConfig();
+  initializeStorage();
+  createWindow();
+  
+  setImmediate(() => {
+    cleanupTempFiles().catch(err => {
+      console.error('Background cleanup error:', err);
+    });
+  });
 });
 
 app.on('before-quit', (event) => {
@@ -1221,16 +1231,49 @@ ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   }
 });
 
-ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options }) => {
+ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName }) => {
   try {
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
     const filePath = path.join(fullFolderPath, fileName);
     if (!fs.existsSync(filePath)) { throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);}
-    const defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+    
+    let defaultPath;
+    let defaultFolder;
+    
+    if (commune && profileName) {
+      const baseFolder = await getOrCreateBaseFolder();
+      if (baseFolder) {
+        const folderName = path.basename(folderPath);
+        const communeFolder = path.join(baseFolder, commune);
+        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const templateSubFolder = path.join(profileSubFolder, folderName);
+        
+        if (!fs.existsSync(communeFolder)) {
+          fs.mkdirSync(communeFolder, { recursive: true });
+        }
+        if (!fs.existsSync(profileSubFolder)) {
+          fs.mkdirSync(profileSubFolder, { recursive: true });
+        }
+        if (!fs.existsSync(templateSubFolder)) {
+          fs.mkdirSync(templateSubFolder, { recursive: true });
+        }
+        
+        defaultFolder = templateSubFolder;
+        defaultPath = path.join(templateSubFolder, fileName);
+      } else {
+        defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+        defaultPath = path.join(defaultFolder, fileName);
+      }
+    } else {
+      defaultFolder = global.lastOutputFolder || app.getPath('downloads');
+      defaultPath = path.join(defaultFolder, fileName);
+    }
+    
     const result = await dialog.showSaveDialog({
       title: 'Lưu văn bản',
-      defaultPath: path.join(defaultFolder, fileName),
+      defaultPath: defaultPath,
       filters: [
         { name: 'Word Documents', extensions: ['docx'] },
         { name: 'All Files', extensions: ['*'] }
@@ -1733,19 +1776,189 @@ ipcMain.handle("storage-export", async (event, storageType) => {
   }
 });
 
-ipcMain.handle("profile-export", async (event, { commune, profileName }) => {
+let baseFolderPath = null;
+
+async function getOrCreateBaseFolder() {
+  if (baseFolderPath && fs.existsSync(baseFolderPath)) {
+    return baseFolderPath;
+  }
+  
+  const settingsPath = path.join(app.getPath('userData'), 'base-folder-settings.json');
+  
+  if (fs.existsSync(settingsPath)) {
+    try {
+      const content = fs.readFileSync(settingsPath, 'utf8');
+      const settings = JSON.parse(content);
+      
+      if (settings.baseFolder && fs.existsSync(settings.baseFolder)) {
+        baseFolderPath = settings.baseFolder;
+        return baseFolderPath;
+      }
+    } catch (error) {
+      console.error('Error loading base folder settings:', error);
+    }
+  }
+  const defaultFolder = 'D:\\Ho So Dia Chinh';
+  if (fs.existsSync('D:\\')) {
+    try {
+      if (!fs.existsSync(defaultFolder)) {
+        fs.mkdirSync(defaultFolder, { recursive: true });
+      }
+      saveBaseFolderSettings(defaultFolder);
+      return defaultFolder;
+    } catch (error) {
+      console.error('Error creating default folder on D:\\', error);
+    }
+  }
+  const fallbackFolder = 'C:\\Ho So Dia Chinh';
+  
+  try {
+    if (!fs.existsSync(fallbackFolder)) {
+      fs.mkdirSync(fallbackFolder, { recursive: true });
+    }
+    saveBaseFolderSettings(fallbackFolder);
+    return fallbackFolder;
+  } catch (error) {
+    console.error('Error creating fallback folder:', error);
+    return null;
+  }
+}
+
+function saveBaseFolderSettings(folder) {
+  const settingsPath = path.join(app.getPath('userData'), 'base-folder-settings.json');
+  fs.writeFileSync(settingsPath, JSON.stringify({ baseFolder: folder }, null, 2));
+  baseFolderPath = folder;
+}
+
+ipcMain.handle("get-base-folder", async () => {
+  try {
+    const settingsPath = path.join(app.getPath('userData'), 'base-folder-settings.json');
+    const folder = await getOrCreateBaseFolder();
+    
+    return { 
+      success: true, 
+      folder,
+      userDataPath: app.getPath('userData'),
+      settingsPath,
+      settingsExists: fs.existsSync(settingsPath)
+    };
+  } catch (error) {
+    console.error('❌ Error in get-base-folder:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("set-base-folder", async (event, folderPath) => {
+  try {
+    if (!folderPath) {
+      return { success: false, error: 'Folder path is required' };
+    }
+
+    if (!fs.existsSync(folderPath)) {
+      fs.mkdirSync(folderPath, { recursive: true });
+    }
+    
+    saveBaseFolderSettings(folderPath);
+    return { success: true, folder: folderPath };
+  } catch (error) {
+    console.error('❌ Error in set-base-folder:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("choose-base-folder", async () => {
+  try {
+    const result = await dialog.showOpenDialog({
+      title: 'Chọn thư mục gốc "Ho So Dia Chinh"',
+      properties: ['openDirectory', 'createDirectory'],
+      buttonLabel: 'Chọn thư mục này'
+    });
+    
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { success: false, error: 'Cancelled' };
+    }
+    
+    const selectedPath = result.filePaths[0];
+    saveBaseFolderSettings(selectedPath);
+    
+    return { success: true, folder: selectedPath };
+  } catch (error) {
+    console.error('❌ Error in choose-base-folder:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false }) => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
 
     try {
-      const { filePath: savePath } = await dialog.showSaveDialog({
-        title: `Xuất hồ sơ ${profileName}`,
-        defaultPath: `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`,
-        filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }]
+      let defaultPath;
+      let defaultDir;
+      
+      if (autoSave && selectedFile) {
+        const baseFolder = await getOrCreateBaseFolder();
+        if (!baseFolder) {
+          return { success: false, error: 'Chưa cấu hình thư mục gốc "Ho So Dia Chinh"' };
+        }
+        
+        const templatesDir = getTemplatesDir();
+        let templateFolder = null;
+        
+        const folders = fs.readdirSync(templatesDir, { withFileTypes: true })
+          .filter(item => item.isDirectory())
+          .map(item => item.name);
+        
+        for (const folder of folders) {
+          const folderPath = path.join(templatesDir, folder);
+          const files = fs.readdirSync(folderPath);
+          if (files.includes(selectedFile)) {
+            templateFolder = folder;
+            break;
+          }
+        }
+        
+        if (!templateFolder) {
+          return { success: false, error: 'Không tìm thấy folder chứa file Word' };
+        }
+        
+        const communeFolder = path.join(baseFolder, commune);
+        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const templateSubFolder = path.join(profileSubFolder, templateFolder);
+        
+        if (!fs.existsSync(communeFolder)) {
+          fs.mkdirSync(communeFolder, { recursive: true });
+        }
+        if (!fs.existsSync(profileSubFolder)) {
+          fs.mkdirSync(profileSubFolder, { recursive: true });
+        }
+        if (!fs.existsSync(templateSubFolder)) {
+          fs.mkdirSync(templateSubFolder, { recursive: true });
+        }
+        
+        const dateStr = new Date().toISOString().split('T')[0];
+        const fileName = `${sanitizedProfileName}_${dateStr}.twdata`;
+        
+        defaultDir = templateSubFolder;
+        defaultPath = path.join(templateSubFolder, fileName);
+      } else {
+        defaultPath = `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`;
+      }
+      
+      const result = await dialog.showSaveDialog({
+        title: `Lưu hồ sơ ${profileName}`,
+        defaultPath: defaultPath,
+        filters: [{ name: 'Encrypted Data', extensions: ['twdata'] }],
+        properties: defaultDir ? [] : undefined
       });
-
-      if (!savePath) {return { success: false, error: 'Cancelled' };}
+      
+      if (result.canceled || !result.filePath) {
+        return { success: false, error: 'Cancelled' };
+      }
+      
+      const savePath = result.filePath;
 
       const metadata = {
         exportedAt: Date.now(),
@@ -2029,7 +2242,6 @@ ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
       return { success: false, error: 'Folder name is required' };
     }
     
-    // Get all word files in this folder
     const templatesDir = getTemplatesDir();
     const folderPath = path.join(templatesDir, folderName);
     
@@ -2037,14 +2249,12 @@ ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
       return { success: true, profiles: [] };
     }
     
-    const files = fs.readdirSync(folderPath)
-      .filter(file => file.endsWith('.docx') && !file.startsWith('~$'));
+    const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx') && !file.startsWith('~$'));
     
     if (files.length === 0) {
       return { success: true, profiles: [] };
     }
     
-    // Query database for profiles that used these word files
     const db = storageAdapter.db.db;
     const placeholders = files.map(() => '?').join(',');
     const query = `
