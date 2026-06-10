@@ -676,10 +676,11 @@
         const results = findSimilarByLandField(value, 'S');
         showSuggestionIcon(inputElement, results);
       }
-    }, 1000);
+    }, 3000);
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;
-      if (value.trim().length >= 1) {
+      const minLength = isNameField || isNamePGField ? 3 : 1;
+      if (value.trim().length >= minLength) {
         debouncedSearch(value);
       } else {
         removeSuggestionIcon(inputElement);
