@@ -783,18 +783,17 @@ class MainApp {
 
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
-        profileName: currentProfile.profile
+        profileName: currentProfile.profile,
+        selectedFile: this.selectedFile,
+        autoSave: true
       });
 
       if (result.success) {
-        // Track Word file usage - similar to export logic
         if (this.selectedFile && window.profileManager && window.profileManager.trackWordFileUsage) {
           try {
             const profileId = window.profileManager.getSelectedProfileId();
             if (profileId && profileId.commune && profileId.profile) {
               const profileData = window.profileManager.getProfileData(profileId.commune, profileId.profile) || {};
-              
-              // Build group mappings
               const groupMappings = {};
               const renderParams = window.stateManager?.getRenderParams?.();
               const config = renderParams?.config;
@@ -808,7 +807,6 @@ class MainApp {
                 if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
                   matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
                 } else {
-                  // Find matching saved group by timestamp
                   const candidates = [];
                   for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                     const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
@@ -845,7 +843,6 @@ class MainApp {
             }
           } catch (trackError) {
             console.error('❌ Error tracking Word file usage:', trackError);
-            // Don't fail the save operation if tracking fails
           }
         }
         
