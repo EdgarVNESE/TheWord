@@ -248,6 +248,17 @@ class StorageAdapter {
         }
     }
 
+    async deleteCommune(communeName) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            const result = this.db.deleteCommune(communeName);
+            return result;
+        } catch (error) {
+            console.error('❌ Error deleting commune:', error);
+            throw error;
+        }
+    }
+
     async getCommuneProfiles(communeName) {
         try {
             if (!this.db) { throw new Error('Database not initialized');}

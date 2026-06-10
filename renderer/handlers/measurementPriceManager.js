@@ -9,6 +9,7 @@
         title: '📏 Quản lý giá đo đạc'
       });
       this.priceData = null;
+      this.dataLoaded = false;
       this.addressData = [];
       this.selectedMainProvince = '';
       this.highlightedAreaName = '';
@@ -575,9 +576,11 @@
       try {
         this.priceData = await window.ipcRenderer.invoke('measurement-price-read');
         this.normalizePriceData();
+        this.dataLoaded = true;
       } catch (error) {
         console.error('Failed to load measurement price data:', error);
         this.priceData = { priceRanges: [], provinces: [] };
+        this.dataLoaded = true;
       }
     }
 

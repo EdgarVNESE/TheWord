@@ -64,7 +64,7 @@
       "!**/terminals/**",
       "!format-all-configs.js",
       "!format-config.js",
-      "!build-installer.js",
+      "!caidat.js",
       "!.gitignore",
       "!license/**/*",
       "!generate-test-profiles.js",

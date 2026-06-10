@@ -204,7 +204,7 @@ function setupNameInput(el) {
   if (updateNameT) el.addEventListener('blur', (e) => updateNameT(e.target.value.trim()));
 }
 
-function setupDiaChiInput(el) { setupUppercaseInput(el); }
+function setupDiaChiInput(el) {}
 
 function setupEditableSelectInput(textarea) {
   const wrapper = textarea.closest('.editable-select-wrapper');
@@ -352,6 +352,8 @@ function setupEditableSelectInput(textarea) {
 
   const onKeydown = (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
+    const isDropdownVisible = dropdown.style.display === 'block';
+    
     if (e.key === 'Tab') {
       e.preventDefault();
       hideDropdown(true);
@@ -366,12 +368,16 @@ function setupEditableSelectInput(textarea) {
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
-      updateSelection(items);
+      if (isDropdownVisible && items.length > 0) {
+        selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+        updateSelection(items);
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      selectedIndex = Math.max(selectedIndex - 1, -1);
-      updateSelection(items);
+      if (isDropdownVisible && items.length > 0) {
+        selectedIndex = Math.max(selectedIndex - 1, -1);
+        updateSelection(items);
+      }
     } else if (e.key === 'Enter' && selectedIndex >= 0) {
       e.preventDefault();
       items[selectedIndex]?.click();
@@ -1483,16 +1489,17 @@ function setupTabNavigation() {
         const isAddressGroupInput = Boolean(input.closest('.address-group'));
         const isComposite = isCompositeControl(input);
         if (isComposite && !isAddressGroupInput) return;
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+        
+        if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
           const target = e.target;
           const hasSelectionApi = typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number';
           const isTextInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
           const isSelect = target.tagName === 'SELECT';
           if (isSelect) {
-            if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            if (e.key === 'ArrowRight') {
               e.preventDefault();
               if (!focusByOffset(input, 1)) moveToNextSection(section);
-            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            } else if (e.key === 'ArrowLeft') {
               e.preventDefault();
               if (!focusByOffset(input, -1)) focusByOffset(input, -1);
             }
@@ -1505,19 +1512,19 @@ function setupTabNavigation() {
             if ((e.key === 'ArrowLeft' && !isAtStart) || (e.key === 'ArrowRight' && !isAtEnd)) {
               return;
             }
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            if (e.key === 'ArrowLeft') {
               e.preventDefault();
               if (!focusByOffset(input, -1)) focusByOffset(input, -1);
               return;
             }
-            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            if (e.key === 'ArrowRight') {
               e.preventDefault();
               if (!focusByOffset(input, 1)) moveToNextSection(section);
               return;
             }
-          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
-            if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            if (e.key === 'ArrowLeft') {
               if (!focusByOffset(input, -1)) focusByOffset(input, -1);
             } else {
               if (!focusByOffset(input, 1)) moveToNextSection(section);
@@ -3071,6 +3078,7 @@ function setupMeasurementPriceAutoUpdate() {
     const nextGTTT = formatNumber(gtttValue);
     const shouldUpdate = prevThue !== nextThue || prevGTTT !== nextGTTT;
     if (!shouldUpdate) return;
+    
     measurementPriceState.lastThueBySuffix[suffix] = nextThue;
     measurementPriceState.lastGTTTBySuffix[suffix] = nextGTTT;
 
@@ -3082,7 +3090,21 @@ function setupMeasurementPriceAutoUpdate() {
   };
 
   const updateMeasurementPrices = (suffix = '') => {
-    if (!window.measurementPriceManager?.priceData) return;
+    if (!window.measurementPriceManager) {
+      return;
+    }
+    
+    if (!window.measurementPriceManager.priceData) {
+      if (!window.measurementPriceManager.dataLoaded) {
+        window.measurementPriceManager.loadPriceData().then(() => {
+          updateMeasurementPrices(suffix);
+        }).catch(err => {
+          console.error('Failed to load measurement price data:', err);
+        });
+      }
+      return;
+    }
+    
     const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
     const addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) || document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     if (!addressGroup) return;
