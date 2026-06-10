@@ -3071,6 +3071,7 @@ function setupMeasurementPriceAutoUpdate() {
     const nextGTTT = formatNumber(gtttValue);
     const shouldUpdate = prevThue !== nextThue || prevGTTT !== nextGTTT;
     if (!shouldUpdate) return;
+    
     measurementPriceState.lastThueBySuffix[suffix] = nextThue;
     measurementPriceState.lastGTTTBySuffix[suffix] = nextGTTT;
 
@@ -3082,7 +3083,21 @@ function setupMeasurementPriceAutoUpdate() {
   };
 
   const updateMeasurementPrices = (suffix = '') => {
-    if (!window.measurementPriceManager?.priceData) return;
+    if (!window.measurementPriceManager) {
+      return;
+    }
+    
+    if (!window.measurementPriceManager.priceData) {
+      if (!window.measurementPriceManager.dataLoaded) {
+        window.measurementPriceManager.loadPriceData().then(() => {
+          updateMeasurementPrices(suffix);
+        }).catch(err => {
+          console.error('Failed to load measurement price data:', err);
+        });
+      }
+      return;
+    }
+    
     const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
     const addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) || document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     if (!addressGroup) return;
