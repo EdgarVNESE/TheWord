@@ -1059,11 +1059,8 @@
     async handleDeleteCommune(commune) {
       const communeProfiles = window.profileManager?.getCommuneProfiles?.(commune) || {};
       const profileCount = Object.keys(communeProfiles).length;
-      
-      // Check if current selected profile belongs to this commune
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       const isDeletingCurrentProfile = currentProfile && currentProfile.commune === commune;
-      
       const confirmed = await new Promise((resolve) => {
         showConfirm(
           `Bạn có chắc muốn xóa xã "${commune}"?\n\nSẽ xóa ${profileCount} hồ sơ trong xã này. Tất cả dữ liệu sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
@@ -1074,7 +1071,6 @@
 
       if (!confirmed) return;
       try {
-        // Delete commune from database (CASCADE will delete all profiles)
         if (window.ipcRenderer) {
           const result = await window.ipcRenderer.invoke('delete-commune', commune);
           if (!result.success) {
@@ -1084,22 +1080,18 @@
           throw new Error('IPC not available');
         }
         
-        // Invalidate and reload cache from database
         if (window.profileManager) {
           window.profileManager.invalidateCache();
           await window.profileManager.ensureCache();
         }
         
-        // Clear cached communes in profileHelper
         if (window.profileHelper && window.profileHelper.clearCache) {
           window.profileHelper.clearCache();
         }
         
-        // If current profile was deleted, auto-select a new one
         if (isDeletingCurrentProfile && window.profileManager) {
           const success = window.profileManager.autoSelectLastUsedProfile();
           if (!success) {
-            // No profiles left, clear selection
             window.profileManager.selectProfile(null, null);
           }
         }
@@ -1108,7 +1100,6 @@
         this.renderProfileList();
         updateProfileIndicator();
         
-        // Refresh the main app to reflect the new selected profile
         if (isDeletingCurrentProfile) {
           this.refreshSystemAfterProfileChange();
         }
