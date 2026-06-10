@@ -247,6 +247,10 @@ function syncPackagedUserDataFiles() {
       console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
       continue;
     }
+    
+    if (fs.existsSync(targetPath)) {
+      continue;
+    }
 
     try {
       fs.copyFileSync(sourcePath, targetPath);
@@ -994,8 +998,22 @@ ipcMain.handle("save-excel-file", async (event, filePath, bufferArray) => {
   }
 });
 
-app.whenReady().then(async () => {syncPackagedUserDataFiles(); ensureTemplatesDir(); ensureLocalStorage(); ensureLandPriceStorage(); ensureMeasurementPriceStorage();
-  ensureAddressStorage(); ensureBaseConfig(); await cleanupTempFiles(); initializeStorage(); createWindow();
+app.whenReady().then(async () => {
+  syncPackagedUserDataFiles();
+  ensureTemplatesDir();
+  ensureLocalStorage();
+  ensureLandPriceStorage();
+  ensureMeasurementPriceStorage();
+  ensureAddressStorage();
+  ensureBaseConfig();
+  initializeStorage();
+  createWindow();
+  
+  setImmediate(() => {
+    cleanupTempFiles().catch(err => {
+      console.error('Background cleanup error:', err);
+    });
+  });
 });
 
 app.on('before-quit', (event) => {

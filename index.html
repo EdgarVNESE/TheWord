@@ -271,14 +271,16 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
-            await new Promise((resolve) => {
+            const storageTimeout = new Promise(resolve => setTimeout(resolve, 1000));
+            const storageReady = new Promise(resolve => {
                 if (window.fileStorage?.session?.initialized) {
                     resolve();
                 } else {
                     window.addEventListener('storage-ready', resolve, { once: true });
-                    setTimeout(resolve, 5000);
                 }
             });
+            
+            await Promise.race([storageReady, storageTimeout]);
             
             if (window.loadBaseConfig) { await window.loadBaseConfig();}
             if (window.updateProfileIndicator) { window.updateProfileIndicator();}
@@ -308,19 +310,23 @@
                 });
             }
             
-            if (window.landPriceManager) { await window.landPriceManager.init();}
             const landPriceBtn = document.getElementById('landPriceBtn');
             if (landPriceBtn) {
                 landPriceBtn.addEventListener('click', () => {
+                    if (!window.landPriceManager?.initialized) {
+                        window.landPriceManager?.init();
+                    }
                     if (window.landPriceUI) {window.landPriceUI.open();}
                 });
             }
             
-            if (window.measurementPriceManager) { await window.measurementPriceManager.loadPriceData();}
             const measurementPriceBtn = document.getElementById('measurementPriceBtn');
             if (measurementPriceBtn) {
                 measurementPriceBtn.addEventListener('click', async () => {
                     if (window.measurementPriceManager) {
+                        if (!window.measurementPriceManager.dataLoaded) {
+                            await window.measurementPriceManager.loadPriceData();
+                        }
                         await window.measurementPriceManager.init();
                     } else {
                         console.error('measurementPriceManager not found');
