@@ -270,7 +270,7 @@
       if (subgroupDiv) {
         const mapping = {
           'name': 'Name', 'gender': 'GT', 'dob': 'Date',
-          'cccd': 'CCCD', 'issuePlace': 'Noi_cap', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt'
+          'cccd': 'CCCD', 'issuePlace': 'Noi_cap', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt_m'
         };
 
         Object.keys(ocrData).forEach(key => {
@@ -329,7 +329,7 @@
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['GT'],
-      'address': ['Noi_tt', 'Dia_Chi'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
+      'address': ['Noi_tt_m'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
     };
 
     Object.keys(ocrData).forEach(key => {

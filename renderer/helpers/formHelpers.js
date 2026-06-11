@@ -72,6 +72,19 @@ function clearSubgroupFields(subgroupId) {
     const buttons = buttonContainer.querySelectorAll('.person-btn');
     buttons.forEach(btn => btn.classList.remove('active'));
   });
+  resetSubgroupInteractionState(subgroupContainer);
+}
+
+function resetSubgroupInteractionState(subgroupContainer) {
+  if (!subgroupContainer) return;
+  subgroupContainer.querySelectorAll('[data-manual-filled]').forEach(el => {
+    el.removeAttribute('data-manual-filled');
+  });
+  subgroupContainer.querySelectorAll('.editable-select-input').forEach(el => {
+    delete el._suppressNextDropdownOpen;
+    const dropdown = el.closest('.editable-select-wrapper')?.querySelector('.editable-select-dropdown');
+    if (dropdown) dropdown.style.display = 'none';
+  });
 }
 
 function attachHandlers(elements, handlerFactory) {
@@ -212,7 +225,7 @@ function refreshDropdownsAfterReuseMutation() {
 
 if (typeof window !== 'undefined') {
   window.FormHelpers = {processGTField, attachClickHandler, confirmAction, shouldSkipField,
-    clearFieldValue, clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue,
+    clearFieldValue, clearSubgroupFields, resetSubgroupInteractionState, attachHandlers, getFieldValue, setFieldValue,
     refreshAllReuseDropdowns, refreshDropdownsAfterReuseMutation, invalidateReuseDropdownCache, SKIP_FIELD_TYPES
   };
 }
@@ -220,6 +233,6 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     processGTField, attachClickHandler, confirmAction, shouldSkipField, clearFieldValue,
-    clearSubgroupFields, attachHandlers, getFieldValue, setFieldValue, refreshAllReuseDropdowns, refreshDropdownsAfterReuseMutation, invalidateReuseDropdownCache, SKIP_FIELD_TYPES
+    clearSubgroupFields, resetSubgroupInteractionState, attachHandlers, getFieldValue, setFieldValue, refreshAllReuseDropdowns, refreshDropdownsAfterReuseMutation, invalidateReuseDropdownCache, SKIP_FIELD_TYPES
   };
 }

@@ -17332,11 +17332,30 @@ body:has(.create-profile-modal-overlay) .reuse-dropdown-menu {
   font-weight: 600;
 }
 
+.create-profile-confirm-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: 14px;
+  color: #64748b;
+  cursor: pointer;
+  user-select: none;
+}
+
+.create-profile-confirm-skip input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #667eea;
+}
+
 .create-profile-confirm-footer {
   padding: 20px 24px;
   background: #f8fafc;
   border-top: 1px solid #e2e8f0;
   display: flex;
+  align-items: center;
   gap: 12px;
   justify-content: flex-end;
 }
@@ -17385,6 +17404,10 @@ body.dark-mode .create-profile-confirm-modal {
 
 body.dark-mode .create-profile-confirm-header {
   background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+}
+
+body.dark-mode .create-profile-confirm-skip {
+  color: #94a3b8;
 }
 
 body.dark-mode .create-profile-confirm-body p {

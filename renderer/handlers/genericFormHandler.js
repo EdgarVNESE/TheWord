@@ -1109,6 +1109,10 @@ function setupReuseDataListeners() {
             subgroupContainer.querySelectorAll('.person-buttons').forEach(buttonContainer => {
               buttonContainer.querySelectorAll('.person-btn').forEach(btn => btn.classList.remove('active'));
             });
+            if (window.FormHelpers?.resetSubgroupInteractionState) {
+              window.FormHelpers.resetSubgroupInteractionState(subgroupContainer);
+            }
+            setupLandTypeSync();
           }
           if (window.stateManager?.state) {
             window.stateManager.state.reusedGroups.delete(targetSubgroup);

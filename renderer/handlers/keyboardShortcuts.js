@@ -153,7 +153,7 @@
           const { value, fieldName } = groupFields[key];
           if (genderFields.includes(fieldName) && defaultValues[fieldName] && defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
           if (fieldName === 'Ngay_Full') {
-            const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
+            const diaChi = formData.Ten_xa ? formData.Ten_xa.trim() : '';
             const ngay = formData.Ngay_Xnhan ? formData.Ngay_Xnhan.trim() : '';
             if (!diaChi && !ngay) {return;}
           }

@@ -9,6 +9,7 @@ class MainApp {
     this.isLoading = false;
     this.lastExportedPath = null;
     this.sessionRestoreChecked = false;
+    this.suppressCreateProfileDialog = false;
   }
 
   async init() {
@@ -337,6 +338,12 @@ class MainApp {
 
     const footer = document.createElement('div');
     footer.className = 'create-profile-confirm-footer';
+    const skipLabel = document.createElement('label');
+    skipLabel.className = 'create-profile-confirm-skip';
+    const skipCheckbox = document.createElement('input');
+    skipCheckbox.type = 'checkbox';
+    skipCheckbox.id = 'skipCreateProfileConfirm';
+    skipLabel.append(skipCheckbox, document.createTextNode(' Không hiển thị lại'));
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'btn btn-secondary';
     cancelBtn.id = 'cancelCreateProfileConfirm';
@@ -345,18 +352,24 @@ class MainApp {
     confirmBtn.className = 'btn btn-primary';
     confirmBtn.id = 'confirmCreateProfileConfirm';
     confirmBtn.textContent = 'Có';
-    footer.append(cancelBtn, confirmBtn);
+    footer.append(skipLabel, cancelBtn, confirmBtn);
 
     modal.append(header, body, footer);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
     this.pendingFileName = fileName;
+    const applySkipPreference = () => {
+      if (skipCheckbox.checked) {
+        this.suppressCreateProfileDialog = true;
+      }
+    };
     const closeModal = () => {
       overlay.remove();
       this.pendingFileName = null;
     };
 
     cancelBtn.addEventListener('click', () => {
+      applySkipPreference();
       closeModal();
       if (hasProfile) {
         this.selectFile(fileName);
@@ -364,6 +377,7 @@ class MainApp {
     });
 
     confirmBtn.addEventListener('click', () => {
+      applySkipPreference();
       closeModal();
       if (window.managementPage) {
         window.managementPage.openProfileManagement();
@@ -372,12 +386,14 @@ class MainApp {
 
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
+        applySkipPreference();
         closeModal();
       }
     });
 
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
+        applySkipPreference();
         closeModal();
         document.removeEventListener('keydown', handleEsc);
       }
@@ -605,7 +621,7 @@ class MainApp {
       if (window.ipcRenderer) {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
-          if (!placeholders.includes('Dia_Chi')) {placeholders.push('Dia_Chi');}
+          if (!placeholders.includes('Ten_xa')) {placeholders.push('Ten_xa');}
           if (!placeholders.includes('Ngay_Xnhan')) {placeholders.push('Ngay_Xnhan');}
         }
         return placeholders;
@@ -750,7 +766,7 @@ class MainApp {
             const { value, fieldName } = groupFields[key];
             if (genderFields.includes(fieldName) && defaultValues[fieldName] && defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
             if (fieldName === 'Ngay_Full') {
-              const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
+              const diaChi = formData.Ten_xa ? formData.Ten_xa.trim() : '';
               const ngay = formData.Ngay ? formData.Ngay.trim() : '';
               if (!diaChi && !ngay) {return;}
             }
@@ -1023,7 +1039,11 @@ class MainApp {
           return;
         }
         const fileName = item.dataset.fileName;
-        this.showCreateProfileDialog(fileName);
+        if (this.suppressCreateProfileDialog) {
+          this.selectFile(fileName);
+        } else {
+          this.showCreateProfileDialog(fileName);
+        }
       });
     });
   }
