@@ -12,7 +12,7 @@
       }
       const expandedPlaceholders = [...placeholders];
       if (placeholders.includes('Ngay_Full')) {
-        if (!expandedPlaceholders.includes('Dia_Chi')) {expandedPlaceholders.push('Dia_Chi');}
+        if (!expandedPlaceholders.includes('Ten_xa')) {expandedPlaceholders.push('Ten_xa');}
         if (!expandedPlaceholders.includes('Ngay_Xnhan')) {expandedPlaceholders.push('Ngay_Xnhan');}
       }
       const patterns = this.identifyPatterns(expandedPlaceholders);

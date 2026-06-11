@@ -411,7 +411,7 @@ class PreviewHandler {
   createSessionFormData(formData) {
     const sessionData = { ...formData };
     if (sessionData.Ngay_Full) {
-      const diaChi = sessionData.Dia_Chi ? sessionData.Dia_Chi.trim() : '';
+      const diaChi = sessionData.Ten_xa ? sessionData.Ten_xa.trim() : '';
       const ngay = sessionData.Ngay_Xnhan ? sessionData.Ngay_Xnhan.trim() : '';
       if (!diaChi && !ngay) {delete sessionData.Ngay_Full;}
     }

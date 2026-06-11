@@ -434,14 +434,14 @@ function getLoaiDatFieldNames(suffix) {
 function processDiaChiNgayFields(dataObj, phMapping = {}) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
-    const diaChiMatch = key.match(/^Dia_Chi(\d+)$/);
+    const diaChiMatch = key.match(/^Ten_xa(\d+)$/);
     if (diaChiMatch) suffixes.add(diaChiMatch[1]);
     const ngayMatch = key.match(/^Ngay_Xnhan(\d+)$/);
     if (ngayMatch) suffixes.add(ngayMatch[1]);
   });
   
   suffixes.forEach(suffix => {
-    const diaChiKey = suffix ? `Dia_Chi${suffix}` : 'Dia_Chi';
+    const diaChiKey = suffix ? `Ten_xa${suffix}` : 'Ten_xa';
     const ngayKey = suffix ? `Ngay_Xnhan${suffix}` : 'Ngay_Xnhan';
     const ngayFullKey = suffix ? `Ngay_Full${suffix}` : 'Ngay_Full';
     const diaChi = dataObj[diaChiKey] ? dataObj[diaChiKey].trim() : '';
@@ -1253,6 +1253,8 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
       const tenTMatch = ph.match(/^TenT(\d+)$/);
+      const tenXaMatch = ph.match(/^Ten_xa(\d*)$/);
+      const tenXaUpperMatch = ph.match(/^TEN_XA(\d*)$/);
       if (nameTMatch) {
         const baseValue = data[`Name${nameTMatch[1]}`] || fullData[`Name${nameTMatch[1]}`] || '';
         if (baseValue && baseValue.trim()) {
@@ -1264,6 +1266,22 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const baseValue = data[`Name${tenTMatch[1]}`] || fullData[`Name${tenTMatch[1]}`] || '';
         if (baseValue && baseValue.trim()) {
           fullData[ph] = toTitleCase(baseValue);
+        } else {
+          delete fullData[ph];
+        }
+      } else if (tenXaMatch) {
+        const suffix = tenXaMatch[1] || '';
+        const baseValue = data[`Ten_xa${suffix}`] || fullData[`Ten_xa${suffix}`] || '';
+        if (baseValue && baseValue.trim()) {
+          fullData[ph] = toTitleCase(baseValue.trim());
+        } else {
+          delete fullData[ph];
+        }
+      } else if (tenXaUpperMatch) {
+        const suffix = tenXaUpperMatch[1] || '';
+        const baseValue = data[`Ten_xa${suffix}`] || fullData[`Ten_xa${suffix}`] || '';
+        if (baseValue && baseValue.trim()) {
+          fullData[ph] = baseValue.trim().toUpperCase();
         } else {
           delete fullData[ph];
         }

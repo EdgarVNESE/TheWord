@@ -1946,7 +1946,7 @@ function reSetupAllInputs() {
     setupNameInput(input);
   });
   
-  document.querySelectorAll('input[data-ph="Dia_Chi"]').forEach(input => {setupDiaChiInput(input);});
+  document.querySelectorAll('input[data-ph="Ten_xa"]').forEach(input => {setupDiaChiInput(input);});
   document.querySelectorAll('input[data-ph^="Money"]').forEach(input => {
     const ph = input.getAttribute('data-ph');
     if (ph?.match(/^Money\d*$/)) setupMoneyInput(input);

@@ -605,7 +605,7 @@ class MainApp {
       if (window.ipcRenderer) {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
-          if (!placeholders.includes('Dia_Chi')) {placeholders.push('Dia_Chi');}
+          if (!placeholders.includes('Ten_xa')) {placeholders.push('Ten_xa');}
           if (!placeholders.includes('Ngay_Xnhan')) {placeholders.push('Ngay_Xnhan');}
         }
         return placeholders;
@@ -750,7 +750,7 @@ class MainApp {
             const { value, fieldName } = groupFields[key];
             if (genderFields.includes(fieldName) && defaultValues[fieldName] && defaultValues[fieldName].includes(value)) {if (!hasNonGTInGroup) {return; }}
             if (fieldName === 'Ngay_Full') {
-              const diaChi = formData.Dia_Chi ? formData.Dia_Chi.trim() : '';
+              const diaChi = formData.Ten_xa ? formData.Ten_xa.trim() : '';
               const ngay = formData.Ngay ? formData.Ngay.trim() : '';
               if (!diaChi && !ngay) {return;}
             }

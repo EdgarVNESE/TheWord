@@ -5,11 +5,12 @@
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["LAND","ASSET","CTI","TTCSD"],
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO","INFO2"],
         "ASSET": ["ASSET","ASSET2"],
         "CTI": ["CONTRACT","CONTRACT2"],
+        "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"]
       }
     },

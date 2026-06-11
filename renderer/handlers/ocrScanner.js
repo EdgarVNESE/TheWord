@@ -329,7 +329,7 @@
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['GT'],
-      'address': ['Noi_tt', 'Dia_Chi'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
+      'address': ['Noi_tt', 'Ten_xa'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
     };
 
     Object.keys(ocrData).forEach(key => {
