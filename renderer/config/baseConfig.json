@@ -227,7 +227,7 @@
       "description": "Thông tin cơ quan QLNN",
       "applicableTo": ["PAGE"],
       "fields": [
-        {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"select-or-textarea","dotPlaceholder":"...........................................................................................................","options":["Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk","UBND phường Tây Hồ, TP. Hà Nội"]},
+        {"name":"Kinh_Gui","order":1,"label":"Kính gửi","type":"select-or-textarea","dotPlaceholder":"...........................................................................................................","options":["Ủy ban nhân dân xã Ea Knốp","Ủy ban nhân dân xã Ea Ea Kar","Ủy ban nhân dân xã Ea Ea Păl","Ủy ban nhân dân xã Ea Ea Ô","Ủy ban nhân dân xã Cư Yang","Chi nhánh Văn phòng Đăng ký đất đai huyện Ea Kar","Văn phòng đăng ký đất đai tỉnh Đắk Lắk","Chi nhánh khu vực Ea Kar - Văn phòng Đăng ký đất đai tính Đắk Lắk","Ủy ban nhân dân huyện Ea Kar, tỉnh Đắk Lắk"]},
         {"name":"Ten_xa","order":2,"label":"Địa chỉ","type":"text","placeholder":"VD: Ea Kar","dotPlaceholder":"...............","aliases":"TEN_XA"},
         {"name":"Ten_thon","label":"Tên thôn","type":"select-or-textarea","order":2,"required":false,"options":["thôn Đoàn kết 2"]},
         {"name":"Ngay_Xnhan","order":3,"label":"Ngày xác nhận","type":"date_vn_legal"},
