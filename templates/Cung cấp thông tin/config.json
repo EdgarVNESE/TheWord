@@ -62,6 +62,19 @@
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1"]
       }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac-cd-cn",
+      "filename": "Cung cap TT va Do dac-CD-CN.docx",
+      "name": "Cung cap TT va Do dac-CD-CN",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }
