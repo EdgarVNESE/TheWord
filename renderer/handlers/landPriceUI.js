@@ -1306,21 +1306,9 @@ class LandPriceUI {
             );
             
             if (existingItem) {
-              console.log('🔄 Cập nhật:', {
-                id: existingItem.id,
-                stt: item.stt,
-                subUnit: item.subUnit,
-                oldVT1: existingItem.vt1,
-                newVT1: item.vt1
-              });
               await window.landPriceManager.updateLandPrice(existingItem.id, item);
               updatedCount++;
             } else {
-              console.log('➕ Thêm mới:', {
-                stt: item.stt,
-                subUnit: item.subUnit,
-                commune: item.commune
-              });
               await window.landPriceManager.addLandPrice(item);
               addedCount++;
             }

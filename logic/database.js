@@ -330,10 +330,7 @@ class TheWordDatabase {
         let cascadeDeleted = 0;
         derivedGroups.forEach(derived => {
             const result = deleteStmt.run(derived.id);
-            if (result.changes > 0) {
-                cascadeDeleted++;
-                console.log(`✅ Cascade deleted: ${derived.commune_name}/${derived.profile_name}/${derived.group_key}`);
-            }
+            if (result.changes > 0) { cascadeDeleted++;}
         });
 
         const stmt = this.db.prepare(`
@@ -343,9 +340,6 @@ class TheWordDatabase {
         const result = stmt.run(profile.id, groupKey);
         if (result.changes > 0) {
             this.updateProfileLastUsed(profile.id);
-            if (cascadeDeleted > 0) {
-                console.log(`✅ Cascade deleted ${cascadeDeleted} derived data group(s)`);
-            }
             return { success: true, cascadeDeleted };
         }
         console.warn(`⚠️ Data group not found: ${groupKey}`);

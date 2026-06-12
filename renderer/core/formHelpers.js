@@ -29,6 +29,7 @@ const preciseCalc = {
   divide: (a, b) => b === 0 ? 0 : (Math.round(a * preciseCalc.multiplier) / Math.round(b * preciseCalc.multiplier)),
   sum: (numbers) => numbers.reduce((acc, n) => preciseCalc.add(acc, n), 0)
 };
+
 function cleanDecimalValue(value) {
   if (!value) return '';
   let cleaned = value.replace(/[^\d.,]/g, '').replace(/,/g, '.');
@@ -199,7 +200,6 @@ function setupNameInput(el) {
     const field = document.querySelector(`[data-ph="NameT${nameMatch[1]}"]`);
     if (field) field.value = val && window.toTitleCase ? window.toTitleCase(val) : '';
   } : null;
-  
   setupUppercaseInput(el, updateNameT ? (v) => updateNameT(v.trim()) : null);
   if (updateNameT) el.addEventListener('blur', (e) => updateNameT(e.target.value.trim()));
 }
@@ -213,10 +213,7 @@ function setupEditableSelectInput(textarea) {
   if (!dropdown) return;
   const fieldName = textarea.getAttribute('data-field-name') || textarea.getAttribute('data-ph');
   if (!fieldName) return;
-
-  if (textarea._editableSelectCleanup) {
-    textarea._editableSelectCleanup();
-  }
+  if (textarea._editableSelectCleanup) { textarea._editableSelectCleanup();}
 
   const cleanupBag = createCleanupBag();
   const getCurrentOptions = () => JSON.parse(textarea.getAttribute('data-options') || '[]');
@@ -236,9 +233,7 @@ function setupEditableSelectInput(textarea) {
   let options = getCurrentOptions();
   let selectedIndex = -1;
   let searchDebounce = null;
-
   const isDarkTheme = () => document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
-
   const hideDropdown = (suppressReopen = false) => {
     dropdown.style.display = 'none';
     selectedIndex = -1;

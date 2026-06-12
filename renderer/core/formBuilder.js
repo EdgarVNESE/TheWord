@@ -24,6 +24,7 @@
         </div>
       `;
     }
+    
     static buildPersonFormFields(mode = 'add', personData = {}) {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = personData || {};
@@ -33,7 +34,6 @@
       }
       const personalInfoFields = window.baseConfig.fieldSchemas.PersonalInfo.fields;
       const allowedFields = ['GT', 'Name', 'Date', 'CCCD', 'Noi_cap', 'Ngay_cap', 'SDT', 'Noi_tt_m', 'Cong_tac'];
-      
       const fields = personalInfoFields
         .filter(fieldDef => allowedFields.includes(fieldDef.name))
         .map(fieldDef => {
@@ -50,6 +50,7 @@
         });
       return fields.map(field => this.buildField(field)).join('');
     }
+
     static buildPersonForm(mode = 'add', personData = {}, personId = null) {
       const title = mode === 'edit' ? `✏️ Sửa ${personId} - ${personData.Name || ''}` : '➕ Thêm PERSON mới';
       return `
@@ -66,6 +67,7 @@
         </div>
       `;
     }
+
     static collectPersonFormData(mode = 'add') {
       const prefix = mode === 'edit' ? 'edit' : 'add';
       const data = {};
@@ -85,6 +87,7 @@
         });
       return data;
     }
+
     static showFormError(message) {
       const errorDiv = document.getElementById('personFormError');
       if (errorDiv) {
@@ -118,6 +121,7 @@
       }
     }
   }
+
   if (typeof window !== 'undefined') {window.FormBuilder = FormBuilder;}
   if (typeof module !== 'undefined' && module.exports) {module.exports = { FormBuilder };}
 })();

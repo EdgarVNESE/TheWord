@@ -96,10 +96,7 @@
   function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
   function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
   function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');}
 
   function parseProfilePath(path) {
     if (!path || typeof path !== 'string') return null;
@@ -108,13 +105,10 @@
     return { commune: path.slice(0, idx), profile: path.slice(idx + 1), path };
   }
 
-  /** Các hồ sơ có bản ghi dữ liệu này: nguồn + các hồ sơ trong usedInProfiles */
   function collectProfilesForResult(result) {
     const paths = new Set();
     paths.add(`${result.commune}/${result.profile}`);
-    (result.usedInProfiles || []).forEach(p => {
-      if (p && typeof p === 'string') paths.add(p);
-    });
+    (result.usedInProfiles || []).forEach(p => { if (p && typeof p === 'string') paths.add(p);});
     return Array.from(paths).sort().map(parseProfilePath).filter(Boolean);
   }
 
@@ -125,7 +119,6 @@
     return !!(fileHistory && Object.keys(fileHistory).length > 0);
   }
 
-  /** Chọn hồ sơ bằng logic `profileManager.selectProfile`, sau đó đồng bộ UI như khi chọn trong Quản lý hồ sơ. */
   function applyProfileSelectionFromManager(commune, profileName) {
     const pm = window.profileManager;
     if (!pm || typeof pm.selectProfile !== 'function') {
@@ -138,12 +131,8 @@
     }
     if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === 'function') {
       window.profileManagerUI.syncUiAfterProfileSelected();
-    } else if (window.updateProfileIndicator) {
-      window.updateProfileIndicator();
-    }
-    if (typeof showSuccess === 'function') {
-      showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);
-    }
+    } else if (window.updateProfileIndicator) { window.updateProfileIndicator();}
+    if (typeof showSuccess === 'function') { showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);}
     return true;
   }
 
@@ -152,9 +141,7 @@
     const app = window.mainAppInstance;
     const savedFile = app?.selectedFile;
     const savedFolder = app?.selectedFolder;
-
     if (!applyProfileSelectionFromManager(commune, profileName)) return;
-
     if (savedFile && savedFolder && app) {
       try {
         await app.loadFormForFile(savedFile);
@@ -310,9 +297,7 @@
       });
       const gotoButtons = suggestionList.querySelectorAll('.data-suggestion-goto-profile-btn');
       gotoButtons.forEach((btn, index) => {
-        btn.addEventListener('click', () => {
-          handleGotoProfileForResult(filteredResults[index], closeModal);
-        });
+        btn.addEventListener('click', () => { handleGotoProfileForResult(filteredResults[index], closeModal);});
       });
       if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
         if (window.requestIdleCallback) {
@@ -724,6 +709,7 @@
     observer.observe(document.body, {childList: true, subtree: true});
     return observer;
   }
+  
   function clearCache() {bcnBncnCache.clear();}
   if (typeof window !== 'undefined') {
     window.dataSuggestion = {findSimilarByField, findSimilarByName, findSimilarByNamePG, findSimilarByLandField, findSimilarByContractField,

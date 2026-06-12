@@ -8,15 +8,11 @@
 
     _touchConfigCache(folderPath) {
       const index = this.configCacheOrder.indexOf(folderPath);
-      if (index !== -1) {
-        this.configCacheOrder.splice(index, 1);
-      }
+      if (index !== -1) { this.configCacheOrder.splice(index, 1);}
       this.configCacheOrder.push(folderPath);
       while (this.configCacheOrder.length > this.configCacheLimit) {
         const oldestFolder = this.configCacheOrder.shift();
-        if (oldestFolder !== undefined) {
-          this.configCache.delete(oldestFolder);
-        }
+        if (oldestFolder !== undefined) { this.configCache.delete(oldestFolder);}
       }
     }
 
@@ -78,9 +74,7 @@
         if (!success) { throw new Error('Failed to restore config from backup');}
         this.configCache.delete(folderPath);
         const index = this.configCacheOrder.indexOf(folderPath);
-        if (index !== -1) {
-          this.configCacheOrder.splice(index, 1);
-        }
+        if (index !== -1) { this.configCacheOrder.splice(index, 1);}
         return success;
       } catch (error) {
         throw new Error(`Failed to restore from backup: ${error.message}`);
@@ -124,12 +118,8 @@
             if (!group || typeof group !== 'object') {
               errors.push(`Group ${index}: must be an object`);
             } else {
-              if (!group.id) {
-                errors.push(`Group ${index}: missing required field "id"`);
-              }
-              if (!group.label) {
-                errors.push(`Group ${index}: missing required field "label"`);
-              }
+              if (!group.id) { errors.push(`Group ${index}: missing required field "id"`);}
+              if (!group.label) { errors.push(`Group ${index}: missing required field "label"`);}
             }
           });
         }
@@ -149,12 +139,8 @@
             if (!mapping || typeof mapping !== 'object') {
               errors.push(`FieldMapping ${index}: must be an object`);
             } else {
-              if (!mapping.group) {
-                errors.push(`FieldMapping ${index}: missing required field "group"`);
-              }
-              if (!mapping.schema) {
-                errors.push(`FieldMapping ${index}: missing required field "schema"`);
-              }
+              if (!mapping.group) { errors.push(`FieldMapping ${index}: missing required field "group"`);}
+              if (!mapping.schema) { errors.push(`FieldMapping ${index}: missing required field "schema"`);}
             }
           });
         }
@@ -216,9 +202,7 @@
             if (!Array.isArray(groupPlaceholders)) {
               errors.push(`placeholders["${groupKey}"] must be an array`);
             } else {
-              groupPlaceholders.forEach((ph, index) => {
-                if (typeof ph !== 'string') { errors.push(`placeholders["${groupKey}"][${index}] must be a string`);}
-              });
+              groupPlaceholders.forEach((ph, index) => { if (typeof ph !== 'string') { errors.push(`placeholders["${groupKey}"][${index}] must be a string`);}});
             }
           }
         }
@@ -300,6 +284,7 @@
         fieldMappings: []
       };
     }
+
     clearCache(folderPath) {
       if (folderPath) {
         this.configCache.delete(folderPath);
@@ -345,5 +330,6 @@
       }
     }
   }
+  
   if (typeof window !== 'undefined') {window.configManager = new ConfigManager();}
 })();
