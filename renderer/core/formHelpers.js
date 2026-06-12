@@ -2365,7 +2365,10 @@ function formatMultipleLandPrices(landPrices) {
   }).join('\n');
 }
 
-function fillLandPriceRefFields(groupData, targetSuffix) {
+async function fillLandPriceRefFields(groupData, targetSuffix) {
+  if (window.landPriceManager?.ensureReady) {
+    await window.landPriceManager.ensureReady();
+  }
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = targetSuffix ? `${fieldName}${targetSuffix}` : fieldName;

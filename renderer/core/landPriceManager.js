@@ -2,16 +2,30 @@ class LandPriceManager {
   constructor() {
     this.landPrices = {};
     this._flatCache = null;
+    this.initialized = false;
+    this._initPromise = null;
   }
 
   async init() {
-    try {
-      await this.loadFromStorage();
-      return true;
-    } catch (error) {
-      console.error('Failed to initialize land price manager:', error);
-      return false;
-    }
+    if (this.initialized) return true;
+    if (this._initPromise) return this._initPromise;
+    this._initPromise = (async () => {
+      try {
+        await this.loadFromStorage();
+        this.initialized = true;
+        return true;
+      } catch (error) {
+        console.error('Failed to initialize land price manager:', error);
+        return false;
+      } finally {
+        this._initPromise = null;
+      }
+    })();
+    return this._initPromise;
+  }
+
+  async ensureReady() {
+    return this.init();
   }
 
   async loadFromStorage() {

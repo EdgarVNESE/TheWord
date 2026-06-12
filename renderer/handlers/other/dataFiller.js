@@ -200,11 +200,11 @@ function fillFormWithMenData(groupData, targetSuffix) {
     }
   });
   
-  setTimeout(() => {
+  setTimeout(async () => {
     if (window.LandTypeHandlers && window.LandTypeHandlers.fillLandTypeFields) {window.LandTypeHandlers.fillLandTypeFields(groupData, targetSuffix);}
     if (window.LandTypeHandlers && window.LandTypeHandlers.populateDynamicOptions) {window.LandTypeHandlers.populateDynamicOptions(groupData, targetSuffix);}
     if (window.fillHTSDField) {window.fillHTSDField(groupData, targetSuffix);}
-    if (window.fillLandPriceRefFields) {window.fillLandPriceRefFields(groupData, targetSuffix);}
+    if (window.fillLandPriceRefFields) {await window.fillLandPriceRefFields(groupData, targetSuffix);}
 
     setTimeout(() => {
       Object.keys(groupData).forEach(key => {
