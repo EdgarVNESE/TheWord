@@ -1,32 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "n-ng-k-tr-n-b-r",
-      "filename": "Đơn đăng ký- Trọn bộ R.docx",
-      "name": "Đơn đăng ký- Trọn bộ R",
-      "description": "",
-      "groups": ["TTCSD","LAND","ASSET","PAGE"],
-      "placeholders": {
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11"],
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"]
-      }
-    },
-    {
-      "id": "hs-ang-ky-cap-moi-22-5",
-      "filename": "HS đang ky cap moi 22-5.docx",
-      "name": "HS đang ky cap moi 22-5",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ","BNCN"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
-        "BNUQ": ["MEN20"],
-        "BNCN": ["MEN11"]
-      }
-    }
-  ]
+  "templates": []
 }
