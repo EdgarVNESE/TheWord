@@ -283,6 +283,7 @@
             await Promise.race([storageReady, storageTimeout]);
             
             if (window.loadBaseConfig) { await window.loadBaseConfig();}
+            if (window.landPriceManager) { await window.landPriceManager.init(); }
             if (window.updateProfileIndicator) { window.updateProfileIndicator();}
             if (window.MainApp) {
                 const app = new window.MainApp();
@@ -312,10 +313,8 @@
             
             const landPriceBtn = document.getElementById('landPriceBtn');
             if (landPriceBtn) {
-                landPriceBtn.addEventListener('click', () => {
-                    if (!window.landPriceManager?.initialized) {
-                        window.landPriceManager?.init();
-                    }
+                landPriceBtn.addEventListener('click', async () => {
+                    if (window.landPriceManager) { await window.landPriceManager.ensureReady(); }
                     if (window.landPriceUI) {window.landPriceUI.open();}
                 });
             }

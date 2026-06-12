@@ -752,9 +752,11 @@ async function renderGenericForm(placeholders, config, folderPath) {
                 });
                 updates.forEach(update => update());
                 registerTimer(() => {
-                  if (window.LandTypeHandlers?.fillLandTypeFields) window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
-                  if (window.fillHTSDField) window.fillHTSDField(complexFieldsData, '');
-                  if (window.fillLandPriceRefFields) window.fillLandPriceRefFields(complexFieldsData, '');
+                  (async () => {
+                    if (window.LandTypeHandlers?.fillLandTypeFields) window.LandTypeHandlers.fillLandTypeFields(complexFieldsData, '');
+                    if (window.fillHTSDField) window.fillHTSDField(complexFieldsData, '');
+                    if (window.fillLandPriceRefFields) await window.fillLandPriceRefFields(complexFieldsData, '');
+                  })();
                 }, 50, bag);
               }
             }, 100, bag);
