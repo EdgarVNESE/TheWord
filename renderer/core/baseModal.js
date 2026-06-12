@@ -34,9 +34,7 @@
               <h2>${this.title}</h2>
               <button class="${baseClass}-close">✕</button>
             </div>
-            <div class="${baseClass}-body">
-              ${this.getModalBodyHTML()}
-            </div>
+            <div class="${baseClass}-body">${this.getModalBodyHTML()}</div>
           </div>
         </div>
       `;

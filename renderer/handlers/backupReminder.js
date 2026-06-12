@@ -10,9 +10,7 @@
       this.modalClickHandler = null;
     }
 
-    init() {
-      this.checkAndShowReminder();
-    }
+    init() { this.checkAndShowReminder();}
 
     checkAndShowReminder() {
       const lastReminderStr = localStorage.getItem(BACKUP_REMINDER_KEY);
@@ -23,9 +21,7 @@
       }
       const lastReminder = parseInt(lastReminderStr);
       const timeSinceLastReminder = now - lastReminder;
-      if (timeSinceLastReminder >= THREE_MONTHS_MS) {
-        this.showReminderModal();
-      }
+      if (timeSinceLastReminder >= THREE_MONTHS_MS) { this.showReminderModal();}
     }
 
     showReminderModal() { this.createModal();}
@@ -105,17 +101,9 @@
       if (this.modal) {
         const noBtn = document.getElementById('backupReminderNo');
         const yesBtn = document.getElementById('backupReminderYes');
-        
-        if (noBtn && this.noClickHandler) {
-          noBtn.removeEventListener('click', this.noClickHandler);
-        }
-        if (yesBtn && this.yesClickHandler) {
-          yesBtn.removeEventListener('click', this.yesClickHandler);
-        }
-        if (this.modalClickHandler) {
-          this.modal.removeEventListener('click', this.modalClickHandler);
-        }
-        
+        if (noBtn && this.noClickHandler) { noBtn.removeEventListener('click', this.noClickHandler);}
+        if (yesBtn && this.yesClickHandler) { yesBtn.removeEventListener('click', this.yesClickHandler);}
+        if (this.modalClickHandler) { this.modal.removeEventListener('click', this.modalClickHandler);}
         this.noClickHandler = null;
         this.yesClickHandler = null;
         this.modalClickHandler = null;
@@ -124,34 +112,21 @@
       }
     }
 
-    resetTimer() {
-      localStorage.removeItem(BACKUP_REMINDER_KEY);
-      console.log('✅ Backup reminder timer has been reset');
-    }
+    resetTimer() { localStorage.removeItem(BACKUP_REMINDER_KEY);}
 
     setTimerToThreeMonthsAgo() {
       const threeMonthsAgo = Date.now() - THREE_MONTHS_MS - 1000;
       localStorage.setItem(BACKUP_REMINDER_KEY, threeMonthsAgo.toString());
-      console.log('✅ Backup reminder timer set to 3 months ago. Call window.backupReminder.init() to test.');
     }
 
     getInfo() {
       const lastReminderStr = localStorage.getItem(BACKUP_REMINDER_KEY);
-      if (!lastReminderStr) {
-        console.log('ℹ️ No backup reminder timestamp found');
-        return;
-      }
+      if (!lastReminderStr) { return;}
 
       const lastReminder = parseInt(lastReminderStr);
       const now = Date.now();
       const timeSinceLastReminder = now - lastReminder;
       const daysRemaining = Math.ceil((THREE_MONTHS_MS - timeSinceLastReminder) / (24 * 60 * 60 * 1000));
-      console.log('📊 Backup Reminder Info:');
-      console.log('  Last reminder:', new Date(lastReminder).toLocaleString('vi-VN'));
-      console.log('  Current time:', new Date(now).toLocaleString('vi-VN'));
-      console.log('  Days since last reminder:', Math.floor(timeSinceLastReminder / (24 * 60 * 60 * 1000)));
-      console.log('  Days until next reminder:', daysRemaining > 0 ? daysRemaining : 0);
-      console.log('  Should show reminder:', timeSinceLastReminder >= THREE_MONTHS_MS ? '✅ YES' : '❌ NO');
     }
   }
 

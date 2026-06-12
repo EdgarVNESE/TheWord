@@ -102,9 +102,7 @@
             }
             if (newSuffixes.length > 0) {this._expandFieldMapping(fieldMapping, newSuffixes);}
           }
-        } else {
-          mapping[group] = [];
-        }
+        } else { mapping[group] = [];}
       }
       return mapping;
     }
