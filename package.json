@@ -69,6 +69,7 @@
       "!license/**/*",
       "!generate-test-profiles.js",
       "!templates/**/*",
+      "!Tung/**/*",
       "!dist/**/*"
     ],
     "extraResources": [
