@@ -48,7 +48,10 @@ function convertLandPricesToFlat(landPricesData) {
   }
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
-    Object.entries(communes).forEach(([commune, items]) => {
+    Object.entries(communes).forEach(([commune, communeData]) => {
+      const items = Array.isArray(communeData)
+        ? communeData
+        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });
@@ -478,6 +481,62 @@ function processDiaChiNgayFields(dataObj, phMapping = {}) {
       const currentYear = new Date().getFullYear();
       dataObj[ngayKey] = `Ngày.....tháng.......năm ${currentYear}`;
     }
+  });
+}
+
+function processHKFields(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+  
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    const hkKey = suffix ? `HK${suffix}` : 'HK';
+    
+    const mdsdSValue = dataObj[mdsdSKey] || dataObj[mdsdDKey] || '';
+    const thsdValue = dataObj[thsdKey] || '';
+    
+    if (!mdsdSValue && !thsdValue) return;
+    
+    const entries = mdsdSValue.split(';').map(e => e.trim()).filter(Boolean);
+    const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
+    
+    const hkEntries = [];
+    
+    entries.forEach((entry, index) => {
+      let landCode = '';
+      let area = '';
+      
+      const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+      if (pipeMatch) {
+        landCode = pipeMatch[1].toUpperCase();
+        area = pipeMatch[2];
+      } else {
+        const spaceMatch = entry.match(/^(\d+(?:\.\d+)?)\s*m²\s*:?\s*([A-Z]+)$/i);
+        if (spaceMatch) {
+          area = spaceMatch[1];
+          landCode = spaceMatch[2].toUpperCase();
+        }
+      }
+      
+      if (!landCode || !area) return;
+      
+      let thsd = '';
+      if (thsdParts[index]) {
+        const thsdMatch = thsdParts[index].match(/:\s*(.+)$/);
+        if (thsdMatch) {
+          thsd = thsdMatch[1].trim();
+        }
+      }
+      
+      hkEntries.push(`${landCode} - ${area} - ${thsd}`);
+    });
+    
+    dataObj[hkKey] = hkEntries.join('; ');
   });
 }
 
@@ -1296,6 +1355,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(data);
     processMSTFields(data);
     processDiaChiNgayFields(data, phMapping);
+    processHKFields(data);
     processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
     processLandTypeSizeFields(data, options.phMapping);
@@ -1303,6 +1363,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDuplicateAddresses(data, options.phMapping);
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
     processDiaChiNgayFields(fullData, phMapping);
+    processHKFields(fullData);
     processDateVnLegalExport(fullData, phMapping);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);

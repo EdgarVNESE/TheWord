@@ -1,3 +1,14 @@
 {
-  "templates": []
+  "templates": [
+    {
+      "id": "th-a",
+      "filename": "thửa.docx",
+      "name": "thửa",
+      "description": "",
+      "groups": ["LAND"],
+      "placeholders": {
+        "LAND": ["INFO"]
+      }
+    }
+  ]
 }

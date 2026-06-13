@@ -43,13 +43,81 @@ class LandPriceManager {
     }
   }
 
+  _getCommuneItems(communeData) {
+    if (Array.isArray(communeData)) return communeData;
+    if (communeData && Array.isArray(communeData.items)) return communeData.items;
+    return [];
+  }
+
+  _getCommuneEntry(landType, commune) {
+    const raw = this.landPrices[landType]?.[commune];
+    if (!raw) return { items: [], note: '' };
+    if (Array.isArray(raw)) return { items: raw, note: '' };
+    return {
+      items: Array.isArray(raw.items) ? raw.items : [],
+      note: raw.note || ''
+    };
+  }
+
+  _ensureCommuneItemsArray(landType, commune) {
+    if (!this.landPrices[landType]) this.landPrices[landType] = {};
+    const raw = this.landPrices[landType][commune];
+    if (!raw) {
+      this.landPrices[landType][commune] = [];
+      return this.landPrices[landType][commune];
+    }
+    if (Array.isArray(raw)) return raw;
+    if (!raw.items) raw.items = [];
+    return raw.items;
+  }
+
+  async setCommuneNote(landType, commune, note) {
+    if (!landType || !commune) {
+      throw new Error('landType và commune là bắt buộc');
+    }
+
+    if (!this.landPrices[landType]) {
+      this.landPrices[landType] = {};
+    }
+
+    const raw = this.landPrices[landType][commune];
+    const trimmedNote = (note || '').trim();
+
+    if (Array.isArray(raw)) {
+      if (!trimmedNote) return true;
+      this.landPrices[landType][commune] = { note: trimmedNote, items: raw };
+    } else if (raw && typeof raw === 'object') {
+      const items = Array.isArray(raw.items) ? raw.items : [];
+      if (trimmedNote) {
+        raw.note = trimmedNote;
+        if (!raw.items) raw.items = items;
+      } else if (items.length > 0) {
+        this.landPrices[landType][commune] = items;
+      } else {
+        delete this.landPrices[landType][commune];
+        if (Object.keys(this.landPrices[landType]).length === 0) {
+          delete this.landPrices[landType];
+        }
+      }
+    } else if (trimmedNote) {
+      this.landPrices[landType][commune] = { note: trimmedNote, items: [] };
+    }
+
+    await this.saveToStorage();
+    return true;
+  }
+
+  getCommuneNote(landType, commune) {
+    return this._getCommuneEntry(landType, commune).note;
+  }
+
   _convertHierarchicalToFlat() {
     if (this._flatCache) return this._flatCache;
     
     const flat = [];
     Object.entries(this.landPrices).forEach(([landType, communes]) => {
-      Object.entries(communes).forEach(([commune, items]) => {
-        items.forEach(item => {
+      Object.entries(communes).forEach(([commune, communeData]) => {
+        this._getCommuneItems(communeData).forEach(item => {
           flat.push({ landType, commune, ...item });
         });
       });
@@ -100,11 +168,8 @@ class LandPriceManager {
       if (!this.landPrices[landType]) {
         this.landPrices[landType] = {};
       }
-      if (!this.landPrices[landType][commune]) {
-        this.landPrices[landType][commune] = [];
-      }
-
-      this.landPrices[landType][commune].push(newLandPrice);
+      const items = this._ensureCommuneItemsArray(landType, commune);
+      items.push(newLandPrice);
       await this.saveToStorage();
       return { ...newLandPrice, landType, commune };
     } catch (error) {
@@ -119,7 +184,7 @@ class LandPriceManager {
   }
 
   findByAttributes(landType, commune, stt, subUnit, roadFrom, roadTo) {
-    const items = this.landPrices[landType]?.[commune] || [];
+    const items = this._getCommuneEntry(landType, commune).items;
     const normalizedStt = this._normalizeForCompare(stt);
     const normalizedSubUnit = this._normalizeForCompare(subUnit);
     const normalizedRoadFrom = this._normalizeForCompare(roadFrom);
@@ -146,12 +211,13 @@ class LandPriceManager {
       const oldCommune = item.commune;
       const newLandType = updates.landType || oldLandType;
       const newCommune = updates.commune || oldCommune;
-      const oldItems = this.landPrices[oldLandType]?.[oldCommune];
-      if (oldItems) {
+      const oldEntry = this._getCommuneEntry(oldLandType, oldCommune);
+      const oldItems = oldEntry.items;
+      if (oldItems.length) {
         const index = oldItems.findIndex(i => i.id === id);
         if (index !== -1) {
           oldItems.splice(index, 1);
-          if (oldItems.length === 0) {
+          if (oldItems.length === 0 && !oldEntry.note) {
             delete this.landPrices[oldLandType][oldCommune];
           }
           if (Object.keys(this.landPrices[oldLandType]).length === 0) {
@@ -175,11 +241,7 @@ class LandPriceManager {
       if (!this.landPrices[newLandType]) {
         this.landPrices[newLandType] = {};
       }
-      if (!this.landPrices[newLandType][newCommune]) {
-        this.landPrices[newLandType][newCommune] = [];
-      }
-
-      this.landPrices[newLandType][newCommune].push(updatedItem);
+      this._ensureCommuneItemsArray(newLandType, newCommune).push(updatedItem);
       await this.saveToStorage();
       
       return { ...updatedItem, landType: newLandType, commune: newCommune };
@@ -193,12 +255,13 @@ class LandPriceManager {
     try {
       let found = false;
       for (const [landType, communes] of Object.entries(this.landPrices)) {
-        for (const [commune, items] of Object.entries(communes)) {
-          const index = items.findIndex(item => item.id === id);
+        for (const [commune, communeData] of Object.entries(communes)) {
+          const entry = this._getCommuneEntry(landType, commune);
+          const index = entry.items.findIndex(item => item.id === id);
           if (index !== -1) {
-            items.splice(index, 1);
+            entry.items.splice(index, 1);
             found = true;
-            if (items.length === 0) {
+            if (entry.items.length === 0 && !entry.note) {
               delete this.landPrices[landType][commune];
             }
             if (Object.keys(this.landPrices[landType]).length === 0) {
@@ -227,9 +290,16 @@ class LandPriceManager {
       const idsSet = new Set(ids);
       
       for (const [landType, communes] of Object.entries(this.landPrices)) {
-        for (const [commune, items] of Object.entries(communes)) {
-          this.landPrices[landType][commune] = items.filter(item => !idsSet.has(item.id));
-          if (this.landPrices[landType][commune].length === 0) {
+        for (const [commune, communeData] of Object.entries(communes)) {
+          const items = this._getCommuneItems(communeData);
+          const filtered = items.filter(item => !idsSet.has(item.id));
+          if (Array.isArray(communeData)) {
+            this.landPrices[landType][commune] = filtered;
+          } else {
+            communeData.items = filtered;
+          }
+          const note = Array.isArray(communeData) ? '' : (communeData.note || '');
+          if (filtered.length === 0 && !note) {
             delete this.landPrices[landType][commune];
           }
         }
@@ -266,13 +336,13 @@ class LandPriceManager {
   }
 
   getPriceByCommune(commune, landType, position = 'vt1') {
-    const items = this.landPrices[landType]?.[commune] || [];
+    const items = this._getCommuneEntry(landType, commune).items;
     const result = items.find(item => !item.subUnit);
     return result ? result[position] || '' : '';
   }
 
   getPriceBySubUnit(commune, subUnit, landType, position = 'vt1') {
-    const items = this.landPrices[landType]?.[commune] || [];
+    const items = this._getCommuneEntry(landType, commune).items;
     const result = items.find(item => 
       item.subUnit.toLowerCase() === subUnit.toLowerCase()
     );
@@ -282,8 +352,8 @@ class LandPriceManager {
   getUnitsByLandType(landType) {
     const items = [];
     const communes = this.landPrices[landType] || {};
-    Object.entries(communes).forEach(([commune, communeItems]) => {
-      communeItems.forEach(item => {
+    Object.entries(communes).forEach(([commune, communeData]) => {
+      this._getCommuneItems(communeData).forEach(item => {
         items.push({ ...item, landType, commune });
       });
     });
@@ -291,7 +361,7 @@ class LandPriceManager {
   }
 
   getSubUnitsByCommune(commune, landType) {
-    const items = this.landPrices[landType]?.[commune] || [];
+    const items = this._getCommuneEntry(landType, commune).items;
     return items.filter(item => item.subUnit).map(item => ({
       ...item,
       landType,

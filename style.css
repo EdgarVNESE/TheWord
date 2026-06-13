@@ -2057,6 +2057,40 @@ body.dark-mode .land-type-size-container[data-type="land_type_detail"] .land-typ
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
 }
 
+/* HK Field Styles */
+.hk-field-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  min-height: 50px;
+}
+
+body.dark-mode .hk-field-container {
+  background: #1a1f2e;
+  border-color: #3d4458;
+}
+
+.hk-field-container:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* HK tags với màu sắc khác biệt */
+body:not(.dark-mode) .hk-field-container[data-type="hk_field"] .land-type-tag {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+body.dark-mode .hk-field-container[data-type="hk_field"] .land-type-tag {
+  background: #22c55e;
+  color: #000000;
+}
+
 .tag-code {
   font-weight: 600;
   letter-spacing: 0.025em;
@@ -9588,6 +9622,101 @@ body.dark-mode .btn-confirm-export:hover {
 
 .land-price-list {
   min-height: 400px;
+}
+
+.land-price-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-left: 4px solid var(--accent-blue);
+  border-radius: 6px;
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+
+.land-price-note-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.land-price-note-title {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.land-price-note-edit {
+  flex-shrink: 0;
+  padding: 2px 8px;
+}
+
+.land-price-note-content {
+  color: var(--text-secondary);
+}
+
+.land-price-note-line {
+  margin-bottom: 8px;
+  text-align: justify;
+}
+
+.land-price-note-line:last-child {
+  margin-bottom: 0;
+}
+
+.land-price-note-vt-label {
+  text-decoration: underline;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.land-price-note-empty {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.land-price-note-hint {
+  margin: 6px 0 0;
+  font-size: 0.8em;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.land-price-note-form-container {
+  max-width: 720px;
+}
+
+.land-price-note-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.9em;
+  line-height: 1.5;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.land-price-note-textarea:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+body.dark-mode .land-price-note {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: var(--border-primary);
+}
+
+body.dark-mode .land-price-note-textarea {
+  background: var(--bg-primary);
 }
 
 .empty-state {

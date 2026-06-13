@@ -100,6 +100,13 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
+  
+  // Dispatch custom event với groupData để HK field có thể sử dụng
+  const fillEvent = new CustomEvent('hk-data-filled', { 
+    detail: { groupData, targetSuffix } 
+  });
+  window.dispatchEvent(fillEvent);
+  
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = window.OtherHelpers.SuffixHelpers.buildPlaceholder(fieldName, targetSuffix);

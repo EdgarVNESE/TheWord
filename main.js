@@ -107,7 +107,10 @@ function convertLandPricesToFlat(landPricesData) {
   
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
-    Object.entries(communes).forEach(([commune, items]) => {
+    Object.entries(communes).forEach(([commune, communeData]) => {
+      const items = Array.isArray(communeData)
+        ? communeData
+        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });

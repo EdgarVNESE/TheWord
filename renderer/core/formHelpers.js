@@ -2048,6 +2048,14 @@ function reSetupAllInputs() {
     }
   });
   
+  // Setup HK field containers
+  document.querySelectorAll('.hk-field-container').forEach(container => {
+    if (window.setupHKField && !container.dataset.hkSetup) {
+      console.log('[FormHelpers] Found HK container, calling setupHKField');
+      window.setupHKField();
+    }
+  });
+  
   document.querySelectorAll('[data-field-type="htsd_custom"]').forEach(fieldWrapper => {
     if (!fieldWrapper.dataset.htsdSetup) {
       const hiddenInput = fieldWrapper.querySelector('input[type="hidden"]');

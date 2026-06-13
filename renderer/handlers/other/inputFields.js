@@ -155,6 +155,32 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       </div>
       ${wrapperEnd}
     `;
+  } else if (type === "hk_field") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="hk_field" class="tag-input" />
+      <div class="hk-field-container" id="${safeId}_container" data-ph="${ph}" data-type="hk_field">
+        <div class="tags-wrapper" id="${safeId}_tags"></div>
+        <div class="tag-input-wrapper show" id="${safeId}_input_wrapper">
+          <input type="text" id="${safeId}_type" class="tag-input" placeholder="Chọn loại đất..." autocomplete="off">
+          <div id="${safeId}_dropdown" class="land-type-dropdown"></div>
+        </div>
+        <div class="tag-input-wrapper" id="${safeId}_area_wrapper" style="display: none;">
+          <input type="text" id="${safeId}_area" class="tag-input" placeholder="Diện tích (m²)..." autocomplete="off">
+        </div>
+        <div class="tag-input-wrapper" id="${safeId}_thsd_wrapper" style="display: none;">
+          <input type="text" id="${safeId}_thsd" class="tag-input" placeholder="Thời hạn..." autocomplete="off">
+        </div>
+        <div class="tag-input-wrapper" id="${safeId}_ng_wrapper" style="display: none;">
+          <input type="text" id="${safeId}_ng" class="tag-input" placeholder="Nguồn gốc (NG)..." autocomplete="off">
+        </div>
+        <button type="button" class="tag-add-btn" id="${safeId}_addBtn" title="Thêm" style="display: none;">
+          <span>+</span>
+        </button>
+      </div>
+      ${wrapperEnd}
+    `;
   } else if (type === "options") {
     const options = fieldDef.options || [];
     inputHtml = `
