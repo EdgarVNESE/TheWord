@@ -376,13 +376,19 @@ async function renderGenericForm(placeholders, config, folderPath) {
     });
 
     const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholderList])];
+    const templatePlaceholderSet = new Set([
+      ...placeholderList,
+      ...resolvedPlaceholders,
+      ...placeholderList.map(p => window.PlaceholderHelpers.resolveAlias(p, config))
+    ]);
     const validPlaceholders = allPlaceholders.filter(ph => {
       const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
       if (!match) return true;
       const baseName = match[1];
       const suffix = match[2];
       if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) return true;
-      if (baseName.endsWith('TXT')) {
+      if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
+        if (!templatePlaceholderSet.has(ph)) return false;
         const baseFieldName = baseName.slice(0, -3);
         if (config?.fieldSchemas) {
           for (const schema of Object.values(config.fieldSchemas)) {

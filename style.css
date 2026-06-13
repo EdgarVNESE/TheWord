@@ -1470,6 +1470,12 @@ input[id*="Name"] {
   width: 100%;
 }
 
+.form-row .form-cell-full {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
 .form-field {
   display: flex;
   flex-direction: column;
@@ -2057,36 +2063,23 @@ body.dark-mode .land-type-size-container[data-type="land_type_detail"] .land-typ
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
 }
 
-/* HK Field Styles */
-.hk-field-container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  background: #ffffff;
-  min-height: 50px;
+/* HK Field Styles - dùng chung container với land_type_detail, full-width 1 dòng */
+.land-type-size-container[data-type="hk_field"] {
+  min-height: 3.5rem;
 }
 
-body.dark-mode .hk-field-container {
-  background: #1a1f2e;
-  border-color: #3d4458;
+.land-type-size-container[data-type="hk_field"] .tag-input-wrapper {
+  max-width: none;
+  flex: 1 1 140px;
+  min-width: 100px;
 }
 
-.hk-field-container:focus-within {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-/* HK tags với màu sắc khác biệt */
-body:not(.dark-mode) .hk-field-container[data-type="hk_field"] .land-type-tag {
+body:not(.dark-mode) .land-type-size-container[data-type="hk_field"] .land-type-tag {
   background: #16a34a;
   color: #ffffff;
 }
 
-body.dark-mode .hk-field-container[data-type="hk_field"] .land-type-tag {
+body.dark-mode .land-type-size-container[data-type="hk_field"] .land-type-tag {
   background: #22c55e;
   color: #000000;
 }

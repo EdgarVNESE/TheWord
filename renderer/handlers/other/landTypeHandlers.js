@@ -381,7 +381,7 @@ function setupLandTypeSync() {
         const value = loaiDatInput.value;
         if (!value) return;
         const syncedFrom = loaiDatInput.getAttribute('data-synced-from');
-        if (syncedFrom === sizePh) {
+        if (syncedFrom === sizePh || syncedFrom === detailPh) {
           loaiDatInput.removeAttribute('data-synced-from');
           return;
         }

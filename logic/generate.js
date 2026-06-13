@@ -484,60 +484,264 @@ function processDiaChiNgayFields(dataObj, phMapping = {}) {
   });
 }
 
-function processHKFields(dataObj) {
+function parseHKStorageEntry(entry) {
+  const parts = entry.split('|').map(p => p.trim());
+  if (parts.length < 2 || !parts[0]) return null;
+  const code = parts[0].toUpperCase();
+  if (parts.length >= 5) {
+    return { code, private: parts[1], share: parts[2], than: parts[3], ng: parts[4] };
+  }
+  if (parts.length === 4) {
+    return { code, private: parts[1], share: '', than: parts[2], ng: parts[3] };
+  }
+  if (parts.length === 3) {
+    return { code, private: parts[1], share: '', than: parts[2], ng: '' };
+  }
+  return { code, private: parts[1], share: '', than: '', ng: '' };
+}
+
+function formatHKAreaCellForWord(value) {
+  if (!value) return '';
+  return String(value).trim().replace(/\s*m²?\s*$/i, '').replace(/\s*m2\s*$/i, '');
+}
+
+function getHKColumnKeys(hkKey) {
+  const suffix = hkKey === 'HK' ? '' : hkKey.replace(/^HK/, '');
+  const base = suffix ? `HK${suffix}` : 'HK';
+  return {
+    hkKey: base,
+    private: `${base}_private`,
+    share: `${base}_share`,
+    code: `${base}_code`,
+    than: `${base}_than`,
+    ng: `${base}_ng`
+  };
+}
+
+function getHKKeyFromColumnPlaceholder(ph) {
+  const match = ph.match(/^HK(\d*)_(private|share|code|than|ng)$/);
+  if (!match) return null;
+  return match[1] ? `HK${match[1]}` : 'HK';
+}
+
+function parseHKEntriesFromValue(hkValue) {
+  if (!hkValue?.trim() || !hkValue.includes('|')) return [];
+  return hkValue.split(';').map(e => e.trim()).filter(Boolean)
+    .map(parseHKStorageEntry).filter(Boolean);
+}
+
+function collectHKTableEntries(dataObj) {
+  const result = {};
+  Object.keys(dataObj).forEach(key => {
+    if (key !== 'HK' && !/^HK\d+$/.test(key)) return;
+    const entries = parseHKEntriesFromValue(dataObj[key]);
+    if (entries.length) result[key] = entries;
+  });
+  return result;
+}
+
+function escapeXmlText(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildSplitPlaceholderRegex(ph) {
+  const chars = ph.split('').map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const inner = chars.join('(?:<[^>]+>)*');
+  return new RegExp(`\\{(?:<[^>]+>)*\\{(?:<[^>]+>)*${inner}(?:<[^>]+>)*\\}(?:<[^>]+>)*\\}`, 'gi');
+}
+
+function replacePlaceholderInXml(content, ph, value) {
+  return content.replace(buildSplitPlaceholderRegex(ph), escapeXmlText(value));
+}
+
+function cellContainsHKPlaceholder(tcContent, hkKey) {
+  if (buildSplitPlaceholderRegex(hkKey).test(tcContent)) return true;
+  const clean = tcContent.replace(/<[^>]*>/g, '');
+  const escaped = hkKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\{\\{\\s*${escaped}\\s*\\}\\}`, 'i').test(clean);
+}
+
+function findHKStartCellIndex(trContent, hkKey) {
+  const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
+  for (let i = 0; i < cells.length; i++) {
+    if (cellContainsHKPlaceholder(cells[i][2], hkKey)) return i;
+  }
+  return 0;
+}
+
+function setCellText(tcContent, text) {
+  const safe = escapeXmlText(text);
+  if (/<w:t[^>]*>[\s\S]*?<\/w:t>/.test(tcContent)) {
+    return tcContent.replace(/(<w:t(?:\s+xml:space="preserve")?>)[^<]*(<\/w:t>)/, `$1${safe}$2`);
+  }
+  if (/<w:p\b/.test(tcContent)) {
+    return tcContent.replace(/(<w:p\b[^>]*>)([\s\S]*?)(<\/w:p>)/, (m, open, inner, close) => {
+      const cleaned = inner.replace(/<w:r[\s\S]*?<\/w:r>/g, '');
+      return `${open}${cleaned}<w:r><w:t xml:space="preserve">${safe}</w:t></w:r>${close}`;
+    });
+  }
+  return `${tcContent}<w:p><w:r><w:t xml:space="preserve">${safe}</w:t></w:r></w:p>`;
+}
+
+function fillHKMultiCellRow(template, entry) {
+  const values = [
+    formatHKAreaCellForWord(entry.private),
+    formatHKAreaCellForWord(entry.share),
+    entry.code || '',
+    entry.than || '',
+    entry.ng || ''
+  ];
+  const startCellIndex = template.startCellIndex ?? 0;
+  let cellIndex = 0;
+  let valueIndex = 0;
+  const content = template.trContent.replace(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g, (tcMatch, tcAttrs, tcContent) => {
+    if (cellIndex < startCellIndex) {
+      cellIndex += 1;
+      return tcMatch;
+    }
+    if (valueIndex >= values.length) {
+      cellIndex += 1;
+      return tcMatch;
+    }
+    let cellBody = tcContent;
+    if (valueIndex === 0 && cellContainsHKPlaceholder(cellBody, template.hkKey)) {
+      cellBody = cellBody.replace(buildSplitPlaceholderRegex(template.hkKey), '');
+    }
+    const filled = setCellText(cellBody, values[valueIndex]);
+    valueIndex += 1;
+    cellIndex += 1;
+    return `<w:tc${tcAttrs}>${filled}</w:tc>`;
+  });
+  const trAttrs = template.trAttrs ? ` ${template.trAttrs.trim()}` : '';
+  return `<w:tr${trAttrs}>${content}</w:tr>`;
+}
+
+function fillHKColumnRow(template, entry, cols) {
+  let content = template.trContent;
+  const mapping = {
+    [cols.private]: formatHKAreaCellForWord(entry.private),
+    [cols.share]: formatHKAreaCellForWord(entry.share),
+    [cols.code]: entry.code || '',
+    [cols.than]: entry.than || '',
+    [cols.ng]: entry.ng || ''
+  };
+  Object.entries(mapping).forEach(([ph, val]) => {
+    content = replacePlaceholderInXml(content, ph, val);
+  });
+  const trAttrs = template.trAttrs ? ` ${template.trAttrs.trim()}` : '';
+  return `<w:tr${trAttrs}>${content}</w:tr>`;
+}
+
+function buildHKTableRow(entry, template) {
+  if (template.mode === 'columns') {
+    return fillHKColumnRow(template, entry, getHKColumnKeys(template.hkKey));
+  }
+  return fillHKMultiCellRow(template, entry);
+}
+
+function extractHKTableRowTemplates(xmlString) {
+  const templates = {};
+  const newXml = xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
+    const cleanText = trContent.replace(/<[^>]*>/g, '');
+    const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
+
+    if (/\{\{[^}]*HK\d*_(?:private|share|code|than|ng)[^}]*\}\}/i.test(cleanText)) {
+      const hkKeys = new Set();
+      cleanText.replace(/\{\{\s*(HK\d*_(?:private|share|code|than|ng))\s*\}\}/gi, (_, ph) => {
+        const hkKey = getHKKeyFromColumnPlaceholder(ph.trim());
+        if (hkKey) hkKeys.add(hkKey);
+      });
+      const hkKey = [...hkKeys][0];
+      if (!hkKey) return match;
+      templates[hkKey] = { trAttrs, trContent, mode: 'columns', hkKey };
+      return `<!--TNG_HK_ROW:${hkKey}-->`;
+    }
+
+    const hkMatch = cleanText.match(/\{\{\s*(HK\d*)\s*\}\}/i);
+    if (hkMatch) {
+      const hkKey = hkMatch[1] || 'HK';
+      const startCellIndex = findHKStartCellIndex(trContent, hkKey);
+      if (cells.length - startCellIndex >= 5) {
+        templates[hkKey] = { trAttrs, trContent, mode: 'multi-cell', hkKey, startCellIndex, cellCount: cells.length };
+        return `<!--TNG_HK_ROW:${hkKey}-->`;
+      }
+    }
+
+    return match;
+  });
+  return { xml: newXml, templates };
+}
+
+function processHKTableRowsInXml(xmlString, hkEntriesByKey, templates) {
+  if (!templates || Object.keys(templates).length === 0) return xmlString;
+  return xmlString.replace(/<!--TNG_HK_ROW:([^>]+)-->/g, (match, hkKey) => {
+    const template = templates[hkKey];
+    const entries = hkEntriesByKey?.[hkKey];
+    if (!template || !entries?.length) return '';
+    return entries.map(entry => buildHKTableRow(entry, template)).join('');
+  });
+}
+
+function ensureHKFieldsFromMdsd(dataObj) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
     const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
     if (match) suffixes.add(match[1]);
   });
-  
+
   suffixes.forEach(suffix => {
     const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     const hkKey = suffix ? `HK${suffix}` : 'HK';
-    
+
+    if (dataObj[hkKey]?.trim()) return;
+
     const mdsdSValue = dataObj[mdsdSKey] || dataObj[mdsdDKey] || '';
     const thsdValue = dataObj[thsdKey] || '';
-    
     if (!mdsdSValue && !thsdValue) return;
-    
+
     const entries = mdsdSValue.split(';').map(e => e.trim()).filter(Boolean);
     const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
-    
     const hkEntries = [];
-    
+
     entries.forEach((entry, index) => {
       let landCode = '';
-      let area = '';
-      
-      const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+      let privateArea = '';
+
+      const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
       if (pipeMatch) {
         landCode = pipeMatch[1].toUpperCase();
-        area = pipeMatch[2];
+        privateArea = pipeMatch[2];
       } else {
         const spaceMatch = entry.match(/^(\d+(?:\.\d+)?)\s*m²\s*:?\s*([A-Z]+)$/i);
         if (spaceMatch) {
-          area = spaceMatch[1];
+          privateArea = spaceMatch[1];
           landCode = spaceMatch[2].toUpperCase();
         }
       }
-      
-      if (!landCode || !area) return;
-      
-      let thsd = '';
+
+      if (!landCode || !privateArea) return;
+
+      let than = '';
       if (thsdParts[index]) {
         const thsdMatch = thsdParts[index].match(/:\s*(.+)$/);
-        if (thsdMatch) {
-          thsd = thsdMatch[1].trim();
-        }
+        if (thsdMatch) than = thsdMatch[1].trim();
       }
-      
-      hkEntries.push(`${landCode} - ${area} - ${thsd}`);
+
+      hkEntries.push(`${landCode}|${privateArea}||${than}|`);
     });
-    
-    dataObj[hkKey] = hkEntries.join('; ');
+
+    if (hkEntries.length) dataObj[hkKey] = hkEntries.join('; ');
   });
+}
+
+function processHKFields(dataObj) {
+  ensureHKFieldsFromMdsd(dataObj);
+  dataObj.__hkTableEntries = collectHKTableEntries(dataObj);
 }
 
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
@@ -1118,6 +1322,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
     markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
+    const hkExtract = extractHKTableRowTemplates(markedXml);
+    markedXml = hkExtract.xml;
+    const hkRowTemplates = hkExtract.templates;
     zip.file("word/document.xml", markedXml);
     
     let doc;
@@ -1420,6 +1627,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           let xml = renderedZip.files[filename].asText();
           xml = replaceM2InXml(xml);
           if (filename === 'word/document.xml') {
+            xml = processHKTableRowsInXml(xml, processedData.__hkTableEntries, hkRowTemplates);
             xml = processXmlWithTableMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithTextboxMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithMarkers(xml, processedData, optionsWithAlias);
@@ -1513,7 +1721,8 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     }
   }
   
-  if (!loaiDatS || !loaiDatS.trim()) {
+  const shouldSyncSFromD = sourceType === 'D' && hasDetailInD;
+  if (shouldSyncSFromD || !loaiDatS || !loaiDatS.trim()) {
     if (sourceType === 'D') {
       data[loaiDatSKey] = convertLoaiDatDtoS(sourceValue);
     } else if (sourceType === 'basic') {

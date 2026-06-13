@@ -93,6 +93,18 @@ const xmlUtils = {
             return `${openTag}${before}m²${after}${closeTag}`;
         });
     },
+    replaceTabsInXml: function(xml) {
+        return xml.replace(/<w:t(\s+xml:space="preserve")?>([^<]*)<\/w:t>/g, (match, spaceAttr, text) => {
+            if (!text.includes('\t')) return match;
+            const space = spaceAttr || '';
+            const parts = text.split('\t');
+            return parts.map((part, i) => {
+                let segment = `<w:t${space}>${part}</w:t>`;
+                if (i < parts.length - 1) segment += '<w:tab/>';
+                return segment;
+            }).join('');
+        });
+    },
     cleanCommaSegments: function(text) {
         if (!text) return '';
         const connectingWords = ['đồng thuận', 'cùng', 'và', 'được', 'là', 'có', 'do', 'tại', 'theo'];

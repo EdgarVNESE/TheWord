@@ -9,6 +9,32 @@
       "placeholders": {
         "LAND": ["INFO"]
       }
+    },
+    {
+      "id": "h-chuy-n-nh-ng-1",
+      "filename": "HĐ chuyển nhượng.docx",
+      "name": "HĐ chuyển nhượng",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","BCN","BNCN"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "PAGE": ["HOME"],
+        "BCN": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
+        "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
+      }
+    },
+    {
+      "id": "test3",
+      "filename": "Test3.docx",
+      "name": "Test3",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2"],
+        "CTI": ["CONTRACT","CONTRACT2"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
     }
   ]
 }

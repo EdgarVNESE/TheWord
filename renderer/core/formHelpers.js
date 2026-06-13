@@ -2049,9 +2049,8 @@ function reSetupAllInputs() {
   });
   
   // Setup HK field containers
-  document.querySelectorAll('.hk-field-container').forEach(container => {
+  document.querySelectorAll('.land-type-size-container[data-type="hk_field"]').forEach(container => {
     if (window.setupHKField && !container.dataset.hkSetup) {
-      console.log('[FormHelpers] Found HK container, calling setupHKField');
       window.setupHKField();
     }
   });

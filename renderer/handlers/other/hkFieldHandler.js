@@ -1,485 +1,403 @@
 /**
  * HK Field Handler
- * Xử lý field HK (Hiện trạng sử dụng đất) với cấu trúc: Mã loại đất - Diện tích - Thời hạn - Nguồn gốc
+ * Cấu trúc giống MDSD_dat_D: mã đất|private|share|than|ng
+ * - private: diện tích riêng từ MDSD_dat_S
+ * - share: diện tích chung (tự nhập)
+ * - than: từ THSD_dat
+ * - ng: nguồn gốc (tự nhập)
  */
 
-function setupHKField() {
-  console.log('[HK Field] Starting setup...');
-  const hkContainers = document.querySelectorAll('.hk-field-container[data-ph="HK"], .hk-field-container[data-ph^="HK"]');
-  console.log('[HK Field] Found containers:', hkContainers.length);
-  
-  hkContainers.forEach(container => {
-    console.log('[HK Field] Processing container:', container);
-    if (container.dataset.hkSetup === 'true') {
-      console.log('[HK Field] Container already setup, skipping');
+function parseMdsdSEntries(value) {
+  if (!value) return [];
+  return value.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+    const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+    if (pipeMatch) return { code: pipeMatch[1].toUpperCase(), area: pipeMatch[2] };
+    const spaceMatch = entry.match(/^(\d+(?:\.\d+)?)\s*m²\s*:?\s*([A-Z]+)$/i);
+    if (spaceMatch) return { code: spaceMatch[2].toUpperCase(), area: spaceMatch[1] };
+    const codeMatch = entry.match(/^([A-Z]+)$/i);
+    return { code: codeMatch ? codeMatch[1].toUpperCase() : '', area: '' };
+  }).filter(e => e.code);
+}
+
+function parseThsdParts(value) {
+  if (!value) return [];
+  return value.split(';').map(e => e.trim()).filter(Boolean);
+}
+
+function extractThanFromThsdPart(part) {
+  if (!part) return '';
+  const thsdMatch = part.match(/:\s*(.+)$/);
+  return thsdMatch ? thsdMatch[1].trim() : part.trim();
+}
+
+function getPrivateForCode(code, mdsdSValue) {
+  const entry = parseMdsdSEntries(mdsdSValue).find(e => e.code === code);
+  return entry?.area || '';
+}
+
+function getThanForIndex(index, thsdValue) {
+  const parts = parseThsdParts(thsdValue);
+  return extractThanFromThsdPart(parts[index]);
+}
+
+function parseHKEntry(entry) {
+  const parts = entry.split('|').map(p => p.trim());
+  if (parts.length < 2) return null;
+  const code = parts[0].toUpperCase();
+  if (parts.length >= 5) {
+    return { code, private: parts[1], share: parts[2], than: parts[3], ng: parts[4] };
+  }
+  if (parts.length === 4) {
+    return { code, private: parts[1], share: '', than: parts[2], ng: parts[3] };
+  }
+  return { code, private: parts[1], share: '', than: parts[2] || '', ng: parts[3] || '' };
+}
+
+function formatHKEntry(tag) {
+  return `${tag.code}|${tag.private || ''}|${tag.share || ''}|${tag.than || ''}|${tag.ng || ''}`;
+}
+
+function formatHKDisplay(tag) {
+  let text = `<span class="tag-code">${tag.code}</span>`;
+  if (tag.private) text += `<span class="tag-area"> - ${tag.private}m² riêng</span>`;
+  if (tag.share) text += `<span class="tag-area"> + ${tag.share}m² chung</span>`;
+  if (tag.than) text += `<span class="tag-location"> - ${tag.than}</span>`;
+  if (tag.ng) text += `<span class="tag-location"> - ${tag.ng}</span>`;
+  return text;
+}
+
+function buildHKFromMdsdAndThsd(mdsdSValue, thsdValue) {
+  const entries = parseMdsdSEntries(mdsdSValue);
+  return entries.map((entry, index) => ({
+    code: entry.code,
+    private: entry.area,
+    share: '',
+    than: getThanForIndex(index, thsdValue),
+    ng: ''
+  }));
+}
+
+function setupHKFieldInput(container, inputId, suffix) {
+  const typeInput = document.getElementById(`${inputId}_type`);
+  const privateInput = document.getElementById(`${inputId}_private`);
+  const shareInput = document.getElementById(`${inputId}_share`);
+  const thsdInput = document.getElementById(`${inputId}_thsd`);
+  const ngInput = document.getElementById(`${inputId}_ng`);
+  const dropdown = document.getElementById(`${inputId}_dropdown`);
+  const addBtn = document.getElementById(`${inputId}_addBtn`);
+  const tagsWrapper = document.getElementById(`${inputId}_tags`);
+  const hiddenInput = document.getElementById(inputId);
+  if (!typeInput || !privateInput || !shareInput || !thsdInput || !ngInput || !dropdown || !addBtn || !tagsWrapper || !hiddenInput) return;
+
+  let tags = [];
+  let currentTagIndex = -1;
+  let selectedIndex = -1;
+
+  const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+  const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+
+  const getMdsdSValue = () => document.querySelector(`[data-ph="${mdsdSKey}"]`)?.value || '';
+  const getThsdValue = () => document.querySelector(`[data-ph="${thsdKey}"]`)?.value || '';
+
+  const toggleWrapper = (wrapperId, show) => {
+    const wrapper = document.getElementById(wrapperId);
+    if (wrapper) wrapper.style.display = show ? 'block' : 'none';
+  };
+
+  const showAllInputs = () => {
+    document.getElementById(`${inputId}_input_wrapper`)?.classList.add('show');
+    toggleWrapper(`${inputId}_private_wrapper`, true);
+    toggleWrapper(`${inputId}_share_wrapper`, true);
+    toggleWrapper(`${inputId}_thsd_wrapper`, true);
+    toggleWrapper(`${inputId}_ng_wrapper`, true);
+    addBtn.style.display = 'inline-flex';
+  };
+
+  const hideExtraInputs = () => {
+    document.getElementById(`${inputId}_input_wrapper`)?.classList.add('show');
+    toggleWrapper(`${inputId}_private_wrapper`, false);
+    toggleWrapper(`${inputId}_share_wrapper`, false);
+    toggleWrapper(`${inputId}_thsd_wrapper`, false);
+    toggleWrapper(`${inputId}_ng_wrapper`, false);
+    addBtn.style.display = 'none';
+    typeInput.value = '';
+    privateInput.value = '';
+    shareInput.value = '';
+    thsdInput.value = '';
+    ngInput.value = '';
+    currentTagIndex = -1;
+    tagsWrapper.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
+  };
+
+  const fillDerivedFields = (code) => {
+    if (!code) return;
+    const upperCode = code.toUpperCase();
+    const mdsdEntries = parseMdsdSEntries(getMdsdSValue());
+    const idx = mdsdEntries.findIndex(e => e.code === upperCode);
+    privateInput.value = getPrivateForCode(upperCode, getMdsdSValue());
+    thsdInput.value = idx >= 0 ? getThanForIndex(idx, getThsdValue()) : '';
+  };
+
+  const getLandKeys = () => {
+    const landTypes = window.landTypeMap || {};
+    return Object.keys(landTypes).sort();
+  };
+
+  const updateDropdown = (query) => {
+    selectedIndex = -1;
+    const excludeCodes = tags.map(t => t.code);
+    const filtered = getLandKeys().filter(key => !excludeCodes.includes(key) && (!query || key.includes(query)));
+    dropdown.innerHTML = filtered.map(key => {
+      const desc = window.landTypeMap?.[key] || key;
+      return `<div class="suggestion-item" data-key="${key}">${key}: ${desc}</div>`;
+    }).join('');
+    dropdown.style.display = filtered.length ? 'block' : 'none';
+    return filtered;
+  };
+
+  const selectLandType = (key) => {
+    typeInput.value = key;
+    dropdown.style.display = 'none';
+    showAllInputs();
+    fillDerivedFields(key);
+    shareInput.focus();
+  };
+
+  const updateHiddenValue = () => {
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(formatHKEntry).join(';');
+    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  const renderTags = () => {
+    tagsWrapper.innerHTML = '';
+    tags.forEach((tag, idx) => {
+      const tagEl = document.createElement('div');
+      tagEl.className = 'land-type-tag';
+      tagEl.dataset.tagIndex = idx;
+      tagEl.innerHTML = `${formatHKDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
+
+      tagEl.querySelector('.tag-delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        tags.splice(idx, 1);
+        renderTags();
+      });
+
+      tagEl.addEventListener('click', (e) => {
+        if (e.target.classList.contains('tag-delete')) return;
+        currentTagIndex = idx;
+        showAllInputs();
+        typeInput.value = tag.code;
+        privateInput.value = tag.private || '';
+        shareInput.value = tag.share || '';
+        thsdInput.value = tag.than || '';
+        ngInput.value = tag.ng || '';
+        typeInput.focus();
+        updateDropdown(tag.code);
+        tagsWrapper.querySelectorAll('.land-type-tag').forEach(t => t.classList.remove('editing'));
+        tagEl.classList.add('editing');
+      });
+
+      tagsWrapper.appendChild(tagEl);
+    });
+    updateHiddenValue();
+  };
+
+  const addTag = () => {
+    const code = typeInput.value.trim().toUpperCase();
+    if (!code) { typeInput.focus(); return; }
+    const tag = {
+      code,
+      private: privateInput.value.trim(),
+      share: shareInput.value.trim(),
+      than: thsdInput.value.trim(),
+      ng: ngInput.value.trim()
+    };
+    if (currentTagIndex >= 0) {
+      tags[currentTagIndex] = tag;
+      currentTagIndex = -1;
+    } else {
+      tags.push(tag);
+    }
+    renderTags();
+    hideExtraInputs();
+    dropdown.style.display = 'none';
+  };
+
+  const loadFromValue = (value) => {
+    tags.length = 0;
+    if (!value) { renderTags(); return; }
+    value.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+      const parsed = parseHKEntry(entry);
+      if (parsed) tags.push(parsed);
+    });
+    renderTags();
+  };
+
+  typeInput.addEventListener('input', (e) => updateDropdown(e.target.value.trim().toUpperCase()));
+  typeInput.addEventListener('focus', () => updateDropdown(typeInput.value.trim().toUpperCase()));
+  typeInput.addEventListener('keydown', (e) => {
+    const items = dropdown.querySelectorAll('.suggestion-item');
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      dropdown.style.display = 'none';
+      shareInput.focus();
       return;
     }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (items.length) {
+        selectedIndex = (selectedIndex + 1) % items.length;
+        items.forEach((item, i) => item.classList.toggle('selected', i === selectedIndex));
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (items.length) {
+        selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
+        items.forEach((item, i) => item.classList.toggle('selected', i === selectedIndex));
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedIndex >= 0 && items[selectedIndex]) {
+        selectLandType(items[selectedIndex].dataset.key);
+      } else if (items.length === 1) {
+        selectLandType(items[0].dataset.key);
+      } else if (typeInput.value.trim()) {
+        showAllInputs();
+        fillDerivedFields(typeInput.value.trim());
+        shareInput.focus();
+      }
+    } else if (e.key === 'Escape') {
+      dropdown.style.display = 'none';
+    }
+  });
+
+  dropdown.addEventListener('click', (e) => {
+    const item = e.target.closest('.suggestion-item');
+    if (!item) return;
+    e.preventDefault();
+    selectLandType(item.dataset.key);
+  });
+
+  shareInput.addEventListener('input', (e) => {
+    let value = e.target.value.replace(/[^\d.]/g, '');
+    const parts = value.split('.');
+    if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
+    e.target.value = value;
+  });
+
+  shareInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); ngInput.focus(); }
+  });
+
+  ngInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); }
+  });
+
+  addBtn.addEventListener('click', addTag);
+
+  document.addEventListener('click', (e) => {
+    if (!container.contains(e.target)) dropdown.style.display = 'none';
+  });
+
+  const syncFromSources = () => {
+    if (hiddenInput.value) return;
+    const mdsdValue = getMdsdSValue();
+    if (!mdsdValue) return;
+    tags.length = 0;
+    tags.push(...buildHKFromMdsdAndThsd(mdsdValue, getThsdValue()));
+    renderTags();
+  };
+
+  const onSourceChange = () => {
+    if (hiddenInput.value) return;
+    syncFromSources();
+  };
+
+  const mdsdSInput = document.querySelector(`[data-ph="${mdsdSKey}"]`);
+  const thsdInputField = document.querySelector(`[data-ph="${thsdKey}"]`);
+  if (mdsdSInput) mdsdSInput.addEventListener('change', onSourceChange);
+  if (thsdInputField) thsdInputField.addEventListener('change', onSourceChange);
+
+  const hkDataFilledHandler = (event) => {
+    const { groupData, targetSuffix } = event.detail || {};
+    if (!groupData) return;
+    const ourSuffix = suffix || '';
+    const eventSuffix = targetSuffix || '';
+    if (ourSuffix !== eventSuffix) return;
+    if (hiddenInput.value) return;
+    const mdsdValue = groupData[mdsdSKey] || groupData.MDSD_dat_S || '';
+    const thsdValue = groupData[thsdKey] || groupData.THSD_dat || '';
+    if (mdsdValue) {
+      tags.length = 0;
+      tags.push(...buildHKFromMdsdAndThsd(mdsdValue, thsdValue));
+      renderTags();
+    }
+  };
+  window.addEventListener('hk-data-filled', hkDataFilledHandler);
+
+  if (hiddenInput.value) {
+    loadFromValue(hiddenInput.value);
+  } else {
+    syncFromSources();
+  }
+
+  container.reloadHKValue = () => loadFromValue(hiddenInput?.value?.trim() || '');
+}
+
+function setupHKField() {
+  document.querySelectorAll('.land-type-size-container[data-type="hk_field"]').forEach(container => {
+    if (container.dataset.hkSetup === 'true') return;
     container.dataset.hkSetup = 'true';
-    
     const ph = container.getAttribute('data-ph');
     const suffix = ph === 'HK' ? '' : ph.replace('HK', '');
-    const containerId = container.id.replace('_container', '');
-    
-    console.log('[HK Field] Container ID:', containerId, 'PH:', ph, 'Suffix:', suffix);
-    
-    const hiddenInput = document.getElementById(containerId);
-    const tagsWrapper = document.getElementById(`${containerId}_tags`);
-    const typeInput = document.getElementById(`${containerId}_type`);
-    const dropdown = document.getElementById(`${containerId}_dropdown`);
-    const areaInput = document.getElementById(`${containerId}_area`);
-    const thsdInput = document.getElementById(`${containerId}_thsd`);
-    const ngInput = document.getElementById(`${containerId}_ng`);
-    const addBtn = document.getElementById(`${containerId}_addBtn`);
-    
-    console.log('[HK Field] Elements found:', {
-      hiddenInput: !!hiddenInput,
-      tagsWrapper: !!tagsWrapper,
-      typeInput: !!typeInput,
-      dropdown: !!dropdown,
-      areaInput: !!areaInput,
-      thsdInput: !!thsdInput,
-      ngInput: !!ngInput,
-      addBtn: !!addBtn
-    });
-    
-    const inputWrapper = document.getElementById(`${containerId}_input_wrapper`);
-    const areaWrapper = document.getElementById(`${containerId}_area_wrapper`);
-    const thsdWrapper = document.getElementById(`${containerId}_thsd_wrapper`);
-    const ngWrapper = document.getElementById(`${containerId}_ng_wrapper`);
-    
-    if (!tagsWrapper || !typeInput || !areaInput || !thsdInput || !ngInput || !addBtn) {
-      console.error('[HK Field] Missing required elements!');
-      return;
-    }
-    
-    const landTypes = window.landTypeMap || {};
-    const landKeys = Object.keys(landTypes).sort();
-    console.log('[HK Field] Land types loaded:', landKeys.length);
-    
-    // Hiển thị dropdown loại đất
-    const showDropdown = () => {
-      const query = typeInput.value.toUpperCase();
-      const filtered = landKeys.filter(key => !query || key.includes(query));
-      
-      console.log('[HK Field] Showing dropdown, filtered:', filtered.length);
-      
-      dropdown.innerHTML = filtered.map(key => 
-        `<div class="land-type-dropdown-item" data-code="${key}">${key} - ${landTypes[key]}</div>`
-      ).join('');
-      
-      dropdown.style.display = filtered.length > 0 ? 'block' : 'none';
-      
-      dropdown.querySelectorAll('.land-type-dropdown-item').forEach(item => {
-        item.addEventListener('click', () => {
-          console.log('[HK Field] Dropdown item clicked:', item.dataset.code);
-          typeInput.value = item.dataset.code;
-          dropdown.style.display = 'none';
-          areaWrapper.style.display = 'flex';
-          inputWrapper.style.display = 'none';
-          areaInput.focus();
-        });
-      });
-    };
-    
-    typeInput.addEventListener('input', showDropdown);
-    typeInput.addEventListener('focus', showDropdown);
-    
-    typeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && typeInput.value.trim()) {
-        console.log('[HK Field] Type input Enter pressed');
-        e.preventDefault();
-        dropdown.style.display = 'none';
-        areaWrapper.style.display = 'flex';
-        inputWrapper.style.display = 'none';
-        areaInput.focus();
-      }
-    });
-    
-    areaInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && areaInput.value.trim()) {
-        console.log('[HK Field] Area input Enter pressed');
-        e.preventDefault();
-        thsdWrapper.style.display = 'flex';
-        areaWrapper.style.display = 'none';
-        thsdInput.focus();
-      }
-    });
-    
-    thsdInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        console.log('[HK Field] THSD input Enter pressed');
-        e.preventDefault();
-        ngWrapper.style.display = 'flex';
-        thsdWrapper.style.display = 'none';
-        ngInput.focus();
-      }
-    });
-    
-    ngInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        console.log('[HK Field] NG input Enter pressed');
-        e.preventDefault();
-        addTag();
-      }
-    });
-    
-    addBtn.addEventListener('click', () => {
-      console.log('[HK Field] Add button clicked');
-      addTag();
-    });
-    
-    function addTag() {
-      const code = typeInput.value.trim().toUpperCase();
-      const area = areaInput.value.trim();
-      const thsd = thsdInput.value.trim();
-      const ng = ngInput.value.trim();
-      
-      console.log('[HK Field] Adding tag:', { code, area, thsd, ng });
-      
-      if (!code || !area) {
-        console.warn('[HK Field] Missing code or area');
-        if (window.showWarning) window.showWarning('Vui lòng nhập loại đất và diện tích');
-        return;
-      }
-      
-      const landName = landTypes[code] || code;
-      const tag = document.createElement('span');
-      tag.className = 'land-type-tag';
-      tag.dataset.code = code;
-      tag.dataset.area = area;
-      tag.dataset.thsd = thsd;
-      tag.dataset.ng = ng;
-      
-      let displayText = `${code} - ${area}m²`;
-      if (thsd) displayText += ` - ${thsd}`;
-      if (ng) displayText += ` - ${ng}`;
-      
-      console.log('[HK Field] Tag display text:', displayText);
-      
-      tag.innerHTML = `
-        ${displayText}
-        <button type="button" class="tag-remove-btn" title="Xóa">×</button>
-      `;
-      
-      tag.querySelector('.tag-remove-btn').addEventListener('click', () => {
-        console.log('[HK Field] Removing tag');
-        tag.remove();
-        updateHiddenValue();
-      });
-      
-      tagsWrapper.appendChild(tag);
-      updateHiddenValue();
-      resetInputs();
-    }
-    
-    function resetInputs() {
-      console.log('[HK Field] Resetting inputs');
-      typeInput.value = '';
-      areaInput.value = '';
-      thsdInput.value = '';
-      ngInput.value = '';
-      dropdown.style.display = 'none';
-      inputWrapper.style.display = 'flex';
-      areaWrapper.style.display = 'none';
-      thsdWrapper.style.display = 'none';
-      ngWrapper.style.display = 'none';
-      addBtn.style.display = 'none';
-      typeInput.focus();
-    }
-    
-    function updateHiddenValue() {
-      const tags = tagsWrapper.querySelectorAll('.land-type-tag');
-      const entries = Array.from(tags).map(tag => {
-        const code = tag.dataset.code;
-        const area = tag.dataset.area;
-        const thsd = tag.dataset.thsd || '';
-        const ng = tag.dataset.ng || '';
-        
-        let entry = `${code}|${area}`;
-        if (thsd) entry += `|${thsd}`;
-        if (ng) entry += `|${ng}`;
-        return entry;
-      });
-      
-      hiddenInput.value = entries.join('; ');
-      console.log('[HK Field] Updated hidden value:', hiddenInput.value);
-      hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-      hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    
-    // Load existing value
-    if (hiddenInput.value) {
-      console.log('[HK Field] Loading existing value:', hiddenInput.value);
-      loadExistingTags(hiddenInput.value);
-    }
-    
-    function loadExistingTags(value) {
-      console.log('[HK Field] Loading existing tags from:', value);
-      const entries = value.split(';').map(e => e.trim()).filter(Boolean);
-      tagsWrapper.innerHTML = '';
-      
-      entries.forEach(entry => {
-        const parts = entry.split('|').map(p => p.trim());
-        console.log('[HK Field] Processing entry parts:', parts);
-        if (parts.length < 2) return;
-        
-        const code = parts[0];
-        const area = parts[1];
-        const thsd = parts[2] || '';
-        const ng = parts[3] || '';
-        
-        const tag = document.createElement('span');
-        tag.className = 'land-type-tag';
-        tag.dataset.code = code;
-        tag.dataset.area = area;
-        tag.dataset.thsd = thsd;
-        tag.dataset.ng = ng;
-        
-        let displayText = `${code} - ${area}m²`;
-        if (thsd) displayText += ` - ${thsd}`;
-        if (ng) displayText += ` - ${ng}`;
-        
-        tag.innerHTML = `
-          ${displayText}
-          <button type="button" class="tag-remove-btn" title="Xóa">×</button>
-        `;
-        
-        tag.querySelector('.tag-remove-btn').addEventListener('click', () => {
-          tag.remove();
-          updateHiddenValue();
-        });
-        
-        tagsWrapper.appendChild(tag);
-      });
-    }
-    
-    // Auto-sync from MDSD_dat_S and THSD_dat
-    console.log('[HK Field] Setting up auto-sync');
-    
-    // Listen for hk-data-filled event (from dataFiller)
-    const hkDataFilledHandler = (event) => {
-      console.log('[HK Field] hk-data-filled event received');
-      const { groupData, targetSuffix } = event.detail || {};
-      
-      if (!groupData) {
-        console.log('[HK Field] No groupData in event');
-        return;
-      }
-      
-      console.log('[HK Field] Group data:', groupData);
-      console.log('[HK Field] Target suffix:', targetSuffix);
-      
-      // Check if this event is for our suffix
-      const ourSuffix = suffix || '';
-      const eventSuffix = targetSuffix || '';
-      
-      if (ourSuffix !== eventSuffix) {
-        console.log('[HK Field] Suffix mismatch, skipping');
-        return;
-      }
-      
-      if (hiddenInput.value) {
-        console.log('[HK Field] HK already has value, skipping auto-fill');
-        return;
-      }
-      
-      // Get MDSD and THSD from groupData
-      const mdsdValue = groupData.MDSD_dat_S || groupData.MDSD_dat_D || groupData.MDSD_dat || '';
-      const thsdValue = groupData.THSD_dat || '';
-      
-      console.log('[HK Field] From groupData - MDSD:', mdsdValue, 'THSD:', thsdValue);
-      
-      if (mdsdValue) {
-        processAndFillHK(mdsdValue, thsdValue);
-      } else {
-        console.log('[HK Field] No MDSD value in groupData');
-      }
-    };
-    
-    window.addEventListener('hk-data-filled', hkDataFilledHandler);
-    console.log('[HK Field] Added hk-data-filled listener');
-    
-    syncFromMDSDAndTHSD();
-    
-    function processAndFillHK(mdsdValue, thsdValue) {
-      console.log('[HK Field] Processing HK from:', mdsdValue, thsdValue);
-      
-      const mdsdEntries = mdsdValue.split(';').map(e => e.trim()).filter(Boolean);
-      const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
-      
-      console.log('[HK Field] MDSD entries:', mdsdEntries);
-      console.log('[HK Field] THSD parts:', thsdParts);
-      
-      const hkEntries = [];
-      
-      mdsdEntries.forEach((entry, index) => {
-        let landCode = '';
-        let area = '';
-        
-        // Try pipe format: ONT|400
-        const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
-        if (pipeMatch) {
-          landCode = pipeMatch[1].toUpperCase();
-          area = pipeMatch[2];
-          console.log('[HK Field] Pipe format matched:', { landCode, area });
-        } else {
-          // Try space format: 400m²: ONT or 400 m² ONT
-          const spaceMatch = entry.match(/^(\d+(?:\.\d+)?)\s*m²\s*:?\s*([A-Z]+)$/i);
-          if (spaceMatch) {
-            area = spaceMatch[1];
-            landCode = spaceMatch[2].toUpperCase();
-            console.log('[HK Field] Space format matched:', { landCode, area });
-          }
-        }
-        
-        if (!landCode || !area) {
-          console.log('[HK Field] Could not parse entry:', entry);
-          return;
-        }
-        
-        let thsd = '';
-        if (thsdParts[index]) {
-          // Extract time after colon: "Đất ở tại nông thôn: lâu dài" -> "lâu dài"
-          const thsdMatch = thsdParts[index].match(/:\s*(.+)$/);
-          if (thsdMatch) {
-            thsd = thsdMatch[1].trim();
-            console.log('[HK Field] THSD matched:', thsd);
-          }
-        }
-        
-        hkEntries.push(`${landCode}|${area}|${thsd}`);
-      });
-      
-      console.log('[HK Field] Generated HK entries:', hkEntries);
-      
-      if (hkEntries.length > 0) {
-        hiddenInput.value = hkEntries.join('; ');
-        console.log('[HK Field] Setting HK value:', hiddenInput.value);
-        loadExistingTags(hiddenInput.value);
-      }
-    }
-    
-    function syncFromMDSDAndTHSD() {
-      const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
-      const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-      const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
-      
-      console.log('[HK Field] Sync keys:', { mdsdSKey, mdsdDKey, thsdKey });
-      
-      const mdsdSInput = document.querySelector(`[data-ph="${mdsdSKey}"]`);
-      const mdsdDInput = document.querySelector(`[data-ph="${mdsdDKey}"]`);
-      const thsdInputField = document.querySelector(`[data-ph="${thsdKey}"]`);
-      
-      console.log('[HK Field] Sync inputs found:', {
-        mdsdSInput: !!mdsdSInput,
-        mdsdDInput: !!mdsdDInput,
-        thsdInputField: !!thsdInputField
-      });
-      
-      const syncHandler = () => {
-        console.log('[HK Field] Sync handler triggered');
-        console.log('[HK Field] Current HK value:', hiddenInput.value);
-        
-        if (hiddenInput.value) {
-          console.log('[HK Field] HK already has value, skipping auto-sync');
-          return;
-        }
-        
-        const mdsdValue = mdsdSInput?.value || mdsdDInput?.value || '';
-        const thsdValue = thsdInputField?.value || '';
-        
-        console.log('[HK Field] MDSD value:', mdsdValue);
-        console.log('[HK Field] THSD value:', thsdValue);
-        
-        if (!mdsdValue) {
-          console.log('[HK Field] No MDSD value, skipping sync');
-          return;
-        }
-        
-        processAndFillHK(mdsdValue, thsdValue);
-      };
-      
-      if (mdsdSInput) {
-        mdsdSInput.addEventListener('change', syncHandler);
-        console.log('[HK Field] Added change listener to MDSD_S');
-      }
-      if (mdsdDInput) {
-        mdsdDInput.addEventListener('change', syncHandler);
-        console.log('[HK Field] Added change listener to MDSD_D');
-      }
-      if (thsdInputField) {
-        thsdInputField.addEventListener('change', syncHandler);
-        console.log('[HK Field] Added change listener to THSD');
-      }
-      
-      // Try immediate sync
-      console.log('[HK Field] Attempting immediate sync...');
-      syncHandler();
-    }
-    
-    // Show add button when appropriate
-    typeInput.addEventListener('input', () => {
-      addBtn.style.display = typeInput.value.trim() ? 'inline-flex' : 'none';
-    });
-    
-    areaInput.addEventListener('input', () => {
-      addBtn.style.display = areaInput.value.trim() ? 'inline-flex' : 'none';
-    });
-    
-    thsdInput.addEventListener('input', () => {
-      addBtn.style.display = 'inline-flex';
-    });
-    
-    ngInput.addEventListener('input', () => {
-      addBtn.style.display = 'inline-flex';
-    });
-    
-    console.log('[HK Field] Setup complete for container:', containerId);
+    const inputId = container.id.replace('_container', '');
+    setupHKFieldInput(container, inputId, suffix);
   });
 }
 
-// Auto setup on DOM ready
+function fillHKField(placeholder, valueString) {
+  if (!valueString?.trim()) return;
+  const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
+  if (!hiddenInput) return;
+  const container = document.querySelector(`.land-type-size-container[data-ph="${placeholder}"]`);
+  if (!container) return;
+  hiddenInput.value = valueString;
+  hiddenInput.setAttribute('value', valueString);
+  if (container.dataset.hkSetup !== 'true') {
+    const suffix = placeholder === 'HK' ? '' : placeholder.replace('HK', '');
+    setupHKFieldInput(container, hiddenInput.id, suffix);
+    container.dataset.hkSetup = 'true';
+  } else if (typeof container.reloadHKValue === 'function') {
+    container.reloadHKValue();
+  }
+  hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+  hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 if (document.readyState === 'loading') {
-  console.log('[HK Field] Waiting for DOMContentLoaded...');
-  document.addEventListener('DOMContentLoaded', () => {
-    console.log('[HK Field] DOMContentLoaded fired, waiting for form render...');
-    // Chờ form được render
-    setTimeout(setupHKField, 500);
-  });
+  document.addEventListener('DOMContentLoaded', () => setTimeout(setupHKField, 500));
 } else {
-  console.log('[HK Field] DOM already loaded, waiting for form render...');
   setTimeout(setupHKField, 500);
 }
 
-// Observer để bắt khi container được thêm động
 const observer = new MutationObserver((mutations) => {
   mutations.forEach((mutation) => {
     mutation.addedNodes.forEach((node) => {
-      if (node.nodeType === 1) {
-        if (node.classList && node.classList.contains('hk-field-container')) {
-          console.log('[HK Field] HK container added to DOM, setting up...');
-          setupHKField();
-        }
-        if (node.querySelectorAll) {
-          const hkContainers = node.querySelectorAll('.hk-field-container');
-          if (hkContainers.length > 0) {
-            console.log('[HK Field] Found', hkContainers.length, 'HK containers in added node');
-            setupHKField();
-          }
-        }
+      if (node.nodeType !== 1) return;
+      if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'hk_field') {
+        setupHKField();
       }
+      node.querySelectorAll?.('.land-type-size-container[data-type="hk_field"]').forEach(() => setupHKField());
     });
   });
 });
 
-// Bắt đầu observe
 if (document.body) {
   observer.observe(document.body, { childList: true, subtree: true });
-  console.log('[HK Field] Started observing DOM for HK containers');
 }
 
-// Export for use
 if (typeof window !== 'undefined') {
   window.setupHKField = setupHKField;
-  console.log('[HK Field] Exported to window.setupHKField');
+  window.fillHKField = fillHKField;
 }

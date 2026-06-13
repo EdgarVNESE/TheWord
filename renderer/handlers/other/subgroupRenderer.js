@@ -16,6 +16,10 @@ function checkFileHasHistory() {
   }
 }
 
+function isFullWidthFieldType(type) {
+  return type === 'textarea' || type === 'hk_field';
+}
+
 function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels) {
   const subgroupDiv = document.createElement("div");
   subgroupDiv.className = "form-subgroup";
@@ -206,18 +210,18 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     const rowDiv = document.createElement("div");
     rowDiv.className = "form-row";
     const { ph, def } = filteredItems[i];
-    const isFullWidth = def.type === 'textarea';
+    const isFullWidth = isFullWidthFieldType(def.type);
     if (isFullWidth) {
       const { inputHtml } = renderGenericInputField(ph, def, groupKey, subKey);
       const cellDiv = document.createElement("div");
-      cellDiv.className = "form-cell form-field";
+      cellDiv.className = "form-cell form-field form-cell-full";
       cellDiv.innerHTML = inputHtml;
       rowDiv.appendChild(cellDiv);
       i++;
     } else {
       for (let j = 0; j < 3 && i < filteredItems.length; j++) {
         const { ph: currentPh, def: currentDef } = filteredItems[i];
-        if (currentDef.type === 'textarea') {break;}
+        if (isFullWidthFieldType(currentDef.type)) {break;}
         const { inputHtml } = renderGenericInputField(currentPh, currentDef, groupKey, subKey);
         const cellDiv = document.createElement("div");
         cellDiv.className = "form-cell form-field";

@@ -120,6 +120,10 @@ function fillFormWithMenData(groupData, targetSuffix) {
     const fieldType = fieldInput?.getAttribute('data-type');
     
     if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
+    if (fieldType === 'hk_field') {
+      if (window.fillHKField && value) window.fillHKField(placeholder, value);
+      return;
+    }
     if (fieldType === 'land_price_ref') {return;}
     if (fieldType === 'price_land') {
       if (fieldInput) {
