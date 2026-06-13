@@ -566,6 +566,7 @@ class LandPriceUI {
 
     const totalItems = landPrices.length;
     const totalPages = Math.ceil(totalItems / this.itemsPerPage);
+    const isLastPage = this.currentPage >= totalPages;
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;
     const endIndex = startIndex + this.itemsPerPage;
     const paginatedData = landPrices.slice(startIndex, endIndex);
@@ -677,7 +678,7 @@ class LandPriceUI {
           }).join('')}
         </tbody>
       </table>
-      ${this.renderCommuneNote()}
+      ${isLastPage ? this.renderCommuneNote() : ''}
     `;
     this.renderPagination(totalPages);
   }
