@@ -198,6 +198,17 @@ class LandPriceManager {
     });
   }
 
+  _cleanupEmptyCommune(landType, commune) {
+    if (!this.landPrices[landType]?.[commune]) return;
+    const entry = this._getCommuneEntry(landType, commune);
+    if (entry.items.length === 0 && !entry.note) {
+      delete this.landPrices[landType][commune];
+      if (Object.keys(this.landPrices[landType]).length === 0) {
+        delete this.landPrices[landType];
+      }
+    }
+  }
+
   async updateLandPrice(id, updates) {
     try {
       const flatList = this._convertHierarchicalToFlat();
@@ -211,20 +222,6 @@ class LandPriceManager {
       const oldCommune = item.commune;
       const newLandType = updates.landType || oldLandType;
       const newCommune = updates.commune || oldCommune;
-      const oldEntry = this._getCommuneEntry(oldLandType, oldCommune);
-      const oldItems = oldEntry.items;
-      if (oldItems.length) {
-        const index = oldItems.findIndex(i => i.id === id);
-        if (index !== -1) {
-          oldItems.splice(index, 1);
-          if (oldItems.length === 0 && !oldEntry.note) {
-            delete this.landPrices[oldLandType][oldCommune];
-          }
-          if (Object.keys(this.landPrices[oldLandType]).length === 0) {
-            delete this.landPrices[oldLandType];
-          }
-        }
-      }
 
       const updatedItem = {
         id,
@@ -238,10 +235,25 @@ class LandPriceManager {
         roadTo: updates.roadTo !== undefined ? updates.roadTo : item.roadTo
       };
 
-      if (!this.landPrices[newLandType]) {
-        this.landPrices[newLandType] = {};
+      const oldEntry = this._getCommuneEntry(oldLandType, oldCommune);
+      const oldItems = oldEntry.items;
+      const index = oldItems.findIndex(i => i.id === id);
+
+      if (oldLandType === newLandType && oldCommune === newCommune) {
+        if (index !== -1) {
+          oldItems[index] = updatedItem;
+        }
+      } else {
+        if (index !== -1) {
+          oldItems.splice(index, 1);
+          this._cleanupEmptyCommune(oldLandType, oldCommune);
+        }
+        if (!this.landPrices[newLandType]) {
+          this.landPrices[newLandType] = {};
+        }
+        this._ensureCommuneItemsArray(newLandType, newCommune).push(updatedItem);
       }
-      this._ensureCommuneItemsArray(newLandType, newCommune).push(updatedItem);
+
       await this.saveToStorage();
       
       return { ...updatedItem, landType: newLandType, commune: newCommune };

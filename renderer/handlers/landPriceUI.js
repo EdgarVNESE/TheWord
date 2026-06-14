@@ -752,6 +752,9 @@ class LandPriceUI {
   }
 
   showForm(data = null) {
+    if (typeof this.formCleanup === 'function') this.formCleanup();
+    this.formCleanup = null;
+
     const isEdit = !!data;
     const title = isEdit ? 'Chỉnh sửa giá đất' : 'Thêm giá đất mới';
     const selectedLandType = data?.landType || this.filterLandType;
@@ -1001,11 +1004,11 @@ class LandPriceUI {
   }
 
   closeForm() {
-    const formModal = document.getElementById('landPriceFormModal');
-    if (formModal) {formModal.style.display = 'none';}
-    this.formCleanup?.();
+    if (typeof this.formCleanup === 'function') this.formCleanup();
     this.formCleanup = null;
     this.currentEditId = null;
+    const formModal = document.getElementById('landPriceFormModal');
+    if (formModal) formModal.remove();
   }
 
   hide() {
@@ -1017,10 +1020,9 @@ class LandPriceUI {
 
   close() {
     this.cleanupModalState();
+    this.closeForm();
     const modal = document.getElementById('landPriceModal');
     if (modal) {modal.style.display = 'none';}
-    const formModal = document.getElementById('landPriceFormModal');
-    if (formModal) {formModal.style.display = 'none';}
     this.closeNoteForm();
     this.searchKeyword = '';
     this.filterLandType = '';
