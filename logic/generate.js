@@ -896,7 +896,7 @@ function computeTDTich_LD(dataObj) {
     });
   });
 
-  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m2`);
+  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
 
   if (parts.length) {
     dataObj.TDTich_LD = parts.join('; ');
