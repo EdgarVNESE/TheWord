@@ -1732,3 +1732,5 @@ ISC License - Xem file LICENSE để biết chi tiết
 - GitHub: [@LuuTung0102](https://github.com/LuuTung0102)
 
 **Made with ❤️ by LuuTung0102**
+
+trong file word có {{MDSD_dat}},{{MDSD_dat2}},... và {{TDTich_LD}} thì sẽ không lấy được diện tích của từng loại đất để tạo {{TDTich_LD}} nên thêm logic khi phát hiện có TDTich_LD thì thay vì renderer ra input MDSD_dat, MDSD_dat2,... thì render ra MDSD_dat_S, MDSD_dat_S2

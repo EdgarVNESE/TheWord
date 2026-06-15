@@ -177,10 +177,10 @@
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
         const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
         const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
-        const isHK = key.match(/^HK\d*$/);
+        const isHT = key.match(/^HT\d*$/);
         const isSV = key.match(/^SV\d*$/);
         const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
-        if (isHTSD || isTHSD || isLandType || isHK || isSV || isConditionalField) continue;
+        if (isHTSD || isTHSD || isLandType || isHT || isSV || isConditionalField) continue;
       }
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
@@ -205,10 +205,10 @@
       const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
       const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
       const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
-      const isHK = key.match(/^HK\d*$/);
+      const isHT = key.match(/^HT\d*$/);
       const isSV = key.match(/^SV\d*$/);
       const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
-      if (isHTSD || isTHSD || isLandType || isHK || isSV || isConditionalField) {
+      if (isHTSD || isTHSD || isLandType || isHT || isSV || isConditionalField) {
         hasSpecialFieldChange = true;
       } else {
         hasNormalFieldChange = true;

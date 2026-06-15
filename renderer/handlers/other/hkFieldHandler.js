@@ -1,12 +1,3 @@
-/**
- * HK Field Handler
- * Cấu trúc giống MDSD_dat_D: mã đất|private|share|than|ng
- * - private: diện tích riêng từ MDSD_dat_S
- * - share: diện tích chung (tự nhập)
- * - than: từ THSD_dat
- * - ng: nguồn gốc (tự nhập)
- */
-
 function parseMdsdSEntries(value) {
   if (!value) return [];
   return value.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
@@ -40,7 +31,7 @@ function getThanForIndex(index, thsdValue) {
   return extractThanFromThsdPart(parts[index]);
 }
 
-function parseHKEntry(entry) {
+function parseHTEntry(entry) {
   const parts = entry.split('|').map(p => p.trim());
   if (parts.length < 2) return null;
   const code = parts[0].toUpperCase();
@@ -53,11 +44,11 @@ function parseHKEntry(entry) {
   return { code, private: parts[1], share: '', than: parts[2] || '', ng: parts[3] || '' };
 }
 
-function formatHKEntry(tag) {
+function formatHTEntry(tag) {
   return `${tag.code}|${tag.private || ''}|${tag.share || ''}|${tag.than || ''}|${tag.ng || ''}`;
 }
 
-function formatHKDisplay(tag) {
+function formatHTDisplay(tag) {
   let text = `<span class="tag-code">${tag.code}</span>`;
   if (tag.private) text += `<span class="tag-area"> - ${tag.private}m² riêng</span>`;
   if (tag.share) text += `<span class="tag-area"> + ${tag.share}m² chung</span>`;
@@ -66,7 +57,7 @@ function formatHKDisplay(tag) {
   return text;
 }
 
-function buildHKFromMdsdAndThsd(mdsdSValue, thsdValue) {
+function buildHTFromMdsdAndThsd(mdsdSValue, thsdValue) {
   const entries = parseMdsdSEntries(mdsdSValue);
   return entries.map((entry, index) => ({
     code: entry.code,
@@ -77,7 +68,7 @@ function buildHKFromMdsdAndThsd(mdsdSValue, thsdValue) {
   }));
 }
 
-function setupHKFieldInput(container, inputId, suffix) {
+function setupHTFieldInput(container, inputId, suffix) {
   const typeInput = document.getElementById(`${inputId}_type`);
   const privateInput = document.getElementById(`${inputId}_private`);
   const shareInput = document.getElementById(`${inputId}_share`);
@@ -164,7 +155,7 @@ function setupHKFieldInput(container, inputId, suffix) {
   };
 
   const updateHiddenValue = () => {
-    hiddenInput.value = tags.length === 0 ? '' : tags.map(formatHKEntry).join(';');
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(formatHTEntry).join(';');
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   };
@@ -175,7 +166,7 @@ function setupHKFieldInput(container, inputId, suffix) {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
-      tagEl.innerHTML = `${formatHKDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
+      tagEl.innerHTML = `${formatHTDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
 
       tagEl.querySelector('.tag-delete').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -228,7 +219,7 @@ function setupHKFieldInput(container, inputId, suffix) {
     tags.length = 0;
     if (!value) { renderTags(); return; }
     value.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
-      const parsed = parseHKEntry(entry);
+      const parsed = parseHTEntry(entry);
       if (parsed) tags.push(parsed);
     });
     renderTags();
@@ -305,7 +296,7 @@ function setupHKFieldInput(container, inputId, suffix) {
     const mdsdValue = getMdsdSValue();
     if (!mdsdValue) return;
     tags.length = 0;
-    tags.push(...buildHKFromMdsdAndThsd(mdsdValue, getThsdValue()));
+    tags.push(...buildHTFromMdsdAndThsd(mdsdValue, getThsdValue()));
     renderTags();
   };
 
@@ -319,7 +310,7 @@ function setupHKFieldInput(container, inputId, suffix) {
   if (mdsdSInput) mdsdSInput.addEventListener('change', onSourceChange);
   if (thsdInputField) thsdInputField.addEventListener('change', onSourceChange);
 
-  const hkDataFilledHandler = (event) => {
+  const htDataFilledHandler = (event) => {
     const { groupData, targetSuffix } = event.detail || {};
     if (!groupData) return;
     const ourSuffix = suffix || '';
@@ -330,11 +321,11 @@ function setupHKFieldInput(container, inputId, suffix) {
     const thsdValue = groupData[thsdKey] || groupData.THSD_dat || '';
     if (mdsdValue) {
       tags.length = 0;
-      tags.push(...buildHKFromMdsdAndThsd(mdsdValue, thsdValue));
+      tags.push(...buildHTFromMdsdAndThsd(mdsdValue, thsdValue));
       renderTags();
     }
   };
-  window.addEventListener('hk-data-filled', hkDataFilledHandler);
+  window.addEventListener('ht-data-filled', htDataFilledHandler);
 
   if (hiddenInput.value) {
     loadFromValue(hiddenInput.value);
@@ -342,21 +333,21 @@ function setupHKFieldInput(container, inputId, suffix) {
     syncFromSources();
   }
 
-  container.reloadHKValue = () => loadFromValue(hiddenInput?.value?.trim() || '');
+  container.reloadHTValue = () => loadFromValue(hiddenInput?.value?.trim() || '');
 }
 
-function setupHKField() {
-  document.querySelectorAll('.land-type-size-container[data-type="hk_field"]').forEach(container => {
-    if (container.dataset.hkSetup === 'true') return;
-    container.dataset.hkSetup = 'true';
+function setupHTField() {
+  document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
+    if (container.dataset.htSetup === 'true') return;
+    container.dataset.htSetup = 'true';
     const ph = container.getAttribute('data-ph');
-    const suffix = ph === 'HK' ? '' : ph.replace('HK', '');
+    const suffix = ph === 'HT' ? '' : ph.replace('HT', '');
     const inputId = container.id.replace('_container', '');
-    setupHKFieldInput(container, inputId, suffix);
+    setupHTFieldInput(container, inputId, suffix);
   });
 }
 
-function fillHKField(placeholder, valueString) {
+function fillHTField(placeholder, valueString) {
   if (!valueString?.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
   if (!hiddenInput) return;
@@ -364,31 +355,31 @@ function fillHKField(placeholder, valueString) {
   if (!container) return;
   hiddenInput.value = valueString;
   hiddenInput.setAttribute('value', valueString);
-  if (container.dataset.hkSetup !== 'true') {
-    const suffix = placeholder === 'HK' ? '' : placeholder.replace('HK', '');
-    setupHKFieldInput(container, hiddenInput.id, suffix);
-    container.dataset.hkSetup = 'true';
-  } else if (typeof container.reloadHKValue === 'function') {
-    container.reloadHKValue();
+  if (container.dataset.htSetup !== 'true') {
+    const suffix = placeholder === 'HT' ? '' : placeholder.replace('HT', '');
+    setupHTFieldInput(container, hiddenInput.id, suffix);
+    container.dataset.htSetup = 'true';
+  } else if (typeof container.reloadHTValue === 'function') {
+    container.reloadHTValue();
   }
   hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(setupHKField, 500));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(setupHTField, 500));
 } else {
-  setTimeout(setupHKField, 500);
+  setTimeout(setupHTField, 500);
 }
 
 const observer = new MutationObserver((mutations) => {
   mutations.forEach((mutation) => {
     mutation.addedNodes.forEach((node) => {
       if (node.nodeType !== 1) return;
-      if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'hk_field') {
-        setupHKField();
+      if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'ht_field') {
+        setupHTField();
       }
-      node.querySelectorAll?.('.land-type-size-container[data-type="hk_field"]').forEach(() => setupHKField());
+      node.querySelectorAll?.('.land-type-size-container[data-type="ht_field"]').forEach(() => setupHTField());
     });
   });
 });
@@ -398,6 +389,6 @@ if (document.body) {
 }
 
 if (typeof window !== 'undefined') {
-  window.setupHKField = setupHKField;
-  window.fillHKField = fillHKField;
+  window.setupHTField = setupHTField;
+  window.fillHTField = fillHTField;
 }

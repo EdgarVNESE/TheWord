@@ -13,6 +13,16 @@
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNCN": ["MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
       }
+    },
+    {
+      "id": "th-a",
+      "filename": "thửa.docx",
+      "name": "thửa",
+      "description": "",
+      "groups": ["LAND"],
+      "placeholders": {
+        "LAND": ["INFO"]
+      }
     }
   ]
 }

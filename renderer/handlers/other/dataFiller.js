@@ -102,7 +102,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
   
   // Dispatch custom event với groupData để HK field có thể sử dụng
-  const fillEvent = new CustomEvent('hk-data-filled', { 
+  const fillEvent = new CustomEvent('ht-data-filled', { 
     detail: { groupData, targetSuffix } 
   });
   window.dispatchEvent(fillEvent);
@@ -120,7 +120,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     const fieldType = fieldInput?.getAttribute('data-type');
     
     if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
-    if (fieldType === 'hk_field') {
+    if (fieldType === 'ht_field') {
       if (window.fillHKField && value) window.fillHKField(placeholder, value);
       return;
     }

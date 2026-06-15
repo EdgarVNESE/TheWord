@@ -17,7 +17,7 @@ function checkFileHasHistory() {
 }
 
 function isFullWidthFieldType(type) {
-  return type === 'textarea' || type === 'hk_field';
+  return type === 'textarea' || type === 'ht_field';
 }
 
 function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels) {

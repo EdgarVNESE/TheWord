@@ -2048,10 +2048,9 @@ function reSetupAllInputs() {
     }
   });
   
-  // Setup HK field containers
-  document.querySelectorAll('.land-type-size-container[data-type="hk_field"]').forEach(container => {
-    if (window.setupHKField && !container.dataset.hkSetup) {
-      window.setupHKField();
+  document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
+    if (window.setupHTField && !container.dataset.htSetup) {
+      window.setupHTField();
     }
   });
   

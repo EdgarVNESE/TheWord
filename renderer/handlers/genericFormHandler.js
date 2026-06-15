@@ -375,6 +375,27 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!expandedPlaceholders.includes(field)) expandedPlaceholders.push(field);
     });
 
+    const hasTDTichLD = placeholderList.includes('TDTich_LD');
+    if (hasTDTichLD) {
+      const toReplace = [];
+      const toAdd = [];
+      expandedPlaceholders.forEach(ph => {
+        const match = ph.match(/^MDSD_dat(\d*)$/);
+        if (!match) return;
+        const num = match[1];
+        const sKey = num ? `MDSD_dat_S${num}` : 'MDSD_dat_S';
+        toReplace.push(ph);
+        if (!toAdd.includes(sKey)) toAdd.push(sKey);
+      });
+      toReplace.forEach(key => {
+        const idx = expandedPlaceholders.indexOf(key);
+        if (idx >= 0) expandedPlaceholders.splice(idx, 1);
+      });
+      toAdd.forEach(key => {
+        if (!expandedPlaceholders.includes(key)) expandedPlaceholders.push(key);
+      });
+    }
+
     const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholderList])];
     const templatePlaceholderSet = new Set([
       ...placeholderList,
@@ -823,6 +844,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
 function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
+  const hasTDTichLD = allPlaceholders.includes('TDTich_LD');
   allPlaceholders.forEach(ph => {
     const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
     if (numericMatch && numericMatch[2]) { suffixes.add(numericMatch[2]);}
@@ -859,7 +881,7 @@ function getLandFieldsToSkip(allPlaceholders) {
         loaiDatKey = `MDSD_dat_${letter}${number}`;
         loaiDatSKey = `MDSD_dat_${letter}_S${number}`;
         loaiDatDKey = `MDSD_dat_${letter}_D${number}`;
-      } 
+      }
     } else {
       loaiDatKey = suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
       loaiDatSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
@@ -873,6 +895,9 @@ function getLandFieldsToSkip(allPlaceholders) {
       if (hasLoaiDat) { skipFields.add(loaiDatKey);}
     } else if (hasLoaiDatS) {
       if (hasLoaiDat) { skipFields.add(loaiDatKey);}
+    }
+    if (hasTDTichLD && hasLoaiDatS && !hasLoaiDatD) {
+      skipFields.add(loaiDatKey);
     }
   });
   return skipFields;
