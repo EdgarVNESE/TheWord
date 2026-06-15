@@ -905,6 +905,73 @@ function computeTDTich_LD(dataObj) {
   }
 }
 
+function computeLD_VT(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  const codeInfo = {};
+
+  suffixes.forEach(suffix => {
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const dVal = dataObj[mdsdDKey]?.toString().trim();
+    const sVal = dataObj[mdsdSKey]?.toString().trim();
+    const rawValue = (dVal && dVal !== 'undefined' && dVal !== '') ? dVal : (sVal || '');
+
+    if (!rawValue) return;
+
+    rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+      // Already processed format: + Loại đất N: CODE ...
+      if (entry.includes('Loại đất')) return;
+
+      const pipeCount = (entry.match(/\|/g) || []).length;
+
+      let code, location, areaStr;
+
+      if (pipeCount === 0) {
+        return; // skip plain codes
+      } else if (pipeCount === 1) {
+        const pipeIdx = entry.indexOf('|');
+        code = entry.substring(0, pipeIdx).trim().toUpperCase();
+        areaStr = entry.substring(pipeIdx + 1).trim();
+        location = '';
+      } else {
+        const pipeIdx = entry.indexOf('|');
+        code = entry.substring(0, pipeIdx).trim().toUpperCase();
+        const rest = entry.substring(pipeIdx + 1);
+        const parts = rest.split('|');
+        location = parts[0]?.trim() || '';
+        areaStr = parts[1]?.trim() || parts[2]?.trim() || '';
+      }
+
+      if (!code) return;
+      const area = parseFloat(areaStr);
+
+      if (!codeInfo[code]) codeInfo[code] = { locations: [], totalArea: 0 };
+      if (location) codeInfo[code].locations.push(location);
+      if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea += area;
+    });
+  });
+
+  const codes = Object.keys(codeInfo);
+  if (codes.length === 0) { delete dataObj.LD_VT; return; }
+
+  const lines = codes.map(code => {
+    const info = codeInfo[code];
+    const areaVal = info.totalArea;
+    const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
+    const locations = info.locations.filter(Boolean);
+    const locStr = locations.length > 0 ? locations.join(',') : '';
+    const locPart = locStr ? `    Vị trí: ${locStr}` : '';
+    return `+ Loại đất: ${code}${locPart}    Diện tích: ${areaStr}m².`;
+  });
+
+  dataObj.LD_VT = lines.join('\n');
+}
+
 function handleTemplateError(error, templatePath, phase = 'compile') {
   if (error.properties) {
     let errorsArray = [];
@@ -1483,6 +1550,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     applyLandPriceFormatting(data, landPricesData);
     processCMNDField(data, '');
     computeTDTich_LD(data);
+    computeLD_VT(data);
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
       processLoaiDatFields(data, suffix, landTypeMap);
@@ -2047,6 +2115,7 @@ function processFormDataForExport(data, phMapping = {}) {
   computeCtdvTaxValues(processedData);
   processMeasurementPriceFields(processedData);
   computeTDTich_LD(processedData);
+  computeLD_VT(processedData);
   applyLandPriceFormatting(processedData, landPricesData);
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = collectLoaiDatSuffixes(processedData);
