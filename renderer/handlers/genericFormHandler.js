@@ -386,7 +386,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!match) return true;
       const baseName = match[1];
       const suffix = match[2];
-      if (['Sex', 'NameT', 'Ngay_Full', 'gt'].includes(baseName)) return true;
+      if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD'].includes(baseName)) return true;
       if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
         if (!templatePlaceholderSet.has(ph)) return false;
         const baseFieldName = baseName.slice(0, -3);

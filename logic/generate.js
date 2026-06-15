@@ -843,6 +843,68 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
   });
 }
 
+function parseLandTypeAreaEntry(entry) {
+  const trimmed = entry.trim();
+  if (!trimmed) return null;
+
+  const pipeMatch = trimmed.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+  if (pipeMatch) {
+    return { code: pipeMatch[1].toUpperCase(), area: parseFloat(pipeMatch[2]) };
+  }
+
+  const detailMatch = trimmed.match(/^([A-Z]+)\|[^|]*\|(\d+(?:\.\d+)?)/i);
+  if (detailMatch) {
+    return { code: detailMatch[1].toUpperCase(), area: parseFloat(detailMatch[2]) };
+  }
+
+  const formattedMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*m[²2]?\s*:?\s*([A-Z]+)/i);
+  if (formattedMatch) {
+    return { code: formattedMatch[2].toUpperCase(), area: parseFloat(formattedMatch[1]) };
+  }
+
+  return null;
+}
+
+function formatTDTinhArea(total) {
+  if (!Number.isFinite(total)) return '';
+  return total % 1 === 0 ? String(Math.round(total)) : String(total);
+}
+
+function computeTDTich_LD(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  const codeTotals = {};
+  const codeOrder = [];
+
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const sourceKey = dataObj[mdsdSKey]?.trim() ? mdsdSKey : (dataObj[mdsdDKey]?.trim() ? mdsdDKey : '');
+    const rawValue = sourceKey ? String(dataObj[sourceKey]).trim() : '';
+
+    if (!rawValue) return;
+
+    rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+      const parsed = parseLandTypeAreaEntry(entry);
+      if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
+      if (!codeTotals[parsed.code]) codeOrder.push(parsed.code);
+      codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
+    });
+  });
+
+  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m2`);
+
+  if (parts.length) {
+    dataObj.TDTich_LD = parts.join('; ');
+  } else {
+    delete dataObj.TDTich_LD;
+  }
+}
+
 function handleTemplateError(error, templatePath, phase = 'compile') {
   if (error.properties) {
     let errorsArray = [];
@@ -1420,6 +1482,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     applyLandPriceFormatting(data, landPricesData);
     processCMNDField(data, '');
+    computeTDTich_LD(data);
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
       processLoaiDatFields(data, suffix, landTypeMap);
@@ -1565,6 +1628,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processHKFields(data);
     processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
+    computeTDTich_LD(data);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
@@ -1580,6 +1644,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processPriceLandFields(fullData, options.phMapping);
+    computeTDTich_LD(fullData);
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);
@@ -1981,6 +2046,7 @@ function processFormDataForExport(data, phMapping = {}) {
   
   computeCtdvTaxValues(processedData);
   processMeasurementPriceFields(processedData);
+  computeTDTich_LD(processedData);
   applyLandPriceFormatting(processedData, landPricesData);
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = collectLoaiDatSuffixes(processedData);
