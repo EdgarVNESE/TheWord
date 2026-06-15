@@ -2048,6 +2048,12 @@ function reSetupAllInputs() {
     }
   });
   
+  document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
+    if (window.setupHTField && !container.dataset.htSetup) {
+      window.setupHTField();
+    }
+  });
+  
   document.querySelectorAll('[data-field-type="htsd_custom"]').forEach(fieldWrapper => {
     if (!fieldWrapper.dataset.htsdSetup) {
       const hiddenInput = fieldWrapper.querySelector('input[type="hidden"]');

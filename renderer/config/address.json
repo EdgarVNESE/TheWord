@@ -549,7 +549,7 @@
     ]
   },
   {
-    "name": ", tỉnh Đắk Lắk",
+    "name": "tỉnh Đắk Lắk",
     "wards": [
       {"name": "phường Bình Kiến", "villages": []},
       {"name": "xã Buôn Đôn", "villages": []},
@@ -579,11 +579,11 @@
       {"name": "xã Ea Hiao", "villages": []},
       {"name": "xã Ea H’leo", "villages": []},
       {"name": "phường Ea Kao", "villages": []},
-      {"name": "xã Ea Kar", "villages": ["thôn 9 Ea Đar,","thôn 10,","thôn 2,","thôn 9,","thôn Chư Cúc,","thôn 12 Ea Đar,"]},
+      {"name": "xã Ea Kar", "villages": ["thôn 9 Ea Đar","thôn 10","thôn 2","thôn 9","thôn Chư Cúc","thôn 12 Ea Đar"]},
       {"name": "xã Ea Khăl", "villages": []},
       {"name": "xã Ea Kiết", "villages": []},
       {"name": "xã Ea Kly", "villages": []},
-      {"name": "xã Ea Knốp", "villages": ["thôn 1,","thôn 2,","thôn 3,","thôn 4,","thôn 5,","thôn 6,","thôn Ea Sar 1,","thôn Ea Sar 2,","thôn Ea Sar 5,","thôn Thanh Bình,","buôn Xê Đăng,","buôn Ea Puk,","buôn Ea Sar,","buôn Cư Ana Săn,","buôn Ea Brăh,","buôn Ea Knốp,","thôn Bình Minh,","thôn An Bình,","thôn Đồng Tâm,","thôn Ea Tih,","thôn Quyết Tâm,","thôn Quyết Tiến,"]},
+      {"name": "xã Ea Knốp", "villages": ["thôn Ea Sar 9","thôn Quyết thắng 2","thôn Ea Sô 5","thôn Ea Sô 2"]},
       {"name": "xã Ea Knuếc", "villages": []},
       {"name": "xã Ea Ktur", "villages": []},
       {"name": "xã Ea Ly", "villages": []},

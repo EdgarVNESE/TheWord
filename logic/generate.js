@@ -48,7 +48,10 @@ function convertLandPricesToFlat(landPricesData) {
   }
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
-    Object.entries(communes).forEach(([commune, items]) => {
+    Object.entries(communes).forEach(([commune, communeData]) => {
+      const items = Array.isArray(communeData)
+        ? communeData
+        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });
@@ -481,6 +484,266 @@ function processDiaChiNgayFields(dataObj, phMapping = {}) {
   });
 }
 
+function parseHTStorageEntry(entry) {
+  const parts = entry.split('|').map(p => p.trim());
+  if (parts.length < 2 || !parts[0]) return null;
+  const code = parts[0].toUpperCase();
+  if (parts.length >= 5) {
+    return { code, private: parts[1], share: parts[2], than: parts[3], ng: parts[4] };
+  }
+  if (parts.length === 4) {
+    return { code, private: parts[1], share: '', than: parts[2], ng: parts[3] };
+  }
+  if (parts.length === 3) {
+    return { code, private: parts[1], share: '', than: parts[2], ng: '' };
+  }
+  return { code, private: parts[1], share: '', than: '', ng: '' };
+}
+
+function formatHTAreaCellForWord(value) {
+  if (!value) return '';
+  return String(value).trim().replace(/\s*m²?\s*$/i, '').replace(/\s*m2\s*$/i, '');
+}
+
+function getHTColumnKeys(htKey) {
+  const suffix = htKey === 'HT' ? '' : htKey.replace(/^HT/, '');
+  const base = suffix ? `HT${suffix}` : 'HT';
+  return {
+    htKey: base,
+    private: `${base}_private`,
+    share: `${base}_share`,
+    code: `${base}_code`,
+    than: `${base}_than`,
+    ng: `${base}_ng`
+  };
+}
+
+function getHTKeyFromColumnPlaceholder(ph) {
+  const match = ph.match(/^HT(\d*)_(private|share|code|than|ng)$/);
+  if (!match) return null;
+  return match[1] ? `HT${match[1]}` : 'HT';
+}
+
+function parseHTEntriesFromValue(htValue) {
+  if (!htValue?.trim() || !htValue.includes('|')) return [];
+  return htValue.split(';').map(e => e.trim()).filter(Boolean)
+    .map(parseHTStorageEntry).filter(Boolean);
+}
+
+function collectHTTableEntries(dataObj) {
+  const result = {};
+  Object.keys(dataObj).forEach(key => {
+    if (key !== 'HT' && !/^HT\d+$/.test(key)) return;
+    const entries = parseHTEntriesFromValue(dataObj[key]);
+    if (entries.length) result[key] = entries;
+  });
+  return result;
+}
+
+function escapeXmlText(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildSplitPlaceholderRegex(ph) {
+  const chars = ph.split('').map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const inner = chars.join('(?:<[^>]+>)*');
+  return new RegExp(`\\{(?:<[^>]+>)*\\{(?:<[^>]+>)*${inner}(?:<[^>]+>)*\\}(?:<[^>]+>)*\\}`, 'gi');
+}
+
+function replacePlaceholderInXml(content, ph, value) {
+  return content.replace(buildSplitPlaceholderRegex(ph), escapeXmlText(value));
+}
+
+function cellContainsHTPlaceholder(tcContent, htKey) {
+  if (buildSplitPlaceholderRegex(htKey).test(tcContent)) return true;
+  const clean = tcContent.replace(/<[^>]*>/g, '');
+  const escaped = htKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\{\\{\\s*${escaped}\\s*\\}\\}`, 'i').test(clean);
+}
+
+function findHTStartCellIndex(trContent, htKey) {
+  const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
+  for (let i = 0; i < cells.length; i++) {
+    if (cellContainsHTPlaceholder(cells[i][2], htKey)) return i;
+  }
+  return 0;
+}
+
+function setCellText(tcContent, text) {
+  const safe = escapeXmlText(text);
+  if (/<w:t[^>]*>[\s\S]*?<\/w:t>/.test(tcContent)) {
+    return tcContent.replace(/(<w:t(?:\s+xml:space="preserve")?>)[^<]*(<\/w:t>)/, `$1${safe}$2`);
+  }
+  if (/<w:p\b/.test(tcContent)) {
+    return tcContent.replace(/(<w:p\b[^>]*>)([\s\S]*?)(<\/w:p>)/, (m, open, inner, close) => {
+      const cleaned = inner.replace(/<w:r[\s\S]*?<\/w:r>/g, '');
+      return `${open}${cleaned}<w:r><w:t xml:space="preserve">${safe}</w:t></w:r>${close}`;
+    });
+  }
+  return `${tcContent}<w:p><w:r><w:t xml:space="preserve">${safe}</w:t></w:r></w:p>`;
+}
+
+function fillHTMultiCellRow(template, entry) {
+  const values = [
+    formatHTAreaCellForWord(entry.private),
+    formatHTAreaCellForWord(entry.share),
+    entry.code || '',
+    entry.than || '',
+    entry.ng || ''
+  ];
+  const startCellIndex = template.startCellIndex ?? 0;
+  let cellIndex = 0;
+  let valueIndex = 0;
+  const content = template.trContent.replace(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g, (tcMatch, tcAttrs, tcContent) => {
+    if (cellIndex < startCellIndex) {
+      cellIndex += 1;
+      return tcMatch;
+    }
+    if (valueIndex >= values.length) {
+      cellIndex += 1;
+      return tcMatch;
+    }
+    let cellBody = tcContent;
+    if (valueIndex === 0 && cellContainsHTPlaceholder(cellBody, template.htKey)) {
+      cellBody = cellBody.replace(buildSplitPlaceholderRegex(template.htKey), '');
+    }
+    const filled = setCellText(cellBody, values[valueIndex]);
+    valueIndex += 1;
+    cellIndex += 1;
+    return `<w:tc${tcAttrs}>${filled}</w:tc>`;
+  });
+  const trAttrs = template.trAttrs ? ` ${template.trAttrs.trim()}` : '';
+  return `<w:tr${trAttrs}>${content}</w:tr>`;
+}
+
+function fillHTColumnRow(template, entry, cols) {
+  let content = template.trContent;
+  const mapping = {
+    [cols.private]: formatHTAreaCellForWord(entry.private),
+    [cols.share]: formatHTAreaCellForWord(entry.share),
+    [cols.code]: entry.code || '',
+    [cols.than]: entry.than || '',
+    [cols.ng]: entry.ng || ''
+  };
+  Object.entries(mapping).forEach(([ph, val]) => {
+    content = replacePlaceholderInXml(content, ph, val);
+  });
+  const trAttrs = template.trAttrs ? ` ${template.trAttrs.trim()}` : '';
+  return `<w:tr${trAttrs}>${content}</w:tr>`;
+}
+
+function buildHTTableRow(entry, template) {
+  if (template.mode === 'columns') {
+    return fillHTColumnRow(template, entry, getHTColumnKeys(template.htKey));
+  }
+  return fillHTMultiCellRow(template, entry);
+}
+
+function extractHTTableRowTemplates(xmlString) {
+  const templates = {};
+  const newXml = xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
+    const cleanText = trContent.replace(/<[^>]*>/g, '');
+    const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
+
+    if (/\{\{[^}]*HT\d*_(?:private|share|code|than|ng)[^}]*\}\}/i.test(cleanText)) {
+      const htKeys = new Set();
+      cleanText.replace(/\{\{\s*(HT\d*_(?:private|share|code|than|ng))\s*\}\}/gi, (_, ph) => {
+        const htKey = getHTKeyFromColumnPlaceholder(ph.trim());
+        if (htKey) htKeys.add(htKey);
+      });
+      const htKey = [...htKeys][0];
+      if (!htKey) return match;
+      templates[htKey] = { trAttrs, trContent, mode: 'columns', htKey };
+      return `<!--TNG_HT_ROW:${htKey}-->`;
+    }
+
+    const htMatch = cleanText.match(/\{\{\s*(HT\d*)\s*\}\}/i);
+    if (htMatch) {
+      const htKey = htMatch[1] || 'HT';
+      const startCellIndex = findHTStartCellIndex(trContent, htKey);
+      if (cells.length - startCellIndex >= 5) {
+        templates[htKey] = { trAttrs, trContent, mode: 'multi-cell', htKey, startCellIndex, cellCount: cells.length };
+        return `<!--TNG_HT_ROW:${htKey}-->`;
+      }
+    }
+
+    return match;
+  });
+  return { xml: newXml, templates };
+}
+
+function processHTTableRowsInXml(xmlString, htEntriesByKey, templates) {
+  if (!templates || Object.keys(templates).length === 0) return xmlString;
+  return xmlString.replace(/<!--TNG_HT_ROW:([^>]+)-->/g, (match, htKey) => {
+    const template = templates[htKey];
+    const entries = htEntriesByKey?.[htKey];
+    if (!template || !entries?.length) return '';
+    return entries.map(entry => buildHTTableRow(entry, template)).join('');
+  });
+}
+
+function ensureHTFieldsFromMdsd(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
+    const htKey = suffix ? `HT${suffix}` : 'HT';
+
+    if (dataObj[htKey]?.trim()) return;
+
+    const mdsdSValue = dataObj[mdsdSKey] || dataObj[mdsdDKey] || '';
+    const thsdValue = dataObj[thsdKey] || '';
+    if (!mdsdSValue && !thsdValue) return;
+
+    const entries = mdsdSValue.split(';').map(e => e.trim()).filter(Boolean);
+    const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
+    const htEntries = [];
+
+    entries.forEach((entry, index) => {
+      let landCode = '';
+      let privateArea = '';
+
+      const pipeMatch = entry.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+      if (pipeMatch) {
+        landCode = pipeMatch[1].toUpperCase();
+        privateArea = pipeMatch[2];
+      } else {
+        const spaceMatch = entry.match(/^(\d+(?:\.\d+)?)\s*m²\s*:?\s*([A-Z]+)$/i);
+        if (spaceMatch) {
+          privateArea = spaceMatch[1];
+          landCode = spaceMatch[2].toUpperCase();
+        }
+      }
+
+      if (!landCode || !privateArea) return;
+
+      let than = '';
+      if (thsdParts[index]) {
+        const thsdMatch = thsdParts[index].match(/:\s*(.+)$/);
+        if (thsdMatch) than = thsdMatch[1].trim();
+      }
+
+      htEntries.push(`${landCode}|${privateArea}||${than}|`);
+    });
+
+    if (htEntries.length) dataObj[htKey] = htEntries.join('; ');
+  });
+}
+
+function processHTFields(dataObj) {
+  ensureHTFieldsFromMdsd(dataObj);
+  dataObj.__htTableEntries = collectHTTableEntries(dataObj);
+}
+
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
 function processMSTFields(dataObj) {
   Object.keys(dataObj).forEach(key => {
@@ -578,6 +841,68 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
       }
     }
   });
+}
+
+function parseLandTypeAreaEntry(entry) {
+  const trimmed = entry.trim();
+  if (!trimmed) return null;
+
+  const pipeMatch = trimmed.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+  if (pipeMatch) {
+    return { code: pipeMatch[1].toUpperCase(), area: parseFloat(pipeMatch[2]) };
+  }
+
+  const detailMatch = trimmed.match(/^([A-Z]+)\|[^|]*\|(\d+(?:\.\d+)?)/i);
+  if (detailMatch) {
+    return { code: detailMatch[1].toUpperCase(), area: parseFloat(detailMatch[2]) };
+  }
+
+  const formattedMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*m[²2]?\s*:?\s*([A-Z]+)/i);
+  if (formattedMatch) {
+    return { code: formattedMatch[2].toUpperCase(), area: parseFloat(formattedMatch[1]) };
+  }
+
+  return null;
+}
+
+function formatTDTinhArea(total) {
+  if (!Number.isFinite(total)) return '';
+  return total % 1 === 0 ? String(Math.round(total)) : String(total);
+}
+
+function computeTDTich_LD(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  const codeTotals = {};
+  const codeOrder = [];
+
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const sourceKey = dataObj[mdsdSKey]?.trim() ? mdsdSKey : (dataObj[mdsdDKey]?.trim() ? mdsdDKey : '');
+    const rawValue = sourceKey ? String(dataObj[sourceKey]).trim() : '';
+
+    if (!rawValue) return;
+
+    rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+      const parsed = parseLandTypeAreaEntry(entry);
+      if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
+      if (!codeTotals[parsed.code]) codeOrder.push(parsed.code);
+      codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
+    });
+  });
+
+  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
+
+  if (parts.length) {
+    dataObj.TDTich_LD = parts.join('; ');
+  } else {
+    delete dataObj.TDTich_LD;
+  }
 }
 
 function handleTemplateError(error, templatePath, phase = 'compile') {
@@ -1059,6 +1384,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
     markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
+    const htExtract = extractHTTableRowTemplates(markedXml);
+    markedXml = htExtract.xml;
+    const htRowTemplates = htExtract.templates;
     zip.file("word/document.xml", markedXml);
     
     let doc;
@@ -1154,6 +1482,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     applyLandPriceFormatting(data, landPricesData);
     processCMNDField(data, '');
+    computeTDTich_LD(data);
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
       processLoaiDatFields(data, suffix, landTypeMap);
@@ -1296,13 +1625,16 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(data);
     processMSTFields(data);
     processDiaChiNgayFields(data, phMapping);
+    processHTFields(data);
     processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
+    computeTDTich_LD(data);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
     processDiaChiNgayFields(fullData, phMapping);
+    processHTFields(fullData);
     processDateVnLegalExport(fullData, phMapping);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
@@ -1312,6 +1644,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(fullData);
     processMSTFields(fullData);
     processPriceLandFields(fullData, options.phMapping);
+    computeTDTich_LD(fullData);
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);
@@ -1359,6 +1692,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           let xml = renderedZip.files[filename].asText();
           xml = replaceM2InXml(xml);
           if (filename === 'word/document.xml') {
+            xml = processHTTableRowsInXml(xml, processedData.__htTableEntries, htRowTemplates);
             xml = processXmlWithTableMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithTextboxMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithMarkers(xml, processedData, optionsWithAlias);
@@ -1452,7 +1786,8 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     }
   }
   
-  if (!loaiDatS || !loaiDatS.trim()) {
+  const shouldSyncSFromD = sourceType === 'D' && hasDetailInD;
+  if (shouldSyncSFromD || !loaiDatS || !loaiDatS.trim()) {
     if (sourceType === 'D') {
       data[loaiDatSKey] = convertLoaiDatDtoS(sourceValue);
     } else if (sourceType === 'basic') {
@@ -1711,6 +2046,7 @@ function processFormDataForExport(data, phMapping = {}) {
   
   computeCtdvTaxValues(processedData);
   processMeasurementPriceFields(processedData);
+  computeTDTich_LD(processedData);
   applyLandPriceFormatting(processedData, landPricesData);
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
   const suffixes = collectLoaiDatSuffixes(processedData);

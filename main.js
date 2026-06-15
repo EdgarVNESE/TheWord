@@ -107,7 +107,10 @@ function convertLandPricesToFlat(landPricesData) {
   
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
-    Object.entries(communes).forEach(([commune, items]) => {
+    Object.entries(communes).forEach(([commune, communeData]) => {
+      const items = Array.isArray(communeData)
+        ? communeData
+        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });
@@ -222,6 +225,88 @@ function getPackagedConfigPath(fileName) {
   return path.join(process.resourcesPath, 'renderer', 'config', fileName);
 }
 
+function getAppVersion() {
+  try {
+    return app.getVersion();
+  } catch (error) {
+    try {
+      return require('./package.json').version;
+    } catch (readError) {
+      return '0.0.0';
+    }
+  }
+}
+
+function compareAppVersions(left, right) {
+  const leftParts = String(left || '0').split('.').map(part => parseInt(part, 10) || 0);
+  const rightParts = String(right || '0').split('.').map(part => parseInt(part, 10) || 0);
+  const maxLength = Math.max(leftParts.length, rightParts.length);
+  for (let index = 0; index < maxLength; index++) {
+    const leftValue = leftParts[index] || 0;
+    const rightValue = rightParts[index] || 0;
+    if (leftValue !== rightValue) return leftValue - rightValue;
+  }
+  return 0;
+}
+
+function getUserDataVersionPath() {
+  return path.join(getUserDataDir(), 'app-version.json');
+}
+
+function readStoredAppVersion() {
+  const versionPath = getUserDataVersionPath();
+  if (!fs.existsSync(versionPath)) return null;
+  try {
+    const metadata = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+    return metadata.version || null;
+  } catch (error) {
+    console.warn('⚠️ Failed to read user-data app version:', error.message);
+    return null;
+  }
+}
+
+function resolveStoredAppVersion() {
+  const storedVersion = readStoredAppVersion();
+  if (storedVersion) return storedVersion;
+
+  const userDataDir = getUserDataDir();
+  if (!fs.existsSync(userDataDir)) return null;
+
+  const markerFiles = ['baseConfig.json', 'land_prices.json', 'measurement_prices.json', 'address.json'];
+  const hasExistingUserData = markerFiles.some(fileName => fs.existsSync(path.join(userDataDir, fileName)));
+  return hasExistingUserData ? '0.0.0' : null;
+}
+
+function writeStoredAppVersion(version) {
+  const userDataDir = getUserDataDir();
+  if (!fs.existsSync(userDataDir)) {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  }
+  fs.writeFileSync(
+    getUserDataVersionPath(),
+    JSON.stringify({ version, syncedAt: new Date().toISOString() }, null, 2),
+    'utf8'
+  );
+}
+
+function copyPackagedConfigToUserData(fileName, { overwrite = false } = {}) {
+  const sourcePath = getPackagedConfigPath(fileName);
+  const targetPath = path.join(getUserDataDir(), fileName);
+  if (!fs.existsSync(sourcePath)) {
+    console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
+    return false;
+  }
+  if (fs.existsSync(targetPath) && !overwrite) {
+    return false;
+  }
+  const targetDir = path.dirname(targetPath);
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+  fs.copyFileSync(sourcePath, targetPath);
+  return true;
+}
+
 function syncPackagedUserDataFiles() {
   if (!app.isPackaged) {
     return;
@@ -232,31 +317,38 @@ function syncPackagedUserDataFiles() {
     fs.mkdirSync(userDataDir, { recursive: true });
   }
 
-  const overwriteFiles = [
+  const currentVersion = getAppVersion();
+  const storedVersion = resolveStoredAppVersion();
+  const isFirstInstall = !storedVersion;
+  const isUpgrade = !!storedVersion && compareAppVersions(currentVersion, storedVersion) > 0;
+
+  const overwriteOnUpgrade = [
     'measurement_prices.json',
-    'local_storage.json',
     'land_prices.json',
-    'baseConfig.json'
+    'baseConfig.json',
+    'local_storage.json'
   ];
+  const preserveOnUpgrade = ['address.json'];
 
-  for (const fileName of overwriteFiles) {
-    const sourcePath = getPackagedConfigPath(fileName);
-    const targetPath = path.join(userDataDir, fileName);
+  if (isUpgrade) {
+    console.log(`🔄 Upgrading user-data from v${storedVersion} to v${currentVersion}`);
+    for (const fileName of overwriteOnUpgrade) {
+      copyPackagedConfigToUserData(fileName, { overwrite: true });
+    }
+    for (const fileName of preserveOnUpgrade) {
+      copyPackagedConfigToUserData(fileName, { overwrite: false });
+    }
+    writeStoredAppVersion(currentVersion);
+    return;
+  }
 
-    if (!fs.existsSync(sourcePath)) {
-      console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
-      continue;
-    }
-    
-    if (fs.existsSync(targetPath)) {
-      continue;
-    }
+  const bootstrapFiles = [...overwriteOnUpgrade, ...preserveOnUpgrade];
+  for (const fileName of bootstrapFiles) {
+    copyPackagedConfigToUserData(fileName, { overwrite: false });
+  }
 
-    try {
-      fs.copyFileSync(sourcePath, targetPath);
-    } catch (error) {
-      console.error(`❌ Failed to sync ${fileName}:`, error.message);
-    }
+  if (isFirstInstall || compareAppVersions(currentVersion, storedVersion) !== 0) {
+    writeStoredAppVersion(currentVersion);
   }
 }
 
@@ -639,7 +731,9 @@ function ensureLocalStorage() {
   const localStorageDir = path.dirname(localStoragePath);
   if (!fs.existsSync(localStorageDir)) {fs.mkdirSync(localStorageDir, { recursive: true });}
   if (!fs.existsSync(localStoragePath)) {
-    const defaultPath = path.join(__dirname, 'renderer', 'config', 'local_storage.json');
+    const defaultPath = app.isPackaged
+      ? getPackagedConfigPath('local_storage.json')
+      : path.join(__dirname, 'renderer', 'config', 'local_storage.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, localStoragePath);
     } else {
@@ -654,7 +748,9 @@ function ensureLandPriceStorage() {
   const landPriceDir = path.dirname(landPricePath);
   if (!fs.existsSync(landPriceDir)) {fs.mkdirSync(landPriceDir, { recursive: true });}
   if (!fs.existsSync(landPricePath)) {
-    const defaultPath = path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+    const defaultPath = app.isPackaged
+      ? getPackagedConfigPath('land_prices.json')
+      : path.join(__dirname, 'renderer', 'config', 'land_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, landPricePath);
     } else {
@@ -669,7 +765,9 @@ function ensureMeasurementPriceStorage() {
   const measurementPriceDir = path.dirname(measurementPricePath);
   if (!fs.existsSync(measurementPriceDir)) {fs.mkdirSync(measurementPriceDir, { recursive: true });}
   if (!fs.existsSync(measurementPricePath)) {
-    const defaultPath = path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
+    const defaultPath = app.isPackaged
+      ? getPackagedConfigPath('measurement_prices.json')
+      : path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, measurementPricePath);
     } else {
@@ -2389,7 +2487,6 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     } : {};
     
     await generateDocx(filePath, formData, previewPath, generateOptions);
-    
     if (!fs.existsSync(previewPath)) {
       throw new Error('Tạo preview thất bại');
     }
@@ -2858,7 +2955,7 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
       const fieldMatch = fieldName.match(/^([A-Za-z_]+?)(\d*)$/);
       if (fieldMatch) {
         const fieldBase = fieldMatch[1];
-        const autoGeneratedFields = ['gt', 'NameT', 'Sex', 'Ngay_Full'];
+        const autoGeneratedFields = ['gt', 'NameT', 'Sex', 'Ngay_Full', 'TDTich_LD'];
         if (autoGeneratedFields.includes(fieldBase)) {return;}
       }
       

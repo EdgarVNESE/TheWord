@@ -177,9 +177,10 @@
         const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
         const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
         const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
+        const isHT = key.match(/^HT\d*$/);
         const isSV = key.match(/^SV\d*$/);
         const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
-        if (isHTSD || isTHSD || isLandType || isSV || isConditionalField) continue;
+        if (isHTSD || isTHSD || isLandType || isHT || isSV || isConditionalField) continue;
       }
       const oldValue = normalizedOld[key];
       const newValue = normalizedNew[key];
@@ -204,9 +205,10 @@
       const isHTSD = key.match(/^HTSD_dat[A-Z]*\d*$/);
       const isTHSD = key.match(/^THSD_dat[A-Z]*\d*$/);
       const isLandType = key.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/);
+      const isHT = key.match(/^HT\d*$/);
       const isSV = key.match(/^SV\d*$/);
       const isConditionalField = key.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/);
-      if (isHTSD || isTHSD || isLandType || isSV || isConditionalField) {
+      if (isHTSD || isTHSD || isLandType || isHT || isSV || isConditionalField) {
         hasSpecialFieldChange = true;
       } else {
         hasNormalFieldChange = true;
@@ -442,6 +444,7 @@
       if (key.endsWith('TXT')) return;
       if (key.endsWith('Text') || key.endsWith('_Text')) return;
       if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
+      if (key === 'TDTich_LD') return;
       const fieldDef = phMapping[key];
       if (fieldDef && (fieldDef.hidden === true || fieldDef.hidden === "true")) return;
       normalizedFormData[key] = formData[key];

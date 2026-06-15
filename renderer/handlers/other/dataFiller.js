@@ -100,6 +100,13 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
+  
+  // Dispatch custom event với groupData để HK field có thể sử dụng
+  const fillEvent = new CustomEvent('ht-data-filled', { 
+    detail: { groupData, targetSuffix } 
+  });
+  window.dispatchEvent(fillEvent);
+  
   Object.keys(groupData).forEach(fieldName => {
     const value = groupData[fieldName];
     const placeholder = window.OtherHelpers.SuffixHelpers.buildPlaceholder(fieldName, targetSuffix);
@@ -113,6 +120,10 @@ function fillFormWithMenData(groupData, targetSuffix) {
     const fieldType = fieldInput?.getAttribute('data-type');
     
     if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
+    if (fieldType === 'ht_field') {
+      if (window.fillHKField && value) window.fillHKField(placeholder, value);
+      return;
+    }
     if (fieldType === 'land_price_ref') {return;}
     if (fieldType === 'price_land') {
       if (fieldInput) {

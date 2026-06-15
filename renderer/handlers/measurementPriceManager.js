@@ -632,6 +632,14 @@
       return this.getAllAreas().find(area => area.name === areaName) || null;
     }
 
+    findAreaEntry(areaName) {
+      for (const province of this.priceData?.provinces || []) {
+        const area = (province.areas || []).find(item => item.name === areaName);
+        if (area) return { area, province };
+      }
+      return null;
+    }
+
     findProvinceForArea(areaName) {
       for (const province of this.priceData?.provinces || []) {
         if ((province.areas || []).some(area => area.name === areaName)) return province;
@@ -802,7 +810,7 @@
                 </div>
                 <div class="mp-form-group">
                   <label class="mp-form-label">Hệ số khu vực (HSKV) <span class="mp-required">*</span></label>
-                  <input type="number" step="0.1" id="mpFormHSKV" class="mp-form-input" placeholder="VD: 1.0" value="${isEdit ? area.HSKV : ''}" required />
+                  <input type="number" step="0.1" id="mpFormHSKV" class="mp-form-input" placeholder="VD: 1.0" value="${isEdit ? (area?.HSKV ?? '') : ''}" required />
                 </div>
               </div>
               <div class="mp-form-section">
@@ -819,6 +827,7 @@
     }
 
     setupFormEvents(isEdit, areaName) {
+      const area = isEdit ? this.findArea(areaName) : null;
       const provinceInput = document.getElementById('mpFormProvince');
       const provinceList = document.getElementById('mpProvinceList');
       const wardInput = document.getElementById('mpFormWard');
@@ -828,7 +837,7 @@
       const form = document.getElementById('mpForm');
       const provinceOptions = this.getFormProvinceOptions();
       const editProvince = isEdit ? (area?.province || this.findProvinceForArea(areaName)?.name || '') : '';
-      const editWard = isEdit ? area?.name || '' : '';
+      const editWard = isEdit ? (area?.name || areaName || '') : '';
       let lastLookupMessage = '';
 
       const setDropdown = (box, items, onPick) => {
@@ -933,7 +942,10 @@
       this.addEventListener(document, 'click', e => {
         if (!provinceBox?.contains(e.target) && !wardBox?.contains(e.target)) closeDropdowns();
       });
-      this.addEventListener(form, 'submit', e => { e.preventDefault(); this.saveArea(isEdit, areaName); });
+      this.addEventListener(form, 'submit', e => {
+        e.preventDefault();
+        this.saveArea(isEdit, areaName);
+      });
 
       handleKeyNavigation(provinceInput, provinceList, () => provinceItems, { get: () => provinceActiveIndex, set: v => { provinceActiveIndex = v; } });
       handleKeyNavigation(wardInput, wardList, () => wardItems, { get: () => wardActiveIndex, set: v => { wardActiveIndex = v; } });
@@ -981,7 +993,7 @@
         const wardSelect = document.getElementById('mpFormWard');
         const provinceName = provinceSelect?.value || '';
         const areaName = wardSelect?.value || '';
-        const hskv = parseFloat(hskvInput.value);
+        const hskv = parseFloat(hskvInput?.value);
         if (!provinceName) return void (window.notificationManager?.error('Vui lòng chọn tỉnh'), provinceSelect?.focus());
         if (!areaName) return void (window.notificationManager?.error('Vui lòng chọn xã/phường'), wardSelect?.focus());
         if (!hskv || hskv <= 0) return void (window.notificationManager?.error('Vui lòng nhập hệ số khu vực hợp lệ'), hskvInput.focus());
@@ -997,22 +1009,27 @@
         const targetProvince = this.ensureProvince(provinceName);
         if (isEdit) {
           const currentProvince = this.findProvinceForArea(oldAreaName);
-          const area = this.findArea(oldAreaName);
-          if (area) {
-            if (currentProvince && currentProvince !== targetProvince) {
-              currentProvince.areas = currentProvince.areas.filter(item => item.name !== oldAreaName);
-              targetProvince.areas.push({ name: areaName, province: provinceName, HSKV: hskv, prices });
-            } else {
-              area.name = areaName;
-              area.HSKV = hskv;
-              area.prices = prices;
-              area.province = provinceName;
-            }
+          const areaEntry = this.findAreaEntry(oldAreaName);
+          if (!areaEntry) {
+            return void window.notificationManager?.error('Không tìm thấy địa bàn cần cập nhật');
+          }
+          const { area } = areaEntry;
+          if (currentProvince && currentProvince.name !== targetProvince.name) {
+            currentProvince.areas = currentProvince.areas.filter(item => item.name !== oldAreaName);
+            targetProvince.areas.push({ name: areaName, province: provinceName, HSKV: hskv, prices });
+          } else {
+            area.name = areaName;
+            area.HSKV = hskv;
+            area.prices = prices;
+            area.province = provinceName;
           }
         } else {
           targetProvince.areas.push({ name: areaName, province: provinceName, HSKV: hskv, prices });
         }
-        await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
+        const writeResult = await window.ipcRenderer.invoke('measurement-price-write', this.priceData);
+        if (writeResult && writeResult.success === false) {
+          throw new Error(writeResult.error || 'Ghi file thất bại');
+        }
         this.highlightedAreaName = areaName;
         window.notificationManager?.success(isEdit ? 'Đã cập nhật địa bàn!' : 'Đã thêm địa bàn mới!');
         this.closeForm();

@@ -83,6 +83,113 @@ class LandPriceUI {
     document.querySelectorAll('#landPriceModal .searchable-dropdown').forEach(dropdown => { dropdown.style.display = 'none';});
   }
 
+  escapeHtml(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  parseNoteLines(note) {
+    if (!note || !note.trim()) return [];
+    const text = note.trim();
+    const parts = text.split(/(?=Vị trí\s+\d+\s*:)/i).map(part => part.trim()).filter(Boolean);
+    if (parts.length > 1) return parts;
+    return text.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  }
+
+  formatNoteForDisplay(note) {
+    if (!note || !note.trim()) {
+      return '<span class="land-price-note-empty">Chưa có nội dung</span>';
+    }
+    return this.parseNoteLines(note).map(line => {
+      const formatted = this.escapeHtml(line).replace(
+        /(Vị trí\s+\d+\s*:)/gi,
+        '<span class="land-price-note-vt-label">$1</span>'
+      );
+      return `<div class="land-price-note-line">${formatted}</div>`;
+    }).join('');
+  }
+
+  renderCommuneNote() {
+    if (!this.filterLandType || !this.filterCommune) return '';
+    const note = window.landPriceManager?.getCommuneNote(this.filterLandType, this.filterCommune) || '';
+    return `
+      <div class="land-price-note">
+        <div class="land-price-note-header">
+          <div class="land-price-note-title">Xác định vị trí đất gắn với địa danh cụ thể</div>
+          <button type="button" class="btn-edit land-price-note-edit" onclick="window.landPriceUI.openNoteEditForm()" title="Chỉnh sửa">✏️</button>
+        </div>
+        <div class="land-price-note-content">${this.formatNoteForDisplay(note)}</div>
+      </div>
+    `;
+  }
+
+  openNoteEditForm() {
+    if (!this.filterLandType || !this.filterCommune) return;
+    const note = window.landPriceManager?.getCommuneNote(this.filterLandType, this.filterCommune) || '';
+    const formHTML = `
+      <div class="land-price-form-overlay" onclick="window.landPriceUI.closeNoteForm()"></div>
+      <div class="land-price-form-container land-price-note-form-container">
+        <div class="land-price-form-header">
+          <h3 style="font-size: 1.1em;">Xác định vị trí đất gắn với địa danh cụ thể</h3>
+          <button class="form-close" onclick="window.landPriceUI.closeNoteForm()">&times;</button>
+        </div>
+        <div class="land-price-form-body">
+          <div class="form-group">
+            <label style="font-size: 0.9em;">Xã: ${this.escapeHtml(this.filterCommune)}</label>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 0.9em;">Nội dung</label>
+            <textarea id="communeNoteFormInput" class="land-price-note-textarea" rows="12" placeholder="Ví dụ:&#10;Vị trí 1: ...&#10;Vị trí 2: ...&#10;Vị trí 3: ...">${this.escapeHtml(note)}</textarea>
+            <p class="land-price-note-hint">Mỗi vị trí nên bắt đầu bằng "Vị trí 1:", "Vị trí 2:", ...</p>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="window.landPriceUI.closeNoteForm()" style="font-size: 0.9em;">Hủy</button>
+            <button type="button" class="btn-save" onclick="window.landPriceUI.saveNoteForm()" style="font-size: 0.9em;">Lưu</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let formModal = document.getElementById('landPriceNoteModal');
+    if (!formModal) {
+      formModal = document.createElement('div');
+      formModal.id = 'landPriceNoteModal';
+      formModal.className = 'land-price-form-modal';
+      document.body.appendChild(formModal);
+    }
+
+    formModal.innerHTML = formHTML;
+    formModal.style.display = 'flex';
+    const textarea = document.getElementById('communeNoteFormInput');
+    if (textarea) textarea.focus();
+  }
+
+  async saveNoteForm() {
+    const textarea = document.getElementById('communeNoteFormInput');
+    if (!textarea) return;
+    try {
+      await window.landPriceManager.setCommuneNote(
+        this.filterLandType,
+        this.filterCommune,
+        textarea.value
+      );
+      this.closeNoteForm();
+      this.renderList();
+      showSuccess('Đã lưu');
+    } catch (error) {
+      showError('Lỗi khi lưu: ' + error.message);
+    }
+  }
+
+  closeNoteForm() {
+    const formModal = document.getElementById('landPriceNoteModal');
+    if (formModal) formModal.style.display = 'none';
+  }
+
   getLandPriceDescription(lp) {
     const parts = [];
     if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
@@ -430,12 +537,14 @@ class LandPriceUI {
 
     if (landPrices.length === 0) {
       const landTypeName = this.landTypes[this.filterLandType] || this.filterLandType;
+      const noteHtml = this.filterCommune ? this.renderCommuneNote() : '';
       listContainer.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon">📋</div>
           <h3>Chưa có bảng giá cho ${landTypeName}</h3>
           <p>Nhấn "Thêm mới" để thêm bảng giá đất</p>
         </div>
+        ${noteHtml}
       `;
       this.renderPagination(0);
       return;
@@ -457,6 +566,7 @@ class LandPriceUI {
 
     const totalItems = landPrices.length;
     const totalPages = Math.ceil(totalItems / this.itemsPerPage);
+    const isLastPage = this.currentPage >= totalPages;
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;
     const endIndex = startIndex + this.itemsPerPage;
     const paginatedData = landPrices.slice(startIndex, endIndex);
@@ -568,6 +678,7 @@ class LandPriceUI {
           }).join('')}
         </tbody>
       </table>
+      ${isLastPage ? this.renderCommuneNote() : ''}
     `;
     this.renderPagination(totalPages);
   }
@@ -641,6 +752,9 @@ class LandPriceUI {
   }
 
   showForm(data = null) {
+    if (typeof this.formCleanup === 'function') this.formCleanup();
+    this.formCleanup = null;
+
     const isEdit = !!data;
     const title = isEdit ? 'Chỉnh sửa giá đất' : 'Thêm giá đất mới';
     const selectedLandType = data?.landType || this.filterLandType;
@@ -890,25 +1004,26 @@ class LandPriceUI {
   }
 
   closeForm() {
-    const formModal = document.getElementById('landPriceFormModal');
-    if (formModal) {formModal.style.display = 'none';}
-    this.formCleanup?.();
+    if (typeof this.formCleanup === 'function') this.formCleanup();
     this.formCleanup = null;
     this.currentEditId = null;
+    const formModal = document.getElementById('landPriceFormModal');
+    if (formModal) formModal.remove();
   }
 
   hide() {
     this.cleanupModalState();
+    this.closeNoteForm();
     const modal = document.getElementById('landPriceModal');
     if (modal) {modal.style.display = 'none';}
   }
 
   close() {
     this.cleanupModalState();
+    this.closeForm();
     const modal = document.getElementById('landPriceModal');
     if (modal) {modal.style.display = 'none';}
-    const formModal = document.getElementById('landPriceFormModal');
-    if (formModal) {formModal.style.display = 'none';}
+    this.closeNoteForm();
     this.searchKeyword = '';
     this.filterLandType = '';
     this.filterCommune = '';
@@ -947,7 +1062,7 @@ class LandPriceUI {
 
       if (this.filterCommune) {
         const worksheet = workbook.addWorksheet(this.filterCommune.substring(0, 31));
-        this.createStyledWorksheet(worksheet, filteredData);
+        this.createStyledWorksheet(worksheet, filteredData, this.filterLandType, this.filterCommune);
       } else {
         const groupedByCommune = {};
         filteredData.forEach(item => {
@@ -964,7 +1079,7 @@ class LandPriceUI {
           const commune = communes[i];
           const sheetName = commune.substring(0, 31);
           const worksheet = workbook.addWorksheet(sheetName);
-          this.createStyledWorksheet(worksheet, groupedByCommune[commune]);
+          this.createStyledWorksheet(worksheet, groupedByCommune[commune], this.filterLandType, commune);
         }
       }
 
@@ -1020,7 +1135,7 @@ class LandPriceUI {
     }
   }
 
-  createStyledWorksheet(worksheet, data) {
+  createStyledWorksheet(worksheet, data, landType, commune) {
     data.sort((a, b) => {
       const sttA = a.stt || '';
       const sttB = b.stt || '';
@@ -1140,6 +1255,59 @@ class LandPriceUI {
       if (totalRowsInSttGroup > 1) {
         const sttEndRow = worksheet.rowCount;
         worksheet.mergeCells(sttStartRow, 1, sttEndRow, 1);
+      }
+    });
+
+    const note = window.landPriceManager?.getCommuneNote(landType, commune) || '';
+    if (note.trim()) {
+      this.appendNoteToWorksheet(worksheet, note);
+    }
+  }
+
+  appendNoteToWorksheet(worksheet, note) {
+    const lines = this.parseNoteLines(note);
+    if (!lines.length) return;
+
+    worksheet.addRow([]);
+    const titleRow = worksheet.addRow(['XÁC ĐỊNH VỊ TRÍ ĐẤT GẮN VỚI ĐỊA DANH CỤ THỂ']);
+    worksheet.mergeCells(titleRow.number, 1, titleRow.number, 8);
+    const titleCell = titleRow.getCell(1);
+    titleCell.font = { bold: true };
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    titleCell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFD9E1F2' }
+    };
+    titleCell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+
+    lines.forEach(line => {
+      const row = worksheet.addRow(['']);
+      worksheet.mergeCells(row.number, 1, row.number, 8);
+      const cell = row.getCell(1);
+      cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+
+      const match = line.match(/^(Vị trí\s+\d+\s*:)(.*)$/i);
+      if (match) {
+        cell.value = {
+          richText: [
+            { text: match[1], font: { bold: true, underline: true } },
+            { text: match[2] }
+          ]
+        };
+      } else {
+        cell.value = line;
       }
     });
   }
