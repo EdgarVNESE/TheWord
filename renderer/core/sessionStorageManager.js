@@ -279,9 +279,15 @@
 
       const mdsdMatch = key.match(/^(MDSD_dat(?:_[A-Z])?)(?:_([SD]))?(\d+)?$/);
       if (mdsdMatch) {
-        const baseField = mdsdMatch[1];
-        const variant = mdsdMatch[2] || "";
+        let baseField = mdsdMatch[1];
+        let variant = mdsdMatch[2] || "";
         const suffix = mdsdMatch[3] || "";
+        // Fix: regex greedily captures _S/_D as letter variant, reparse as actual variant
+        const misparsed = baseField.match(/^(.+)_([SD])$/);
+        if (misparsed && !variant) {
+          baseField = misparsed[1];
+          variant = misparsed[2];
+        }
         storageKey = normalizeMdsdStorageKey(variant ? `${baseField}_${variant}${suffix}` : `${baseField}${suffix}`);
         groupKey = resolveGroupKey(baseField, suffix) || resolveGroupKey(baseField, "");
       }
@@ -302,6 +308,9 @@
           if (fieldName === 'MDSD_dat_S' || fieldName === 'MDSD_dat_D') return;
           groupKey = resolveGroupKey(fieldName, suffix) || resolveGroupKey(fieldName, "");
           storageKey = normalizeMdsdStorageKey(fieldName);
+          if (key.match(/^MDSD_dat[SD]\d+$/)) {
+            console.log('[SAVE DEBUG] fallback key=' + key + ' fieldName=' + fieldName + ' groupKey=' + groupKey + ' storageKey=' + storageKey);
+          }
         } else {
           groupKey = resolveGroupKey(key, "");
         }
@@ -482,7 +491,7 @@
     if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
       const originalDValues = {};
       Object.keys(normalizedFormData).forEach(key => {
-        if ((key.endsWith('_D') || key === 'MDSD_dat_D') && normalizedFormData[key]) {
+        if (/^MDSD_dat(?:_[A-Z])?_D\d*$/.test(key) && normalizedFormData[key]) {
           originalDValues[key] = normalizedFormData[key];
         }
       });
@@ -827,10 +836,13 @@
     try {
       const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
       const filteredFormData = buildNormalizedFormData(formData, phMapping, config);
+      console.log('[SAVE DEBUG] formData keys with MDSD:', Object.keys(formData).filter(k => k.includes('MDSD_dat')));
+      console.log('[SAVE DEBUG] filteredFormData keys with MDSD:', Object.keys(filteredFormData).filter(k => k.includes('MDSD_dat')));
       
       const allDataGroups = getAllSessionData();
       
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
+      console.log('[SAVE DEBUG] dataGroups keys:', Object.keys(dataGroups));
       
       const { actuallyReusedLocalStorageGroups, allSubgroupsToExclude } = buildReusedGroupExclusions(reusedGroups, config);
       allSubgroupsToExclude.forEach(subgroupId => { if (dataGroups[subgroupId]) { delete dataGroups[subgroupId]; } });
