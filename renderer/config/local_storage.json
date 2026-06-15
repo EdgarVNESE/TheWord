@@ -13,22 +13,7 @@
         "SDT": "",
         "Noi_tt_m": "thôn Ea Sô 1, xã Ea Knốp, tỉnh Đắk Lắk",
         "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
-      }
-    },
-    {
-      "id": "PERSON2",
-      "name": "NV 2",
-      "data": {
-        "GT": "Bà",
-        "Name": "TRẦN THỊ NGỌC DIỄM",
-        "Date": "19/02/2026",
-        "CCCD": "066.192.004.803",
-        "Noi_cap": "Cục Cảnh sát QLHC về TTXH",
-        "Ngay_cap": "24/11/2023",
-        "SDT": "",
-        "Noi_tt_m": "thôn An Cư, xã Cư Huê, huyện Ea Kar, tỉnh Đắk Lắk",
-        "Cong_tac": "Công ty TNHH BBCONS chi nhánh Tây Nguyên; ĐC: Thôn 10 Ea Đar, xã Ea Kar, tỉnh Đắk Lắk"
-      }
+        }
     },
     {
       "id": "PERSON3",
