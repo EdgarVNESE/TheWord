@@ -308,9 +308,6 @@
           if (fieldName === 'MDSD_dat_S' || fieldName === 'MDSD_dat_D') return;
           groupKey = resolveGroupKey(fieldName, suffix) || resolveGroupKey(fieldName, "");
           storageKey = normalizeMdsdStorageKey(fieldName);
-          if (key.match(/^MDSD_dat[SD]\d+$/)) {
-            console.log('[SAVE DEBUG] fallback key=' + key + ' fieldName=' + fieldName + ' groupKey=' + groupKey + ' storageKey=' + storageKey);
-          }
         } else {
           groupKey = resolveGroupKey(key, "");
         }
@@ -836,13 +833,10 @@
     try {
       const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
       const filteredFormData = buildNormalizedFormData(formData, phMapping, config);
-      console.log('[SAVE DEBUG] formData keys with MDSD:', Object.keys(formData).filter(k => k.includes('MDSD_dat')));
-      console.log('[SAVE DEBUG] filteredFormData keys with MDSD:', Object.keys(filteredFormData).filter(k => k.includes('MDSD_dat')));
       
       const allDataGroups = getAllSessionData();
       
       let dataGroups = parseFormDataToGroups(filteredFormData, config);
-      console.log('[SAVE DEBUG] dataGroups keys:', Object.keys(dataGroups));
       
       const { actuallyReusedLocalStorageGroups, allSubgroupsToExclude } = buildReusedGroupExclusions(reusedGroups, config);
       allSubgroupsToExclude.forEach(subgroupId => { if (dataGroups[subgroupId]) { delete dataGroups[subgroupId]; } });

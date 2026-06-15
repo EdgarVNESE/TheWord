@@ -377,8 +377,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
     const hasTDTichLD = placeholderList.includes('TDTich_LD');
     const hasLD_VT = placeholderList.includes('LD_VT');
-    console.log('[LD_VT DEBUG] hasTDTichLD:', hasTDTichLD, 'hasLD_VT:', hasLD_VT);
-    console.log('[LD_VT DEBUG] expandedPlaceholders BEFORE:', [...expandedPlaceholders]);
 
     const landReplacements = [];
     expandedPlaceholders.forEach(ph => {
@@ -399,8 +397,12 @@ async function renderGenericForm(placeholders, config, folderPath) {
           const dKey = num ? `MDSD_dat_D${num}` : 'MDSD_dat_D';
           if (!toAdd.includes(dKey)) toAdd.push(dKey);
         }
-        if (ph.match(/^MDSD_dat_S(\d*)$/)) {
+        // Also handle case where template only has MDSD_dat_S/MDSD_dat_S2 without base MDSD_dat
+        const sMatch = ph.match(/^MDSD_dat_S(\d*)$/);
+        if (sMatch) {
           toRemove.push(ph);
+          const dKey = sMatch[1] ? `MDSD_dat_D${sMatch[1]}` : 'MDSD_dat_D';
+          if (!toAdd.includes(dKey)) toAdd.push(dKey);
         }
       });
       toRemove.forEach(key => {
@@ -410,7 +412,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
       toAdd.forEach(key => {
         if (!expandedPlaceholders.includes(key)) expandedPlaceholders.push(key);
       });
-      console.log('[LD_VT DEBUG] After LD_VT replacement:', [...expandedPlaceholders]);
     } else if (hasTDTichLD) {
       landReplacements.forEach(({ oldKey, num }) => {
         const sKey = num ? `MDSD_dat_S${num}` : 'MDSD_dat_S';
@@ -418,7 +419,6 @@ async function renderGenericForm(placeholders, config, folderPath) {
         if (idx >= 0) expandedPlaceholders.splice(idx, 1);
         if (!expandedPlaceholders.includes(sKey)) expandedPlaceholders.push(sKey);
       });
-      console.log('[LD_VT DEBUG] After TDTichLD replacement:', [...expandedPlaceholders]);
     }
 
     const allPlaceholders = [...new Set([...expandedPlaceholders, ...placeholderList])];

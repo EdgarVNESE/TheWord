@@ -950,8 +950,11 @@ function computeLD_VT(dataObj) {
       if (!code) return;
       const area = parseFloat(areaStr);
 
-      if (!codeInfo[code]) codeInfo[code] = { locations: [], totalArea: 0 };
-      if (location) codeInfo[code].locations.push(location);
+      if (!codeInfo[code]) codeInfo[code] = { locations: new Set(), totalArea: 0 };
+      if (location) {
+        const deduped = [...new Set(location.split(',').map(s => s.trim()).filter(Boolean))].join(',');
+        if (deduped) codeInfo[code].locations.add(deduped);
+      }
       if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea += area;
     });
   });
@@ -959,11 +962,13 @@ function computeLD_VT(dataObj) {
   const codes = Object.keys(codeInfo);
   if (codes.length === 0) { delete dataObj.LD_VT; return; }
 
+  codes.sort((a, b) => codeInfo[a].totalArea - codeInfo[b].totalArea);
+
   const lines = codes.map(code => {
     const info = codeInfo[code];
     const areaVal = info.totalArea;
     const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
-    const locations = info.locations.filter(Boolean);
+    const locations = [...info.locations].filter(Boolean);
     const locStr = locations.length > 0 ? locations.join(',') : '';
     const locPart = locStr ? `    Vị trí: ${locStr}` : '';
     return `+ Loại đất: ${code}${locPart}    Diện tích: ${areaStr}m².`;

@@ -15,13 +15,14 @@
       }
     },
     {
-      "id": "th-a",
-      "filename": "thửa.docx",
-      "name": "thửa",
+      "id": "trang-th-a-t",
+      "filename": "Trang thửa đất.docx",
+      "name": "Trang thửa đất",
       "description": "",
-      "groups": ["LAND"],
+      "groups": ["LAND","TTCSD"],
       "placeholders": {
-        "LAND": ["INFO"]
+        "LAND": ["INFO"],
+        "TTCSD": ["MEN1","MEN2"]
       }
     }
   ]
