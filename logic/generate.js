@@ -32,6 +32,28 @@ function getFieldTypeMapFromBaseConfig() {
   return cachedFieldTypeMapForExport;
 }
 
+const LAND_TYPE_ORDER = [
+  'ODT', 'ONT', 'CLN', 'CHN', 'NTS', 'LUA', 'LUC', 'LUK', 'RSX',
+  'LNP', 'RDD', 'RPH', 'RSN', 'CNT', 'LMU', 'NKH', 'HNK',
+  'OTC', 'TSC', 'CQA', 'CQP', 'CAN', 'DSN', 'DVH', 'DXH', 'DYT',
+  'DGD', 'DTT', 'DKH', 'DMT', 'DKT', 'DNG', 'DSK', 'CSK', 'SCC',
+  'SKK', 'SKN', 'SCT', 'TMD', 'SKC', 'SKS', 'CCC', 'DGT', 'DTL',
+  'DCT', 'DPC', 'DDD', 'DRA', 'DNL', 'DBV', 'DCH', 'DKV', 'TON',
+  'TIN', 'NTD', 'TVC', 'MNC', 'SON', 'PNK', 'CSD', 'CGT', 'BCS',
+  'DCS', 'NCS', 'MCS', 'NHK'
+];
+
+function sortCodesByLandTypeOrder(codes) {
+  return codes.sort((a, b) => {
+    const indexA = LAND_TYPE_ORDER.indexOf(a);
+    const indexB = LAND_TYPE_ORDER.indexOf(b);
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 let landTypesMap = {};
 
 try {
@@ -795,47 +817,38 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
       if (!value) return;
       try {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
-        const formattedPairsWithCode = pairs.map(pair => {
+        const parsed = pairs.map(pair => {
+          let code = '', area = '', formattedCode = pair, formattedName = pair;
           if (pair.includes('m²')) {
             const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
             if (match) {
-              const area = match[1];
-              const code = match[2].toUpperCase();
-              return `${area}m²: ${code}`;
+              area = match[1];
+              code = match[2].toUpperCase();
+              formattedCode = `${area}m²: ${code}`;
+              formattedName = `${area}m²: ${landTypesMap[code] || code}`;
             }
-            return pair;
+          } else {
+            const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
+            if (pipeMatch) {
+              code = pipeMatch[1].toUpperCase();
+              area = pipeMatch[2];
+              formattedCode = `${area}m²: ${code}`;
+              formattedName = `${area}m²: ${landTypesMap[code] || code}`;
+            }
           }
-          const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
-          if (pipeMatch) {
-            const code = pipeMatch[1].toUpperCase();
-            const area = pipeMatch[2];
-            return `${area}m²: ${code}`;
-          }
-          return pair;
+          return { code, formattedCode, formattedName };
+        }).filter(p => p.code);
+        parsed.sort((a, b) => {
+          const indexA = LAND_TYPE_ORDER.indexOf(a.code);
+          const indexB = LAND_TYPE_ORDER.indexOf(b.code);
+          if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+          if (indexA !== -1) return -1;
+          if (indexB !== -1) return 1;
+          return a.code.localeCompare(b.code);
         });
-        dataObj[key] = formattedPairsWithCode.join('; ');
+        dataObj[key] = parsed.map(p => p.formattedCode).join('; ');
         const stxtKey = `${key}TXT`;
-        const formattedPairsWithName = pairs.map(pair => {
-          if (pair.includes('m²')) {
-            const match = pair.match(/(\d+(?:\.\d+)?)m²\s*([A-Z]+)/i);
-            if (match) {
-              const area = match[1];
-              const code = match[2].toUpperCase();
-              const landTypeName = landTypesMap[code] || code;
-              return `${area}m²: ${landTypeName}`;
-            }
-            return pair;
-          }
-          const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
-          if (pipeMatch) {
-            const code = pipeMatch[1].toUpperCase();
-            const area = pipeMatch[2];
-            const landTypeName = landTypesMap[code] || code;
-            return `${area}m²: ${landTypeName}`;
-          }
-          return pair;
-        });
-        dataObj[stxtKey] = formattedPairsWithName.join('; ');
+        dataObj[stxtKey] = parsed.map(p => p.formattedName).join('; ');
       } catch (e) {
         console.error('[processLandTypeSizeFields] Error:', e);
       }
@@ -896,7 +909,8 @@ function computeTDTich_LD(dataObj) {
     });
   });
 
-  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
+  const sortedCodes = sortCodesByLandTypeOrder([...codeOrder]);
+  const parts = sortedCodes.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
 
   if (parts.length) {
     dataObj.TDTich_LD = parts.join('; ');
@@ -924,12 +938,72 @@ function computeTDTich_LDC(dataObj) {
       codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
     });
   });
-  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
+  const sortedCodes = sortCodesByLandTypeOrder([...codeOrder]);
+  const parts = sortedCodes.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
   if (parts.length) {
     dataObj.TDTich_LDC = parts.join('; ');
   } else {
     delete dataObj.TDTich_LDC;
   }
+}
+
+function computeTgiam_TLD(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  const currentTotals = {};
+  const oldTotals = {};
+  const codeOrder = [];
+
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const mdsdCKey = suffix ? `MDSD_dat_C_S${suffix}` : 'MDSD_dat_C_S';
+
+    const curSource = dataObj[mdsdSKey]?.trim() ? mdsdSKey : (dataObj[mdsdDKey]?.trim() ? mdsdDKey : '');
+    const oldSource = mdsdCKey;
+    const curVal = curSource ? String(dataObj[curSource]).trim() : '';
+    const oldVal = dataObj[oldSource]?.trim() ? String(dataObj[oldSource]).trim() : '';
+
+    const parse = (raw) => {
+      const totals = {};
+      raw.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+        const parsed = parseLandTypeAreaEntry(entry);
+        if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
+        if (!(parsed.code in totals)) codeOrder.push(parsed.code);
+        totals[parsed.code] = (totals[parsed.code] || 0) + parsed.area;
+      });
+      return totals;
+    };
+
+    const curParsed = parse(curVal);
+    Object.entries(curParsed).forEach(([code, area]) => { currentTotals[code] = (currentTotals[code] || 0) + area; });
+
+    const oldParsed = parse(oldVal);
+    Object.entries(oldParsed).forEach(([code, area]) => { oldTotals[code] = (oldTotals[code] || 0) + area; });
+  });
+
+  const allCodes = [...new Set([...codeOrder])];
+  const sortedCodes = sortCodesByLandTypeOrder(allCodes);
+
+  if (sortedCodes.length === 0) { delete dataObj.Tgiam_TLD; return; }
+
+  const seen = new Set();
+  const orderedCodes = sortedCodes.filter(c => { if (seen.has(c)) return false; seen.add(c); return true; });
+
+  const parts = orderedCodes.map(code => {
+    const cur = currentTotals[code] || 0;
+    const old = oldTotals[code] || 0;
+    const diff = cur - old;
+    if (diff > 0) return `${code} tăng ${formatTDTinhArea(diff)}m²`;
+    if (diff < 0) return `${code} giảm ${formatTDTinhArea(Math.abs(diff))}m²`;
+    return `${code} không đổi`;
+  });
+
+  dataObj.Tgiam_TLD = parts.join('; ');
 }
 
 function computeLD_VT(dataObj) {
@@ -951,7 +1025,6 @@ function computeLD_VT(dataObj) {
     if (!rawValue) return;
 
     rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
-      // Already processed format: + Loại đất N: CODE ...
       if (entry.includes('Loại đất')) return;
 
       const pipeCount = (entry.match(/\|/g) || []).length;
@@ -959,7 +1032,7 @@ function computeLD_VT(dataObj) {
       let code, location, areaStr;
 
       if (pipeCount === 0) {
-        return; // skip plain codes
+        return;
       } else if (pipeCount === 1) {
         const pipeIdx = entry.indexOf('|');
         code = entry.substring(0, pipeIdx).trim().toUpperCase();
@@ -989,16 +1062,33 @@ function computeLD_VT(dataObj) {
   const codes = Object.keys(codeInfo);
   if (codes.length === 0) { delete dataObj.LD_VT; return; }
 
-  codes.sort((a, b) => codeInfo[a].totalArea - codeInfo[b].totalArea);
+  const sortedCodes = sortCodesByLandTypeOrder(codes);
 
-  const lines = codes.map(code => {
+  const COL1 = 30;
+  const COL2 = 48;
+  const COL3 = COL2 + 20;
+
+  const lines = sortedCodes.map(code => {
     const info = codeInfo[code];
     const areaVal = info.totalArea;
     const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
     const locations = [...info.locations].filter(Boolean);
-    const locStr = locations.length > 0 ? locations.join(',') : '';
-    const locPart = locStr ? `    Vị trí: ${locStr}` : '';
-    return `+ Loại đất: ${code}${locPart}    Diện tích: ${areaStr}m².`;
+    const locStr = locations.length > 0 ? locations.join(', ') : '';
+
+    if (locStr) {
+      const part1 = `+ Loại đất ${code}`;
+      const part2 = `Vị trí: ${locStr}`;
+      const part3 = `Diện tích: ${areaStr}m².`;
+      return (
+        part1.padEnd(COL1, ' ') +
+        part2.padEnd(COL2, ' ') +
+        part3.padStart(COL3 - COL2, ' ')
+      );
+    }
+
+    const part1 = `+ Loại đất ${code}`;
+    const part3 = `Diện tích: ${areaStr}m².`;
+    return part1.padEnd(COL3 - part3.length, ' ') + part3;
   });
 
   dataObj.LD_VT = lines.join('\n');
@@ -1583,6 +1673,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processCMNDField(data, '');
     computeTDTich_LD(data);
     computeTDTich_LDC(data);
+    computeTgiam_TLD(data);
     computeLD_VT(data);
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
@@ -1731,6 +1822,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processPriceLandFields(data, options.phMapping);
     computeTDTich_LD(data);
     computeTDTich_LDC(data);
+    computeTgiam_TLD(data);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
@@ -1748,6 +1840,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processPriceLandFields(fullData, options.phMapping);
     computeTDTich_LD(fullData);
     computeTDTich_LDC(fullData);
+    computeTgiam_TLD(fullData);
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);
@@ -1982,14 +2075,25 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
   if (data[loaiDatSKey] && data[loaiDatSKey].trim()) {
     try {
       const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
-      const formattedPairs = pairs.map(pair => {
+      const parsed = pairs.map(pair => {
+        let code = '', area = '', formatted = pair;
         const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
         if (pipeMatch) {
-          return `${pipeMatch[2]}m² ${pipeMatch[1].toUpperCase()}`;
+          code = pipeMatch[1].toUpperCase();
+          area = pipeMatch[2];
+          formatted = `${area}m² ${code}`;
         }
-        return pair;
+        return { code, formatted };
+      }).filter(p => p.code);
+      parsed.sort((a, b) => {
+        const indexA = LAND_TYPE_ORDER.indexOf(a.code);
+        const indexB = LAND_TYPE_ORDER.indexOf(b.code);
+        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+        if (indexA !== -1) return -1;
+        if (indexB !== -1) return 1;
+        return a.code.localeCompare(b.code);
       });
-      data[loaiDatSKey] = formattedPairs.join('; ');
+      data[loaiDatSKey] = parsed.map(p => p.formatted).join('; ');
     } catch (e) {}
   }
   
@@ -1997,20 +2101,25 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
     try {
       const entries = data[loaiDatDKey].split(';').map(e => e.trim()).filter(Boolean);
       if (entries.length > 0) {
-        const formattedEntries = entries.map((entry, index) => {
+        const parsed = entries.map(entry => {
           const parts = entry.split('|');
-          if (parts.length >= 1) {
-            const code = parts[0] ? parts[0].trim() : '';
-            const location = parts[1] ? parts[1].trim() : '';
-            const area = parts[2] ? parts[2].trim() : '';
-            if (!code) return '';
-            const locationPart = location ? `       Vị tri: ${location}` : '';
-            const areaPart = area ? `                     Diện tích: ${area}m²` : '';
-            return `\t+ Loại đất ${index + 1}: ${code}:${locationPart}${areaPart}.`;
-          }
-          return '';
+          const code = parts[0] ? parts[0].trim().toUpperCase() : '';
+          const location = parts[1] ? parts[1].trim() : '';
+          const area = parts[2] ? parts[2].trim() : '';
+          if (!code) return null;
+          const locationPart = location ? `       Vị tri: ${location}` : '';
+          const areaPart = area ? `                     Diện tích: ${area}m²` : '';
+          return { code, text: `\t+ Loại đất: ${code}:${locationPart}${areaPart}.` };
         }).filter(Boolean);
-        data[loaiDatDKey] = formattedEntries.length > 0 ? formattedEntries.join('\n') : '';
+        parsed.sort((a, b) => {
+          const indexA = LAND_TYPE_ORDER.indexOf(a.code);
+          const indexB = LAND_TYPE_ORDER.indexOf(b.code);
+          if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+          if (indexA !== -1) return -1;
+          if (indexB !== -1) return 1;
+          return a.code.localeCompare(b.code);
+        });
+        data[loaiDatDKey] = parsed.map(p => p.text).join('\n');
       } else {
         data[loaiDatDKey] = '';
       }
@@ -2150,6 +2259,7 @@ function processFormDataForExport(data, phMapping = {}) {
   computeCtdvTaxValues(processedData);
   processMeasurementPriceFields(processedData);
   computeTDTich_LD(processedData);
+  computeTgiam_TLD(processedData);
   computeLD_VT(processedData);
   applyLandPriceFormatting(processedData, landPricesData);
   const loaiDatKeys = Object.keys(processedData).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
