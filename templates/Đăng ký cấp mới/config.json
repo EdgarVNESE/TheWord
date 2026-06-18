@@ -13,6 +13,17 @@
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNUQ": ["MEN20"]
       }
+    },
+    {
+      "id": "trang-so-dc",
+      "filename": "Trang so DC.docx",
+      "name": "Trang so DC",
+      "description": "",
+      "groups": ["LAND","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
     }
   ]
 }
