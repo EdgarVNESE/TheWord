@@ -484,7 +484,7 @@ function processDiaChiNgayFields(dataObj, phMapping = {}) {
   });
 }
 
-function parseHTStorageEntry(entry) {
+function parseChiaLDStorageEntry(entry) {
   const parts = entry.split('|').map(p => p.trim());
   if (parts.length < 2 || !parts[0]) return null;
   const code = parts[0].toUpperCase();
@@ -500,14 +500,14 @@ function parseHTStorageEntry(entry) {
   return { code, private: parts[1], share: '', than: '', ng: '' };
 }
 
-function formatHTAreaCellForWord(value) {
+function formatChiaLDAreaCellForWord(value) {
   if (!value) return '';
   return String(value).trim().replace(/\s*m²?\s*$/i, '').replace(/\s*m2\s*$/i, '');
 }
 
-function getHTColumnKeys(htKey) {
-  const suffix = htKey === 'HT' ? '' : htKey.replace(/^HT/, '');
-  const base = suffix ? `HT${suffix}` : 'HT';
+function getChiaLDColumnKeys(chiaLDKey) {
+  const suffix = chiaLDKey === 'Chia_LD' ? '' : chiaLDKey.replace(/^Chia_LD/, '');
+  const base = suffix ? `Chia_LD${suffix}` : 'Chia_LD';
   return {
     htKey: base,
     private: `${base}_private`,
@@ -518,23 +518,23 @@ function getHTColumnKeys(htKey) {
   };
 }
 
-function getHTKeyFromColumnPlaceholder(ph) {
-  const match = ph.match(/^HT(\d*)_(private|share|code|than|ng)$/);
+function getChiaLDKeyFromColumnPlaceholder(ph) {
+  const match = ph.match(/^Chia_LD(\d*)_(private|share|code|than|ng)$/);
   if (!match) return null;
-  return match[1] ? `HT${match[1]}` : 'HT';
+  return match[1] ? `Chia_LD${match[1]}` : 'Chia_LD';
 }
 
-function parseHTEntriesFromValue(htValue) {
-  if (!htValue?.trim() || !htValue.includes('|')) return [];
-  return htValue.split(';').map(e => e.trim()).filter(Boolean)
-    .map(parseHTStorageEntry).filter(Boolean);
+function parseChiaLDEntriesFromValue(chiaLDValue) {
+  if (!chiaLDValue?.trim() || !chiaLDValue.includes('|')) return [];
+  return chiaLDValue.split(';').map(e => e.trim()).filter(Boolean)
+    .map(parseChiaLDStorageEntry).filter(Boolean);
 }
 
-function collectHTTableEntries(dataObj) {
+function collectChiaLDTableEntries(dataObj) {
   const result = {};
   Object.keys(dataObj).forEach(key => {
-    if (key !== 'HT' && !/^HT\d+$/.test(key)) return;
-    const entries = parseHTEntriesFromValue(dataObj[key]);
+    if (key !== 'Chia_LD' && !/^Chia_LD\d+$/.test(key)) return;
+    const entries = parseChiaLDEntriesFromValue(dataObj[key]);
     if (entries.length) result[key] = entries;
   });
   return result;
@@ -557,17 +557,17 @@ function replacePlaceholderInXml(content, ph, value) {
   return content.replace(buildSplitPlaceholderRegex(ph), escapeXmlText(value));
 }
 
-function cellContainsHTPlaceholder(tcContent, htKey) {
-  if (buildSplitPlaceholderRegex(htKey).test(tcContent)) return true;
+function cellContainsChiaLDPlaceholder(tcContent, chiaLDKey) {
+  if (buildSplitPlaceholderRegex(chiaLDKey).test(tcContent)) return true;
   const clean = tcContent.replace(/<[^>]*>/g, '');
-  const escaped = htKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = chiaLDKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\{\\{\\s*${escaped}\\s*\\}\\}`, 'i').test(clean);
 }
 
-function findHTStartCellIndex(trContent, htKey) {
+function findChiaLDStartCellIndex(trContent, chiaLDKey) {
   const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
   for (let i = 0; i < cells.length; i++) {
-    if (cellContainsHTPlaceholder(cells[i][2], htKey)) return i;
+    if (cellContainsChiaLDPlaceholder(cells[i][2], chiaLDKey)) return i;
   }
   return 0;
 }
@@ -586,10 +586,10 @@ function setCellText(tcContent, text) {
   return `${tcContent}<w:p><w:r><w:t xml:space="preserve">${safe}</w:t></w:r></w:p>`;
 }
 
-function fillHTMultiCellRow(template, entry) {
+function fillChiaLDMultiCellRow(template, entry) {
   const values = [
-    formatHTAreaCellForWord(entry.private),
-    formatHTAreaCellForWord(entry.share),
+    formatChiaLDAreaCellForWord(entry.private),
+    formatChiaLDAreaCellForWord(entry.share),
     entry.code || '',
     entry.than || '',
     entry.ng || ''
@@ -607,7 +607,7 @@ function fillHTMultiCellRow(template, entry) {
       return tcMatch;
     }
     let cellBody = tcContent;
-    if (valueIndex === 0 && cellContainsHTPlaceholder(cellBody, template.htKey)) {
+    if (valueIndex === 0 && cellContainsChiaLDPlaceholder(cellBody, template.htKey)) {
       cellBody = cellBody.replace(buildSplitPlaceholderRegex(template.htKey), '');
     }
     const filled = setCellText(cellBody, values[valueIndex]);
@@ -619,11 +619,11 @@ function fillHTMultiCellRow(template, entry) {
   return `<w:tr${trAttrs}>${content}</w:tr>`;
 }
 
-function fillHTColumnRow(template, entry, cols) {
+function fillChiaLDColumnRow(template, entry, cols) {
   let content = template.trContent;
   const mapping = {
-    [cols.private]: formatHTAreaCellForWord(entry.private),
-    [cols.share]: formatHTAreaCellForWord(entry.share),
+    [cols.private]: formatChiaLDAreaCellForWord(entry.private),
+    [cols.share]: formatChiaLDAreaCellForWord(entry.share),
     [cols.code]: entry.code || '',
     [cols.than]: entry.than || '',
     [cols.ng]: entry.ng || ''
@@ -635,38 +635,38 @@ function fillHTColumnRow(template, entry, cols) {
   return `<w:tr${trAttrs}>${content}</w:tr>`;
 }
 
-function buildHTTableRow(entry, template) {
+function buildChiaLDTableRow(entry, template) {
   if (template.mode === 'columns') {
-    return fillHTColumnRow(template, entry, getHTColumnKeys(template.htKey));
+    return fillChiaLDColumnRow(template, entry, getChiaLDColumnKeys(template.htKey));
   }
-  return fillHTMultiCellRow(template, entry);
+  return fillChiaLDMultiCellRow(template, entry);
 }
 
-function extractHTTableRowTemplates(xmlString) {
+function extractChiaLDTableRowTemplates(xmlString) {
   const templates = {};
   const newXml = xmlString.replace(/<w:tr\b([^>]*)>([\s\S]*?)<\/w:tr>/g, (match, trAttrs, trContent) => {
     const cleanText = trContent.replace(/<[^>]*>/g, '');
     const cells = [...trContent.matchAll(/<w:tc\b([^>]*)>([\s\S]*?)<\/w:tc>/g)];
 
-    if (/\{\{[^}]*HT\d*_(?:private|share|code|than|ng)[^}]*\}\}/i.test(cleanText)) {
-      const htKeys = new Set();
-      cleanText.replace(/\{\{\s*(HT\d*_(?:private|share|code|than|ng))\s*\}\}/gi, (_, ph) => {
-        const htKey = getHTKeyFromColumnPlaceholder(ph.trim());
-        if (htKey) htKeys.add(htKey);
+    if (/\{\{[^}]*Chia_LD\d*_(?:private|share|code|than|ng)[^}]*\}\}/i.test(cleanText)) {
+      const chiaLDKeys = new Set();
+      cleanText.replace(/\{\{\s*(Chia_LD\d*_(?:private|share|code|than|ng))\s*\}\}/gi, (_, ph) => {
+        const chiaLDKey = getChiaLDKeyFromColumnPlaceholder(ph.trim());
+        if (chiaLDKey) chiaLDKeys.add(chiaLDKey);
       });
-      const htKey = [...htKeys][0];
-      if (!htKey) return match;
-      templates[htKey] = { trAttrs, trContent, mode: 'columns', htKey };
-      return `<!--TNG_HT_ROW:${htKey}-->`;
+      const chiaLDKey = [...chiaLDKeys][0];
+      if (!chiaLDKey) return match;
+      templates[chiaLDKey] = { trAttrs, trContent, mode: 'columns', htKey: chiaLDKey };
+      return `<!--TNG_ChiaLD_ROW:${chiaLDKey}-->`;
     }
 
-    const htMatch = cleanText.match(/\{\{\s*(HT\d*)\s*\}\}/i);
-    if (htMatch) {
-      const htKey = htMatch[1] || 'HT';
-      const startCellIndex = findHTStartCellIndex(trContent, htKey);
+    const chiaLDMatch = cleanText.match(/\{\{\s*(Chia_LD\d*)\s*\}\}/i);
+    if (chiaLDMatch) {
+      const chiaLDKey = chiaLDMatch[1] || 'Chia_LD';
+      const startCellIndex = findChiaLDStartCellIndex(trContent, chiaLDKey);
       if (cells.length - startCellIndex >= 5) {
-        templates[htKey] = { trAttrs, trContent, mode: 'multi-cell', htKey, startCellIndex, cellCount: cells.length };
-        return `<!--TNG_HT_ROW:${htKey}-->`;
+        templates[chiaLDKey] = { trAttrs, trContent, mode: 'multi-cell', htKey: chiaLDKey, startCellIndex, cellCount: cells.length };
+        return `<!--TNG_ChiaLD_ROW:${chiaLDKey}-->`;
       }
     }
 
@@ -675,17 +675,17 @@ function extractHTTableRowTemplates(xmlString) {
   return { xml: newXml, templates };
 }
 
-function processHTTableRowsInXml(xmlString, htEntriesByKey, templates) {
+function processChiaLDTableRowsInXml(xmlString, chiaLDEntriesByKey, templates) {
   if (!templates || Object.keys(templates).length === 0) return xmlString;
-  return xmlString.replace(/<!--TNG_HT_ROW:([^>]+)-->/g, (match, htKey) => {
-    const template = templates[htKey];
-    const entries = htEntriesByKey?.[htKey];
+  return xmlString.replace(/<!--TNG_ChiaLD_ROW:([^>]+)-->/g, (match, chiaLDKey) => {
+    const template = templates[chiaLDKey];
+    const entries = chiaLDEntriesByKey?.[chiaLDKey];
     if (!template || !entries?.length) return '';
-    return entries.map(entry => buildHTTableRow(entry, template)).join('');
+    return entries.map(entry => buildChiaLDTableRow(entry, template)).join('');
   });
 }
 
-function ensureHTFieldsFromMdsd(dataObj) {
+function ensureChiaLDFieldsFromMdsd(dataObj) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
     const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
@@ -696,9 +696,9 @@ function ensureHTFieldsFromMdsd(dataObj) {
     const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
-    const htKey = suffix ? `HT${suffix}` : 'HT';
+    const chiaLDKey = suffix ? `Chia_LD${suffix}` : 'Chia_LD';
 
-    if (dataObj[htKey]?.trim()) return;
+    if (dataObj[chiaLDKey]?.trim()) return;
 
     const mdsdSValue = dataObj[mdsdSKey] || dataObj[mdsdDKey] || '';
     const thsdValue = dataObj[thsdKey] || '';
@@ -706,7 +706,7 @@ function ensureHTFieldsFromMdsd(dataObj) {
 
     const entries = mdsdSValue.split(';').map(e => e.trim()).filter(Boolean);
     const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
-    const htEntries = [];
+    const chiaLDEntries = [];
 
     entries.forEach((entry, index) => {
       let landCode = '';
@@ -732,16 +732,16 @@ function ensureHTFieldsFromMdsd(dataObj) {
         if (thsdMatch) than = thsdMatch[1].trim();
       }
 
-      htEntries.push(`${landCode}|${privateArea}||${than}|`);
+      chiaLDEntries.push(`${landCode}|${privateArea}||${than}|`);
     });
 
-    if (htEntries.length) dataObj[htKey] = htEntries.join('; ');
+    if (chiaLDEntries.length) dataObj[chiaLDKey] = chiaLDEntries.join('; ');
   });
 }
 
-function processHTFields(dataObj) {
-  ensureHTFieldsFromMdsd(dataObj);
-  dataObj.__htTableEntries = collectHTTableEntries(dataObj);
+function processChiaLDFields(dataObj) {
+  ensureChiaLDFieldsFromMdsd(dataObj);
+  dataObj.__chiaLDTableEntries = collectChiaLDTableEntries(dataObj);
 }
 
 function sanitizeDataStrings(dataObj) { Object.keys(dataObj).forEach(key => {dataObj[key] = sanitizeStringValue(dataObj[key]);});}
@@ -1483,9 +1483,9 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     let markedXml = markParagraphsWithPlaceholders(docXml, templatePhs, optionsWithAlias);
     markedXml = markTablesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
     markedXml = markTextboxesWithPlaceholders(markedXml, templatePhs, optionsWithAlias);
-    const htExtract = extractHTTableRowTemplates(markedXml);
-    markedXml = htExtract.xml;
-    const htRowTemplates = htExtract.templates;
+    const chiaLDExtract = extractChiaLDTableRowTemplates(markedXml);
+    markedXml = chiaLDExtract.xml;
+    const chiaLDRowTemplates = chiaLDExtract.templates;
     zip.file("word/document.xml", markedXml);
     
     let doc;
@@ -1726,7 +1726,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     sanitizeDataStrings(data);
     processMSTFields(data);
     processDiaChiNgayFields(data, phMapping);
-    processHTFields(data);
+    processChiaLDFields(data);
     processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
     computeTDTich_LD(data);
@@ -1736,7 +1736,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDuplicateAddresses(data, options.phMapping);
     Object.keys(data).forEach(key => {if (!fullData[key]) {fullData[key] = data[key];}});
     processDiaChiNgayFields(fullData, phMapping);
-    processHTFields(fullData);
+    processChiaLDFields(fullData);
     processDateVnLegalExport(fullData, phMapping);
     processHTSDFields(fullData, options.phMapping);
     processMeasurementPriceFields(fullData);
@@ -1795,7 +1795,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
           let xml = renderedZip.files[filename].asText();
           xml = replaceM2InXml(xml);
           if (filename === 'word/document.xml') {
-            xml = processHTTableRowsInXml(xml, processedData.__htTableEntries, htRowTemplates);
+            xml = processChiaLDTableRowsInXml(xml, processedData.__chiaLDTableEntries, chiaLDRowTemplates);
             xml = processXmlWithTableMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithTextboxMarkers(xml, processedData, optionsWithAlias);
             xml = processXmlWithMarkers(xml, processedData, optionsWithAlias);

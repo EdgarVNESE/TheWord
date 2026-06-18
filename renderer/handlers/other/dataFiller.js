@@ -121,7 +121,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
     
     if (window.OtherHelpers.FieldTypeHelpers.isLandTypeField(fieldType)) {return;}
     if (fieldType === 'ht_field') {
-      if (window.fillHKField && value) window.fillHKField(placeholder, value);
+      if (window.fillChiaLDField && value) window.fillChiaLDField(placeholder, value);
       return;
     }
     if (fieldType === 'land_price_ref') {return;}

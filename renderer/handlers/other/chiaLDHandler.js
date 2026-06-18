@@ -31,7 +31,7 @@ function getThanForIndex(index, thsdValue) {
   return extractThanFromThsdPart(parts[index]);
 }
 
-function parseHTEntry(entry) {
+function parseChiaLDEntry(entry) {
   const parts = entry.split('|').map(p => p.trim());
   if (parts.length < 2) return null;
   const code = parts[0].toUpperCase();
@@ -44,11 +44,11 @@ function parseHTEntry(entry) {
   return { code, private: parts[1], share: '', than: parts[2] || '', ng: parts[3] || '' };
 }
 
-function formatHTEntry(tag) {
+function formatChiaLDEntry(tag) {
   return `${tag.code}|${tag.private || ''}|${tag.share || ''}|${tag.than || ''}|${tag.ng || ''}`;
 }
 
-function formatHTDisplay(tag) {
+function formatChiaLDDisplay(tag) {
   let text = `<span class="tag-code">${tag.code}</span>`;
   if (tag.private) text += `<span class="tag-area"> - ${tag.private}m² riêng</span>`;
   if (tag.share) text += `<span class="tag-area"> + ${tag.share}m² chung</span>`;
@@ -57,7 +57,7 @@ function formatHTDisplay(tag) {
   return text;
 }
 
-function buildHTFromMdsdAndThsd(mdsdSValue, thsdValue) {
+function buildChiaLDFromMdsdAndThsd(mdsdSValue, thsdValue) {
   const entries = parseMdsdSEntries(mdsdSValue);
   return entries.map((entry, index) => ({
     code: entry.code,
@@ -68,7 +68,7 @@ function buildHTFromMdsdAndThsd(mdsdSValue, thsdValue) {
   }));
 }
 
-function setupHTFieldInput(container, inputId, suffix) {
+function setupChiaLDFieldInput(container, inputId, suffix) {
   const typeInput = document.getElementById(`${inputId}_type`);
   const privateInput = document.getElementById(`${inputId}_private`);
   const shareInput = document.getElementById(`${inputId}_share`);
@@ -155,7 +155,7 @@ function setupHTFieldInput(container, inputId, suffix) {
   };
 
   const updateHiddenValue = () => {
-    hiddenInput.value = tags.length === 0 ? '' : tags.map(formatHTEntry).join(';');
+    hiddenInput.value = tags.length === 0 ? '' : tags.map(formatChiaLDEntry).join(';');
     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
     hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   };
@@ -166,7 +166,7 @@ function setupHTFieldInput(container, inputId, suffix) {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
-      tagEl.innerHTML = `${formatHTDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
+      tagEl.innerHTML = `${formatChiaLDDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
 
       tagEl.querySelector('.tag-delete').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -219,7 +219,7 @@ function setupHTFieldInput(container, inputId, suffix) {
     tags.length = 0;
     if (!value) { renderTags(); return; }
     value.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
-      const parsed = parseHTEntry(entry);
+      const parsed = parseChiaLDEntry(entry);
       if (parsed) tags.push(parsed);
     });
     renderTags();
@@ -243,10 +243,12 @@ function setupHTFieldInput(container, inputId, suffix) {
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (items.length) {
-        selectedIndex = selectedIndex <= 0 ? items.length - 1 : selectedIndex - 1;
-        items.forEach((item, i) => item.classList.toggle('selected', i === selectedIndex));
+      if (selectedIndex <= 0) {
+        selectedIndex = items.length - 1;
+      } else {
+        selectedIndex = selectedIndex - 1;
       }
+      items.forEach((item, i) => item.classList.toggle('selected', i === selectedIndex));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (selectedIndex >= 0 && items[selectedIndex]) {
@@ -296,7 +298,7 @@ function setupHTFieldInput(container, inputId, suffix) {
     const mdsdValue = getMdsdSValue();
     if (!mdsdValue) return;
     tags.length = 0;
-    tags.push(...buildHTFromMdsdAndThsd(mdsdValue, getThsdValue()));
+    tags.push(...buildChiaLDFromMdsdAndThsd(mdsdValue, getThsdValue()));
     renderTags();
   };
 
@@ -310,7 +312,7 @@ function setupHTFieldInput(container, inputId, suffix) {
   if (mdsdSInput) mdsdSInput.addEventListener('change', onSourceChange);
   if (thsdInputField) thsdInputField.addEventListener('change', onSourceChange);
 
-  const htDataFilledHandler = (event) => {
+  const chiaLDDataFilledHandler = (event) => {
     const { groupData, targetSuffix } = event.detail || {};
     if (!groupData) return;
     const ourSuffix = suffix || '';
@@ -321,11 +323,11 @@ function setupHTFieldInput(container, inputId, suffix) {
     const thsdValue = groupData[thsdKey] || groupData.THSD_dat || '';
     if (mdsdValue) {
       tags.length = 0;
-      tags.push(...buildHTFromMdsdAndThsd(mdsdValue, thsdValue));
+      tags.push(...buildChiaLDFromMdsdAndThsd(mdsdValue, thsdValue));
       renderTags();
     }
   };
-  window.addEventListener('ht-data-filled', htDataFilledHandler);
+  window.addEventListener('ht-data-filled', chiaLDDataFilledHandler);
 
   if (hiddenInput.value) {
     loadFromValue(hiddenInput.value);
@@ -333,21 +335,21 @@ function setupHTFieldInput(container, inputId, suffix) {
     syncFromSources();
   }
 
-  container.reloadHTValue = () => loadFromValue(hiddenInput?.value?.trim() || '');
+  container.reloadChiaLDValue = () => loadFromValue(hiddenInput?.value?.trim() || '');
 }
 
-function setupHTField() {
+function setupChiaLDField() {
   document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
     if (container.dataset.htSetup === 'true') return;
     container.dataset.htSetup = 'true';
     const ph = container.getAttribute('data-ph');
-    const suffix = ph === 'HT' ? '' : ph.replace('HT', '');
+    const suffix = ph === 'Chia_LD' ? '' : ph.replace('Chia_LD', '');
     const inputId = container.id.replace('_container', '');
-    setupHTFieldInput(container, inputId, suffix);
+    setupChiaLDFieldInput(container, inputId, suffix);
   });
 }
 
-function fillHTField(placeholder, valueString) {
+function fillChiaLDField(placeholder, valueString) {
   if (!valueString?.trim()) return;
   const hiddenInput = document.querySelector(`input[data-ph="${placeholder}"]`);
   if (!hiddenInput) return;
@@ -356,20 +358,20 @@ function fillHTField(placeholder, valueString) {
   hiddenInput.value = valueString;
   hiddenInput.setAttribute('value', valueString);
   if (container.dataset.htSetup !== 'true') {
-    const suffix = placeholder === 'HT' ? '' : placeholder.replace('HT', '');
-    setupHTFieldInput(container, hiddenInput.id, suffix);
+    const suffix = placeholder === 'Chia_LD' ? '' : placeholder.replace('Chia_LD', '');
+    setupChiaLDFieldInput(container, hiddenInput.id, suffix);
     container.dataset.htSetup = 'true';
-  } else if (typeof container.reloadHTValue === 'function') {
-    container.reloadHTValue();
+  } else if (typeof container.reloadChiaLDValue === 'function') {
+    container.reloadChiaLDValue();
   }
   hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
   hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(setupHTField, 500));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(setupChiaLDField, 500));
 } else {
-  setTimeout(setupHTField, 500);
+  setTimeout(setupChiaLDField, 500);
 }
 
 const observer = new MutationObserver((mutations) => {
@@ -377,9 +379,9 @@ const observer = new MutationObserver((mutations) => {
     mutation.addedNodes.forEach((node) => {
       if (node.nodeType !== 1) return;
       if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'ht_field') {
-        setupHTField();
+        setupChiaLDField();
       }
-      node.querySelectorAll?.('.land-type-size-container[data-type="ht_field"]').forEach(() => setupHTField());
+      node.querySelectorAll?.('.land-type-size-container[data-type="ht_field"]').forEach(() => setupChiaLDField());
     });
   });
 });
@@ -389,6 +391,6 @@ if (document.body) {
 }
 
 if (typeof window !== 'undefined') {
-  window.setupHTField = setupHTField;
-  window.fillHTField = fillHTField;
+  window.setupChiaLDField = setupChiaLDField;
+  window.fillChiaLDField = fillChiaLDField;
 }
