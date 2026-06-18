@@ -1,3 +1,17 @@
 {
-  "templates": []
+  "templates": [
+    {
+      "id": "n-bi-n-ng-nhi-u-th-a",
+      "filename": "Đơn biến động -nhiều thửa.docx",
+      "name": "Đơn biến động -nhiều thửa",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"]
+      }
+    }
+  ]
 }

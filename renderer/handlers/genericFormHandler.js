@@ -376,6 +376,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     });
 
     const hasTDTichLD = placeholderList.includes('TDTich_LD');
+    const hasTDTichLDC = placeholderList.includes('TDTich_LDC');
     const hasLD_VT = placeholderList.includes('LD_VT');
 
     const landReplacements = [];
@@ -432,7 +433,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!match) return true;
       const baseName = match[1];
       const suffix = match[2];
-      if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD', 'LD_VT'].includes(baseName)) return true;
+      if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD', 'TDTich_LDC', 'LD_VT'].includes(baseName)) return true;
       if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
         if (!templatePlaceholderSet.has(ph)) return false;
         const baseFieldName = baseName.slice(0, -3);
@@ -870,6 +871,7 @@ function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
   const hasTDTichLD = allPlaceholders.includes('TDTich_LD');
+  const hasTDTichLDC = allPlaceholders.includes('TDTich_LDC');
   const hasLD_VT = allPlaceholders.includes('LD_VT');
   allPlaceholders.forEach(ph => {
     const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);

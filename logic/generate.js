@@ -905,6 +905,33 @@ function computeTDTich_LD(dataObj) {
   }
 }
 
+function computeTDTich_LDC(dataObj) {
+  const suffixes = new Set(['']);
+  Object.keys(dataObj).forEach(key => {
+    const match = key.match(/^MDSD_dat_C_S(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+  const codeTotals = {};
+  const codeOrder = [];
+  suffixes.forEach(suffix => {
+    const mdsdCKey = suffix ? `MDSD_dat_C_S${suffix}` : 'MDSD_dat_C_S';
+    const rawValue = dataObj[mdsdCKey]?.trim() ? String(dataObj[mdsdCKey]).trim() : '';
+    if (!rawValue) return;
+    rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+      const parsed = parseLandTypeAreaEntry(entry);
+      if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
+      if (!codeTotals[parsed.code]) codeOrder.push(parsed.code);
+      codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
+    });
+  });
+  const parts = codeOrder.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
+  if (parts.length) {
+    dataObj.TDTich_LDC = parts.join('; ');
+  } else {
+    delete dataObj.TDTich_LDC;
+  }
+}
+
 function computeLD_VT(dataObj) {
   const suffixes = new Set(['']);
   Object.keys(dataObj).forEach(key => {
@@ -1555,6 +1582,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     applyLandPriceFormatting(data, landPricesData);
     processCMNDField(data, '');
     computeTDTich_LD(data);
+    computeTDTich_LDC(data);
     computeLD_VT(data);
     suffixes.forEach(suffix => {
       generateLandTypeFormatsForSuffix(data, suffix);
@@ -1702,6 +1730,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processDateVnLegalExport(data, phMapping);
     processPriceLandFields(data, options.phMapping);
     computeTDTich_LD(data);
+    computeTDTich_LDC(data);
     processLandTypeSizeFields(data, options.phMapping);
     processAreaFields(data, options.phMapping, aliasMap);
     processDuplicateAddresses(data, options.phMapping);
@@ -1718,6 +1747,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processMSTFields(fullData);
     processPriceLandFields(fullData, options.phMapping);
     computeTDTich_LD(fullData);
+    computeTDTich_LDC(fullData);
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);

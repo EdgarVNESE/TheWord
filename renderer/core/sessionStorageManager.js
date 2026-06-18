@@ -450,7 +450,8 @@
       if (key.endsWith('TXT')) return;
       if (key.endsWith('Text') || key.endsWith('_Text')) return;
       if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
-      if (key === 'TDTich_LD') return;
+      if (key === 'TDTich_LD' || key === 'TDTich_LDC') return;
+      if (key === 'Tgiam_TDTich' || key === 'TDTich_TG') return;
       const fieldDef = phMapping[key];
       if (fieldDef && (fieldDef.hidden === true || fieldDef.hidden === "true")) return;
       normalizedFormData[key] = formData[key];
