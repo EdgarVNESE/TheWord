@@ -415,7 +415,9 @@
   }
 
   function preserveLocationInD(oldD, newD) {
-    if (!oldD || !newD) return newD;
+    if (!oldD || !newD) {
+      return newD;
+    }
     try {
       const oldEntries = oldD.split(';').map(e => e.trim()).filter(Boolean);
       const oldLocations = {};
@@ -427,19 +429,24 @@
           if (location) { oldLocations[code] = location; }
         }
       });
+      
       const newEntries = newD.split(';').map(e => e.trim()).filter(Boolean);
-      const result = newEntries.map(entry => {
+      
+      const result = newEntries.map((entry) => {
         const parts = entry.split('|');
         if (parts.length >= 1) {
           const code = parts[0].trim();
-          const location = parts[1]?.trim() || oldLocations[code] || '';
+          const currentLocation = parts[1]?.trim() || '';
+          const location = currentLocation || oldLocations[code] || '';
           const area = parts[2]?.trim() || '';
           return `${code}|${location}|${area}`;
         }
         return entry;
       });
-      return result.join(';');
+      const finalResult = result.join(';');
+      return finalResult;
     } catch (error) {
+      console.error('[preserveLocationInD] ERROR:', error);
       return newD;
     }
   }
