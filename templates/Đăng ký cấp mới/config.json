@@ -21,7 +21,7 @@
       "description": "",
       "groups": ["LAND","TTCSD"],
       "placeholders": {
-        "LAND": ["INFO"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9"],
         "TTCSD": ["MEN1","MEN2"]
       }
     }
