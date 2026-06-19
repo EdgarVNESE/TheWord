@@ -68,19 +68,19 @@ function computeLandAggregateFields(data) {
         const parsed = parseLandTypeAreaEntry(entry);
         if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
         if (!totals[parsed.code]) codeOrder.push(parsed.code);
-        totals[parsed.code] = (totals[parsed.code] || 0) + parsed.area;
+        totals[parsed.code] = Math.round(((totals[parsed.code] || 0) + parsed.area) * 100) / 100;
       });
       return totals;
     };
 
     const curParsed = parseEntries(curVal);
     Object.entries(curParsed).forEach(([code, area]) => {
-      currentTotals[code] = (currentTotals[code] || 0) + area;
+      currentTotals[code] = Math.round(((currentTotals[code] || 0) + area) * 100) / 100;
     });
 
     const oldParsed = parseEntries(oldVal);
     Object.entries(oldParsed).forEach(([code, area]) => {
-      oldTotals[code] = (oldTotals[code] || 0) + area;
+      oldTotals[code] = Math.round(((oldTotals[code] || 0) + area) * 100) / 100;
     });
   });
 
@@ -107,7 +107,7 @@ function computeLandAggregateFields(data) {
   sortedCodes.forEach(code => {
     const cur = currentTotals[code] || 0;
     const old = oldTotals[code] || 0;
-    const diff = cur - old;
+    const diff = Math.round((cur - old) * 100) / 100;
     if (diff > 0) {
       tldParts.push(`${code} tăng ${formatArea(diff)}m²`);
     } else if (diff < 0) {
