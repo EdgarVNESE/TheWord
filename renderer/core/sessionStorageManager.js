@@ -369,39 +369,109 @@
 
   function syncLandTypes(targetGroup, changedFields = [], oldData = null, preserveAllDLocations = false) {
     if (!targetGroup || typeof targetGroup !== 'object') return;
-    
+
     const hasMdsdFields = Object.keys(targetGroup).some(key => key.startsWith('MDSD_dat'));
     if (!hasMdsdFields) return;
-    
+
     if (changedFields.length > 0) {
       const hasMdsdChanges = changedFields.some(field => field.startsWith('MDSD_dat'));
       if (!hasMdsdChanges) return;
     }
-    
+
     const mdsdData = {};
     const originalDValues = {};
+    const shouldSyncFromS = {}; // suffix -> true if S actually changed
+
     Object.keys(targetGroup).forEach(key => {
       if (key.startsWith('MDSD_dat')) {
         mdsdData[key] = targetGroup[key];
-        if ((key.endsWith('_D') || key === 'MDSD_dat_D') && targetGroup[key]) {
-          const wasChanged = changedFields.includes(key);
-          if (preserveAllDLocations || !wasChanged) {
-            originalDValues[key] = targetGroup[key];
-          }
-        }
       }
     });
-    
+
+    // Collect suffixes that need syncing (S changed, not just D or basic)
+    const changedSFields = changedFields.filter(f => /^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/.test(f));
+    changedSFields.forEach(sField => {
+      const match = sField.match(/^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/);
+      const base = match[1];
+      const numSuffix = match[2] || '';
+      const suffix = base === 'MDSD_dat' ? numSuffix : base.replace('MDSD_dat', '_') + numSuffix;
+      shouldSyncFromS[suffix] = true;
+    });
+
+    Object.keys(targetGroup).forEach(key => {
+      if (!key.startsWith('MDSD_dat')) return;
+      const isD = /^(MDSD_dat(?:_[A-Z])?)_D(\d*)$/.test(key) || key === 'MDSD_dat_D';
+      if (!isD || !targetGroup[key]) return;
+
+      const dMatch = key.match(/^(MDSD_dat(?:_[A-Z])?)_D(\d*)$/);
+      const base = dMatch ? dMatch[1] : 'MDSD_dat';
+      const numSuffix = dMatch ? (dMatch[2] || '') : '';
+      const suffix = base === 'MDSD_dat' ? numSuffix : base.replace('MDSD_dat', '_') + numSuffix;
+
+      const wasDExplicitlyChanged = changedFields.includes(key);
+      if (preserveAllDLocations || !wasDExplicitlyChanged) {
+        originalDValues[key] = targetGroup[key];
+      }
+      if (shouldSyncFromS[suffix]) {
+        delete originalDValues[key];
+      }
+    });
+
     if (Object.keys(mdsdData).length === 0) return;
     if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
+      const originalSValues = {};
+      Object.keys(mdsdData).forEach(key => {
+        if (/^MDSD_dat(?:_[A-Z])?_S\d*$/.test(key) && mdsdData[key]) {
+          originalSValues[key] = mdsdData[key];
+        }
+      });
+
       window.LandTypeHandlers.generateAllLandTypeFormats(mdsdData);
-      
+
+      Object.keys(originalSValues).forEach(key => {
+        if (originalSValues[key]) {
+          mdsdData[key] = originalSValues[key];
+        }
+      });
+
+      // Sync D from S for suffixes where S actually changed, preserving location
+      Object.keys(shouldSyncFromS).forEach(suffix => {
+        const sKey = suffix ? `MDSD_dat_S${suffix.replace(/^_/, '')}` : 'MDSD_dat_S';
+        const dKey = suffix ? `MDSD_dat_D${suffix.replace(/^_/, '')}` : 'MDSD_dat_D';
+        if (mdsdData[sKey] && mdsdData[dKey]) {
+          const sValue = mdsdData[sKey];
+          const dOldValue = mdsdData[dKey];
+          const dEntries = dOldValue.split(';').map(e => e.trim()).filter(Boolean);
+          const dLocations = {};
+          dEntries.forEach(entry => {
+            const parts = entry.split('|');
+            if (parts.length >= 3) {
+              dLocations[parts[0]] = parts[1];
+            } else if (parts.length === 2) {
+              dLocations[parts[0]] = parts[1];
+            }
+          });
+          const sEntries = sValue.split(';').map(e => e.trim()).filter(Boolean);
+          const newD = sEntries.map(entry => {
+            const codeMatch = entry.match(/^([A-Z]+)\|?(\d+(?:\.\d+)?)?/i);
+            if (codeMatch) {
+              const code = codeMatch[1];
+              const area = codeMatch[2] || '';
+              const loc = dLocations[code] || '';
+              return `${code}|${loc}|${area}`.replace(/\|\|/g, '|').replace(/\|$/, '');
+            }
+            return entry;
+          }).join(';');
+          mdsdData[dKey] = newD;
+        }
+      });
+
       Object.keys(originalDValues).forEach(key => {
         if (mdsdData[key]) {
           mdsdData[key] = preserveLocationInD(originalDValues[key], mdsdData[key]);
         }
       });
-      
+
       Object.keys(mdsdData).forEach(key => {
         targetGroup[key] = mdsdData[key];
       });
@@ -500,11 +570,23 @@
           originalDValues[key] = normalizedFormData[key];
         }
       });
-      
+
+      const originalSValues = {};
+      Object.keys(normalizedFormData).forEach(key => {
+        if (/^MDSD_dat(?:_[A-Z])?_S\d*$/.test(key) && normalizedFormData[key]) {
+          originalSValues[key] = normalizedFormData[key];
+        }
+      });
+
       window.LandTypeHandlers.generateAllLandTypeFormats(normalizedFormData);
       Object.keys(originalDValues).forEach(key => {
         if (normalizedFormData[key]) {
           normalizedFormData[key] = preserveLocationInD(originalDValues[key], normalizedFormData[key]);
+        }
+      });
+      Object.keys(originalSValues).forEach(key => {
+        if (originalSValues[key]) {
+          normalizedFormData[key] = originalSValues[key];
         }
       });
     }
@@ -638,10 +720,10 @@
       
       const oldSessionData = JSON.parse(JSON.stringify(allDataGroups[persistedGroupKey]));
       const mergedData = { ...allDataGroups[persistedGroupKey] };
-      
+
       Object.keys(newData).forEach(key => {
         const newValue = newData[key];
-        
+
         if (key.startsWith('MDSD_dat')) {
           mergedData[key] = newValue;
         } else if (newValue !== undefined && newValue !== null && newValue !== '') {
@@ -650,7 +732,6 @@
           mergedData[key] = newValue;
         }
       });
-      
       allDataGroups[persistedGroupKey] = mergedData;
       updateHTSDFields(persistedGroupKey, allDataGroups[persistedGroupKey]);
       syncLandTypes(allDataGroups[persistedGroupKey], Object.keys(newData), oldSessionData, true);

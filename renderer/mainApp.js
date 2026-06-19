@@ -739,6 +739,7 @@ class MainApp {
     try {
       if (this.selectedFile) {
         const formData = this.collectFormData();
+        console.log('[handleSaveProfile] raw formData.MDSD_dat_S=', formData?.MDSD_dat_S, 'MDSD_dat_C_S=', formData?.MDSD_dat_C_S);
         const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
         const defaultValues = {
           'GT': ['Ông', 'Bà'],
@@ -786,6 +787,7 @@ class MainApp {
             const config = renderParams?.config;
             const reusedGroups = window.stateManager?.getReusedGroups?.();
             const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
+            console.log('[handleSaveProfile] formData.MDSD_dat_S=', filteredData?.MDSD_dat_S, 'MDSD_dat_C_S=', filteredData?.MDSD_dat_C_S);
             await window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
           }
         }

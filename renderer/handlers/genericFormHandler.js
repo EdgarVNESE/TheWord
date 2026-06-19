@@ -1529,6 +1529,7 @@ function setupInlineAddButtonListeners() {
 }
 function collectGenericFormData() {
   const data = {};
+  console.log('[collectGenericFormData] MDSD_dat_S hidden input=', document.querySelector('input[data-ph="MDSD_dat_S"]')?.value, 'MDSD_dat_C_S=', document.querySelector('input[data-ph="MDSD_dat_C_S"]')?.value);
   const renderPhMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const localStoragePersonIds = {};
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
@@ -1780,6 +1781,7 @@ function collectGenericFormData() {
     }
   });
   window._localStoragePersonIds = localStoragePersonIds;
+  console.log('[collectGenericFormData] RETURN data.MDSD_dat_S=', data?.MDSD_dat_S, 'MDSD_dat_C_S=', data?.MDSD_dat_C_S);
   return data;
 }
 
