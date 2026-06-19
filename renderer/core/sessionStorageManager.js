@@ -282,7 +282,6 @@
         let baseField = mdsdMatch[1];
         let variant = mdsdMatch[2] || "";
         const suffix = mdsdMatch[3] || "";
-        // Fix: regex greedily captures _S/_D as letter variant, reparse as actual variant
         const misparsed = baseField.match(/^(.+)_([SD])$/);
         if (misparsed && !variant) {
           baseField = misparsed[1];
@@ -380,7 +379,7 @@
 
     const mdsdData = {};
     const originalDValues = {};
-    const shouldSyncFromS = {}; // suffix -> true if S actually changed
+    const shouldSyncFromS = {};
 
     Object.keys(targetGroup).forEach(key => {
       if (key.startsWith('MDSD_dat')) {
@@ -388,7 +387,6 @@
       }
     });
 
-    // Collect suffixes that need syncing (S changed, not just D or basic)
     const changedSFields = changedFields.filter(f => /^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/.test(f));
     changedSFields.forEach(sField => {
       const match = sField.match(/^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/);
@@ -434,7 +432,6 @@
         }
       });
 
-      // Sync D from S for suffixes where S actually changed, preserving location
       Object.keys(shouldSyncFromS).forEach(suffix => {
         const sKey = suffix ? `MDSD_dat_S${suffix.replace(/^_/, '')}` : 'MDSD_dat_S';
         const dKey = suffix ? `MDSD_dat_D${suffix.replace(/^_/, '')}` : 'MDSD_dat_D';
@@ -529,6 +526,7 @@
       if (key === 'Ngay_Full' || key.match(/^Ngay_Full\d+$/)) return;
       if (key === 'TDTich_LD' || key === 'TDTich_LDC') return;
       if (key === 'Tgiam_TDTich' || key === 'TDTich_TG') return;
+      if (key === 'LD_VT' || key === 'Tgiam_TLD') return;
       const fieldDef = phMapping[key];
       if (fieldDef && (fieldDef.hidden === true || fieldDef.hidden === "true")) return;
       normalizedFormData[key] = formData[key];

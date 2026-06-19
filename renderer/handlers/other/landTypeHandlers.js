@@ -6,6 +6,7 @@ function getLandTypeSyncState() {
     window[LAND_TYPE_SYNC_STATE_KEY] = {
       cleanup: null,
       version: 0,
+      isSyncing: false,
     };
   }
   return window[LAND_TYPE_SYNC_STATE_KEY];
@@ -751,8 +752,6 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     return (parts[1] && parts[1].trim()) || (parts[2] && parts[2].trim());
   });
   const hasDetailInS = loaiDatS && loaiDatS.match(/\d+(?:\.\d+)?/);
-  
-  // Check if D has location data (non-empty value between first two pipes)
   const hasLocationInD = loaiDatD && loaiDatD.includes('|') && loaiDatD.split(';').some(e => {
     const parts = e.split('|');
     return parts.length >= 2 && parts[1] && parts[1].trim();
@@ -870,6 +869,7 @@ function generateAllLandTypeFormats(data) {
 
 window.LandTypeHandlers = {
   setupLandTypeSync,
+  getLandTypeSyncState,
   populateDynamicOptions,
   fillLandTypeFields,
   fillLandTypeDetailField,

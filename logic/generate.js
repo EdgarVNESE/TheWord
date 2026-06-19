@@ -993,17 +993,23 @@ function computeTgiam_TLD(dataObj) {
 
   const seen = new Set();
   const orderedCodes = sortedCodes.filter(c => { if (seen.has(c)) return false; seen.add(c); return true; });
-
-  const parts = orderedCodes.map(code => {
+  const parts = [];
+  orderedCodes.forEach(code => {
     const cur = currentTotals[code] || 0;
     const old = oldTotals[code] || 0;
     const diff = cur - old;
-    if (diff > 0) return `${code} tăng ${formatTDTinhArea(diff)}m²`;
-    if (diff < 0) return `${code} giảm ${formatTDTinhArea(Math.abs(diff))}m²`;
-    return `${code} không đổi`;
+    if (diff > 0) {
+      parts.push(`${code} tăng ${formatTDTinhArea(diff)}m²`);
+    } else if (diff < 0) {
+      parts.push(`${code} giảm ${formatTDTinhArea(Math.abs(diff))}m²`);
+    }
   });
 
-  dataObj.Tgiam_TLD = parts.join('; ');
+  if (parts.length > 0) {
+    dataObj.Tgiam_TLD = parts.join('; ');
+  } else {
+    delete dataObj.Tgiam_TLD;
+  }
 }
 
 function computeLD_VT(dataObj) {

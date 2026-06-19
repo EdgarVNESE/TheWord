@@ -84,10 +84,12 @@ class PreviewHandler {
       if (window.showError) {window.showError('Không có dữ liệu để xuất');}
       return;
     }
+
+    const freshFormData = window.collectGenericFormData ? window.collectGenericFormData() : this.currentData.formData;
     const exportData = {
       folderPath: this.currentData.folderPath,
       fileName: this.currentData.fileName,
-      formData: this.currentData.formData,
+      formData: freshFormData,
       options: this.currentData.options
     };
     await this.executeExport(exportData);
