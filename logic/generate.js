@@ -905,7 +905,7 @@ function computeTDTich_LD(dataObj) {
       const parsed = parseLandTypeAreaEntry(entry);
       if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
       if (!codeTotals[parsed.code]) codeOrder.push(parsed.code);
-      codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
+      codeTotals[parsed.code] = Math.round(((codeTotals[parsed.code] || 0) + parsed.area) * 100) / 100;
     });
   });
 
@@ -935,7 +935,7 @@ function computeTDTich_LDC(dataObj) {
       const parsed = parseLandTypeAreaEntry(entry);
       if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
       if (!codeTotals[parsed.code]) codeOrder.push(parsed.code);
-      codeTotals[parsed.code] = (codeTotals[parsed.code] || 0) + parsed.area;
+      codeTotals[parsed.code] = Math.round(((codeTotals[parsed.code] || 0) + parsed.area) * 100) / 100;
     });
   });
   const sortedCodes = sortCodesByLandTypeOrder([...codeOrder]);
@@ -974,16 +974,16 @@ function computeTgiam_TLD(dataObj) {
         const parsed = parseLandTypeAreaEntry(entry);
         if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
         if (!(parsed.code in totals)) codeOrder.push(parsed.code);
-        totals[parsed.code] = (totals[parsed.code] || 0) + parsed.area;
+        totals[parsed.code] = Math.round(((totals[parsed.code] || 0) + parsed.area) * 100) / 100;
       });
       return totals;
     };
 
     const curParsed = parse(curVal);
-    Object.entries(curParsed).forEach(([code, area]) => { currentTotals[code] = (currentTotals[code] || 0) + area; });
+    Object.entries(curParsed).forEach(([code, area]) => { currentTotals[code] = Math.round(((currentTotals[code] || 0) + area) * 100) / 100; });
 
     const oldParsed = parse(oldVal);
-    Object.entries(oldParsed).forEach(([code, area]) => { oldTotals[code] = (oldTotals[code] || 0) + area; });
+    Object.entries(oldParsed).forEach(([code, area]) => { oldTotals[code] = Math.round(((oldTotals[code] || 0) + area) * 100) / 100; });
   });
 
   const allCodes = [...new Set([...codeOrder])];
@@ -997,7 +997,7 @@ function computeTgiam_TLD(dataObj) {
   orderedCodes.forEach(code => {
     const cur = currentTotals[code] || 0;
     const old = oldTotals[code] || 0;
-    const diff = cur - old;
+    const diff = Math.round((cur - old) * 100) / 100;
     if (diff > 0) {
       parts.push(`${code} tăng ${formatTDTinhArea(diff)}m²`);
     } else if (diff < 0) {
@@ -1061,7 +1061,7 @@ function computeLD_VT(dataObj) {
         const deduped = [...new Set(location.split(',').map(s => s.trim()).filter(Boolean))].join(',');
         if (deduped) codeInfo[code].locations.add(deduped);
       }
-      if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea += area;
+      if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea = Math.round((codeInfo[code].totalArea + area) * 100) / 100;
     });
   });
 
