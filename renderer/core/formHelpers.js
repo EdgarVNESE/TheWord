@@ -2049,8 +2049,8 @@ function reSetupAllInputs() {
   });
   
   document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
-    if (window.setupHTField && !container.dataset.htSetup) {
-      window.setupHTField();
+    if (window.setupChiaLDField && !container.dataset.htSetup) {
+      window.setupChiaLDField();
     }
   });
   

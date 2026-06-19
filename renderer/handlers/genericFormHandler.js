@@ -11,6 +11,192 @@ function getGenericFormState() {
   return window[GENERIC_FORM_STATE_KEY];
 }
 
+function parseLandTypeAreaEntry(entry) {
+  const trimmed = entry.trim();
+  if (!trimmed) return null;
+  const detailMatch = trimmed.match(/^([A-Z]+)\|[^|]*\|(\d+(?:\.\d+)?)/i);
+  if (detailMatch) return { code: detailMatch[1].toUpperCase(), area: parseFloat(detailMatch[2]) };
+  const pipeMatch = trimmed.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)/i);
+  if (pipeMatch) return { code: pipeMatch[1].toUpperCase(), area: parseFloat(pipeMatch[2]) };
+  const colonMatch = trimmed.match(/^([A-Z]+):\s*(\d+(?:\.\d+)?)/i);
+  if (colonMatch) return { code: colonMatch[1].toUpperCase(), area: parseFloat(colonMatch[2]) };
+  return null;
+}
+
+function sortLandCodes(codes) {
+  const LAND_TYPE_ORDER = ['ODT','ONT','NOP','NTS','NKD','NPK','BKK','CLN','CSH','TSO','LMN','LMNS','DGT','DTT','DTL','HPC','HTH','MNC','RSO','SAN','SKD','TCD','TCP','VPK'];
+  return [...codes].sort((a, b) => {
+    const ai = LAND_TYPE_ORDER.indexOf(a);
+    const bi = LAND_TYPE_ORDER.indexOf(b);
+    if (ai === -1 && bi === -1) return a.localeCompare(b);
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+}
+
+function formatArea(total) {
+  if (!Number.isFinite(total)) return '';
+  return total % 1 === 0 ? String(Math.round(total)) : String(total);
+}
+
+function computeLandAggregateFields(data) {
+  const suffixes = new Set(['']);
+  Object.keys(data).forEach(key => {
+    const match = key.match(/^(?:MDSD_dat_S|MDSD_dat_D)(\d*)$/);
+    if (match) suffixes.add(match[1]);
+  });
+
+  const currentTotals = {};
+  const oldTotals = {};
+  const codeOrder = [];
+
+  suffixes.forEach(suffix => {
+    const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+    const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    const mdsdCKey = suffix ? `MDSD_dat_C_S${suffix}` : 'MDSD_dat_C_S';
+
+    const hasMdsdS = data[mdsdSKey]?.trim();
+    const curSource = hasMdsdS ? mdsdSKey : (data[mdsdDKey]?.trim() ? mdsdDKey : '');
+    const curVal = curSource ? String(data[curSource]).trim() : '';
+    const oldVal = data[mdsdCKey]?.trim() ? String(data[mdsdCKey]).trim() : '';
+
+    const parseEntries = (raw) => {
+      const totals = {};
+      raw.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
+        if (entry.includes('Loại đất')) return;
+        const parsed = parseLandTypeAreaEntry(entry);
+        if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
+        if (!totals[parsed.code]) codeOrder.push(parsed.code);
+        totals[parsed.code] = (totals[parsed.code] || 0) + parsed.area;
+      });
+      return totals;
+    };
+
+    const curParsed = parseEntries(curVal);
+    Object.entries(curParsed).forEach(([code, area]) => {
+      currentTotals[code] = (currentTotals[code] || 0) + area;
+    });
+
+    const oldParsed = parseEntries(oldVal);
+    Object.entries(oldParsed).forEach(([code, area]) => {
+      oldTotals[code] = (oldTotals[code] || 0) + area;
+    });
+  });
+
+  const allCodes = [...new Set(codeOrder)];
+  const sortedCodes = sortLandCodes(allCodes);
+
+  if (sortedCodes.length > 0) {
+    const parts = sortedCodes.map(code => `${code}: ${formatArea(currentTotals[code])}m²`);
+    data.TDTich_LD = parts.join('; ');
+  } else {
+    delete data.TDTich_LD;
+  }
+
+  const oldCodes = [...new Set(Object.keys(oldTotals))];
+  const sortedOldCodes = sortLandCodes(oldCodes);
+  if (sortedOldCodes.length > 0) {
+    const oldParts = sortedOldCodes.map(code => `${code}: ${formatArea(oldTotals[code])}m²`);
+    data.TDTich_LDC = oldParts.join('; ');
+  } else {
+    delete data.TDTich_LDC;
+  }
+
+  const tldParts = [];
+  sortedCodes.forEach(code => {
+    const cur = currentTotals[code] || 0;
+    const old = oldTotals[code] || 0;
+    const diff = cur - old;
+    if (diff > 0) {
+      tldParts.push(`${code} tăng ${formatArea(diff)}m²`);
+    } else if (diff < 0) {
+      tldParts.push(`${code} giảm ${formatArea(Math.abs(diff))}m²`);
+    }
+  });
+  if (tldParts.length > 0) {
+    data.Tgiam_TLD = tldParts.join('; ');
+  } else {
+    delete data.Tgiam_TLD;
+  }
+
+  const ldVtCodes = new Set([...sortedCodes, ...sortLandCodes([...new Set(Object.keys(oldTotals))])]);
+  const ldVtSorted = sortLandCodes([...ldVtCodes]);
+  if (ldVtSorted.length > 0) {
+    const COL1 = 30, COL2 = 42;
+    const lines = ldVtSorted.map(code => {
+      const area = currentTotals[code] || oldTotals[code] || 0;
+      const locPart = '';
+      const part1 = `+ Loại đất ${code}`;
+      const part3 = `Diện tích: ${formatArea(area)}m².`;
+      return part1.padEnd(COL1, ' ') + part3;
+    });
+    data.LD_VT = lines.join('\n');
+  } else {
+    delete data.LD_VT;
+  }
+}
+
+function updateAggregateFieldsDisplay() {
+  const data = {};
+  document.querySelectorAll('input[data-ph^="MDSD_dat"]').forEach(el => {
+    const ph = el.getAttribute('data-ph');
+    if (ph) {
+      const value = el.value?.trim();
+      if (value) data[ph] = value;
+    }
+  });
+  
+  document.querySelectorAll('.land-type-size-container[data-type="land_type_detail"]').forEach(container => {
+    const hiddenInput = container.querySelector('input[type="hidden"][data-ph]');
+    if (!hiddenInput) return;
+    const ph = hiddenInput.getAttribute('data-ph');
+    if (!ph || !ph.startsWith('MDSD_dat_D')) return;
+    
+    const tagsWrapper = container.querySelector('.tags-wrapper');
+    if (tagsWrapper) {
+      const tags = tagsWrapper.querySelectorAll('.land-type-tag');
+      if (tags.length > 0) {
+        const tagValues = [];
+        tags.forEach(tagEl => {
+          const codeSpan = tagEl.querySelector('.tag-code');
+          const locationSpan = tagEl.querySelector('.tag-location');
+          const areaSpan = tagEl.querySelector('.tag-area');
+          if (codeSpan) {
+            const code = codeSpan.textContent.trim();
+            if (code) {
+              let location = '';
+              let area = '';
+              if (locationSpan) {
+                const locationText = locationSpan.textContent.trim();
+                location = locationText.replace(/^-\s*VT/, '').replace(/^-\s*/, '').trim();
+              }
+              if (areaSpan) {
+                const areaText = areaSpan.textContent.trim();
+                const areaMatch = areaText.match(/(\d+(?:\.\d+)?)/);
+                area = areaMatch ? areaMatch[1] : '';
+              }
+              tagValues.push(`${code}|${location}|${area}`);
+            }
+          }
+        });
+        if (tagValues.length > 0) {
+          data[ph] = tagValues.join(';');
+        }
+      }
+    }
+  });
+  
+  computeLandAggregateFields(data);
+  
+  ['TDTich_LD', 'TDTich_LDC', 'Tgiam_TLD', 'LD_VT'].forEach(field => {
+    const input = document.querySelector(`input[data-ph="${field}"], textarea[data-ph="${field}"]`);
+    if (input && data[field] !== undefined) {
+      input.value = data[field];
+    }
+  });
+}
+
 function createDisposerBag() {
   const disposers = [];
   return {
@@ -293,6 +479,35 @@ function buildTemplateAwarePlaceholderMapping(config, allPlaceholders) {
   return correctedMapping;
 }
 
+function setupLandAggregateUpdateListeners(bag) {
+  let debounceTimer = null;
+  
+  const handleMDSDChange = (e) => {
+    const target = e.target;
+    if (!target) return;
+    
+    const ph = target.getAttribute('data-ph');
+    if (!ph || !ph.startsWith('MDSD_dat')) return;
+    
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      updateAggregateFieldsDisplay();
+      debounceTimer = null;
+    }, 50);
+  };
+  
+  document.addEventListener('change', handleMDSDChange, true);
+  document.addEventListener('input', handleMDSDChange, true);
+  
+  if (bag) {
+    bag.add(() => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      document.removeEventListener('change', handleMDSDChange, true);
+      document.removeEventListener('input', handleMDSDChange, true);
+    });
+  }
+}
+
 async function renderGenericForm(placeholders, config, folderPath) {
   const state = getGenericFormState();
   const previousCleanup = state.cleanup;
@@ -376,6 +591,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
     });
 
     const hasTDTichLD = placeholderList.includes('TDTich_LD');
+    const hasTDTichLDC = placeholderList.includes('TDTich_LDC');
     const hasLD_VT = placeholderList.includes('LD_VT');
 
     const landReplacements = [];
@@ -397,7 +613,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
           const dKey = num ? `MDSD_dat_D${num}` : 'MDSD_dat_D';
           if (!toAdd.includes(dKey)) toAdd.push(dKey);
         }
-        // Also handle case where template only has MDSD_dat_S/MDSD_dat_S2 without base MDSD_dat
+        
         const sMatch = ph.match(/^MDSD_dat_S(\d*)$/);
         if (sMatch) {
           toRemove.push(ph);
@@ -432,7 +648,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       if (!match) return true;
       const baseName = match[1];
       const suffix = match[2];
-      if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD', 'LD_VT'].includes(baseName)) return true;
+      if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD', 'TDTich_LDC', 'LD_VT', 'Tgiam_TLD'].includes(baseName)) return true;
       if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
         if (!templatePlaceholderSet.has(ph)) return false;
         const baseFieldName = baseName.slice(0, -3);
@@ -835,6 +1051,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         setupLandTypeSync();
         setupPersonSelectionListeners(groupSources, grouped);
         setupReuseDataListeners();
+        setupLandAggregateUpdateListeners(bag);
         if (window.dataSuggestion?.setupAllSuggestions) window.dataSuggestion.setupAllSuggestions();
         mountGlobalLayoutSwitcher();
       }, 100, bag);
@@ -870,6 +1087,7 @@ function getLandFieldsToSkip(allPlaceholders) {
   const skipFields = new Set();
   const suffixes = new Set(['']);
   const hasTDTichLD = allPlaceholders.includes('TDTich_LD');
+  const hasTDTichLDC = allPlaceholders.includes('TDTich_LDC');
   const hasLD_VT = allPlaceholders.includes('LD_VT');
   allPlaceholders.forEach(ph => {
     const numericMatch = ph.match(/^MDSD_dat(_[SD])?(\d+)$/);
@@ -1738,6 +1956,7 @@ function collectGenericFormData() {
     });
   }
   
+  computeLandAggregateFields(data);
   window.LandTypeProcessor.processLandTypeFields(data);
   Object.keys(data).forEach(key => {
     if (key.startsWith('GT') && data[key]) {
@@ -1778,6 +1997,22 @@ function collectGenericFormData() {
     }
   });
   window._localStoragePersonIds = localStoragePersonIds;
+  computeLandAggregateFields(data);
+  const mdsdSuffixes = new Set();
+  Object.keys(data).forEach(key => {
+    const match = key.match(/^MDSD_dat_S(\d*)$/);
+    if (match && data[key]) {
+      mdsdSuffixes.add(match[1] || '');
+    }
+  });
+  
+  mdsdSuffixes.forEach(suffix => {
+    const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+    if (data[dKey]) {
+      delete data[dKey];
+    }
+  });
+  
   return data;
 }
 
@@ -1886,5 +2121,6 @@ if (typeof window !== 'undefined') {
   window.transferDataToProfile = transferDataToProfile;
   window.cleanupGenericFormState = cleanupGenericFormState;
   window.mountGlobalLayoutSwitcher = mountGlobalLayoutSwitcher;
+  window.updateAggregateFieldsDisplay = updateAggregateFieldsDisplay;
 }
 if (typeof module !== 'undefined' && module.exports) {module.exports = {renderGenericForm, collectGenericFormData};}

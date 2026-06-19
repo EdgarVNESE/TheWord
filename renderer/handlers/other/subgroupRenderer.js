@@ -199,9 +199,10 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const items = (grouped[groupKey] && grouped[groupKey][subKey]) ? grouped[groupKey][subKey] : [];
   const sortedItems = sortGenericFields(items);
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
+  const autoUpdateFields = new Set(['Tang_giamDT', 'DTich_Tgiam', 'TDTich_dat_c', 'TDTich_dat', 'Tgiam_TDTich', 'TDTich_TG']);
   const filteredItems = sortedItems.filter(({ ph, def }) => {
     if (skipLandFields.has(ph)) return false;
-    if (def && (def.hidden === true || def.hidden === "true")) return false;
+    if (def && (def.hidden === true || def.hidden === "true") && !autoUpdateFields.has(ph)) return false;
     return true;
   });
   
