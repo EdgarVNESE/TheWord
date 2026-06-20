@@ -1071,7 +1071,7 @@ function computeLD_VT(dataObj) {
   const sortedCodes = sortCodesByLandTypeOrder(codes);
 
   const COL1 = 30;
-  const COL2 = 48;
+  const COL2 = 44;
   const COL3 = COL2 + 20;
 
   const lines = sortedCodes.map(code => {
@@ -1745,7 +1745,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       const fieldDef = phMapping[ph];
       if (fieldDef.type === 'land_type' && data[ph]) {processLandTypeToText(data, ph, landTypeMap);}
     });
-    
+
     const fullData = {};
     templatePhs.forEach(ph => {
       if (aliasMap[ph]) {
@@ -1776,7 +1776,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         }
       }
     });
-    
+
     templatePhs.forEach(ph => {
       const nameTMatch = ph.match(/^NameT(\d+)$/);
       const tenTMatch = ph.match(/^TenT(\d+)$/);
@@ -1997,7 +1997,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     }
   }
   
-  if (!loaiDatD || !loaiDatD.trim()) {
+    if (!loaiDatD || !loaiDatD.trim()) {
     if (sourceType === 'S') {
       data[loaiDatDKey] = convertLoaiDatStoD(sourceValue);
     } else if (sourceType === 'basic') {
