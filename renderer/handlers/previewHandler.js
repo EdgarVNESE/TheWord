@@ -112,7 +112,8 @@ class PreviewHandler {
     return false;
   }
 
-  async executeExport(exportData) {    try {
+  async executeExport(exportData) {
+    try {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}

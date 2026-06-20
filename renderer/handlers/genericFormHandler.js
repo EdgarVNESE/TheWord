@@ -1949,13 +1949,15 @@ function collectGenericFormData() {
     reusedGroupSources.forEach((sourceInfo) => {
       const sourceData = sourceInfo.sourceData;
       if (sourceData) {
-        if (sourceData.MDSD_dat_D && !data.MDSD_dat_D) {data.MDSD_dat_D = sourceData.MDSD_dat_D;}
-        if (sourceData.MDSD_dat_S && !data.MDSD_dat_S) {data.MDSD_dat_S = sourceData.MDSD_dat_S;}
-        if (sourceData.MDSD_dat && !data.MDSD_dat) {data.MDSD_dat = sourceData.MDSD_dat;}
+        Object.keys(sourceData).forEach(key => {
+          if (key.match(/^MDSD_dat(?:_[A-Z])?_[SD](\d*)$/) && !data[key]) {
+            data[key] = sourceData[key];
+          }
+        });
       }
     });
   }
-  
+
   computeLandAggregateFields(data);
   window.LandTypeProcessor.processLandTypeFields(data);
   Object.keys(data).forEach(key => {
@@ -2005,14 +2007,19 @@ function collectGenericFormData() {
       mdsdSuffixes.add(match[1] || '');
     }
   });
-  
-  mdsdSuffixes.forEach(suffix => {
-    const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-    if (data[dKey]) {
-      delete data[dKey];
-    }
-  });
-  
+
+  const hasLD_VT = !!renderPhMapping['LD_VT'];
+  if (hasLD_VT) {
+    // LD_VT mode: preserve user-entered MDSD_dat_D values
+  } else {
+    mdsdSuffixes.forEach(suffix => {
+      const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+      if (data[dKey]) {
+        delete data[dKey];
+      }
+    });
+  }
+
   return data;
 }
 

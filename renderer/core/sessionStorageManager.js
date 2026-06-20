@@ -387,12 +387,15 @@
       }
     });
 
+    const changedDFields = changedFields.filter(f => /^(MDSD_dat(?:_[A-Z])?)_D(\d*)$/.test(f) || f === 'MDSD_dat_D');
     const changedSFields = changedFields.filter(f => /^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/.test(f));
     changedSFields.forEach(sField => {
       const match = sField.match(/^(MDSD_dat(?:_[A-Z])?)_S(\d*)$/);
       const base = match[1];
       const numSuffix = match[2] || '';
       const suffix = base === 'MDSD_dat' ? numSuffix : base.replace('MDSD_dat', '_') + numSuffix;
+      const correspondingD = suffix ? `MDSD_dat_D${suffix.replace(/^_/, '')}` : 'MDSD_dat_D';
+      if (changedDFields.includes(correspondingD)) return;
       shouldSyncFromS[suffix] = true;
     });
 
@@ -562,31 +565,7 @@
     });
 
     if (window.LandTypeHandlers?.generateAllLandTypeFormats) {
-      const originalDValues = {};
-      Object.keys(normalizedFormData).forEach(key => {
-        if (/^MDSD_dat(?:_[A-Z])?_D\d*$/.test(key) && normalizedFormData[key]) {
-          originalDValues[key] = normalizedFormData[key];
-        }
-      });
-
-      const originalSValues = {};
-      Object.keys(normalizedFormData).forEach(key => {
-        if (/^MDSD_dat(?:_[A-Z])?_S\d*$/.test(key) && normalizedFormData[key]) {
-          originalSValues[key] = normalizedFormData[key];
-        }
-      });
-
       window.LandTypeHandlers.generateAllLandTypeFormats(normalizedFormData);
-      Object.keys(originalDValues).forEach(key => {
-        if (normalizedFormData[key]) {
-          normalizedFormData[key] = preserveLocationInD(originalDValues[key], normalizedFormData[key]);
-        }
-      });
-      Object.keys(originalSValues).forEach(key => {
-        if (originalSValues[key]) {
-          normalizedFormData[key] = originalSValues[key];
-        }
-      });
     }
 
     return normalizedFormData;
