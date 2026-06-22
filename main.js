@@ -2393,54 +2393,6 @@ ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
     return { success: false, error: error.message, profiles: [] };
   }
 });
-const ocrService = require('./scripts/ocrService');
-ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
-  try {
-    if (!base64Data || typeof base64Data !== 'string') {
-      throw new Error('Invalid base64 data');
-    }
-    
-    const allowedSides = ['front', 'back', 'mat_truoc', 'mat_sau'];
-    const sanitizedSide = String(side).toLowerCase().replace(/[^a-z_]/g, '');
-    if (!allowedSides.includes(sanitizedSide)) {
-      throw new Error(`Invalid side parameter: ${side}. Allowed values: ${allowedSides.join(', ')}`);
-    }
-    
-    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir, { recursive: true, mode: 0o755 });
-    }
-    
-    const timestamp = Date.now();
-    const randomId = crypto.randomBytes(6).toString('hex');
-    const fileName = `cccd_${sanitizedSide}_${timestamp}_${randomId}.png`;
-    const filePath = path.join(tempDir, fileName);
-    const buffer = Buffer.from(base64Data, 'base64');
-    const maxSize = 10 * 1024 * 1024;
-    if (buffer.length > maxSize) {
-      throw new Error(`Image too large: ${buffer.length} bytes (max: ${maxSize})`);
-    }
-    
-    fs.writeFileSync(filePath, buffer, { mode: 0o644 });
-    trackTempFile(filePath);
-    
-    return filePath;
-  } catch (error) {
-    console.error('❌ Error in save-temp-image:', error);
-    throw new Error(`Failed to save temp image: ${error.message}`);
-  }
-});
-
-ipcMain.handle("run-ocr", async (event, imagePath, side) => {
-  try {
-    const imageBuffer = fs.readFileSync(imagePath);
-    const result = await ocrService.recognizeImage(imageBuffer, side);
-    return result;
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
 ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formData, options }) => {
   try {
     if (!folderPath || !fileName || !formData) {
@@ -2733,7 +2685,6 @@ ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
 });
 
 app.on('will-quit', async () => {
-  await ocrService.terminate();
   try {
     const tmpDir = os.tmpdir();
     const files = fs.readdirSync(tmpDir);
