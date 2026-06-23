@@ -23,16 +23,18 @@ class SearchAPI {
         const safeSortBy = this.normalizeIdentifier(sortBy, this.allowedProfileSortColumns, 'last_used');
         const safeSortOrder = this.normalizeIdentifier(String(sortOrder).toUpperCase(), this.allowedSortOrders, 'DESC');
 
+        // Use indexed LEFT JOIN for data_count instead of correlated subquery
         let sql = `
-            SELECT 
+            SELECT
                 p.id,
                 p.name as profile_name,
                 c.name as commune_name,
                 p.created_at,
                 p.last_used,
-                (SELECT COUNT(*) FROM data_groups WHERE profile_id = p.id) as data_count
+                COUNT(dg.id) as data_count
             FROM profiles p
             JOIN communes c ON p.commune_id = c.id
+            LEFT JOIN data_groups dg ON dg.profile_id = p.id
             WHERE p.name LIKE ?
         `;
         const params = [`%${query}%`];
@@ -40,7 +42,7 @@ class SearchAPI {
             sql += ` AND c.name = ?`;
             params.push(commune);
         }
-        sql += ` ORDER BY p.${safeSortBy} ${safeSortOrder} LIMIT ? OFFSET ?`;
+        sql += ` GROUP BY p.id ORDER BY p.${safeSortBy} ${safeSortOrder} LIMIT ? OFFSET ?`;
         params.push(limit, offset);
         return this.db.db.prepare(sql).all(...params);
     }
@@ -158,19 +160,20 @@ class SearchAPI {
 
     getRecentProfiles(limit = 10, commune = null) {
         let sql = `
-            SELECT 
+            SELECT
                 p.*,
                 c.name as commune_name,
-                (SELECT COUNT(*) FROM data_groups WHERE profile_id = p.id) as data_count
+                COUNT(dg.id) as data_count
             FROM profiles p
             JOIN communes c ON p.commune_id = c.id
+            LEFT JOIN data_groups dg ON dg.profile_id = p.id
         `;
         const params = [];
         if (commune) {
             sql += ` WHERE c.name = ?`;
             params.push(commune);
         }
-        sql += ` ORDER BY p.last_used DESC LIMIT ?`;
+        sql += ` GROUP BY p.id ORDER BY p.last_used DESC LIMIT ?`;
         params.push(limit);
         return this.db.db.prepare(sql).all(...params);
     }

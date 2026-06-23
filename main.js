@@ -1744,6 +1744,7 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
 ipcMain.handle("get-all-profiles", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}
+    // Optimized: loads profile names only, without loading all data_groups (O(1) instead of O(n*m))
     const profiles = await storageAdapter.getAllProfilesStructured();
     return { success: true, data: profiles };
   } catch (error) {
@@ -1760,6 +1761,17 @@ ipcMain.handle("get-profile-data", async (event, commune, profileName) => {
   } catch (error) {
     console.error('❌ Error in get-profile-data:', error);
     return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("vacuum-analyze", async () => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = storageAdapter.db.vacuumAndAnalyze();
+    return { success: result };
+  } catch (error) {
+    console.error('❌ Error in vacuum-analyze:', error);
+    return { success: false, error: error.message };
   }
 });
 

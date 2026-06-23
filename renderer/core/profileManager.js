@@ -324,7 +324,33 @@
 
   function getProfileData(commune, profileName) {
     const profiles = getAllProfiles();
-    return profiles[commune]?.[profileName] || {};
+    const profileData = profiles[commune]?.[profileName];
+    // null = not yet loaded from SQLite, {} = loaded but empty
+    return profileData ?? null;
+  }
+
+  // Load profile data from SQLite only when actually needed (lazy loading)
+  async function ensureProfileDataLoaded(commune, profileName) {
+    const profiles = getAllProfiles();
+    if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {
+      return false;
+    }
+    if (profiles[commune][profileName] !== null) {
+      return true; // already loaded
+    }
+    try {
+      const result = await window.ipcRenderer.invoke('get-profile-data', commune, profileName);
+      if (result.success) {
+        profiles[commune][profileName] = result.data || {};
+        profilesCache = profiles;
+        window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
+        return true;
+      }
+    } catch (error) {
+      console.error('❌ Error loading profile data:', error);
+      profiles[commune][profileName] = {};
+    }
+    return false;
   }
 
   async function saveToProfile(commune, profileName, data) {
