@@ -3,6 +3,23 @@ const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
 
+// Chuẩn hóa tiếng Việt: loại bỏ dấu, viết HOA, loại bỏ khoảng trắng thừa
+// "KỲ VÂN" → "KY VAN" | "Nguyễn Thị Ánh" → "NGUYEN THI ANH"
+function normalizeVietnamese(str) {
+    if (!str) return '';
+    // Xóa combining diacritical marks (U+0300–U+036F) để khử dấu
+    // Hoạt động cho cả NFC (Ỳ = 1 char) lẫn NFD (Ỳ = E + combining ̂ = 2 chars)
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+}
+
+// Lấy trường chuẩn hóa từ JSON data
+function extractNormalizedField(data, fieldName) {
+    if (!data) return '';
+    const obj = typeof data === 'string' ? JSON.parse(data) : data;
+    const val = obj[fieldName];
+    return normalizeVietnamese(val);
+}
+
 class TheWordDatabase {
     constructor(dbPath = null) {
         if (!dbPath) {
@@ -25,9 +42,9 @@ class TheWordDatabase {
             this.statementCacheLimit = 128;
             this.db.pragma('journal_mode = WAL');
             this.db.pragma('foreign_keys = ON');
-            this.createTables();
-            this.runMigrations();
-            this.db.exec('PRAGMA optimize');
+        this.createTables();
+        this.runMigrations();
+        this.db.exec('PRAGMA optimize');
         } catch (error) {
             console.error('❌ Error initializing database:', error);
             throw error;
@@ -49,7 +66,24 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_data_groups_source ON data_groups(data);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
         `);
+        // Migration: add data_nor column if not exists
+        try { this.db.exec("ALTER TABLE data_groups ADD COLUMN data_nor TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+        // Migration: populate data_nor from existing data if empty
+        try {
+            const rows = this.db.prepare("SELECT id, data FROM data_groups WHERE data_nor = ''").all();
+            const updateStmt = this.db.prepare("UPDATE data_groups SET data_nor = ? WHERE id = ?");
+            const updateTxn = this.db.transaction(() => {
+                for (const row of rows) {
+                    try {
+                        const obj = JSON.parse(row.data);
+                        updateStmt.run(normalizeVietnamese(obj.Name), row.id);
+                    } catch (e) { updateStmt.run('', row.id); }
+                }
+            });
+            updateTxn();
+        } catch (e) {}
     }
 
     seedDefaultCommunes() {
@@ -125,11 +159,13 @@ class TheWordDatabase {
                 group_key TEXT NOT NULL,
                 group_type TEXT NOT NULL,
                 data TEXT NOT NULL,
+                data_nor TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
                 updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
                 UNIQUE(profile_id, group_key)
             );
+            -- Migration: add data_nor column if missing
             CREATE TABLE IF NOT EXISTS word_files_mapping (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 profile_id INTEGER NOT NULL,
@@ -200,6 +236,22 @@ class TheWordDatabase {
         return stmt.get(communeName, profileName);
     }
 
+    getAllProfilesStructured() {
+        const stmt = this.db.prepare(`
+            SELECT p.id as profileId, p.name as profileName, c.name as communeName
+            FROM profiles p
+            JOIN communes c ON p.commune_id = c.id
+            ORDER BY c.name, p.last_used DESC
+        `);
+        const rows = stmt.all();
+        const result = {};
+        rows.forEach(row => {
+            if (!result[row.communeName]) {result[row.communeName] = {};}
+            result[row.communeName][row.profileName] = { id: row.profileId };
+        });
+        return result;
+    }
+
     updateProfileLastUsed(profileId, lastUsed = Date.now()) {
         const stmt = this.db.prepare('UPDATE profiles SET last_used = ? WHERE id = ?');
         stmt.run(lastUsed, profileId);
@@ -208,16 +260,17 @@ class TheWordDatabase {
     deleteProfile(communeName, profileName) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) return false;
+        const profileId = profile.id;
         const deleteTxn = this.db.transaction(() => {
             const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
-            deleteStmt.run(profile.id);
+            deleteStmt.run(profileId);
         });
         
         deleteTxn();
         return true;
     }
-    
-    deleteCommune(communeName) {
+
+    renameProfile(communeName) {
         const commune = this.getCommune(communeName);
         if (!commune) return false;
         const deleteTxn = this.db.transaction(() => {
@@ -229,11 +282,6 @@ class TheWordDatabase {
         return true;
     }
     
-    
-    
-    
-    
-
     renameProfile(communeName, oldProfileName, newProfileName) {
         const profile = this.getProfile(communeName, oldProfileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${oldProfileName}`);}
@@ -288,24 +336,25 @@ class TheWordDatabase {
         const now = Date.now();
         
         const checkStmt = this.getStatement(`
-            SELECT id FROM data_groups 
+            SELECT id FROM data_groups
             WHERE profile_id = ? AND group_key = ?
         `);
         const existing = checkStmt.get(profile.id, groupKey);
-        
+        const dataNor = extractNormalizedField(trimmedData, 'Name');
+
         if (existing) {
             const updateStmt = this.getStatement(`
-                UPDATE data_groups 
-                SET data = ?, group_type = ?, updated_at = ?
+                UPDATE data_groups
+                SET data = ?, group_type = ?, data_nor = ?, updated_at = ?
                 WHERE id = ?
             `);
-            updateStmt.run(dataJson, groupType, now, existing.id);
+            updateStmt.run(dataJson, groupType, dataNor, now, existing.id);
         } else {
             const insertStmt = this.getStatement(`
-                INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             `);
-            insertStmt.run(profile.id, groupKey, groupType, dataJson, now, now);
+            insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor, now, now);
         }
         
         if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
@@ -382,6 +431,31 @@ class TheWordDatabase {
         `);
         const results = stmt.all(profile.id);
         return results.map(row => ({...row, data: JSON.parse(row.data)}));
+    }
+
+    getProfileData(communeName, profileName) {
+        const dataGroups = this.getAllDataGroups(communeName, profileName);
+        const result = {};
+        dataGroups.forEach(group => { result[group.group_key] = group.data; });
+        return result;
+    }
+
+    getAllProfileMetadata() {
+        const stmt = this.db.prepare(`
+            SELECT p.id as profileId, p.name as profileName, c.name as communeName, p.created_at, p.last_used
+            FROM profiles p
+            JOIN communes c ON p.commune_id = c.id
+        `);
+        const rows = stmt.all();
+        const result = {};
+        const now = Date.now();
+        rows.forEach(row => {
+            if (!result[row.communeName]) {result[row.communeName] = {};}
+            result[row.communeName][row.profileName] = {
+                id: row.profileId, createdAt: row.created_at, lastUsed: row.last_used, wordFiles: {}
+            };
+        });
+        return result;
     }
 
     saveWordFileMapping(communeName, profileName, wordFile, placeholder, groupKey) {
@@ -634,13 +708,14 @@ class TheWordDatabase {
             const dataGroups = this.db.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
 
             if (dataGroups.length > 0) {
-                const insertDataGroup = exportDb.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
+                const insertDataGroup = exportDb.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
                 for (const group of dataGroups) {
                     insertDataGroup.run(
                         profileId,
                         group.group_key,
                         group.group_type,
                         group.data,
+                        group.data_nor,
                         group.created_at,
                         group.updated_at
                     );
@@ -665,5 +740,101 @@ class TheWordDatabase {
             throw error;
         }
     }
+
+    searchDataByField(field, value, groupType, excludeProfileId, matchType = 'exact', limit = 30) {
+        const originalValue = String(value).trim();
+        if (!originalValue) { return []; }
+        const queryNor = normalizeVietnamese(originalValue);
+
+        const normalizedField = field === 'NamePG' ? 'NamePG'
+            : field === 'GCN_so' ? 'GCN_so'
+            : field === 'S_vaoso' ? 'S_vaoso'
+            : field === 'TDS' ? 'TDS'
+            : field === 'TBD' ? 'TBD'
+            : field === 'S' ? 'S'
+            : field;
+
+        const groupTypeList = [];
+        if (!groupType || groupType === 'MEN') { groupTypeList.push('MEN1'); }
+        if (groupType === 'HOME') { groupTypeList.push('HOME'); }
+        if (!groupType || groupType === 'INFO') { groupTypeList.push('INFO'); }
+
+        const groupPlaceholders = groupTypeList.map(() => '?').join(',');
+        let sqlConditions = `dg.group_type IN (${groupPlaceholders})`;
+        let sqlParams = [...groupTypeList];
+
+        const fuzzyName = field === 'Name' && matchType === 'fuzzy';
+
+        if (fuzzyName) {
+            // Match raw field OR normalized field
+            sqlConditions += ` AND (lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ? OR lower(dg.data_nor) LIKE ?)`;
+            sqlParams.push(`%${originalValue.toLowerCase()}%`, `%${queryNor}%`);
+        } else if (matchType === 'fuzzy') {
+            sqlConditions += ` AND lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ?`;
+            sqlParams.push(`%${originalValue.toLowerCase()}%`);
+        } else {
+            sqlConditions += ` AND (lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ? OR json_extract(dg.data, '$.${normalizedField}') = ?)`;
+            sqlParams.push(`%${originalValue}%`, originalValue);
+        }
+
+        if (excludeProfileId) {
+            sqlConditions += ` AND dg.profile_id != ?`;
+            sqlParams.push(String(excludeProfileId));
+        }
+        sqlParams.push(limit);
+
+        const sql = `
+            SELECT
+                dg.profile_id, dg.group_key, dg.group_type, dg.data, dg.data_nor,
+                p.name AS profile_name, c.name AS commune_name,
+                json_extract(dg.data, '$.${normalizedField}') AS field_value
+            FROM data_groups dg
+            JOIN profiles p ON dg.profile_id = p.id
+            JOIN communes c ON p.commune_id = c.id
+            WHERE ${sqlConditions}
+            ORDER BY dg.updated_at DESC
+            LIMIT ?
+        `;
+        const rows = this.db.prepare(sql).all(...sqlParams);
+        const sourceMap = new Map();
+        for (const row of rows) {
+            try {
+                const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
+                const fieldVal = row.field_value || '';
+                let similarity = 0;
+                if (matchType === 'fuzzy') {
+                    const fieldLower = fieldVal.toLowerCase();
+                    const fieldNor = row.data_nor || '';
+                    const searchLower = originalValue.toLowerCase();
+                    if (fieldLower === searchLower) { similarity = 100; }
+                    else if (fieldLower.includes(searchLower) || searchLower.includes(fieldLower)) { similarity = 80; }
+                    else {
+                        const searchWords = searchLower.split(/\s+/).filter(Boolean);
+                        const fieldWords = fieldLower.split(/\s+/).filter(Boolean);
+                        const matchCount = searchWords.filter(w => fieldWords.includes(w)).length;
+                        similarity = Math.round((matchCount / Math.max(searchWords.length, fieldWords.length)) * 60);
+                    }
+                    if (similarity < 100 && fieldNor.includes(queryNor)) { similarity = Math.max(similarity, 85); }
+                    if (fieldNor === queryNor) { similarity = 100; }
+                } else {
+                    if (fieldVal === originalValue) { similarity = 100; }
+                    else if (fieldVal.includes(originalValue) || originalValue.includes(fieldVal)) { similarity = 80; }
+                }
+                if (similarity < 70) continue;
+                const sourceKey = `${row.commune_name}|${row.profile_name}|${row.group_key}`;
+                if (!sourceMap.has(sourceKey)) {
+                    sourceMap.set(sourceKey, {
+                        commune: row.commune_name, profile: row.profile_name,
+                        groupKey: row.group_key, groupType: row.group_type,
+                        data, similarity, matchField: normalizedField,
+                        usedInProfiles: []
+                    });
+                }
+                sourceMap.get(sourceKey).usedInProfiles.push(`${row.commune_name}/${row.profile_name}`);
+            } catch (e) {}
+        }
+        return Array.from(sourceMap.values()).sort((a, b) => b.similarity - a.similarity);
+    }
+
 }
 module.exports = TheWordDatabase;

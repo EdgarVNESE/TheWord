@@ -1775,6 +1775,17 @@ ipcMain.handle("vacuum-analyze", async () => {
   }
 });
 
+ipcMain.handle("search-data-similar", async (event, { field, value, groupType, excludeProfileId, matchType, limit }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    const results = storageAdapter.searchDataByField(field, value, groupType, excludeProfileId, matchType, limit);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in search-data-similar:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
 ipcMain.handle("get-all-communes", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}
@@ -1864,6 +1875,17 @@ ipcMain.handle("sync-word-file-mappings", async (event, commune, profileName, wo
   } catch (error) {
     console.error('❌ Error in sync-word-file-mappings:', error);
     return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-word-file-mappings", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.getWordFileMappingsWithId(commune, profileName);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in get-word-file-mappings:', error);
+    return { success: false, error: error.message, data: {} };
   }
 });
 

@@ -174,10 +174,18 @@
     }
   }
 
-  function getSelectedProfileId() {return { commune: currentSelectedCommune, profile: currentSelectedProfile };}
+  function getSelectedProfileId() {
+    if (!currentSelectedCommune || !currentSelectedProfile) return null;
+    const profileInfo = profilesCache?.[currentSelectedCommune]?.[currentSelectedProfile];
+    return {
+      commune: currentSelectedCommune, profile: currentSelectedProfile,
+      id: profileInfo?.id || null
+    };
+  }
+
   function selectProfile(commune, profileName, wordFileName = null) {
     const profiles = getAllProfiles();
-    if (profiles[commune] && profiles[commune][profileName]) {
+    if (profiles[commune] && profiles[commune].hasOwnProperty(profileName)) {
       currentSelectedCommune = commune;
       currentSelectedProfile = profileName;
       if (wordFileName) {
@@ -192,7 +200,9 @@
   function getSelectedProfile() {
     if (!currentSelectedCommune || !currentSelectedProfile) return null;
     const profiles = getAllProfiles();
-    return profiles[currentSelectedCommune]?.[currentSelectedProfile] || null;
+    if (!profiles[currentSelectedCommune]?.hasOwnProperty(currentSelectedProfile)) return null;
+    const data = profiles[currentSelectedCommune][currentSelectedProfile];
+    return data ?? {};
   }
 
   function profileExists(commune, profileName) {
@@ -226,7 +236,7 @@
   async function deleteProfile(commune, profileName) {
     try {
       const profiles = getAllProfiles();
-      if (!profiles[commune] || !profiles[commune][profileName]) {return { success: false, error: 'Profile not found' };}
+      if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return { success: false, error: "Profile not found" };}
       const result = await window.ipcRenderer.invoke('delete-profile', commune, profileName);
       if (!result.success) {return { success: false, error: result.error };}
       delete profiles[commune][profileName];
@@ -254,7 +264,7 @@
   async function renameProfile(commune, oldProfileName, newProfileName) {
     try {
       const profiles = getAllProfiles();
-      if (!profiles[commune] || !profiles[commune][oldProfileName]) {return { success: false, error: 'Profile not found' };}
+      if (!profiles[commune] || !profiles[commune].hasOwnProperty(oldProfileName)) {return { success: false, error: "Profile not found" };}
       if (profiles[commune][newProfileName]) {
         return { success: false, error: `Profile "${newProfileName}" already exists` };
       }
@@ -286,9 +296,9 @@
   async function moveProfile(fromCommune, profileName, toCommune, newProfileName = null) {
     try {
       const profiles = getAllProfiles();
-      if (!profiles[fromCommune] || !profiles[fromCommune][profileName]) {return { success: false, error: 'Profile not found' };}
+      if (!profiles[fromCommune] || !profiles[fromCommune].hasOwnProperty(profileName)) {return { success: false, error: "Profile not found" };}
       const finalProfileName = newProfileName || profileName;
-      if (profiles[toCommune] && profiles[toCommune][finalProfileName]) {
+      if (profiles[toCommune] && profiles[toCommune].hasOwnProperty(finalProfileName)) {
         return { success: false, error: `Profile "${finalProfileName}" already exists in "${toCommune}"` };
       }
       const result = await window.ipcRenderer.invoke('move-profile', fromCommune, profileName, toCommune, newProfileName);
@@ -329,6 +339,36 @@
     return profileData ?? null;
   }
 
+
+  // Load wordFiles (history) from SQLite into metadata cache
+  async function loadWordFileMappingsIntoMetadata(commune, profileName) {
+    try {
+      const result = await window.ipcRenderer.invoke("get-word-file-mappings", commune, profileName);
+      if (result.success && result.data) {
+        const metadata = getProfileMetadata();
+        if (!metadata[commune]) {metadata[commune] = {};}
+        if (!metadata[commune][profileName]) {
+          metadata[commune][profileName] = {createdAt: Date.now(), lastUsed: Date.now(), wordFiles: {}};
+        }
+        if (!metadata[commune][profileName].wordFiles) {
+          metadata[commune][profileName].wordFiles = {};
+        }
+        // Transform raw rows {word_file, placeholder, group_key} to {wordFile: {placeholder: groupKey}}
+        for (const row of result.data) {
+          if (!metadata[commune][profileName].wordFiles[row.word_file]) {
+            metadata[commune][profileName].wordFiles[row.word_file] = {};
+          }
+          metadata[commune][profileName].wordFiles[row.word_file][row.placeholder] = row.group_key;
+        }
+        metadataCache = metadata;
+        window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadata);
+      }
+    } catch (error) {
+      console.error(" Error loading word file mappings:", error);
+    }
+    return false;
+  }
+
   // Load profile data from SQLite only when actually needed (lazy loading)
   async function ensureProfileDataLoaded(commune, profileName) {
     const profiles = getAllProfiles();
@@ -336,30 +376,32 @@
       return false;
     }
     if (profiles[commune][profileName] !== null) {
-      return true; // already loaded
+      // Data already loaded, but still load wordFiles (history) into metadata
+      await loadWordFileMappingsIntoMetadata(commune, profileName);
+      return true;
     }
     try {
-      const result = await window.ipcRenderer.invoke('get-profile-data', commune, profileName);
+      const result = await window.ipcRenderer.invoke("get-profile-data", commune, profileName);
       if (result.success) {
         profiles[commune][profileName] = result.data || {};
         profilesCache = profiles;
         window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-        return true;
       }
     } catch (error) {
-      console.error('❌ Error loading profile data:', error);
+      console.error(" Error loading profile data:", error);
       profiles[commune][profileName] = {};
     }
-    return false;
+    // Load wordFiles (history) into metadata
+    await loadWordFileMappingsIntoMetadata(commune, profileName);
+    return true;
   }
-
   async function saveToProfile(commune, profileName, data) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return false;}
     
     if (window.ipcRenderer) {
       try {
-        const existingProfileData = profiles[commune][profileName] || {};
+        const existingProfileData = profiles[commune][profileName] ?? {};
         const nextGroupKeys = new Set(Object.keys(data || {}));
         const existingGroupKeys = Object.keys(existingProfileData);
 
@@ -414,7 +456,7 @@
   async function deleteDataGroup(commune, profileName, groupKey) {
     try {
       const profiles = getAllProfiles();
-      if (!profiles[commune] || !profiles[commune][profileName]) {return { success: false, error: 'Profile not found' };}
+      if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return { success: false, error: "Profile not found" };}
       const profileData = profiles[commune][profileName];
       if (!profileData[groupKey]) {return { success: false, error: 'Data group not found' };}
       const result = await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
@@ -464,7 +506,7 @@
 
   if (typeof window !== "undefined") {
     window.profileManager = {getAllProfiles, getAllCommunes, getCommuneProfiles, getProfileMetadata, getSelectedProfileId,
-      selectProfile, getSelectedProfile, createProfile, deleteProfile, renameProfile, moveProfile, getProfileData,
+      selectProfile, getSelectedProfile, createProfile, deleteProfile, renameProfile, moveProfile, getProfileData, ensureProfileDataLoaded,
       saveToProfile, profileExists, autoSelectLastUsedProfile, trackWordFileUsage, deleteDataGroup, updateLastUsed,
       invalidateCache, ensureCache,
       _cache: {

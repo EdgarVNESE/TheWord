@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   const BaseModal = window.BaseModal;
   if (!BaseModal) {return;}
 
@@ -969,10 +969,11 @@
       this.refreshSystemAfterProfileChange();
     }
 
-    handleSelectProfile(commune, profileName) {
+    async handleSelectProfile(commune, profileName) {
       try {
         const success = window.profileManager.selectProfile(commune, profileName);
         if (success) {
+          await window.profileManager.ensureProfileDataLoaded(commune, profileName);
           this.syncUiAfterProfileSelected();
           requestAnimationFrame(() => {
             const selectedCard = document.querySelector(`.profile-item-card.selected[data-commune="${commune}"][data-profile-name="${profileName}"]`);

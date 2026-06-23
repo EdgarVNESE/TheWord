@@ -10,92 +10,40 @@
     }
   }
   
-  function findSimilarByField(searchValue, fieldName, groupFilter, matchType = 'exact') {
+  async function findSimilarByField(searchValue, fieldName, groupFilter, matchType = 'exact') {
     const minLength = matchType === 'fuzzy' ? 2 : 1;
     if (!searchValue || searchValue.trim().length < minLength) return [];
-    const searchProcessed = matchType === 'fuzzy' ? searchValue.toLowerCase().trim() : searchValue.trim();
-    const results = [];
-    const allProfiles = window.profileManager?.getAllProfiles() || {};
-    const currentProfileId = window.profileManager?.getSelectedProfileId();
-    const dataSourceMap = new Map();
-    Object.keys(allProfiles).forEach(commune => {
-      const communeData = allProfiles[commune];
-      if (!communeData || typeof communeData !== 'object') return;
-      Object.keys(communeData).forEach(profile => {
-        if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
-        const profileData = communeData[profile];
-        if (!profileData || typeof profileData !== 'object') return;
-        Object.keys(profileData).forEach(groupKey => {
-          const groupData = profileData[groupKey];
-          if (!groupData || typeof groupData !== 'object') return;
-          if (groupFilter === 'MEN' && !groupKey.startsWith('MEN')) return;
-          if (groupFilter === 'INFO' && !groupKey.startsWith('INFO')) return;
-          if (groupFilter === 'LEGAL' && !groupKey.startsWith('LEGAL')) return;
-          if (groupFilter === 'CONTRACT' && !groupKey.startsWith('CONTRACT')) return;
-          if (groupFilter === 'HOME' && groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
-          let actualData = groupData;
-          let sourceCommune = commune;
-          let sourceProfile = profile;
-          let sourceGroupKey = groupKey;
-          if (groupData.fromProfile && groupData.sourceGroup) {
-            sourceCommune = groupData.fromProfile.commune;
-            sourceProfile = groupData.fromProfile.profile;
-            sourceGroupKey = groupData.sourceGroup;
-            if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
-            const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
-            if (refProfileData && refProfileData[sourceGroupKey]) {actualData = refProfileData[sourceGroupKey];
-            } else {return;}
-          }
-          
-          const fieldValue = actualData[fieldName] || '';
-          if (!fieldValue) return;
-          const fieldValueProcessed = matchType === 'fuzzy' ? fieldValue.toLowerCase().trim() : fieldValue.toString().trim();
-          let similarity = 0;
-          if (matchType === 'fuzzy') {
-            if (fieldValueProcessed === searchProcessed) {
-              similarity = 100;
-            } else if (fieldValueProcessed.includes(searchProcessed)) {
-              similarity = 80;
-            } else if (searchProcessed.includes(fieldValueProcessed)) {
-              similarity = 70;
-            } else {
-              const searchWords = searchProcessed.split(/\s+/);
-              const fieldWords = fieldValueProcessed.split(/\s+/);
-              const matchCount = searchWords.filter(w => fieldWords.includes(w)).length;
-              similarity = (matchCount / Math.max(searchWords.length, fieldWords.length)) * 60;
-            }
-          } else {
-            if (fieldValueProcessed === searchProcessed) {
-              similarity = 100;
-            } else if (fieldValueProcessed.includes(searchProcessed)) {
-              similarity = 80;
-            } else if (searchProcessed.includes(fieldValueProcessed)) {
-              similarity = 70;
-            }
-          }
-          
-          if (similarity >= 80) {
-            const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
-            if (!dataSourceMap.has(sourceKey)) {
-              dataSourceMap.set(sourceKey, {commune: sourceCommune, profile: sourceProfile, groupKey: sourceGroupKey,
-                data: actualData, similarity, matchField: fieldName,
-                matchValue: fieldValue, usedInProfiles: []
-              });
-            }
-            dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
-          }
-        });
+    const currentProfile = window.profileManager?.getSelectedProfileId();
+    const excludeProfileId = currentProfile?.id || null;
+    try {
+      const result = await window.ipcRenderer.invoke("search-data-similar", {
+        field: fieldName,
+        value: searchValue.trim(),
+        groupType: groupFilter,
+        excludeProfileId,
+        matchType,
+        limit: MAX_RESULTS
       });
-    });
-    dataSourceMap.forEach(item => results.push(item));
-    results.sort((a, b) => b.similarity - a.similarity);
-    return results.slice(0, MAX_RESULTS);
+      if (!result.success || !result.data) { return []; }
+      return result.data.map(row => ({
+        commune: row.commune,
+        profile: row.profile,
+        groupKey: row.groupKey,
+        data: row.data,
+        similarity: row.similarity,
+        matchField: row.matchField,
+        usedInProfiles: row.usedInProfiles || []
+      }));
+    } catch (error) {
+      console.error('❌ search-data-similar error:', error);
+      return [];
+    }
   }
 
-  function findSimilarByName(searchName) {return findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
-  function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
-  function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
-  function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
+  async function findSimilarByName(searchName) {return await findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
+  async function findSimilarByNamePG(searchNamePG) {return await findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
+  async function findSimilarByLandField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
+  async function findSimilarByContractField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
   function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');}
 
   function parseProfilePath(path) {
@@ -119,23 +67,23 @@
     return !!(fileHistory && Object.keys(fileHistory).length > 0);
   }
 
-  function applyProfileSelectionFromManager(commune, profileName) {
+  async function applyProfileSelectionFromManager(commune, profileName) {
     const pm = window.profileManager;
     if (!pm || typeof pm.selectProfile !== 'function') {
       if (window.showError) window.showError('ProfileManager chưa sẵn sàng');
       return false;
     }
     if (!pm.selectProfile(commune, profileName)) {
-      if (window.showError) window.showError('Không thể chọn hồ sơ này');
+      if (window.showError) window.showError("KhĂ´ng thá»ƒ chá»n há»“ sÆ¡ nĂ y");
       return false;
     }
-    if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === 'function') {
+    await pm.ensureProfileDataLoaded(commune, profileName);
+    if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === "function") {
       window.profileManagerUI.syncUiAfterProfileSelected();
     } else if (window.updateProfileIndicator) { window.updateProfileIndicator();}
-    if (typeof showSuccess === 'function') { showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);}
+    if (typeof showSuccess === "function") { showSuccess(`ÄĂ£ chá»n há»“ sÆ¡: ${commune} - ${profileName}`);}
     return true;
   }
-
   async function navigateProfileOpenFileAndHistory(commune, profileName, closeSuggestionModal) {
     if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
     const app = window.mainAppInstance;
@@ -638,29 +586,28 @@
     const isSField = /^S\d*$/.test(fieldName) && !fieldName.match(/^S[A-Z]/);
     if (!isNameField && !isGCN_soField && !isNamePGField && !isS_vaosoField && !isTDSField && !isTBDField && !isSField) return;
     inputElement.dataset.suggestionSetup = 'true';
-    const debouncedSearch = debounce((value) => {
-      if (isNameField) {
-        const results = findSimilarByName(value);
-        showSuggestionIcon(inputElement, results);
-      } else if (isGCN_soField) {
-        const results = findSimilarByLandField(value, 'GCN_so');
-        showSuggestionIcon(inputElement, results);
-      } else if (isNamePGField) {
-        const results = findSimilarByNamePG(value);
-        showSuggestionIcon(inputElement, results);
-      } else if (isS_vaosoField) {
-        const results = findSimilarByLandField(value, 'S_vaoso');
-        showSuggestionIcon(inputElement, results);
-      } else if (isTDSField) {
-        const results = findSimilarByLandField(value, 'TDS');
-        showSuggestionIcon(inputElement, results);
-      } else if (isTBDField) {
-        const results = findSimilarByLandField(value, 'TBD');
-        showSuggestionIcon(inputElement, results);
-      } else if (isSField) {
-        const results = findSimilarByLandField(value, 'S');
-        showSuggestionIcon(inputElement, results);
+    const debouncedSearch = debounce(async (value) => {
+      let results = [];
+      try {
+        if (isNameField) {
+          results = await findSimilarByName(value);
+        } else if (isGCN_soField) {
+          results = await findSimilarByLandField(value, 'GCN_so');
+        } else if (isNamePGField) {
+          results = await findSimilarByNamePG(value);
+        } else if (isS_vaosoField) {
+          results = await findSimilarByLandField(value, 'S_vaoso');
+        } else if (isTDSField) {
+          results = await findSimilarByLandField(value, 'TDS');
+        } else if (isTBDField) {
+          results = await findSimilarByLandField(value, 'TBD');
+        } else if (isSField) {
+          results = await findSimilarByLandField(value, 'S');
+        }
+      } catch (err) {
+        console.error('dataSuggestion: search error', err);
       }
+      showSuggestionIcon(inputElement, results);
     }, 3000);
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;

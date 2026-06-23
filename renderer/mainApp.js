@@ -29,7 +29,7 @@ class MainApp {
     }
   }
 
-  showProfileSelectionModal() {
+  async showProfileSelectionModal() {
     const autoSelectProfileStr = localStorage.getItem('autoSelectProfile');
     if (autoSelectProfileStr) {
       try {
@@ -37,9 +37,10 @@ class MainApp {
         const now = Date.now();
         if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
           localStorage.removeItem('autoSelectProfile');
-          
+
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
             window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
+            await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
             if (window.updateProfileIndicator) {
               window.updateProfileIndicator();
             }
