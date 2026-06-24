@@ -74,14 +74,14 @@
       return false;
     }
     if (!pm.selectProfile(commune, profileName)) {
-      if (window.showError) window.showError("KhĂ´ng thá»ƒ chá»n há»“ sÆ¡ nĂ y");
+      if (window.showError) window.showError("Không thấy hồ sơ này");
       return false;
     }
     await pm.ensureProfileDataLoaded(commune, profileName);
     if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === "function") {
       window.profileManagerUI.syncUiAfterProfileSelected();
     } else if (window.updateProfileIndicator) { window.updateProfileIndicator();}
-    if (typeof showSuccess === "function") { showSuccess(`ÄĂ£ chá»n há»“ sÆ¡: ${commune} - ${profileName}`);}
+    if (typeof showSuccess === "function") { showSuccess(`Đã chuyển đến hồ sơ: ${commune} - ${profileName}`);}
     return true;
   }
   async function navigateProfileOpenFileAndHistory(commune, profileName, closeSuggestionModal) {
@@ -574,6 +574,33 @@
     };
   }  
 
+  function hasValueInCurrentProfile(fieldName, searchValue) {
+    const pm = window.profileManager;
+    if (!pm) return false;
+    const profileId = pm.getSelectedProfileId();
+    if (!profileId?.commune || !profileId?.profile) return false;
+    const baseField = fieldName.replace(/\d+$/, '');
+    const allData = pm.getProfileData?.(profileId.commune, profileId.profile) || {};
+    if (!allData || typeof allData !== 'object') return false;
+    const searchLower = String(searchValue).trim().toLowerCase();
+    const searchNor = normalizeVietnamese(searchValue);
+    for (const key of Object.keys(allData)) {
+      const group = allData[key];
+      if (!group || typeof group !== 'object') continue;
+      const rawVal = group[baseField];
+      if (!rawVal) continue;
+      const rawLower = String(rawVal).trim().toLowerCase();
+      const rawNor = normalizeVietnamese(rawVal);
+      if (rawLower === searchLower || rawNor === searchNor) return true;
+    }
+    return false;
+  }
+
+  function normalizeVietnamese(str) {
+    if (!str) return '';
+    return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+
   function setupSuggestion(inputElement) {
     if (inputElement.dataset.suggestionSetup === 'true') {return;}    
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
@@ -587,6 +614,11 @@
     if (!isNameField && !isGCN_soField && !isNamePGField && !isS_vaosoField && !isTDSField && !isTBDField && !isSField) return;
     inputElement.dataset.suggestionSetup = 'true';
     const debouncedSearch = debounce(async (value) => {
+      const preCheck = hasValueInCurrentProfile(fieldName, value);
+      if (preCheck) {
+        removeSuggestionIcon(inputElement);
+        return;
+      }
       let results = [];
       try {
         if (isNameField) {
