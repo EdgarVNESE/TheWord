@@ -67,7 +67,6 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_data_nor ON data_groups(data_nor);
-            CREATE INDEX IF NOT EXISTS idx_data_groups_type_updated ON data_groups(group_type, updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_communes_name ON communes(name);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile_file ON word_files_mapping(profile_id, word_file);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile_placeholder ON word_files_mapping(profile_id, placeholder);
@@ -148,8 +147,6 @@ class TheWordDatabase {
                 group_type TEXT NOT NULL,
                 data TEXT NOT NULL,
                 data_nor TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
-                updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
                 UNIQUE(profile_id, group_key)
             );
@@ -172,7 +169,6 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_data_nor ON data_groups(data_nor);
-            CREATE INDEX IF NOT EXISTS idx_data_groups_type_updated ON data_groups(group_type, updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_communes_name ON communes(name);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile_file ON word_files_mapping(profile_id, word_file);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile_placeholder ON word_files_mapping(profile_id, placeholder);
@@ -326,28 +322,27 @@ class TheWordDatabase {
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const trimmedData = this.trimDataObject(data);
         const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
-        const now = Date.now();
-        
+        const dataNor = extractNormalizedField(trimmedData, 'Name');
+
         const checkStmt = this.getStatement(`
             SELECT id FROM data_groups
             WHERE profile_id = ? AND group_key = ?
         `);
         const existing = checkStmt.get(profile.id, groupKey);
-        const dataNor = extractNormalizedField(trimmedData, 'Name');
 
         if (existing) {
             const updateStmt = this.getStatement(`
                 UPDATE data_groups
-                SET data = ?, group_type = ?, data_nor = ?, updated_at = ?
+                SET data = ?, group_type = ?, data_nor = ?
                 WHERE id = ?
             `);
-            updateStmt.run(dataJson, groupType, dataNor, now, existing.id);
+            updateStmt.run(dataJson, groupType, dataNor, existing.id);
         } else {
             const insertStmt = this.getStatement(`
-                INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor)
+                VALUES (?, ?, ?, ?, ?)
             `);
-            insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor, now, now);
+            insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor);
         }
         
         if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
@@ -356,11 +351,10 @@ class TheWordDatabase {
     batchSaveDataGroups(communeName, profileName, groupsMap) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-        const now = Date.now();
         const txn = this.db.transaction(() => {
             const checkStmt = this.db.prepare('SELECT id, data FROM data_groups WHERE profile_id = ? AND group_key = ?');
-            const updateStmt = this.db.prepare('UPDATE data_groups SET data = ?, group_type = ?, data_nor = ?, updated_at = ? WHERE id = ?');
-            const insertStmt = this.db.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            const updateStmt = this.db.prepare('UPDATE data_groups SET data = ?, group_type = ?, data_nor = ? WHERE id = ?');
+            const insertStmt = this.db.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor) VALUES (?, ?, ?, ?, ?)');
             for (const [groupKey, groupData] of Object.entries(groupsMap)) {
                 const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
                 const trimmedData = this.trimDataObject(groupData);
@@ -368,9 +362,9 @@ class TheWordDatabase {
                 const dataNor = extractNormalizedField(trimmedData, 'Name');
                 const existing = checkStmt.get(profile.id, groupKey);
                 if (existing) {
-                    updateStmt.run(dataJson, groupType, dataNor, now, existing.id);
+                    updateStmt.run(dataJson, groupType, dataNor, existing.id);
                 } else {
-                    insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor, now, now);
+                    insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor);
                 }
             }
             this.updateProfileLastUsed(profile.id);
@@ -443,9 +437,9 @@ class TheWordDatabase {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) return [];
         const stmt = this.db.prepare(`
-            SELECT * FROM data_groups 
+            SELECT * FROM data_groups
             WHERE profile_id = ?
-            ORDER BY created_at ASC, group_key ASC
+            ORDER BY group_key ASC
         `);
         const results = stmt.all(profile.id);
         return results.map(row => ({...row, data: JSON.parse(row.data)}));
@@ -460,7 +454,7 @@ class TheWordDatabase {
             JOIN profiles p ON dg.profile_id = p.id
             JOIN communes c ON p.commune_id = c.id
             WHERE dg.profile_id IN (${placeholders})
-            ORDER BY dg.profile_id, dg.created_at ASC, dg.group_key ASC
+            ORDER BY dg.profile_id, dg.group_key ASC
         `);
         const rows = stmt.all(...profileIds);
         const map = new Map();
@@ -773,16 +767,14 @@ class TheWordDatabase {
             const dataGroups = this.db.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(profile.id);
 
             if (dataGroups.length > 0) {
-                const insertDataGroup = exportDb.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+                const insertDataGroup = exportDb.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor) VALUES (?, ?, ?, ?, ?)');
                 for (const group of dataGroups) {
                     insertDataGroup.run(
                         profileId,
                         group.group_key,
                         group.group_type,
                         group.data,
-                        group.data_nor,
-                        group.created_at,
-                        group.updated_at
+                        group.data_nor
                     );
                 }
             }
@@ -857,7 +849,7 @@ class TheWordDatabase {
             JOIN profiles p ON dg.profile_id = p.id
             JOIN communes c ON p.commune_id = c.id
             WHERE ${sqlConditions}
-            ORDER BY dg.updated_at DESC
+            ORDER BY dg.id DESC
             LIMIT ?
         `;
         const rows = this.db.prepare(sql).all(...sqlParams);
