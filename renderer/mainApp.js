@@ -806,11 +806,15 @@ class MainApp {
         return;
       }
 
+      const exportYear = await window.previewHandler?._askExportYear?.();
+      if (!exportYear) { return; }
+
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
         selectedFile: this.selectedFile,
-        autoSave: true
+        autoSave: true,
+        exportYear
       });
 
       if (result.success) {

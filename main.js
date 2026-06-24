@@ -1329,7 +1329,7 @@ ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   }
 });
 
-ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName }) => {
+ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName, exportYear }) => {
   try {
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
@@ -1343,11 +1343,16 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       const baseFolder = await getOrCreateBaseFolder();
       if (baseFolder) {
         const folderName = path.basename(folderPath);
-        const communeFolder = path.join(baseFolder, commune);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const year = exportYear || new Date().getFullYear();
+        const yearFolder = path.join(baseFolder, String(year));
+        const communeFolder = path.join(yearFolder, commune);
         const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
         const templateSubFolder = path.join(profileSubFolder, folderName);
         
+        if (!fs.existsSync(yearFolder)) {
+          fs.mkdirSync(yearFolder, { recursive: true });
+        }
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
@@ -2048,7 +2053,25 @@ ipcMain.handle("choose-base-folder", async () => {
   }
 });
 
-ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false }) => {
+ipcMain.handle("scan-year-folders", async () => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    if (!baseFolder) { return { success: true, years: [] }; }
+    const entries = fs.readdirSync(baseFolder, { withFileTypes: true });
+    const yearSet = new Set();
+    for (const entry of entries) {
+      if (!entry.isDirectory()) { continue; }
+      if (/^\d{4}$/.test(entry.name)) { yearSet.add(parseInt(entry.name, 10)); }
+    }
+    const years = [...yearSet].sort((a, b) => b - a);
+    return { success: true, years };
+  } catch (error) {
+    console.error('❌ Error in scan-year-folders:', error);
+    return { success: true, years: [] };
+  }
+});
+
+ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false, exportYear }) => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
@@ -2083,11 +2106,16 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
           return { success: false, error: 'Không tìm thấy folder chứa file Word' };
         }
         
-        const communeFolder = path.join(baseFolder, commune);
+        const year = exportYear || new Date().getFullYear();
+        const yearFolder = path.join(baseFolder, String(year));
+        const communeFolder = path.join(yearFolder, commune);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
         const templateSubFolder = path.join(profileSubFolder, templateFolder);
         
+        if (!fs.existsSync(yearFolder)) {
+          fs.mkdirSync(yearFolder, { recursive: true });
+        }
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
