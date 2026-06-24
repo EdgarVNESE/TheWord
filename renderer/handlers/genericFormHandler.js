@@ -2052,8 +2052,18 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    const currentData = window.sessionStorageManager?.getAllSessionData?.() || {};
-    const dataToTransfer = currentData[groupKey];
+    let allProfileData = window.profileManager?.getSelectedProfile?.() || null;
+    if (allProfileData === null || Object.keys(allProfileData).length === 0) {
+      try {
+        const result = await window.ipcRenderer.invoke('get-profile-data', currentProfile.commune, currentProfile.profile);
+        allProfileData = result.success ? (result.data || {}) : {};
+      } catch (e) {
+        allProfileData = {};
+      }
+    }
+    // Data groups live directly in the profile object, not under .data
+    const profileFormData = allProfileData;
+    const dataToTransfer = profileFormData[groupKey];
     
     if (!dataToTransfer) {
       showError('Không tìm thấy dữ liệu để chuyển');
@@ -2062,8 +2072,22 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
 
     const confirmed = await window.FormHelpers.confirmAction(`Di chuyển dữ liệu từ "${currentProfile.displayName}" sang "${targetCommune} - ${targetProfile}"?\n\nDữ liệu sẽ được chuyển sang hồ sơ đích và XÓA khỏi hồ sơ hiện tại.`);
     if (!confirmed) return;
-    const targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
-    targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
+    let targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || null;
+    if (targetProfileData === null) {
+      await window.profileManager?.ensureProfileDataLoaded?.(targetCommune, targetProfile);
+      targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
+    }
+    // Normalize: if target uses data wrapper (legacy) use it; otherwise write at root level
+    const targetKeys = Object.keys(targetProfileData);
+    if (targetKeys.length === 1 && targetKeys[0] === 'data' && Object.keys(targetProfileData.data || {}).length === 0) {
+      // Target has empty data wrapper - populate it (legacy format)
+      delete targetProfileData[groupKey];
+      targetProfileData.data[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
+    } else {
+      // Target uses root-level format - write at root (matches source)
+      delete targetProfileData.data;
+      targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
+    }
     const targetSuccess = await window.profileManager?.saveToProfile?.(targetCommune, targetProfile, targetProfileData);
     
     if (!targetSuccess) {
@@ -2071,48 +2095,23 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
+    // Delete from source
     try {
-      const saveResult = await window.ipcRenderer.invoke('save-data-group', targetCommune, targetProfile, groupKey, dataToTransfer);
-      if (!saveResult.success) {
-        console.error('Failed to save to target SQLite:', saveResult.error);
-        showError(`Lưu vào SQLite thất bại: ${saveResult.error}`);
+      const sourceDeleteResult = await window.ipcRenderer.invoke('delete-data-group', currentProfile.commune, currentProfile.profile, groupKey);
+      if (!sourceDeleteResult.success) {
+        showError(`Xóa khỏi hồ sơ nguồn thất bại: ${sourceDeleteResult.error}`);
         return;
       }
     } catch (error) {
-      console.error('Error saving to target SQLite:', error);
-      showError(`Lỗi khi lưu vào SQLite: ${error.message}`);
+      showError(`Lỗi khi xóa khỏi hồ sơ nguồn: ${error.message}`);
       return;
     }
 
-    delete currentData[groupKey];
-    const sourceSuccess = await window.profileManager?.saveToProfile?.(
-      currentProfile.commune, 
-      currentProfile.profile, 
-      currentData
-    );
-    
-    try {
-      const deleteResult = await window.ipcRenderer.invoke('delete-data-group', currentProfile.commune, currentProfile.profile, groupKey);
-      if (!deleteResult.success) {
-        console.error('Failed to delete from source SQLite:', deleteResult.error);
-        showError(`Xóa khỏi SQLite thất bại: ${deleteResult.error}`);
-        return;
-      }
-    } catch (error) {
-      console.error('Error deleting from source SQLite:', error);
-      showError(`Lỗi khi xóa khỏi SQLite: ${error.message}`);
-      return;
-    }
-    
-    if (sourceSuccess) {
-      showSuccess(`Đã di chuyển dữ liệu sang "${targetCommune} - ${targetProfile}"`);
-      if (window.FormHelpers && window.FormHelpers.refreshAllReuseDropdowns) {
-        window.FormHelpers.refreshAllReuseDropdowns();
-      }
-      window._transferDataContext = null;
-    } else {
-      showError('Không thể xóa dữ liệu khỏi hồ sơ gốc');
-    }
+    // Remove from local cache
+    delete allProfileData[groupKey];
+    await window.profileManager?.saveToProfile?.(currentProfile.commune, currentProfile.profile, allProfileData);
+
+    showSuccess(`Đã chuyển "${groupKey}" sang "${targetProfile}"`);
   } catch (error) {
     console.error('Error transferring data:', error);
     showError(`Lỗi khi chuyển dữ liệu: ${error.message}`);

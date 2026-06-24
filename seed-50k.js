@@ -4,7 +4,7 @@
 const Database = require('./logic/database');
 const path = require('path');
 
-const TOTAL_PROFILES = 5000;
+const TOTAL_PROFILES = 100000;
 const dbPath = path.join(__dirname, 'theword.db');
 
 console.log(`🔧 Seeding ${TOTAL_PROFILES.toLocaleString()} profiles into ${dbPath}`);
@@ -159,6 +159,30 @@ db.transaction(() => {
       Noi_cap: noiCap,
       Ngay_cap: rndDate(365 * 5),
       SDT: genSDT(),
+      Noi_tt_m: noiTT
+    }, false);
+
+    const gender3 = rnd(genders);
+    const gt3 = rnd(gtMap[gender]);
+    const sex3 = gender;
+    const name3 = genName();
+    const birthDate3 = `${String(rndInt(1,28)).padStart(2,'0')}/${String(rndInt(1,12)).padStart(2,'0')}/${birthYear}`;
+    const cccd3 = genCCCD();
+    const noiCap3 = rnd(noiCapOptions);
+    const ngayCap3 = rndDate(365 * 5);
+
+
+    // MEN group with correct format
+    const menKey3 = `MEN2`;
+    db.saveDataGroup(commune, profileName, menKey, 'MEN', {
+      Sex: gender3,
+      GT: gt3,
+      Name: name3,
+      Date: birthDate3,
+      CCCD: cccd3,
+      Noi_cap: noiCap3,
+      Ngay_cap: ngayCap3,
+      SDT: sdt,
       Noi_tt_m: noiTT
     }, false);
 

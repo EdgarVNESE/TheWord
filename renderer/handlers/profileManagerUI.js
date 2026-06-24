@@ -183,17 +183,19 @@
         });
       }
 
-      const profileContainer = this.querySelector("#profileListContainer");
-      if (profileContainer) {
-        this.addDelegatedListener(profileContainer, ".profile-select-btn", "click",
-          function () {
+      const modalEl = this.modal;
+      if (modalEl) {
+        this.addDelegatedListener(modalEl, ".profile-select-btn", "click",
+          async function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
-            if (commune && profileName) { window.profileManagerUI.handleSelectProfile(commune, profileName);}
+            if (!commune || !profileName) return;
+            await window.profileManagerUI.handleSelectProfile(commune, profileName);
+            window.profileManagerUI.hide();
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".profile-delete-btn", "click",
+        this.addDelegatedListener(modalEl, ".profile-delete-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
@@ -201,7 +203,7 @@
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".profile-export-btn", "click",
+        this.addDelegatedListener(modalEl, ".profile-export-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
@@ -209,7 +211,7 @@
           }
         );
         
-        this.addDelegatedListener(profileContainer, ".profile-move-btn", "click",
+        this.addDelegatedListener(modalEl, ".profile-move-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
@@ -217,7 +219,7 @@
           }
         );
         
-        this.addDelegatedListener(profileContainer, ".profile-transfer-into-btn", "click",
+        this.addDelegatedListener(modalEl, ".profile-transfer-into-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
@@ -225,7 +227,7 @@
           }
         );
         
-        this.addDelegatedListener(profileContainer, ".profile-item-name", "dblclick",
+        this.addDelegatedListener(modalEl, ".profile-item-name", "dblclick",
           function () {
             const commune = this.getAttribute("data-commune");
             const profileName = this.getAttribute("data-profile-name");
@@ -233,14 +235,14 @@
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".commune-toggle", "click",
+        this.addDelegatedListener(modalEl, ".commune-toggle", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             if (commune) { window.profileManagerUI.handleCommuneToggle(commune);}
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".commune-delete-btn", "click",
+        this.addDelegatedListener(modalEl, ".commune-delete-btn", "click",
           function (e) {
             e.stopPropagation();
             const commune = this.getAttribute("data-commune");
@@ -248,7 +250,7 @@
           }
         );
 
-        this.addDelegatedListener(profileContainer, ".commune-pagination-btn", "click",
+        this.addDelegatedListener(modalEl, ".commune-pagination-btn", "click",
           function () {
             const commune = this.getAttribute("data-commune");
             const page = parseInt(this.getAttribute("data-page"));
@@ -279,7 +281,6 @@
             <p class="profile-empty-hint">Nhấn "Tạo hồ sơ mới" để bắt đầu</p>
           </div>
         `;
-        console.log(`[PERF renderProfileList] EMPTY total=${Math.round(performance.now()-t0)}ms`);
         return;
       }
 
@@ -299,7 +300,6 @@
               break;
           }
           const tIpc = performance.now();
-          console.log(`[PERF renderProfileList] IPC search=${Math.round(tIpc-tSearch)}ms total=${Math.round(tIpc-t0)}ms profiles=${allProfilesList.length}`);
 
           if (result.success && result.data) {
             const searchSet = new Set( result.data.map(p => `${p.commune_name || p.commune}|||${p.profile_name || p.name}`));
@@ -466,7 +466,6 @@
       }
       
       container.innerHTML = html;
-      console.log(`[PERF renderProfileList] RENDER html=${html.length} chars total=${Math.round(performance.now()-t0)}ms meta=${Math.round(tMeta-t0)} list=${Math.round(tList-tMeta)} filter=${Math.round(tFilter-tList)}`);
 
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
@@ -1292,7 +1291,13 @@
       }
       if (window.transferDataToProfile) {
         await window.transferDataToProfile(groupKey, fileName, commune, profileName);
-        if (window._transferDataContext === null) { this.hide();}
+        window._transferDataContext = null;
+        // Select the target profile so the user sees it active
+        window.profileManager.selectProfile(commune, profileName);
+        await window.profileManager.ensureProfileDataLoaded(commune, profileName);
+        this.syncUiAfterProfileSelected();
+        this.renderProfileList();
+        this.hide();
       } else {
         showError('Không thể thực hiện chuyển dữ liệu');
       }
