@@ -228,7 +228,7 @@
   function parseQRData(raw) {
     const result = {
       cccd: '', name: '', dob: '', gender: '',
-      hometown: '', address: '', issueDate: '', issuePlace: ''
+      hometown: '', address: '', issueDate: ''
     };
 
     // Format pipe-delimited: CCCD(12s)|DocNo(9s)|Name|DOB(8s)|Gender|Address|IssueDate(8s)||||
@@ -284,9 +284,6 @@
         case 'issue date': case 'date of issue': case 'ngay cap': case 'doe': case 'doc':
           result.issueDate = parseVietnameseDate(value);
           break;
-        case 'issue place': case 'noi cap': case 'poi':
-          result.issuePlace = value;
-          break;
       }
     }
 
@@ -329,7 +326,7 @@
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
     const statsDiv = document.getElementById('ocrStats');
-    const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'];
+    const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
     const filledCount = fields.filter(f => data[f] && data[f].length > 0).length;
     if (statsDiv) {
       statsDiv.innerHTML = `
@@ -342,7 +339,7 @@
 
     const labels = {
       cccd: 'Số CCCD', name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính',
-      address: 'Địa chỉ', issueDate: 'Ngày cấp', issuePlace: 'Nơi cấp'
+      address: 'Địa chỉ', issueDate: 'Ngày cấp'
     };
 
     resultFields.innerHTML = fields.map(f => `
@@ -360,7 +357,7 @@
       return;
     }
     const ocrData = {};
-    ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'].forEach(key => {
+    ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'].forEach(key => {
       const input = document.getElementById(`ocr_${key}`);
       if (input?.value.trim()) ocrData[key] = input.value.trim();
     });
@@ -376,7 +373,7 @@
       if (subgroupDiv) {
         const mapping = {
           'name': 'Name', 'gender': 'GT', 'dob': 'Date',
-          'cccd': 'CCCD', 'issuePlace': 'Noi_cap', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt_m'
+          'cccd': 'CCCD', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt_m'
         };
 
         Object.keys(ocrData).forEach(key => {
@@ -435,7 +432,7 @@
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['GT'],
-      'address': ['Noi_tt_m'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
+      'address': ['Noi_tt_m'], 'issueDate': ['Ngay_cap']
     };
 
     Object.keys(ocrData).forEach(key => {
@@ -473,7 +470,6 @@
         gender: result.data.gender || '',
         address: result.data.address || result.data.hometown || '',
         issueDate: result.data.issueDate || '',
-        issuePlace: result.data.issuePlace || '',
       };
 
       window.currentOCRData = merged;
