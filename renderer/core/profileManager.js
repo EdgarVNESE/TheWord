@@ -7,6 +7,8 @@
   let metadataCache = null;
   let cacheTimestamp = 0;
   const CACHE_TTL = 5000;
+  let saveQueue = [];
+  let saveInProgress = false;
   function invalidateCache() {
     profilesCache = null;
     metadataCache = null;
@@ -72,6 +74,7 @@
   }
 
   function getProfileMetadata() {
+    const t0 = Date.now();
     if (!metadataCache) {metadataCache = window.fileStorage?.session?.getItemSync(PROFILE_METADATA_KEY) || {};}
     const profiles = getAllProfiles();
     let needsUpdate = false;
@@ -87,6 +90,8 @@
       });
     });
     if (needsUpdate) {window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadataCache);}
+    const elapsed = Date.now() - t0;
+    if (elapsed > 10) { console.log(`[PERF getProfileMetadata] time=${elapsed}ms profiles=${Object.keys(profiles).length}`); }
     return metadataCache;
   }
 
@@ -395,46 +400,68 @@
     await loadWordFileMappingsIntoMetadata(commune, profileName);
     return true;
   }
+  async function processSaveQueue() {
+    if (saveInProgress || saveQueue.length === 0) return;
+    saveInProgress = true;
+    while (saveQueue.length > 0) {
+      const job = saveQueue.shift();
+      try {
+        await job.fn();
+      } catch (error) {
+        console.error(`❌ Save queue error:`, error);
+      }
+    }
+    saveInProgress = false;
+  }
+
   async function saveToProfile(commune, profileName, data) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return false;}
-    
-    if (window.ipcRenderer) {
-      try {
-        const existingProfileData = profiles[commune][profileName] ?? {};
-        const nextGroupKeys = new Set(Object.keys(data || {}));
-        const existingGroupKeys = Object.keys(existingProfileData);
 
-        for (const groupKey of existingGroupKeys) {
-          if (!nextGroupKeys.has(groupKey) && !groupKey.startsWith('fromProfile') && !groupKey.startsWith('sourceGroup')) {
-            const deleteResult = await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
-            if (!deleteResult.success) {
-              console.error(`❌ Failed to delete stale group ${groupKey}:`, deleteResult.error);
-            }
-          }
-        }
-
-        for (const [groupKey, groupData] of Object.entries(data)) {
-          if (groupData && typeof groupData === 'object' && groupData.fromProfile && groupData.sourceGroup) {
-            continue;
-          }
-          
-          const result = await window.ipcRenderer.invoke('save-data-group', commune, profileName, groupKey, groupData);
-          if (!result.success) {
-            console.error(`❌ Failed to save ${groupKey}:`, result.error);
-          }
-        }
-        
-        await ensureCache();
-      } catch (error) {
-        console.error('❌ Error syncing data to SQLite:', error);
-      }
-    }
-    
+    // Update session cache immediately (no DB, always fast)
     profiles[commune][profileName] = data;
     profilesCache = profiles;
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-    
+
+    if (!window.ipcRenderer) return true;
+
+    // Queue DB writes to prevent "database is locked"
+    saveQueue.push({
+      fn: async () => {
+        const t0 = Date.now();
+        try {
+          const existingProfileData = profilesCache[commune]?.[profileName] ?? {};
+          const nextGroupKeys = new Set(Object.keys(data || {}));
+          const existingGroupKeys = Object.keys(existingProfileData);
+
+          // Delete removed groups
+          const toDelete = existingGroupKeys.filter(k => !nextGroupKeys.has(k) && !k.startsWith('fromProfile') && !k.startsWith('sourceGroup'));
+          for (const groupKey of toDelete) {
+            try {
+              await window.ipcRenderer.invoke('delete-data-group', commune, profileName, groupKey);
+            } catch (e) {}
+          }
+
+          // Build groups map (skip fromProfile/sourceGroup placeholders)
+          const groupsToSave = {};
+          for (const [groupKey, groupData] of Object.entries(data)) {
+            if (groupData && typeof groupData === 'object' && (groupData.fromProfile || groupData.sourceGroup)) {
+              continue;
+            }
+            groupsToSave[groupKey] = groupData;
+          }
+
+          if (Object.keys(groupsToSave).length > 0) {
+            await window.ipcRenderer.invoke('save-data-groups-batch', commune, profileName, groupsToSave);
+          }
+        } catch (error) {
+          console.error('❌ Error syncing data to SQLite:', error);
+        }
+        if (Date.now() - t0 > 50) { console.log(`[PERF saveToProfile] DB write=${Date.now()-t0}ms groups=${Object.keys(data).length}`); }
+      }
+    });
+
+    processSaveQueue();
     return true;
   }
 

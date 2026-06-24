@@ -63,11 +63,14 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_profiles_name ON profiles(name);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile ON data_groups(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type ON data_groups(group_type);
-            CREATE INDEX IF NOT EXISTS idx_data_groups_source ON data_groups(data);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_data_nor ON data_groups(data_nor);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_type_updated ON data_groups(group_type, updated_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_communes_name ON communes(name);
+            CREATE INDEX IF NOT EXISTS idx_word_files_profile_file ON word_files_mapping(profile_id, word_file);
+            CREATE INDEX IF NOT EXISTS idx_word_files_profile_placeholder ON word_files_mapping(profile_id, placeholder);
         `);
     }
 
@@ -165,9 +168,14 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_profiles_name ON profiles(name);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile ON data_groups(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type ON data_groups(group_type);
-            CREATE INDEX IF NOT EXISTS idx_data_groups_source ON data_groups(data);
             CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_data_nor ON data_groups(data_nor);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_type_updated ON data_groups(group_type, updated_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_communes_name ON communes(name);
+            CREATE INDEX IF NOT EXISTS idx_word_files_profile_file ON word_files_mapping(profile_id, word_file);
+            CREATE INDEX IF NOT EXISTS idx_word_files_profile_placeholder ON word_files_mapping(profile_id, placeholder);
         `;
     }
 
@@ -345,6 +353,31 @@ class TheWordDatabase {
         if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
     }
 
+    batchSaveDataGroups(communeName, profileName, groupsMap) {
+        const profile = this.getProfile(communeName, profileName);
+        if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
+        const now = Date.now();
+        const txn = this.db.transaction(() => {
+            const checkStmt = this.db.prepare('SELECT id, data FROM data_groups WHERE profile_id = ? AND group_key = ?');
+            const updateStmt = this.db.prepare('UPDATE data_groups SET data = ?, group_type = ?, data_nor = ?, updated_at = ? WHERE id = ?');
+            const insertStmt = this.db.prepare('INSERT INTO data_groups (profile_id, group_key, group_type, data, data_nor, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            for (const [groupKey, groupData] of Object.entries(groupsMap)) {
+                const groupType = groupKey.match(/^([A-Z0-9]+)/)?.[1] || groupKey;
+                const trimmedData = this.trimDataObject(groupData);
+                const dataJson = typeof trimmedData === 'string' ? trimmedData : JSON.stringify(trimmedData);
+                const dataNor = extractNormalizedField(trimmedData, 'Name');
+                const existing = checkStmt.get(profile.id, groupKey);
+                if (existing) {
+                    updateStmt.run(dataJson, groupType, dataNor, now, existing.id);
+                } else {
+                    insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor, now, now);
+                }
+            }
+            this.updateProfileLastUsed(profile.id);
+        });
+        txn();
+    }
+
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
@@ -416,6 +449,26 @@ class TheWordDatabase {
         `);
         const results = stmt.all(profile.id);
         return results.map(row => ({...row, data: JSON.parse(row.data)}));
+    }
+
+    getDataGroupsByProfileIds(profileIds) {
+        if (!profileIds || profileIds.length === 0) return new Map();
+        const placeholders = profileIds.map(() => '?').join(',');
+        const stmt = this.db.prepare(`
+            SELECT dg.*, p.name AS profile_name, c.name AS commune_name
+            FROM data_groups dg
+            JOIN profiles p ON dg.profile_id = p.id
+            JOIN communes c ON p.commune_id = c.id
+            WHERE dg.profile_id IN (${placeholders})
+            ORDER BY dg.profile_id, dg.created_at ASC, dg.group_key ASC
+        `);
+        const rows = stmt.all(...profileIds);
+        const map = new Map();
+        for (const row of rows) {
+            if (!map.has(row.profile_id)) map.set(row.profile_id, []);
+            map.get(row.profile_id).push({...row, data: JSON.parse(row.data)});
+        }
+        return map;
     }
 
     getProfileData(communeName, profileName) {
@@ -570,23 +623,38 @@ class TheWordDatabase {
 
     exportToJSON() {
         const communes = this.getAllCommunes();
-        const result = { theword_profiles: {}, theword_profiles_metadata: {}};
+        const allProfiles = [];
+        const communeNameMap = new Map();
+
         communes.forEach(commune => {
             const profiles = this.getProfilesByCommune(commune.name);
-            result.theword_profiles[commune.name] = {};
-            result.theword_profiles_metadata[commune.name] = {};
-            profiles.forEach(profile => {
-                const dataGroups = this.getAllDataGroups(commune.name, profile.name);
-                const profileData = {};
-                dataGroups.forEach(group => {profileData[group.group_key] = group.data;});
-                result.theword_profiles[commune.name][profile.name] = profileData;
-                const wordFiles = this.getWordFileMappings(commune.name, profile.name);
-                result.theword_profiles_metadata[commune.name][profile.name] = {
-                    createdAt: profile.created_at,
-                    lastUsed: profile.last_used,
-                    wordFiles: wordFiles
-                };
+            profiles.forEach(p => {
+                allProfiles.push(p);
+                communeNameMap.set(p.id, commune.name);
             });
+        });
+
+        // Only load word files mapping, NOT data groups (metadata-only export)
+        const wordFilesMap = new Map();
+        allProfiles.forEach(profile => {
+            const commune = communeNameMap.get(profile.id);
+            wordFilesMap.set(profile.id, this.getWordFileMappings(commune, profile.name));
+        });
+
+        const result = { theword_profiles: {}, theword_profiles_metadata: {} };
+        allProfiles.forEach(profile => {
+            const commune = communeNameMap.get(profile.id);
+            if (!result.theword_profiles[commune]) {
+                result.theword_profiles[commune] = {};
+                result.theword_profiles_metadata[commune] = {};
+            }
+            // Only metadata — data groups loaded lazily on demand
+            result.theword_profiles[commune][profile.name] = {};
+            result.theword_profiles_metadata[commune][profile.name] = {
+                createdAt: profile.created_at,
+                lastUsed: profile.last_used,
+                wordFiles: wordFilesMap.get(profile.id) || []
+            };
         });
         return result;
     }
@@ -784,11 +852,11 @@ class TheWordDatabase {
         const sourceMap = new Map();
         for (const row of rows) {
             try {
-                const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
+                const data = JSON.parse(row.data);
                 const fieldVal = row.field_value || '';
                 let similarity = 0;
                 if (matchType === 'fuzzy') {
-                    const fieldLower = fieldVal.toLowerCase();
+                    const fieldLower = (fieldVal || '').toLowerCase();
                     const fieldNor = row.data_nor || '';
                     const searchLower = originalValue.toLowerCase();
                     if (fieldLower === searchLower) { similarity = 100; }

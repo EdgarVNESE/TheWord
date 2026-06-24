@@ -1671,6 +1671,25 @@ ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data
   }
 });
 
+ipcMain.handle("save-data-groups-batch", async (event, commune, profile, groupsMap) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const profileExists = await storageAdapter.profileExists(commune, profile);
+    if (!profileExists) {
+      const createResult = await storageAdapter.createProfile(commune, profile);
+      if (!createResult.success) {
+        return { success: false, error: createResult.error };
+      }
+    }
+    const t0 = Date.now();
+    storageAdapter.db.batchSaveDataGroups(commune, profile, groupsMap);
+    return { success: true, time: Date.now() - t0 };
+  } catch (error) {
+    console.error('❌ Error in save-data-groups-batch:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle("delete-data-group", async (event, commune, profile, groupKey) => {
   try {
     if (!storageAdapter) {initializeStorage();}
@@ -1744,8 +1763,10 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
 ipcMain.handle("get-all-profiles", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}
+    const t0 = Date.now();
     // Optimized: loads profile names only, without loading all data_groups (O(1) instead of O(n*m))
     const profiles = await storageAdapter.getAllProfilesStructured();
+    console.log(`[PERF DB get-all-profiles] time=${Date.now()-t0}ms communes=${Object.keys(profiles).length}`);
     return { success: true, data: profiles };
   } catch (error) {
     console.error('❌ Error in get-all-profiles:', error);
@@ -2309,7 +2330,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 ipcMain.handle("search-profiles", async (event, query, options) => {
   try {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
+    const t0 = Date.now();
     const results = searchAPI.searchProfiles(query, options);
+    console.log(`[PERF DB search-profiles] query="${query}" rows=${results.length} time=${Date.now()-t0}ms`);
     return { success: true, data: results };
   } catch (error) {
     console.error('❌ Error in search-profiles:', error);
@@ -2320,7 +2343,9 @@ ipcMain.handle("search-profiles", async (event, query, options) => {
 ipcMain.handle("search-people", async (event, query, options) => {
   try {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
+    const t0 = Date.now();
     const results = searchAPI.searchPeople(query, options);
+    console.log(`[PERF DB search-people] query="${query}" rows=${results.length} time=${Date.now()-t0}ms`);
     return { success: true, data: results };
   } catch (error) {
     console.error('❌ Error in search-people:', error);

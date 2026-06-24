@@ -13,8 +13,9 @@ class StorageAdapter {
     async read() {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
-            const data = this.db.exportToJSON();
-            return { success: true, data: data };
+            // Return empty structure — profiles are loaded via IPC directly from SQLite tables,
+            // not from a large JSON blob. This avoids parsing 50k+ rows on every startup.
+            return { success: true, data: { theword_profiles: {}, theword_profiles_metadata: {} } };
         } catch (error) {
             console.error('❌ Error reading storage:', error);
             return { success: false, error: error.message, data: {} };
@@ -28,13 +29,17 @@ class StorageAdapter {
             const metadata = data.theword_profiles_metadata || {};
             const txn = this.db.transaction(() => {
                 for (const [communeName, communeProfiles] of Object.entries(profiles)) {
+                    if (!communeProfiles) continue;
                     for (const [profileName, profileData] of Object.entries(communeProfiles)) {
                         let profile = this.db.getProfile(communeName, profileName);
                         const profileMetadata = metadata[communeName]?.[profileName] || {};
                         const createdAt = profileMetadata.createdAt || Date.now();
                         const lastUsed = profileMetadata.lastUsed || 0;
                         if (!profile) {this.db.createProfile(communeName, profileName, createdAt, lastUsed);}
-                        for (const [groupKey, groupData] of Object.entries(profileData)) {
+                        // Only write data groups if non-empty (skip bulk JSON writes)
+                        if (!profileData) continue;
+                        const nonEmptyGroups = Object.entries(profileData).filter(([, v]) => v && Object.keys(v).length > 0);
+                        for (const [groupKey, groupData] of nonEmptyGroups) {
                             const groupType = this.extractGroupType(groupKey);
                             this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }

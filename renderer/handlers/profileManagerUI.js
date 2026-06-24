@@ -262,11 +262,15 @@
     }
 
     async renderProfileList() {
+      const t0 = performance.now();
       const container = document.getElementById("profileListContainer");
       if (!container) return;
+      const tMeta = performance.now();
       const metadata = window.profileManager.getProfileMetadata();
+      const tList = performance.now();
       let allProfilesList = window.profileHelper?.getAllProfilesList?.() || [];
-      
+      const tFilter = performance.now();
+
       if (allProfilesList.length === 0) {
         container.innerHTML = `
           <div class="profile-empty-state">
@@ -275,12 +279,14 @@
             <p class="profile-empty-hint">Nhấn "Tạo hồ sơ mới" để bắt đầu</p>
           </div>
         `;
+        console.log(`[PERF renderProfileList] EMPTY total=${Math.round(performance.now()-t0)}ms`);
         return;
       }
 
       let filteredProfiles = allProfilesList;
-      
+
       if (this.searchQuery && this.searchQuery.length >= 2) {
+        const tSearch = performance.now();
         try {
           let result;
           switch (this.searchType) {
@@ -292,7 +298,9 @@
               result = await window.ipcRenderer.invoke('search-profiles', this.searchQuery, { limit: 100});
               break;
           }
-          
+          const tIpc = performance.now();
+          console.log(`[PERF renderProfileList] IPC search=${Math.round(tIpc-tSearch)}ms total=${Math.round(tIpc-t0)}ms profiles=${allProfilesList.length}`);
+
           if (result.success && result.data) {
             const searchSet = new Set( result.data.map(p => `${p.commune_name || p.commune}|||${p.profile_name || p.name}`));
             filteredProfiles = allProfilesList.filter(profile =>  searchSet.has(`${profile.commune}|||${profile.profile}`));
@@ -458,6 +466,8 @@
       }
       
       container.innerHTML = html;
+      console.log(`[PERF renderProfileList] RENDER html=${html.length} chars total=${Math.round(performance.now()-t0)}ms meta=${Math.round(tMeta-t0)} list=${Math.round(tList-tMeta)} filter=${Math.round(tFilter-tList)}`);
+
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {
         if (this.showAll) {
