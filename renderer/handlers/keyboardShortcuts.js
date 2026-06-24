@@ -184,7 +184,7 @@
         const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
         const saved = await window.sessionStorageManager.saveFormData(window.mainAppInstance.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
         if (saved) {
-          showSuccess(`Đã lưu ${Object.keys(filteredData).length} trường dữ liệu`);
+          showSuccess(`Đã lưu dữ liệu`);
         } else {
           showError('Không thể lưu dữ liệu');
         }

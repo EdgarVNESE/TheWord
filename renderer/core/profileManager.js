@@ -95,8 +95,9 @@
     return metadataCache;
   }
 
-  function autoSelectLastUsedProfile() {
+  async function autoSelectLastUsedProfile() {
     try {
+      await ensureCache();
       const profiles = getAllProfiles();
       const communes = Object.keys(profiles);
       if (communes.length === 0) {return { commune: null, profile: null };}
@@ -116,7 +117,7 @@
           }
         });
       });
-      
+
       if (lastUsedCommune && lastUsedProfile) {
         currentSelectedCommune = lastUsedCommune;
         currentSelectedProfile = lastUsedProfile;

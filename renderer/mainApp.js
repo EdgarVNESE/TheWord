@@ -86,12 +86,16 @@ class MainApp {
       setTimeout(() => modal.remove(), 300);
     };
 
-    modal.querySelector('.profile-selection-btn-latest').onclick = () => {
+    modal.querySelector('.profile-selection-btn-latest').onclick = async () => {
       close();
       if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
-        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-        if (autoSelectedId && window.updateProfileIndicator) {
-          window.updateProfileIndicator();
+        const result = await window.profileManager.autoSelectLastUsedProfile();
+        if (result.commune && result.profile) {
+          window.profileManager.selectProfile(result.commune, result.profile);
+          await window.profileManager.ensureProfileDataLoaded(result.commune, result.profile);
+          if (window.profileManagerUI?.syncUiAfterProfileSelected) {
+            window.profileManagerUI.syncUiAfterProfileSelected();
+          }
         }
       }
     };
@@ -105,12 +109,16 @@ class MainApp {
       }
     };
 
-    modal.querySelector('.profile-selection-overlay').onclick = () => {
+    modal.querySelector('.profile-selection-overlay').onclick = async () => {
       close();
       if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
-        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-        if (autoSelectedId && window.updateProfileIndicator) {
-          window.updateProfileIndicator();
+        const result = await window.profileManager.autoSelectLastUsedProfile();
+        if (result.commune && result.profile) {
+          window.profileManager.selectProfile(result.commune, result.profile);
+          await window.profileManager.ensureProfileDataLoaded(result.commune, result.profile);
+          if (window.profileManagerUI?.syncUiAfterProfileSelected) {
+            window.profileManagerUI.syncUiAfterProfileSelected();
+          }
         }
       }
     };
