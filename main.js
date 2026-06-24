@@ -1621,27 +1621,19 @@ ipcMain.handle("storage-backup", async (event) => {
 ipcMain.handle("storage-clear-all", async (event) => {
   try {
     if (!storageAdapter) {initializeStorage();}
-    const communes = await storageAdapter.getAllCommunes();
-    let deletedProfiles = 0;
-    let deletedGroups = 0;
-    for (const communeName of communes) {
-      const result = await storageAdapter.getProfiles(communeName);
-      if (!result.success) {
-        console.warn(`⚠️ Failed to get profiles for commune: ${communeName}`);
-        continue;
-      }
-      const profiles = result.data || [];
-      for (const profile of profiles) {
-        const groups = storageAdapter.db.getAllDataGroups(communeName, profile.name);
-        deletedGroups += groups.length;
-        const deleteResult = await storageAdapter.deleteProfile(communeName, profile.name);
-        if (deleteResult.success) {deletedProfiles++;}
-      }
+    const t0 = Date.now();
+    const deletedGroups = storageAdapter.db.getAllDataGroupCount();
+    const deletedProfiles = storageAdapter.db.getAllProfileCount();
+    let success = false;
+    try {
+      success = storageAdapter.db.clearAllData();
+    } catch (clearError) {
+      console.error('❌ clearAllData error:', clearError);
+      return { success: false, error: clearError.message || String(clearError) };
     }
-    if (storageAdapter.db) {const resetSuccess = storageAdapter.db.resetAllSequences();}
-    return { 
-      success: true, 
-      message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups`,
+    return {
+      success,
+      message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups trong ${Date.now() - t0}ms`,
       deletedProfiles,
       deletedGroups
     };

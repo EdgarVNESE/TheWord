@@ -4,7 +4,7 @@
 const Database = require('./logic/database');
 const path = require('path');
 
-const TOTAL_PROFILES = 50000;
+const TOTAL_PROFILES = 5000;
 const dbPath = path.join(__dirname, 'theword.db');
 
 console.log(`🔧 Seeding ${TOTAL_PROFILES.toLocaleString()} profiles into ${dbPath}`);

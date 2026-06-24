@@ -679,6 +679,16 @@ class TheWordDatabase {
         }
     }
 
+    getAllDataGroupCount() {
+        try { return this.db.prepare('SELECT COUNT(*) as count FROM data_groups').get().count; }
+        catch { return 0; }
+    }
+
+    getAllProfileCount() {
+        try { return this.db.prepare('SELECT COUNT(*) as count FROM profiles').get().count; }
+        catch { return 0; }
+    }
+
     resetSequence(tableName) {
         try {
             const stmt = this.db.prepare('DELETE FROM sqlite_sequence WHERE name = ?');
@@ -693,6 +703,8 @@ class TheWordDatabase {
     clearAllData() {
         try {
             const txn = this.db.transaction(() => {
+                this.db.prepare('DELETE FROM word_files_mapping').run();
+                this.db.prepare('DELETE FROM data_groups').run();
                 this.db.prepare('DELETE FROM profiles').run();
                 this.db.prepare('DELETE FROM communes').run();
                 this.db.prepare('DELETE FROM sqlite_sequence').run();
