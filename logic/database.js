@@ -67,23 +67,8 @@ class TheWordDatabase {
             CREATE INDEX IF NOT EXISTS idx_word_files_profile ON word_files_mapping(profile_id);
             CREATE INDEX IF NOT EXISTS idx_data_groups_profile_key ON data_groups(profile_id, group_key);
             CREATE INDEX IF NOT EXISTS idx_data_groups_type_key ON data_groups(group_type, group_key);
+            CREATE INDEX IF NOT EXISTS idx_data_groups_data_nor ON data_groups(data_nor);
         `);
-        // Migration: add data_nor column if not exists
-        try { this.db.exec("ALTER TABLE data_groups ADD COLUMN data_nor TEXT NOT NULL DEFAULT ''"); } catch (e) {}
-        // Migration: populate data_nor from existing data if empty
-        try {
-            const rows = this.db.prepare("SELECT id, data FROM data_groups WHERE data_nor = ''").all();
-            const updateStmt = this.db.prepare("UPDATE data_groups SET data_nor = ? WHERE id = ?");
-            const updateTxn = this.db.transaction(() => {
-                for (const row of rows) {
-                    try {
-                        const obj = JSON.parse(row.data);
-                        updateStmt.run(normalizeVietnamese(obj.Name), row.id);
-                    } catch (e) { updateStmt.run('', row.id); }
-                }
-            });
-            updateTxn();
-        } catch (e) {}
     }
 
     seedDefaultCommunes() {
