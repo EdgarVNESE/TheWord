@@ -2131,7 +2131,6 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         const communeFolder = path.join(yearFolder, commune);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
-        const templateSubFolder = path.join(profileSubFolder, templateFolder);
         
         if (!fs.existsSync(yearFolder)) {
           fs.mkdirSync(yearFolder, { recursive: true });
@@ -2142,15 +2141,12 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         if (!fs.existsSync(profileSubFolder)) {
           fs.mkdirSync(profileSubFolder, { recursive: true });
         }
-        if (!fs.existsSync(templateSubFolder)) {
-          fs.mkdirSync(templateSubFolder, { recursive: true });
-        }
         
         const dateStr = new Date().toISOString().split('T')[0];
         const fileName = `${sanitizedProfileName}_${dateStr}.twdata`;
         
-        defaultDir = templateSubFolder;
-        defaultPath = path.join(templateSubFolder, fileName);
+        defaultDir = profileSubFolder;
+        defaultPath = path.join(profileSubFolder, fileName);
       } else {
         defaultPath = `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`;
       }
