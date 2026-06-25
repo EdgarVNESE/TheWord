@@ -121,9 +121,10 @@
         return;
       }
 
-      container.innerHTML = referencing.map(r =>
-        `<span class="fromref-display-text">🔗 Đã dùng trong <strong>${escapeHtml(r.commune)}/${escapeHtml(r.profile)}</strong></span>`
-      ).join(' ');
+      container.innerHTML =
+        `<span class="fromref-display-text">🔗 Đã dùng trong ${referencing.map(r =>
+          `[${escapeHtml(r.commune)}/${escapeHtml(r.profile)}]`
+        ).join(' - ')}</span>`;
       container.style.display = '';
     } catch (error) {
       console.error('❌ enrichResultWithFromRefProfiles error:', error);
