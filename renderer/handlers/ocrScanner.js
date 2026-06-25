@@ -184,9 +184,6 @@
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        console.log('[OCR] Image loaded:', img.width, 'x', img.height);
-
-        // Strategy 1: grayscale + contrast at multiple scales
         const scales = [0.5, 1, 1.5, 2, 3];
         let code = null;
         let foundAt = '';
@@ -207,11 +204,8 @@
         }
 
         if (code) {
-          console.log('[OCR] QR found at:', foundAt);
-          console.log('[OCR] Raw QR data:', code.data);
           try {
             const data = parseQRData(code.data);
-            console.log('[OCR] Parsed result:', data);
             resolve({ success: true, data, raw: code.data });
           } catch (e) {
             reject(new Error('Không thể đọc dữ liệu QR: ' + e.message));

@@ -128,6 +128,9 @@
           return;
         }
         
+        if (window.profileManager?.ensureProfileDataLoaded) {
+          await window.profileManager.ensureProfileDataLoaded(selectedProfileId.commune, selectedProfileId.profile);
+        }
         const profileData = window.profileManager?.getProfileData?.(selectedProfileId.commune, selectedProfileId.profile);
         if (!profileData || !profileData[this.currentGroupKey]) {
           console.error('[ReuseDataEditor] Group data not found in profile');
@@ -140,6 +143,9 @@
           const sourceCommune = rawGroupData.fromProfile.commune;
           const sourceProfile = rawGroupData.fromProfile.profile;
           const sourceGroupKey = rawGroupData.sourceGroup;
+          if (window.profileManager?.ensureProfileDataLoaded) {
+            await window.profileManager.ensureProfileDataLoaded(sourceCommune, sourceProfile);
+          }
           const sourceProfileData = window.profileManager?.getProfileData?.(sourceCommune, sourceProfile);
           if (!sourceProfileData || !sourceProfileData[sourceGroupKey]) {
             console.error('[ReuseDataEditor] Source data not found!');
@@ -493,6 +499,9 @@
           targetGroupKey = this.currentGroupKey;
         }
         
+        if (window.profileManager?.ensureProfileDataLoaded) {
+          await window.profileManager.ensureProfileDataLoaded(targetCommune, targetProfile);
+        }
         const profileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile);
         if (!profileData) {
           showError('Không tìm thấy dữ liệu hồ sơ');

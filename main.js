@@ -331,7 +331,6 @@ function syncPackagedUserDataFiles() {
   const preserveOnUpgrade = ['address.json'];
 
   if (isUpgrade) {
-    console.log(`🔄 Upgrading user-data from v${storedVersion} to v${currentVersion}`);
     for (const fileName of overwriteOnUpgrade) {
       copyPackagedConfigToUserData(fileName, { overwrite: true });
     }
@@ -1761,9 +1760,7 @@ ipcMain.handle("get-all-profiles", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const t0 = Date.now();
-    // Optimized: loads profile names only, without loading all data_groups (O(1) instead of O(n*m))
     const profiles = await storageAdapter.getAllProfilesStructured();
-    console.log(`[PERF DB get-all-profiles] time=${Date.now()-t0}ms communes=${Object.keys(profiles).length}`);
     return { success: true, data: profiles };
   } catch (error) {
     console.error('❌ Error in get-all-profiles:', error);
@@ -2352,7 +2349,6 @@ ipcMain.handle("search-profiles", async (event, query, options) => {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const t0 = Date.now();
     const results = searchAPI.searchProfiles(query, options);
-    console.log(`[PERF DB search-profiles] query="${query}" rows=${results.length} time=${Date.now()-t0}ms`);
     return { success: true, data: results };
   } catch (error) {
     console.error('❌ Error in search-profiles:', error);
@@ -2365,7 +2361,6 @@ ipcMain.handle("search-people", async (event, query, options) => {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
     const t0 = Date.now();
     const results = searchAPI.searchPeople(query, options);
-    console.log(`[PERF DB search-people] query="${query}" rows=${results.length} time=${Date.now()-t0}ms`);
     return { success: true, data: results };
   } catch (error) {
     console.error('❌ Error in search-people:', error);

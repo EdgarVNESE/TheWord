@@ -91,7 +91,6 @@
     });
     if (needsUpdate) {window.fileStorage?.session?.setItemSync(PROFILE_METADATA_KEY, metadataCache);}
     const elapsed = Date.now() - t0;
-    if (elapsed > 10) { console.log(`[PERF getProfileMetadata] time=${elapsed}ms profiles=${Object.keys(profiles).length}`); }
     return metadataCache;
   }
 
@@ -458,12 +457,24 @@
         } catch (error) {
           console.error('❌ Error syncing data to SQLite:', error);
         }
-        if (Date.now() - t0 > 50) { console.log(`[PERF saveToProfile] DB write=${Date.now()-t0}ms groups=${Object.keys(data).length}`); }
       }
     });
 
     processSaveQueue();
     return true;
+  }
+
+  // Inject or update a single data group in the profile cache without saving to DB.
+  // This keeps the session cache in sync when data is filled from suggestions before save.
+  function injectGroupData(commune, profileName, groupKey, groupData) {
+    const profiles = getAllProfiles();
+    if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) return;
+    if (!profiles[commune][profileName] || profiles[commune][profileName] === null) {
+      profiles[commune][profileName] = {};
+    }
+    profiles[commune][profileName][groupKey] = groupData;
+    profilesCache = profiles;
+    window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
   }
 
   async function trackWordFileUsage(commune, profileName, wordFileName, groupMappings = null) {
@@ -536,7 +547,7 @@
     window.profileManager = {getAllProfiles, getAllCommunes, getCommuneProfiles, getProfileMetadata, getSelectedProfileId,
       selectProfile, getSelectedProfile, createProfile, deleteProfile, renameProfile, moveProfile, getProfileData, ensureProfileDataLoaded,
       saveToProfile, profileExists, autoSelectLastUsedProfile, trackWordFileUsage, deleteDataGroup, updateLastUsed,
-      invalidateCache, ensureCache,
+      invalidateCache, ensureCache, injectGroupData,
       _cache: {
         get profiles() { return profilesCache; },
         get metadata() { return metadataCache; },

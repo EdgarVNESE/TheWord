@@ -651,6 +651,9 @@
     }
 
     if (onlySpecialChanged || comparisonResult === 'IDENTICAL' || comparisonResult === 'ONLY_ADDITIONS') {
+      if (window.profileManager?.ensureProfileDataLoaded) {
+        await window.profileManager.ensureProfileDataLoaded(commune, profile);
+      }
       const targetProfileData = window.profileManager?.getProfileData?.(commune, profile);
       if (targetProfileData && targetProfileData[sourceGroupKey]) {
         const oldSessionData = JSON.parse(JSON.stringify(targetProfileData[sourceGroupKey]));
@@ -974,11 +977,15 @@
         const sourceProfile = groupData.fromProfile;
         const sourceGroup = groupData.sourceGroup;
         let sourceData = null;
-        if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
+        if (currentProfileId && sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
         } else {
+          window.profileManager?.ensureProfileDataLoaded?.(sourceProfile.commune, sourceProfile.profile);
           const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
+          if (!sourceData) {
+            console.warn(`[getAvailableMenGroups] Cannot resolve reference: ${sourceProfile.commune}/${sourceProfile.profile} -> ${sourceGroup}`);
+          }
         }
         if (sourceData) {displayData = sourceData;}
       }
@@ -1040,7 +1047,7 @@
     return sortReuseGroups(available);
   }
 
-  function getMenGroupData(fileName, menKey) {
+  async function getMenGroupData(fileName, menKey) {
     const allData = getAllSessionData();
     if (allData && allData[menKey]) {
       const data = allData[menKey];
@@ -1052,6 +1059,9 @@
         if (sourceProfile.commune === currentProfileId.commune && sourceProfile.profile === currentProfileId.profile) {
           sourceData = allData[sourceGroup];
         } else {
+          if (window.profileManager?.ensureProfileDataLoaded) {
+            await window.profileManager.ensureProfileDataLoaded(sourceProfile.commune, sourceProfile.profile);
+          }
           const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
         }

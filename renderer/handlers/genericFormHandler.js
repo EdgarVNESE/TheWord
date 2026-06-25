@@ -1299,7 +1299,7 @@ function setupReuseDataListeners() {
   });
 
   activeSection.querySelectorAll('.reuse-option').forEach(option => {
-    bindClick(option, (e) => {
+    bindClick(option, async (e) => {
       e.stopPropagation();
       const value = option.getAttribute('data-value');
       const menu = option.closest('.reuse-dropdown-menu');
@@ -1417,7 +1417,7 @@ function setupReuseDataListeners() {
         actualFileName = rawData.fromProfile;
         actualSourceGroupKey = rawData.sourceGroup;
       }
-      const sourceData = window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
+      const sourceData = await window.sessionStorageManager.getMenGroupData(fileName, sourceGroupKey);
       if (!sourceData) return;
       window.stateManager.addReusedGroup(targetSubgroup);
       window.stateManager.setReusedGroupSource(targetSubgroup, {
@@ -1437,7 +1437,7 @@ function setupReuseDataListeners() {
       e.preventDefault();
       const fileName = btn.getAttribute('data-file-name');
       const groupKey = btn.getAttribute('data-group-key');
-      const groupData = window.sessionStorageManager?.getMenGroupData?.(fileName, groupKey);
+      const groupData = await window.sessionStorageManager?.getMenGroupData?.(fileName, groupKey);
       let displayName = groupKey;
       if (groupData) {
         if (groupData.Name) displayName = `${groupData.Name} (${groupKey})`;

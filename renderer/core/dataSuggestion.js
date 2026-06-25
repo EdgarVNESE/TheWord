@@ -396,6 +396,7 @@
     if (bcnBncnCache.has(cacheKey)) {return bcnBncnCache.get(cacheKey);}
     const result = { bcn: null, bncn: null };
     try {
+      await window.profileManager?.ensureProfileDataLoaded?.(commune, profileName);
       const allProfiles = window.profileManager?.getAllProfiles() || {};
       const profileData = allProfiles[commune]?.[profileName];
       if (!profileData) {
@@ -431,7 +432,8 @@
               const refCommune = actualData.fromProfile.commune;
               const refProfile = actualData.fromProfile.profile;
               const refGroup = actualData.sourceGroup;
-              const refProfileData = allProfiles[refCommune]?.[refProfile];
+              await window.profileManager?.ensureProfileDataLoaded?.(refCommune, refProfile);
+              const refProfileData = window.profileManager?.getProfileData?.(refCommune, refProfile);
               if (refProfileData && refProfileData[refGroup]) {actualData = refProfileData[refGroup];}
             }
             if (actualData && actualData.Name) {
@@ -538,20 +540,45 @@
     return labels[field] || field;
   }
   
-  function selectSuggestion(inputElement, result) {
-    const data = result.data;
+  async function selectSuggestion(inputElement, result) {
+    const rawData = result.data;
+    const data = { ...rawData };
+    delete data.fromProfile;
+    delete data.sourceGroup;
+
+    const sourceProfileKey = `${result.commune}/${result.profile}`;
+    const currentSelectedId = window.profileManager?.getSelectedProfileId?.();
+    const isDifferentProfile = !currentSelectedId || currentSelectedId.commune !== result.commune || currentSelectedId.profile !== result.profile;
+    if (isDifferentProfile && window.profileManager?.ensureProfileDataLoaded) {
+      window.profileManager.ensureProfileDataLoaded(result.commune, result.profile).catch(() => {});
+    }
+
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
+
+    // Derive the target group key from the placeholder.
+    // e.g. "Ho_gioi1" -> "Ho_gioi", then suffix -> "Ho_gioi1" etc.
+    let targetGroupKey = currentSubgroupId;
+    if (!targetGroupKey && currentPh) {
+      targetGroupKey = currentPh;
+    }
+
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
-        sourceFileName: `${result.commune}/${result.profile}`,
+        sourceFileName: sourceProfileKey,
         sourceGroupKey: result.groupKey,
         sourceData: data
       });
     }
+
+    // Inject data into current profile cache so reuse-dropdown can read it immediately.
+    if (currentSelectedId && targetGroupKey) {
+      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, data);
+    }
+
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
