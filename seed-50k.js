@@ -7,9 +7,6 @@ const path = require('path');
 const TOTAL_PROFILES = 100000;
 const dbPath = path.join(__dirname, 'theword.db');
 
-console.log(`🔧 Seeding ${TOTAL_PROFILES.toLocaleString()} profiles into ${dbPath}`);
-console.time('⏱️ Total seed time');
-
 const db = new Database(dbPath);
 db.createTables();
 
@@ -241,6 +238,4 @@ db.transaction(() => {
   }
 })();
 
-console.log(`\n\n✅ Done! Created ${created.toLocaleString()} profiles`);
-console.timeEnd('⏱️ Total seed time');
 db.close();

@@ -1804,9 +1804,7 @@ ipcMain.handle("search-data-similar", async (event, { field, value, groupType, e
 ipcMain.handle("find-profiles-by-fromref", async (event, { sourceCommune, sourceProfile, sourceGroup }) => {
   try {
     if (!storageAdapter) { initializeStorage(); }
-    console.log('🔍 [IPC] find-profiles-by-fromref:', { sourceCommune, sourceProfile, sourceGroup });
     const results = storageAdapter.findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup);
-    console.log('📦 [IPC] results:', results.length, results.map(r => `${r.commune}/${r.profile}`));
     return { success: true, data: results };
   } catch (error) {
     console.error('Error in find-profiles-by-fromref:', error);

@@ -901,10 +901,8 @@ class TheWordDatabase {
     }
 
     findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup) {
-        console.log('🔍 [DB] findProfilesByFromRef called:', { sourceCommune, sourceProfile, sourceGroup });
         const results = [];
         if (!sourceCommune || !sourceProfile) {
-            console.log('⚠️ [DB] Missing sourceCommune or sourceProfile, returning empty');
             return results;
         }
         try {
@@ -919,7 +917,6 @@ class TheWordDatabase {
                   AND json_extract(dg.data, '$.sourceGroup') = ?
                 LIMIT 50
             `).all(sourceCommune, sourceProfile, sourceGroup || '');
-            console.log('📦 [DB] Found rows:', rows.length, rows.map(r => `${r.commune_name}/${r.profile_name} [${r.group_key}]`));
             for (const row of rows) {
                 try {
                     const data = JSON.parse(row.data);
@@ -934,7 +931,6 @@ class TheWordDatabase {
         } catch (error) {
             console.error('❌ [DB] Error in findProfilesByFromRef:', error.message);
         }
-        console.log('✅ [DB] findProfilesByFromRef returning:', results.length, 'results');
         return results;
     }
 
@@ -952,7 +948,6 @@ class TheWordDatabase {
                   AND json_extract(dg.data, '$.fromProfile.profile') = ?
                 LIMIT 100
             `).all(targetCommune, targetProfile);
-            console.log('🔍 [DB] findProfilesReferencingResult rows:', rows.length, 'target:', targetCommune, targetProfile);
             for (const row of rows) {
                 try {
                     const data = JSON.parse(row.data);
