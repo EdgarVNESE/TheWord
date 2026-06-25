@@ -64,6 +64,7 @@
       "!format-all-configs.js",
       "!format-config.js",
       "!build-installer.js",
+      "!seend-50k.js",
       "!.gitignore",
       "!license/**/*",
       "!generate-test-profiles.js",

@@ -6898,6 +6898,11 @@ body.dark-mode .data-suggestion-used-profiles {
   color: #6a1b9a;
 }
 
+.fromref-name {
+  font-weight: 700;
+  color: #4a148c;
+}
+
 .fromref-section-label {
   font-size: 12px;
   font-weight: 600;
@@ -6946,6 +6951,10 @@ body.dark-mode .data-suggestion-fromref-profiles {
 
 body.dark-mode .fromref-display-text {
   color: #ce93d8;
+}
+
+body.dark-mode .fromref-name {
+  color: #e1bee7;
 }
 
 body.dark-mode .fromref-section-label {

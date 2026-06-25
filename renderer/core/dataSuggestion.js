@@ -123,7 +123,7 @@
 
       container.innerHTML =
         `<span class="fromref-display-text">🔗 Đã dùng trong ${referencing.map(r =>
-          `[${escapeHtml(r.commune)}/${escapeHtml(r.profile)}]`
+          `<strong class="fromref-name">${escapeHtml(r.commune)}/${escapeHtml(r.profile)}</strong>`
         ).join(' - ')}</span>`;
       container.style.display = '';
     } catch (error) {
@@ -701,7 +701,9 @@
     }
 
     // Inject data into current profile cache so reuse-dropdown can read it immediately.
-    if (currentSelectedId && targetGroupKey) {
+    // Only inject when filling from the SAME profile (cross-profile refs go through reusedGroups).
+    const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
+    if (isSameProfile && currentSelectedId && targetGroupKey) {
       window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, data);
     }
 
