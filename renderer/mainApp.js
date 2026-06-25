@@ -29,7 +29,7 @@ class MainApp {
     }
   }
 
-  showProfileSelectionModal() {
+  async showProfileSelectionModal() {
     const autoSelectProfileStr = localStorage.getItem('autoSelectProfile');
     if (autoSelectProfileStr) {
       try {
@@ -37,9 +37,10 @@ class MainApp {
         const now = Date.now();
         if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
           localStorage.removeItem('autoSelectProfile');
-          
+
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
             window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
+            await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
             if (window.updateProfileIndicator) {
               window.updateProfileIndicator();
             }
@@ -85,12 +86,16 @@ class MainApp {
       setTimeout(() => modal.remove(), 300);
     };
 
-    modal.querySelector('.profile-selection-btn-latest').onclick = () => {
+    modal.querySelector('.profile-selection-btn-latest').onclick = async () => {
       close();
       if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
-        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-        if (autoSelectedId && window.updateProfileIndicator) {
-          window.updateProfileIndicator();
+        const result = await window.profileManager.autoSelectLastUsedProfile();
+        if (result.commune && result.profile) {
+          window.profileManager.selectProfile(result.commune, result.profile);
+          await window.profileManager.ensureProfileDataLoaded(result.commune, result.profile);
+          if (window.profileManagerUI?.syncUiAfterProfileSelected) {
+            window.profileManagerUI.syncUiAfterProfileSelected();
+          }
         }
       }
     };
@@ -104,12 +109,16 @@ class MainApp {
       }
     };
 
-    modal.querySelector('.profile-selection-overlay').onclick = () => {
+    modal.querySelector('.profile-selection-overlay').onclick = async () => {
       close();
       if (window.profileManager && window.profileManager.autoSelectLastUsedProfile) {
-        const autoSelectedId = window.profileManager.autoSelectLastUsedProfile();
-        if (autoSelectedId && window.updateProfileIndicator) {
-          window.updateProfileIndicator();
+        const result = await window.profileManager.autoSelectLastUsedProfile();
+        if (result.commune && result.profile) {
+          window.profileManager.selectProfile(result.commune, result.profile);
+          await window.profileManager.ensureProfileDataLoaded(result.commune, result.profile);
+          if (window.profileManagerUI?.syncUiAfterProfileSelected) {
+            window.profileManagerUI.syncUiAfterProfileSelected();
+          }
         }
       }
     };
@@ -445,7 +454,12 @@ class MainApp {
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
       const folderConfig = await this.loadConfig(folderPath);
       this.currentConfig = folderConfig;
-      
+
+      const profileId = window.profileManager?.getSelectedProfileId?.();
+      if (profileId?.commune && profileId?.profile) {
+        await window.profileManager?.ensureProfileDataLoaded?.(profileId.commune, profileId.profile);
+      }
+
       if (folderConfig && folderConfig.templates) {
         const matchedTemplate = this.findMatchingTemplate(placeholders, folderConfig.templates, fileName);
         if (matchedTemplate) {
@@ -797,11 +811,15 @@ class MainApp {
         return;
       }
 
+      const exportYear = await window.previewHandler?._askExportYear?.();
+      if (!exportYear) { return; }
+
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
         selectedFile: this.selectedFile,
-        autoSave: true
+        autoSave: true,
+        exportYear
       });
 
       if (result.success) {

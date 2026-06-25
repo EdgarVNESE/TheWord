@@ -13,8 +13,7 @@ class StorageAdapter {
     async read() {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
-            const data = this.db.exportToJSON();
-            return { success: true, data: data };
+            return { success: true, data: { theword_profiles: {}, theword_profiles_metadata: {} } };
         } catch (error) {
             console.error('❌ Error reading storage:', error);
             return { success: false, error: error.message, data: {} };
@@ -28,13 +27,16 @@ class StorageAdapter {
             const metadata = data.theword_profiles_metadata || {};
             const txn = this.db.transaction(() => {
                 for (const [communeName, communeProfiles] of Object.entries(profiles)) {
+                    if (!communeProfiles) continue;
                     for (const [profileName, profileData] of Object.entries(communeProfiles)) {
                         let profile = this.db.getProfile(communeName, profileName);
                         const profileMetadata = metadata[communeName]?.[profileName] || {};
                         const createdAt = profileMetadata.createdAt || Date.now();
                         const lastUsed = profileMetadata.lastUsed || 0;
                         if (!profile) {this.db.createProfile(communeName, profileName, createdAt, lastUsed);}
-                        for (const [groupKey, groupData] of Object.entries(profileData)) {
+                        if (!profileData) continue;
+                        const nonEmptyGroups = Object.entries(profileData).filter(([, v]) => v && Object.keys(v).length > 0);
+                        for (const [groupKey, groupData] of nonEmptyGroups) {
                             const groupType = this.extractGroupType(groupKey);
                             this.db.saveDataGroup(communeName, profileName, groupKey, groupType, groupData, false);
                         }
@@ -203,19 +205,21 @@ class StorageAdapter {
     async getAllProfilesStructured() {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
-            const communes = this.db.getAllCommunes();
-            const result = {};
-            for (const commune of communes) {
-                const profiles = this.db.getProfilesByCommune(commune.name);
-                result[commune.name] = {};
-                for (const profile of profiles) {
-                    const dataGroups = this.db.getAllDataGroups(commune.name, profile.name);
-                    const profileData = {};
-                    dataGroups.forEach(group => {profileData[group.group_key] = group.data;});
-                    result[commune.name][profile.name] = profileData;
-                }
+            const rows = this.db.db.prepare(`
+                SELECT
+                    c.name as commune_name,
+                    p.id as profile_id,
+                    p.name as profile_name
+                FROM profiles p
+                JOIN communes c ON p.commune_id = c.id
+                ORDER BY c.name, p.last_used DESC
+            `).all();
+            const communeMap = {};
+            for (const row of rows) {
+                if (!communeMap[row.commune_name]) { communeMap[row.commune_name] = {}; }
+                communeMap[row.commune_name][row.profile_name] = null;
             }
-            return result;
+            return communeMap;
         } catch (error) {
             console.error('❌ Error getting all profiles structured:', error);
             throw error;
@@ -262,13 +266,21 @@ class StorageAdapter {
     async getCommuneProfiles(communeName) {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
-            const profiles = this.db.getProfilesByCommune(communeName);
+            const rows = this.db.db.prepare(`
+                SELECT
+                    p.id as profile_id,
+                    p.name as profile_name,
+                    p.created_at,
+                    p.last_used
+                FROM profiles p
+                JOIN communes c ON p.commune_id = c.id
+                WHERE c.name = ?
+                ORDER BY p.last_used DESC
+            `).all(communeName);
+
             const result = {};
-            for (const profile of profiles) {
-                const dataGroups = this.db.getAllDataGroups(communeName, profile.name);
-                const profileData = {};
-                dataGroups.forEach(group => { profileData[group.group_key] = group.data;});
-                result[profile.name] = profileData;
+            for (const row of rows) {
+                result[row.profile_name] = null;
             }
             return result;
         } catch (error) {
@@ -280,19 +292,32 @@ class StorageAdapter {
     async getAllProfileMetadata() {
         try {
             if (!this.db) {throw new Error('Database not initialized');}
-            const communes = this.db.getAllCommunes();
+            const rows = this.db.db.prepare(`
+                SELECT
+                    c.name as commune_name,
+                    p.name as profile_name,
+                    p.id as profile_id,
+                    p.created_at,
+                    p.last_used,
+                    wf.word_file_count
+                FROM profiles p
+                JOIN communes c ON p.commune_id = c.id
+                LEFT JOIN (
+                    SELECT profile_id, COUNT(DISTINCT word_file) as word_file_count
+                    FROM word_files_mapping
+                    GROUP BY profile_id
+                ) wf ON wf.profile_id = p.id
+                ORDER BY c.name, p.last_used DESC
+            `).all();
+
             const metadata = {};
-            for (const commune of communes) {
-                const profiles = this.db.getProfilesByCommune(commune.name);
-                metadata[commune.name] = {};
-                for (const profile of profiles) {
-                    const wordFiles = this.db.getWordFileMappings(commune.name, profile.name);
-                    metadata[commune.name][profile.name] = {
-                        createdAt: profile.created_at,
-                        lastUsed: profile.last_used,
-                        wordFiles: wordFiles
-                    };
-                }
+            for (const row of rows) {
+                if (!metadata[row.commune_name]) { metadata[row.commune_name] = {}; }
+                metadata[row.commune_name][row.profile_name] = {
+                    createdAt: row.created_at,
+                    lastUsed: row.last_used,
+                    wordFiles: {}
+                };
             }
             return metadata;
         } catch (error) {
@@ -379,6 +404,36 @@ class StorageAdapter {
         } catch (error) {
             console.error('❌ Error optimizing word file mapping IDs:', error);
             return { success: false, error: error.message };
+        }
+    }
+
+    searchDataByField(field, value, groupType, excludeProfileId, matchType, limit) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            return this.db.searchDataByField(field, value, groupType, excludeProfileId, matchType, limit);
+        } catch (error) {
+            console.error('❌ Error in searchDataByField:', error);
+            return [];
+        }
+    }
+
+    findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            return this.db.findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup);
+        } catch (error) {
+            console.error('❌ Error in findProfilesByFromRef:', error);
+            return [];
+        }
+    }
+
+    findProfilesReferencingResult(targetCommune, targetProfile) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            return this.db.findProfilesReferencingResult(targetCommune, targetProfile);
+        } catch (error) {
+            console.error('❌ Error in findProfilesReferencingResult:', error);
+            return [];
         }
     }
 }

@@ -6880,6 +6880,98 @@ body.dark-mode .data-suggestion-used-profiles {
   color: #bbdefb;
 }
 
+/* FromRef profiles section in suggestion item */
+.data-suggestion-fromref-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  background: #f3e5f5;
+  border-radius: 6px;
+  border-left: 3px solid #9c27b0;
+}
+
+.fromref-display-text {
+  font-size: 12px;
+  color: #6a1b9a;
+}
+
+.fromref-name {
+  font-weight: 700;
+  color: #4a148c;
+}
+
+.fromref-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6a1b9a;
+  white-space: nowrap;
+}
+
+.fromref-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  background: #e1bee7;
+  color: #6a1b9a;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid #ce93d8;
+}
+
+.fromref-profile-chip:hover {
+  background: #ce93d8;
+  color: #4a148c;
+}
+
+/* Profile pick modal section labels */
+.profile-pick-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-top: 10px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+body.dark-mode .profile-pick-section-label {
+  color: #aaa;
+  border-bottom-color: #444;
+}
+
+body.dark-mode .data-suggestion-fromref-profiles {
+  background: #2a1a3a;
+  border-left-color: #ab47bc;
+}
+
+body.dark-mode .fromref-display-text {
+  color: #ce93d8;
+}
+
+body.dark-mode .fromref-name {
+  color: #e1bee7;
+}
+
+body.dark-mode .fromref-section-label {
+  color: #ce93d8;
+}
+
+body.dark-mode .fromref-profile-chip {
+  background: #4a2a5a;
+  color: #ce93d8;
+  border-color: #7b1fa2;
+}
+
+body.dark-mode .fromref-profile-chip:hover {
+  background: #6a3a7a;
+  color: #e1bee7;
+}
+
 body.dark-mode .data-suggestion-modal-footer {
   border-top-color: #3d4458;
 }

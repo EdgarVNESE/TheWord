@@ -22,25 +22,11 @@
       } catch (error) {}
     }
 
-    window.addEventListener('beforeunload', async () => {
-      try {
-        await window.sessionFileStorage.save();
-      } catch (error) {}
-    });
-
     window.saveStorage = async () => {
       try {
         await window.sessionFileStorage.save();
       } catch (error) {}
     };
-
-    if (window.ipcRenderer) {
-      window.ipcRenderer.on('app-before-quit', async () => {
-        try {
-          await window.sessionFileStorage.save();
-        } catch (error) {}
-      });
-    }
 
     window.fileStorage = {session: window.sessionFileStorage};
     window.dispatchEvent(new CustomEvent('storage-ready'));

@@ -100,6 +100,132 @@ class PreviewHandler {
     await this.executeExport(exportData);
   }
 
+  async _askExportYear(action = 'export') {
+    const LS_KEY = 'exportYear';
+    const LS_SKIP_KEY = 'skipYearPrompt';
+    const currentYear = new Date().getFullYear();
+
+    if (sessionStorage.getItem(LS_SKIP_KEY) === 'true') {
+      const saved = parseInt(localStorage.getItem(LS_KEY), 10);
+      if (!isNaN(saved) && saved >= 2000 && saved <= 2099) { return saved; }
+    }
+
+    let folderYears = [];
+    try {
+      const result = await window.ipcRenderer.invoke('scan-year-folders');
+      if (result.success) {folderYears = result.years;}
+    } catch (e) {}
+
+    const years = [...new Set([...folderYears, currentYear])].sort((a, b) => b - a);
+    const savedDefault = localStorage.getItem(LS_KEY);
+    let selectedYear = savedDefault || String(currentYear);
+
+    const isExport = action === 'export';
+    const okLabel = isExport ? 'Xuất Word' : 'Lưu';
+    const okBg = isExport ? '#2563eb' : '#16a34a';
+
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <div id="yearPromptOverlay" style="
+        position:fixed;top:0;left:0;right:0;bottom:0;
+        background:rgba(0,0,0,0.5);z-index:10000;
+        display:flex;align-items:center;justify-content:center;
+      ">
+        <div style="
+          background:#fff;padding:28px 32px;border-radius:12px;
+          box-shadow:0 8px 30px rgba(0,0,0,0.2);min-width:360px;max-width:460px;
+          font-family:'Segoe UI',system-ui,sans-serif;
+        ">
+          <h3 style="margin:0 0 4px;font-size:18px;color:#1a1a1a;">📅 Chọn năm lưu hồ sơ</h3>
+          <p style="margin:0 0 18px;font-size:13px;color:#666;">
+            Đường dẫn: <code style="font-size:11px;word-break:break-all;">D:\\Ho So Dia Chinh\\<strong>[Năm]</strong>\\...</code>
+          </p>
+          <div id="yearButtonsContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
+            <span style="font-size:13px;color:#555;white-space:nowrap;">Năm khác:</span>
+            <input id="exportYearInput" type="number" placeholder="${currentYear}" min="2000" max="2099" style="
+              flex:1;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px;
+              font-size:15px;outline:none;
+            ">
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;margin-bottom:18px;cursor:pointer;font-size:13px;color:#444;">
+            <input id="skipPromptCheck" type="checkbox" style="width:15px;height:15px;accent-color:#2563eb;">
+            Không hỏi lại, dùng năm này
+          </label>
+          <div style="display:flex;gap:10px;">
+            <button id="yearPromptCancel" style="
+              flex:1;padding:10px;border:1px solid #d0d5dd;background:#fff;border-radius:6px;
+              cursor:pointer;font-size:14px;color:#555;
+            ">Hủy</button>
+            <button id="yearPromptOk" style="
+              flex:1;padding:10px;border:none;background:${okBg};color:#fff;border-radius:6px;
+              cursor:pointer;font-size:14px;font-weight:600;
+            ">${okLabel}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(root);
+
+    const buttonsContainer = document.getElementById('yearButtonsContainer');
+    const yearInput = document.getElementById('exportYearInput');
+    const btnOk = document.getElementById('yearPromptOk');
+    const btnCancel = document.getElementById('yearPromptCancel');
+    const skipCheck = document.getElementById('skipPromptCheck');
+
+    const renderButtons = () => {
+      buttonsContainer.innerHTML = '';
+      years.forEach(year => {
+        const btn = document.createElement('button');
+        const isActive = String(year) === selectedYear;
+        btn.textContent = year;
+        btn.style.cssText = isActive
+          ? 'padding:8px 16px;border:none;border-radius:6px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer;'
+          : 'padding:8px 16px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#333;font-size:14px;cursor:pointer;';
+        btn.addEventListener('click', () => {
+          selectedYear = String(year);
+          yearInput.value = year;
+          renderButtons();
+        });
+        buttonsContainer.appendChild(btn);
+      });
+    };
+    renderButtons();
+    if (savedDefault) {yearInput.value = savedDefault;}
+
+    return new Promise((resolve) => {
+      const cleanup = () => root.remove();
+      const saveAndResolve = (val) => {
+        if (val) {
+          localStorage.setItem(LS_KEY, String(val));
+          sessionStorage.setItem(LS_SKIP_KEY, skipCheck.checked ? 'true' : 'false');
+        }
+        cleanup();
+        resolve(val);
+      };
+
+      btnOk.addEventListener('click', () => {
+        let val = parseInt(yearInput.value, 10);
+        if (isNaN(val) || val < 2000 || val > 2099) {val = parseInt(selectedYear, 10);}
+        saveAndResolve(val);
+      });
+      btnCancel.addEventListener('click', () => saveAndResolve(null));
+      yearInput.addEventListener('input', () => {
+        const v = parseInt(yearInput.value, 10);
+        if (!isNaN(v) && v >= 2000 && v <= 2099) {
+          selectedYear = String(v);
+          renderButtons();
+        }
+      });
+      yearInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {btnOk.click();}
+        if (e.key === 'Escape') {btnCancel.click();}
+      });
+      yearInput.focus();
+    });
+  }
+
   _subgroupHasExportedFormData(subgroupId, formData, phMapping) {
     if (!subgroupId || !formData || !phMapping) return false;
     for (const [key, def] of Object.entries(phMapping)) {
@@ -119,11 +245,20 @@ class PreviewHandler {
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
       
       const profileId = window.profileManager?.getSelectedProfileId?.();
+      
+      const exportYear = await this._askExportYear('export');
+      
+      if (!exportYear) {
+        if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
+        return;
+      }
+      
       const exportParams = {
         folderPath: exportData.folderPath,
         fileName: exportData.fileName,
         formData: exportData.formData,
-        options: exportData.options
+        options: exportData.options,
+        exportYear
       };
       
       if (profileId && profileId.commune && profileId.profile) {

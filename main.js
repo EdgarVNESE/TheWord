@@ -331,7 +331,6 @@ function syncPackagedUserDataFiles() {
   const preserveOnUpgrade = ['address.json'];
 
   if (isUpgrade) {
-    console.log(`🔄 Upgrading user-data from v${storedVersion} to v${currentVersion}`);
     for (const fileName of overwriteOnUpgrade) {
       copyPackagedConfigToUserData(fileName, { overwrite: true });
     }
@@ -1329,7 +1328,7 @@ ipcMain.handle("get-template-placeholders", async (event, folderPath) => {
   }
 });
 
-ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName }) => {
+ipcMain.handle("export-single-document", async (event, { folderPath, fileName, formData, options, commune, profileName, exportYear }) => {
   try {
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
@@ -1343,11 +1342,16 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       const baseFolder = await getOrCreateBaseFolder();
       if (baseFolder) {
         const folderName = path.basename(folderPath);
-        const communeFolder = path.join(baseFolder, commune);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        const year = exportYear || new Date().getFullYear();
+        const yearFolder = path.join(baseFolder, String(year));
+        const communeFolder = path.join(yearFolder, commune);
         const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
         const templateSubFolder = path.join(profileSubFolder, folderName);
         
+        if (!fs.existsSync(yearFolder)) {
+          fs.mkdirSync(yearFolder, { recursive: true });
+        }
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
@@ -1621,27 +1625,19 @@ ipcMain.handle("storage-backup", async (event) => {
 ipcMain.handle("storage-clear-all", async (event) => {
   try {
     if (!storageAdapter) {initializeStorage();}
-    const communes = await storageAdapter.getAllCommunes();
-    let deletedProfiles = 0;
-    let deletedGroups = 0;
-    for (const communeName of communes) {
-      const result = await storageAdapter.getProfiles(communeName);
-      if (!result.success) {
-        console.warn(`⚠️ Failed to get profiles for commune: ${communeName}`);
-        continue;
-      }
-      const profiles = result.data || [];
-      for (const profile of profiles) {
-        const groups = storageAdapter.db.getAllDataGroups(communeName, profile.name);
-        deletedGroups += groups.length;
-        const deleteResult = await storageAdapter.deleteProfile(communeName, profile.name);
-        if (deleteResult.success) {deletedProfiles++;}
-      }
+    const t0 = Date.now();
+    const deletedGroups = storageAdapter.db.getAllDataGroupCount();
+    const deletedProfiles = storageAdapter.db.getAllProfileCount();
+    let success = false;
+    try {
+      success = storageAdapter.db.clearAllData();
+    } catch (clearError) {
+      console.error('❌ clearAllData error:', clearError);
+      return { success: false, error: clearError.message || String(clearError) };
     }
-    if (storageAdapter.db) {const resetSuccess = storageAdapter.db.resetAllSequences();}
-    return { 
-      success: true, 
-      message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups`,
+    return {
+      success,
+      message: `Đã xóa ${deletedProfiles} profiles và ${deletedGroups} data groups trong ${Date.now() - t0}ms`,
       deletedProfiles,
       deletedGroups
     };
@@ -1667,6 +1663,25 @@ ipcMain.handle("save-data-group", async (event, commune, profile, groupKey, data
     return { success: true };
   } catch (error) {
     console.error('❌ Error in save-data-group handler:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("save-data-groups-batch", async (event, commune, profile, groupsMap) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const profileExists = await storageAdapter.profileExists(commune, profile);
+    if (!profileExists) {
+      const createResult = await storageAdapter.createProfile(commune, profile);
+      if (!createResult.success) {
+        return { success: false, error: createResult.error };
+      }
+    }
+    const t0 = Date.now();
+    storageAdapter.db.batchSaveDataGroups(commune, profile, groupsMap);
+    return { success: true, time: Date.now() - t0 };
+  } catch (error) {
+    console.error('❌ Error in save-data-groups-batch:', error);
     return { success: false, error: error.message };
   }
 });
@@ -1744,6 +1759,7 @@ ipcMain.handle("move-profile", async (event, fromCommune, profileName, toCommune
 ipcMain.handle("get-all-profiles", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}
+    const t0 = Date.now();
     const profiles = await storageAdapter.getAllProfilesStructured();
     return { success: true, data: profiles };
   } catch (error) {
@@ -1760,6 +1776,50 @@ ipcMain.handle("get-profile-data", async (event, commune, profileName) => {
   } catch (error) {
     console.error('❌ Error in get-profile-data:', error);
     return { success: false, error: error.message, data: {} };
+  }
+});
+
+ipcMain.handle("vacuum-analyze", async () => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = storageAdapter.db.vacuumAndAnalyze();
+    return { success: result };
+  } catch (error) {
+    console.error('❌ Error in vacuum-analyze:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("search-data-similar", async (event, { field, value, groupType, excludeProfileId, matchType, limit }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    const results = storageAdapter.searchDataByField(field, value, groupType, excludeProfileId, matchType, limit);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in search-data-similar:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("find-profiles-by-fromref", async (event, { sourceCommune, sourceProfile, sourceGroup }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    const results = storageAdapter.findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in find-profiles-by-fromref:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+ipcMain.handle("find-profiles-referencing-result", async (event, { targetCommune, targetProfile }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    const results = storageAdapter.findProfilesReferencingResult(targetCommune, targetProfile);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in find-profiles-referencing-result:', error);
+    return { success: false, error: error.message, data: [] };
   }
 });
 
@@ -1852,6 +1912,17 @@ ipcMain.handle("sync-word-file-mappings", async (event, commune, profileName, wo
   } catch (error) {
     console.error('❌ Error in sync-word-file-mappings:', error);
     return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("get-word-file-mappings", async (event, commune, profileName) => {
+  try {
+    if (!storageAdapter) {initializeStorage();}
+    const result = await storageAdapter.getWordFileMappingsWithId(commune, profileName);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in get-word-file-mappings:', error);
+    return { success: false, error: error.message, data: {} };
   }
 });
 
@@ -2001,7 +2072,25 @@ ipcMain.handle("choose-base-folder", async () => {
   }
 });
 
-ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false }) => {
+ipcMain.handle("scan-year-folders", async () => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    if (!baseFolder) { return { success: true, years: [] }; }
+    const entries = fs.readdirSync(baseFolder, { withFileTypes: true });
+    const yearSet = new Set();
+    for (const entry of entries) {
+      if (!entry.isDirectory()) { continue; }
+      if (/^\d{4}$/.test(entry.name)) { yearSet.add(parseInt(entry.name, 10)); }
+    }
+    const years = [...yearSet].sort((a, b) => b - a);
+    return { success: true, years };
+  } catch (error) {
+    console.error('❌ Error in scan-year-folders:', error);
+    return { success: true, years: [] };
+  }
+});
+
+ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false, exportYear }) => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
@@ -2036,26 +2125,27 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
           return { success: false, error: 'Không tìm thấy folder chứa file Word' };
         }
         
-        const communeFolder = path.join(baseFolder, commune);
+        const year = exportYear || new Date().getFullYear();
+        const yearFolder = path.join(baseFolder, String(year));
+        const communeFolder = path.join(yearFolder, commune);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
-        const templateSubFolder = path.join(profileSubFolder, templateFolder);
         
+        if (!fs.existsSync(yearFolder)) {
+          fs.mkdirSync(yearFolder, { recursive: true });
+        }
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
         if (!fs.existsSync(profileSubFolder)) {
           fs.mkdirSync(profileSubFolder, { recursive: true });
         }
-        if (!fs.existsSync(templateSubFolder)) {
-          fs.mkdirSync(templateSubFolder, { recursive: true });
-        }
         
         const dateStr = new Date().toISOString().split('T')[0];
         const fileName = `${sanitizedProfileName}_${dateStr}.twdata`;
         
-        defaultDir = templateSubFolder;
-        defaultPath = path.join(templateSubFolder, fileName);
+        defaultDir = profileSubFolder;
+        defaultPath = path.join(profileSubFolder, fileName);
       } else {
         defaultPath = `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`;
       }
@@ -2275,6 +2365,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 ipcMain.handle("search-profiles", async (event, query, options) => {
   try {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
+    const t0 = Date.now();
     const results = searchAPI.searchProfiles(query, options);
     return { success: true, data: results };
   } catch (error) {
@@ -2286,6 +2377,7 @@ ipcMain.handle("search-profiles", async (event, query, options) => {
 ipcMain.handle("search-people", async (event, query, options) => {
   try {
     if (!searchAPI) {return { success: false, error: 'Search API not initialized' };}
+    const t0 = Date.now();
     const results = searchAPI.searchPeople(query, options);
     return { success: true, data: results };
   } catch (error) {
@@ -2393,54 +2485,6 @@ ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
     return { success: false, error: error.message, profiles: [] };
   }
 });
-const ocrService = require('./scripts/ocrService');
-ipcMain.handle("save-temp-image", async (event, base64Data, side) => {
-  try {
-    if (!base64Data || typeof base64Data !== 'string') {
-      throw new Error('Invalid base64 data');
-    }
-    
-    const allowedSides = ['front', 'back', 'mat_truoc', 'mat_sau'];
-    const sanitizedSide = String(side).toLowerCase().replace(/[^a-z_]/g, '');
-    if (!allowedSides.includes(sanitizedSide)) {
-      throw new Error(`Invalid side parameter: ${side}. Allowed values: ${allowedSides.join(', ')}`);
-    }
-    
-    const tempDir = path.join(os.tmpdir(), 'theword_ocr');
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir, { recursive: true, mode: 0o755 });
-    }
-    
-    const timestamp = Date.now();
-    const randomId = crypto.randomBytes(6).toString('hex');
-    const fileName = `cccd_${sanitizedSide}_${timestamp}_${randomId}.png`;
-    const filePath = path.join(tempDir, fileName);
-    const buffer = Buffer.from(base64Data, 'base64');
-    const maxSize = 10 * 1024 * 1024;
-    if (buffer.length > maxSize) {
-      throw new Error(`Image too large: ${buffer.length} bytes (max: ${maxSize})`);
-    }
-    
-    fs.writeFileSync(filePath, buffer, { mode: 0o644 });
-    trackTempFile(filePath);
-    
-    return filePath;
-  } catch (error) {
-    console.error('❌ Error in save-temp-image:', error);
-    throw new Error(`Failed to save temp image: ${error.message}`);
-  }
-});
-
-ipcMain.handle("run-ocr", async (event, imagePath, side) => {
-  try {
-    const imageBuffer = fs.readFileSync(imagePath);
-    const result = await ocrService.recognizeImage(imageBuffer, side);
-    return result;
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
-
 ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formData, options }) => {
   try {
     if (!folderPath || !fileName || !formData) {
@@ -2733,7 +2777,6 @@ ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
 });
 
 app.on('will-quit', async () => {
-  await ocrService.terminate();
   try {
     const tmpDir = os.tmpdir();
     const files = fs.readdirSync(tmpDir);

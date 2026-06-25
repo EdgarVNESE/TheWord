@@ -1,22 +1,8 @@
 (function() {
-  const { ipcRenderer } = require('electron');
-  async function scanImage(imageDataUrl, side = 'front') {
-    try {
-      const base64Data = imageDataUrl.replace(/^data:image\/\w+;base64,/, '');
-      const tempPath = await ipcRenderer.invoke('save-temp-image', base64Data, side);
-      const result = await ipcRenderer.invoke('run-ocr', tempPath, side);
-      await ipcRenderer.invoke('delete-temp-file', tempPath);
-      if (!result.success) { throw new Error(result.error || 'OCR failed');}
-      return result;
-    } catch (error) {
-      throw error;
-    }
-  }
 
   function openScanModal(targetSubgroup = null) {
     window.currentOCRTargetSubgroup = targetSubgroup;
-    window.currentOCRFrontImage = null;
-    window.currentOCRBackImage = null;
+    window.currentOCRImage = null;
     window.currentOCRData = null;
     const existingModal = document.getElementById('ocrScanModal');
     if (existingModal) existingModal.remove();
@@ -27,54 +13,37 @@
     modal.innerHTML = `
       <div class="modal-content ocr-modal-content">
         <div class="modal-header">
-          <h3 class="modal-title">Quét CCCD</h3>
+          <h3 class="modal-title">Quét mã QR CCCD</h3>
           <button class="modal-close" onclick="window.closeOCRModal()">&times;</button>
         </div>
         <div class="modal-body">
           <div class="ocr-upload-container" id="ocrUploadContainer">
-            <div class="ocr-upload-row">
-              <div class="ocr-upload-box" id="ocrFrontBox">
-                <div class="ocr-upload-area" id="ocrFrontUpload">
-                  <div class="ocr-upload-icon">💳</div>
-                  <h4>Mặt trước CCCD</h4>
-                  <input type="file" id="ocrFrontInput" accept="image/*" style="display: none;">
-                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrFrontInput').click()">Chọn ảnh</button>
-                </div>
-                <div class="ocr-preview-box" id="ocrFrontPreview" style="display: none;">
-                  <img id="ocrFrontImg" src="" alt="Front">
-                  <button class="btn-remove" onclick="window.removeFrontImage()">✕</button>
-                  <span class="ocr-side-label">Mặt trước</span>
-                </div>
+            <div class="ocr-upload-box" id="ocrBox" style="max-width:420px;margin:0 auto;">
+              <div class="ocr-upload-area" id="ocrUpload">
+                <div class="ocr-upload-icon">📷</div>
+                <h4>Chọn ảnh CCCD có mã QR</h4>
+                <input type="file" id="ocrInput" accept="image/*" style="display:none;">
+                <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrInput').click()">Chọn ảnh</button>
               </div>
-              
-              <div class="ocr-upload-box" id="ocrBackBox">
-                <div class="ocr-upload-area" id="ocrBackUpload">
-                  <div class="ocr-upload-icon">🔙</div>
-                  <h4>Mặt sau CCCD</h4>
-                  <input type="file" id="ocrBackInput" accept="image/*" style="display: none;">
-                  <button class="btn btn-primary btn-sm" onclick="document.getElementById('ocrBackInput').click()">
-                    Chọn ảnh
-                  </button>
-                </div>
-                <div class="ocr-preview-box" id="ocrBackPreview" style="display: none;">
-                  <img id="ocrBackImg" src="" alt="Back">
-                  <button class="btn-remove" onclick="window.removeBackImage()">✕</button>
-                  <span class="ocr-side-label">Mặt sau</span>
-                </div>
+              <div class="ocr-preview-box" id="ocrPreview" style="display:none;">
+                <img id="ocrImg" src="" alt="CCCD">
+                <button class="btn-remove" onclick="window.removeOCRImage()">✕</button>
               </div>
             </div>
-            
-            <div class="ocr-scan-actions">
-              <button class="btn btn-primary" id="ocrScanBtn" onclick="window.startOCRScan()" disabled>Bắt đầu quét</button>
+
+            <div class="ocr-scan-actions" style="margin-top:16px;">
+              <button class="btn btn-primary" id="ocrScanBtn" onclick="window.startQRScan()" disabled>
+                📷 Quét mã
+              </button>
             </div>
           </div>
 
-          <div class="ocr-progress-area" id="ocrProgressArea" style="display: none;">
+          <div class="ocr-progress-area" id="ocrProgressArea" style="display:none;">
             <div class="ocr-progress-spinner"></div>
             <p id="ocrProgressText">Đang xử lý...</p>
           </div>
-          
-          <div class="ocr-result-area" id="ocrResultArea" style="display: none;">
+
+          <div class="ocr-result-area" id="ocrResultArea" style="display:none;">
             <div class="ocr-stats" id="ocrStats"></div>
             <h4>Kết quả quét:</h4>
             <div class="ocr-result-fields" id="ocrResultFields"></div>
@@ -87,143 +56,262 @@
       </div>
     `;
     document.body.appendChild(modal);
-    setupModalListeners();
+    setupListeners();
   }
 
-  function setupModalListeners() {
-    document.getElementById('ocrFrontInput')?.addEventListener('change', (e) => handleImageSelect(e, 'front'));
-    document.getElementById('ocrBackInput')?.addEventListener('change', (e) => handleImageSelect(e, 'back'));
-    setupDragDrop('ocrFrontUpload', 'front');
-    setupDragDrop('ocrBackUpload', 'back');
-  }
-  
-  function setupDragDrop(elementId, side) {
-    const el = document.getElementById(elementId);
-    if (!el) return;
-    el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
-    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
-    el.addEventListener('drop', (e) => {
-      e.preventDefault();
-      el.classList.remove('drag-over');
-      const file = e.dataTransfer.files[0];
-      if (file?.type.startsWith('image/')) loadImage(file, side);
-    });
+  function setupListeners() {
+    const input = document.getElementById('ocrInput');
+    if (input) {
+      input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) loadImage(file);
+      });
+    }
+    const el = document.getElementById('ocrUpload');
+    if (el) {
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file?.type.startsWith('image/')) loadImage(file);
+      });
+    }
   }
 
-  function handleImageSelect(event, side) {
-    const file = event.target.files[0];
-    if (file) loadImage(file, side);
-  }
-  
-  function loadImage(file, side) {
+  function loadImage(file) {
     if (file.size > 10 * 1024 * 1024) {
       showError('File quá lớn (tối đa 10MB)');
       return;
     }
     const reader = new FileReader();
     reader.onload = (e) => {
-      if (side === 'front') {
-        window.currentOCRFrontImage = e.target.result;
-        document.getElementById('ocrFrontImg').src = e.target.result;
-        document.getElementById('ocrFrontUpload').style.display = 'none';
-        document.getElementById('ocrFrontPreview').style.display = 'block';
-      } else {
-        window.currentOCRBackImage = e.target.result;
-        document.getElementById('ocrBackImg').src = e.target.result;
-        document.getElementById('ocrBackUpload').style.display = 'none';
-        document.getElementById('ocrBackPreview').style.display = 'block';
-      }
-      updateScanButton();
+      window.currentOCRImage = e.target.result;
+      document.getElementById('ocrImg').src = e.target.result;
+      document.getElementById('ocrUpload').style.display = 'none';
+      document.getElementById('ocrPreview').style.display = 'block';
+      const btn = document.getElementById('ocrScanBtn');
+      if (btn) btn.disabled = false;
     };
     reader.readAsDataURL(file);
   }
-  
-  function updateScanButton() {
-    const btn = document.getElementById('ocrScanBtn');
-    const hasFront = !!window.currentOCRFrontImage;
-    const hasBack = !!window.currentOCRBackImage;
-    btn.disabled = !hasFront && !hasBack;
-    btn.textContent = (hasFront && hasBack) ? 'Quét cả 2 mặt' : 
-                      hasFront ? 'Quét mặt trước' : 
-                      hasBack ? 'Quét mặt sau' : 'Bắt đầu quét';
-  }
-  
-  window.removeFrontImage = function() {
-    window.currentOCRFrontImage = null;
-    document.getElementById('ocrFrontUpload').style.display = 'block';
-    document.getElementById('ocrFrontPreview').style.display = 'none';
-    document.getElementById('ocrFrontInput').value = '';
-    updateScanButton();
-  };
 
-  window.removeBackImage = function() {
-    window.currentOCRBackImage = null;
-    document.getElementById('ocrBackUpload').style.display = 'block';
-    document.getElementById('ocrBackPreview').style.display = 'none';
-    document.getElementById('ocrBackInput').value = '';
-    updateScanButton();
+  window.removeOCRImage = function() {
+    window.currentOCRImage = null;
+    document.getElementById('ocrUpload').style.display = 'block';
+    document.getElementById('ocrPreview').style.display = 'none';
+    document.getElementById('ocrInput').value = '';
+    const btn = document.getElementById('ocrScanBtn');
+    if (btn) btn.disabled = true;
   };
 
   window.resetOCRUpload = function() {
-    window.removeFrontImage();
-    window.removeBackImage();
+    window.removeOCRImage();
     document.getElementById('ocrUploadContainer').style.display = 'block';
     document.getElementById('ocrResultArea').style.display = 'none';
     document.getElementById('ocrProgressArea').style.display = 'none';
     window.currentOCRData = null;
   };
 
-  window.startOCRScan = async function() {
-    const hasFront = !!window.currentOCRFrontImage;
-    const hasBack = !!window.currentOCRBackImage;
-    if (!hasFront && !hasBack) {
-      showError('Vui lòng chọn ít nhất 1 ảnh');
-      return;
-    }
-    try {
-      document.getElementById('ocrUploadContainer').style.display = 'none';
-      document.getElementById('ocrProgressArea').style.display = 'block';
-      document.getElementById('ocrProgressText').textContent = 'Đang khởi tạo OCR...';
-      const startTime = performance.now();
-      let frontData = null, backData = null;
-
-      if (hasFront) {
-        document.getElementById('ocrProgressText').textContent = 'Đang quét mặt trước...';
-        frontData = await scanImage(window.currentOCRFrontImage, 'front');
-      }
-
-      if (hasBack) {
-        document.getElementById('ocrProgressText').textContent = 'Đang quét mặt sau...';
-        backData = await scanImage(window.currentOCRBackImage, 'back');
-      }
-
-      const merged = {
-        cccd: frontData?.cccd || backData?.cccd || '',
-        name: frontData?.name || backData?.name || '',
-        dob: frontData?.dob || backData?.dob || '',
-        gender: frontData?.gender || backData?.gender || '',
-        address: frontData?.address || backData?.address || '',
-        issueDate: frontData?.issueDate || backData?.issueDate || '',
-        issuePlace: frontData?.issuePlace || backData?.issuePlace || '',
-      };
-
-      const duration = ((performance.now() - startTime) / 1000).toFixed(1);
-      window.currentOCRData = merged;
-      document.getElementById('ocrProgressArea').style.display = 'none';
-      displayOCRResults(merged, duration);
-      showSuccess(`Quét thành công! (${duration}s)`);
-    } catch (error) {
-      document.getElementById('ocrProgressArea').style.display = 'none';
-      document.getElementById('ocrUploadContainer').style.display = 'block';
-      showError('Lỗi OCR: ' + error.message);
-    }
+  window.closeOCRModal = function() {
+    document.getElementById('ocrScanModal')?.remove();
+    window.currentOCRImage = null;
+    window.currentOCRData = null;
   };
+
+  window.openOCRScanner = openScanModal;
+
+  function getCanvasWithGrayScale(img) {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      data[i] = data[i + 1] = data[i + 2] = gray;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+  }
+
+  function enhanceContrast(ctx, w, h) {
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    let min = 255, max = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = data[i];
+      if (gray < min) min = gray;
+      if (gray > max) max = gray;
+    }
+    const range = max - min || 1;
+    const scale = 255 / range;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.round((data[i] - min) * scale);
+      data[i] = data[i + 1] = data[i + 2] = Math.max(0, Math.min(255, v));
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  function tryScan(imageData, width, height) {
+    const code = jsQR(imageData.data, width, height, { inversionAttempts: 'dontInvert' });
+    if (code) return code;
+    return jsQR(imageData.data, width, height, { inversionAttempts: 'attemptBoth' });
+  }
+
+  function scanAtScale(img, scale, tryGray, tryContrast) {
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    if (tryContrast) enhanceContrast(ctx, w, h);
+
+    const imageData = ctx.getImageData(0, 0, w, h);
+    return tryScan(imageData, w, h);
+  }
+
+  function scanQRCode(imageDataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const scales = [0.5, 1, 1.5, 2, 3];
+        let code = null;
+        let foundAt = '';
+
+        for (const scale of scales) {
+          if (code) break;
+          for (const gray of [false, true]) {
+            if (code) break;
+            for (const contrast of [false, true]) {
+              const c = scanAtScale(img, scale, gray, contrast);
+              if (c) {
+                code = c;
+                foundAt = `scale=${scale} gray=${gray} contrast=${contrast}`;
+                break;
+              }
+            }
+          }
+        }
+
+        if (code) {
+          try {
+            const data = parseQRData(code.data);
+            resolve({ success: true, data, raw: code.data });
+          } catch (e) {
+            reject(new Error('Không thể đọc dữ liệu QR: ' + e.message));
+          }
+        } else {
+          reject(new Error('Không tìm thấy mã QR trong ảnh'));
+        }
+      };
+      img.onerror = () => reject(new Error('Không thể tải ảnh'));
+      img.src = imageDataUrl;
+    });
+  }
+
+  function parseQRData(raw) {
+    const result = {
+      cccd: '', name: '', dob: '', gender: '',
+      hometown: '', address: '', issueDate: ''
+    };
+
+    if (raw.includes('|')) {
+      const parts = raw.split('|');
+      if (parts.length >= 1) result.cccd = parts[0].trim();
+      if (parts.length >= 3) result.name = parts[2].trim().toUpperCase();
+      if (parts.length >= 4) {
+        const dobRaw = parts[3].trim();
+        result.dob = (dobRaw.length === 8 && /^\d{8}$/.test(dobRaw)) ? parseVietnameseDate(dobRaw) : '';
+      }
+      if (parts.length >= 5) result.gender = parseGender(parts[4].trim());
+      if (parts.length >= 6) result.address = parts[5].trim();
+      if (parts.length >= 7) {
+        const issueRaw = parts[6].trim();
+        result.issueDate = (issueRaw.length === 8 && /^\d{8}$/.test(issueRaw)) ? parseVietnameseDate(issueRaw) : '';
+      }
+      return result;
+    }
+
+    const lines = raw.split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const colonIdx = trimmed.indexOf(':');
+      if (colonIdx === -1) continue;
+      const key = trimmed.substring(0, colonIdx).trim().toLowerCase();
+      const value = trimmed.substring(colonIdx + 1).trim();
+
+      switch (key) {
+        case 'id': case 'so': case 'number':
+          result.cccd = value.replace(/\s/g, '');
+          break;
+        case 'name': case 'ho va ten': case 'full name': case 'hoten':
+          result.name = value.trim().toUpperCase();
+          break;
+        case 'birth': case 'dob': case 'ngay sinh': case 'date of birth':
+          result.dob = parseVietnameseDate(value);
+          break;
+        case 'sex': case 'gender': case 'gioi tinh': case 'gt':
+          result.gender = parseGender(value);
+          break;
+        case 'home': case 'hometown': case 'que quan': case 'place of origin': case 'birth place':
+          result.hometown = value;
+          break;
+        case 'address': case 'resident': case 'thuong tru': case 'permanent address':
+          result.address = value;
+          break;
+        case 'issue date': case 'date of issue': case 'ngay cap': case 'doe': case 'doc':
+          result.issueDate = parseVietnameseDate(value);
+          break;
+      }
+    }
+
+    if (!result.cccd) {
+      const m = raw.match(/\b(\d{9}|\d{12})\b/);
+      if (m) result.cccd = m[1];
+    }
+
+    return result;
+  }
+
+  function parseVietnameseDate(value) {
+    const cleaned = value.replace(/\s+/g, ' ').trim();
+    const fmts = [
+      { re: /(\d{2})\/(\d{2})\/(\d{4})/, swap: false },
+      { re: /(\d{2})-(\d{2})-(\d{4})/, swap: false },
+      { re: /(\d{2})\.(\d{2})\.(\d{4})/, swap: false },
+      { re: /(\d{4})-(\d{2})-(\d{2})/, swap: true },
+      { re: /^(\d{2})(\d{2})(\d{4})$/, swap: false },
+    ];
+    for (const fmt of fmts) {
+      const m = cleaned.match(fmt.re);
+      if (m) {
+        if (fmt.swap) return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
+        return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+      }
+    }
+    return cleaned;
+  }
+
+  function parseGender(value) {
+    const v = value.toLowerCase().trim();
+    if (['nam','male','m'].includes(v)) return 'Nam';
+    if (['nu','nữ','female','f'].includes(v)) return 'Nữ';
+    return value;
+  }
 
   function displayOCRResults(data, duration) {
     const resultArea = document.getElementById('ocrResultArea');
     const resultFields = document.getElementById('ocrResultFields');
     const statsDiv = document.getElementById('ocrStats');
-    const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'];
+    const fields = ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'];
     const filledCount = fields.filter(f => data[f] && data[f].length > 0).length;
     if (statsDiv) {
       statsDiv.innerHTML = `
@@ -236,7 +324,7 @@
 
     const labels = {
       cccd: 'Số CCCD', name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính',
-      address: 'Địa chỉ', issueDate: 'Ngày cấp', issuePlace: 'Nơi cấp'
+      address: 'Địa chỉ', issueDate: 'Ngày cấp'
     };
 
     resultFields.innerHTML = fields.map(f => `
@@ -254,7 +342,7 @@
       return;
     }
     const ocrData = {};
-    ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate', 'issuePlace'].forEach(key => {
+    ['cccd', 'name', 'dob', 'gender', 'address', 'issueDate'].forEach(key => {
       const input = document.getElementById(`ocr_${key}`);
       if (input?.value.trim()) ocrData[key] = input.value.trim();
     });
@@ -270,7 +358,7 @@
       if (subgroupDiv) {
         const mapping = {
           'name': 'Name', 'gender': 'GT', 'dob': 'Date',
-          'cccd': 'CCCD', 'issuePlace': 'Noi_cap', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt_m'
+          'cccd': 'CCCD', 'issueDate': 'Ngay_cap', 'address': 'Noi_tt_m'
         };
 
         Object.keys(ocrData).forEach(key => {
@@ -325,11 +413,11 @@
         return;
       }
     }
-    
+
     const mapping = {
       'cccd': ['CCCD', 'So_CCCD'], 'name': ['Name', 'Ho_Ten'],
       'dob': ['Date', 'Ngay_Sinh'], 'gender': ['GT'],
-      'address': ['Noi_tt_m'], 'issueDate': ['Ngay_cap'], 'issuePlace': ['Noi_cap']
+      'address': ['Noi_tt_m'], 'issueDate': ['Ngay_cap']
     };
 
     Object.keys(ocrData).forEach(key => {
@@ -345,12 +433,38 @@
     });
   }
 
-  window.closeOCRModal = function() {
-    document.getElementById('ocrScanModal')?.remove();
-    window.currentOCRFrontImage = null;
-    window.currentOCRBackImage = null;
-    window.currentOCRData = null;
+  window.startQRScan = async function() {
+    if (!window.currentOCRImage) {
+      showError('Vui lòng chọn ảnh CCCD có mã QR');
+      return;
+    }
+
+    document.getElementById('ocrUploadContainer').style.display = 'none';
+    document.getElementById('ocrProgressArea').style.display = 'block';
+    document.getElementById('ocrProgressText').textContent = 'Đang quét mã QR...';
+
+    try {
+      const startTime = performance.now();
+      const result = await scanQRCode(window.currentOCRImage);
+      const duration = ((performance.now() - startTime) / 1000).toFixed(1);
+
+      const merged = {
+        cccd: result.data.cccd || '',
+        name: result.data.name || '',
+        dob: result.data.dob || '',
+        gender: result.data.gender || '',
+        address: result.data.address || result.data.hometown || '',
+        issueDate: result.data.issueDate || '',
+      };
+
+      window.currentOCRData = merged;
+      document.getElementById('ocrProgressArea').style.display = 'none';
+      displayOCRResults(merged, duration);
+      showSuccess(`Quét QR thành công! (${duration}s)`);
+    } catch (error) {
+      document.getElementById('ocrProgressArea').style.display = 'none';
+      document.getElementById('ocrUploadContainer').style.display = 'block';
+      showError('Lỗi quét QR: ' + error.message);
+    }
   };
-  window.openOCRScanner = openScanModal;
-  window.ocrScanner = { openScanModal, scanImage };
 })();

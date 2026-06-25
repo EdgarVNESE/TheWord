@@ -1,5 +1,6 @@
 (function() {
   const bcnBncnCache = new Map();
+  const fromRefCache = new Map();
   const MAX_CACHE_SIZE = 100;
   const MAX_RESULTS = 30;
   
@@ -10,92 +11,125 @@
     }
   }
   
-  function findSimilarByField(searchValue, fieldName, groupFilter, matchType = 'exact') {
+  async function findSimilarByField(searchValue, fieldName, groupFilter, matchType = 'exact') {
     const minLength = matchType === 'fuzzy' ? 2 : 1;
     if (!searchValue || searchValue.trim().length < minLength) return [];
-    const searchProcessed = matchType === 'fuzzy' ? searchValue.toLowerCase().trim() : searchValue.trim();
-    const results = [];
-    const allProfiles = window.profileManager?.getAllProfiles() || {};
-    const currentProfileId = window.profileManager?.getSelectedProfileId();
-    const dataSourceMap = new Map();
-    Object.keys(allProfiles).forEach(commune => {
-      const communeData = allProfiles[commune];
-      if (!communeData || typeof communeData !== 'object') return;
-      Object.keys(communeData).forEach(profile => {
-        if (currentProfileId && currentProfileId.commune === commune && currentProfileId.profile === profile) return;
-        const profileData = communeData[profile];
-        if (!profileData || typeof profileData !== 'object') return;
-        Object.keys(profileData).forEach(groupKey => {
-          const groupData = profileData[groupKey];
-          if (!groupData || typeof groupData !== 'object') return;
-          if (groupFilter === 'MEN' && !groupKey.startsWith('MEN')) return;
-          if (groupFilter === 'INFO' && !groupKey.startsWith('INFO')) return;
-          if (groupFilter === 'LEGAL' && !groupKey.startsWith('LEGAL')) return;
-          if (groupFilter === 'CONTRACT' && !groupKey.startsWith('CONTRACT')) return;
-          if (groupFilter === 'HOME' && groupKey !== 'HOME' && !groupKey.startsWith('HOME_')) return;
-          let actualData = groupData;
-          let sourceCommune = commune;
-          let sourceProfile = profile;
-          let sourceGroupKey = groupKey;
-          if (groupData.fromProfile && groupData.sourceGroup) {
-            sourceCommune = groupData.fromProfile.commune;
-            sourceProfile = groupData.fromProfile.profile;
-            sourceGroupKey = groupData.sourceGroup;
-            if (currentProfileId && currentProfileId.commune === sourceCommune && currentProfileId.profile === sourceProfile) return;
-            const refProfileData = allProfiles[sourceCommune]?.[sourceProfile];
-            if (refProfileData && refProfileData[sourceGroupKey]) {actualData = refProfileData[sourceGroupKey];
-            } else {return;}
-          }
-          
-          const fieldValue = actualData[fieldName] || '';
-          if (!fieldValue) return;
-          const fieldValueProcessed = matchType === 'fuzzy' ? fieldValue.toLowerCase().trim() : fieldValue.toString().trim();
-          let similarity = 0;
-          if (matchType === 'fuzzy') {
-            if (fieldValueProcessed === searchProcessed) {
-              similarity = 100;
-            } else if (fieldValueProcessed.includes(searchProcessed)) {
-              similarity = 80;
-            } else if (searchProcessed.includes(fieldValueProcessed)) {
-              similarity = 70;
-            } else {
-              const searchWords = searchProcessed.split(/\s+/);
-              const fieldWords = fieldValueProcessed.split(/\s+/);
-              const matchCount = searchWords.filter(w => fieldWords.includes(w)).length;
-              similarity = (matchCount / Math.max(searchWords.length, fieldWords.length)) * 60;
-            }
-          } else {
-            if (fieldValueProcessed === searchProcessed) {
-              similarity = 100;
-            } else if (fieldValueProcessed.includes(searchProcessed)) {
-              similarity = 80;
-            } else if (searchProcessed.includes(fieldValueProcessed)) {
-              similarity = 70;
-            }
-          }
-          
-          if (similarity >= 80) {
-            const sourceKey = `${sourceCommune}|${sourceProfile}|${sourceGroupKey}`;
-            if (!dataSourceMap.has(sourceKey)) {
-              dataSourceMap.set(sourceKey, {commune: sourceCommune, profile: sourceProfile, groupKey: sourceGroupKey,
-                data: actualData, similarity, matchField: fieldName,
-                matchValue: fieldValue, usedInProfiles: []
-              });
-            }
-            dataSourceMap.get(sourceKey).usedInProfiles.push(`${commune}/${profile}`);
-          }
-        });
+    const currentProfile = window.profileManager?.getSelectedProfileId();
+    const excludeProfileId = currentProfile?.id || null;
+    try {
+      const result = await window.ipcRenderer.invoke("search-data-similar", {
+        field: fieldName,
+        value: searchValue.trim(),
+        groupType: groupFilter,
+        excludeProfileId,
+        matchType,
+        limit: MAX_RESULTS
       });
-    });
-    dataSourceMap.forEach(item => results.push(item));
-    results.sort((a, b) => b.similarity - a.similarity);
-    return results.slice(0, MAX_RESULTS);
+      if (!result.success || !result.data) { return []; }
+      return result.data.map(row => ({
+        commune: row.commune,
+        profile: row.profile,
+        groupKey: row.groupKey,
+        data: row.data,
+        similarity: row.similarity,
+        matchField: row.matchField,
+        usedInProfiles: row.usedInProfiles || [],
+        fromProfile: row.fromProfile || null,
+        sourceGroup: row.sourceGroup || null
+      }));
+    } catch (error) {
+      console.error('❌ search-data-similar error:', error);
+      return [];
+    }
   }
 
-  function findSimilarByName(searchName) {return findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
-  function findSimilarByNamePG(searchNamePG) {return findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
-  function findSimilarByLandField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
-  function findSimilarByContractField(searchValue, fieldName) {return findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
+  async function findSimilarByName(searchName) {return await findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
+  async function findSimilarByNamePG(searchNamePG) {return await findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
+  async function findSimilarByLandField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
+  async function findSimilarByContractField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}
+
+  function getCurrentProfileGroupWithFromRef() {
+    try {
+      const selectedId = window.profileManager?.getSelectedProfileId?.();
+      if (!selectedId) return { fromProfile: null, sourceGroup: null };
+      const profileData = window.profileManager?.getProfileData?.(selectedId.commune, selectedId.profile);
+      if (!profileData) return { fromProfile: null, sourceGroup: null };
+      const groups = profileData.groups || profileData;
+      if (Array.isArray(groups)) {
+        for (const g of groups) {
+          const data = g.data || g;
+          if (data.fromProfile?.commune && data.fromProfile?.profile) {
+            return { fromProfile: data.fromProfile, sourceGroup: data.sourceGroup || null };
+          }
+        }
+      } else {
+        for (const key of Object.keys(groups)) {
+          const val = groups[key];
+          const data = val?.data || val;
+          if (data?.fromProfile?.commune && data?.fromProfile?.profile) {
+            return { fromProfile: data.fromProfile, sourceGroup: data.sourceGroup || null };
+          }
+        }
+      }
+    } catch (e) { console.error('❌ [Renderer] getCurrentProfileGroupWithFromRef error:', e); }
+    return { fromProfile: null, sourceGroup: null };
+  }
+
+  function getFromRefKey(result) {
+    const { fromProfile, sourceGroup } = getCurrentProfileGroupWithFromRef();
+    if (!fromProfile || !fromProfile.commune || !fromProfile.profile) return null;
+    const sg = sourceGroup || '';
+    return `${fromProfile.commune}|${fromProfile.profile}|${sg}`;
+  }
+
+  async function findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup) {
+    if (!sourceCommune || !sourceProfile) return [];
+    const cacheKey = `${sourceCommune}|${sourceProfile}|${sourceGroup}`;
+    if (fromRefCache.has(cacheKey)) {
+      return fromRefCache.get(cacheKey);
+    }
+    try {
+      const res = await window.ipcRenderer.invoke('find-profiles-by-fromref', {
+        sourceCommune, sourceProfile, sourceGroup
+      });
+      const data = (res.success && res.data) ? res.data : [];
+      if (fromRefCache.size > MAX_CACHE_SIZE) {
+        const keys = Array.from(fromRefCache.keys()).slice(0, 20);
+        keys.forEach(k => fromRefCache.delete(k));
+      }
+      fromRefCache.set(cacheKey, data);
+      return data;
+    } catch (error) {
+      console.error('❌ [Renderer] find-profiles-by-fromref error:', error);
+      return [];
+    }
+  }
+
+  async function enrichResultWithFromRefProfiles(result, renderIndex) {
+    const container = document.getElementById(`fromref-profiles-${renderIndex}`);
+    if (!container) return;
+
+    try {
+      const res = await window.ipcRenderer.invoke('find-profiles-referencing-result', {
+        targetCommune: result.commune,
+        targetProfile: result.profile
+      });
+      const referencing = (res.success && res.data) ? res.data : [];
+      if (referencing.length === 0) {
+        container.style.display = 'none';
+        return;
+      }
+
+      container.innerHTML =
+        `<span class="fromref-display-text">🔗 Đã dùng trong ${referencing.map(r =>
+          `<strong class="fromref-name">${escapeHtml(r.commune)}/${escapeHtml(r.profile)}</strong>`
+        ).join(' - ')}</span>`;
+      container.style.display = '';
+    } catch (error) {
+      console.error('❌ enrichResultWithFromRefProfiles error:', error);
+    }
+  }
+
   function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');}
 
   function parseProfilePath(path) {
@@ -119,23 +153,23 @@
     return !!(fileHistory && Object.keys(fileHistory).length > 0);
   }
 
-  function applyProfileSelectionFromManager(commune, profileName) {
+  async function applyProfileSelectionFromManager(commune, profileName) {
     const pm = window.profileManager;
     if (!pm || typeof pm.selectProfile !== 'function') {
       if (window.showError) window.showError('ProfileManager chưa sẵn sàng');
       return false;
     }
     if (!pm.selectProfile(commune, profileName)) {
-      if (window.showError) window.showError('Không thể chọn hồ sơ này');
+      if (window.showError) window.showError("Không thấy hồ sơ này");
       return false;
     }
-    if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === 'function') {
+    await pm.ensureProfileDataLoaded(commune, profileName);
+    if (window.profileManagerUI && typeof window.profileManagerUI.syncUiAfterProfileSelected === "function") {
       window.profileManagerUI.syncUiAfterProfileSelected();
     } else if (window.updateProfileIndicator) { window.updateProfileIndicator();}
-    if (typeof showSuccess === 'function') { showSuccess(`Đã chọn hồ sơ: ${commune} - ${profileName}`);}
+    if (typeof showSuccess === "function") { showSuccess(`Đã chuyển đến hồ sơ: ${commune} - ${profileName}`);}
     return true;
   }
-
   async function navigateProfileOpenFileAndHistory(commune, profileName, closeSuggestionModal) {
     if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
     const app = window.mainAppInstance;
@@ -162,6 +196,8 @@
   function showProfilePickModal(profileEntries) {
     const overlayId = 'dataSuggestionProfilePickOverlay';
     document.getElementById(overlayId)?.remove();
+    const sourceEntry = profileEntries[0];
+    const otherEntries = profileEntries.slice(1);
     document.body.insertAdjacentHTML('beforeend', `
       <div class="data-suggestion-modal-overlay" id="${overlayId}">
         <div class="data-suggestion-modal data-suggestion-profile-pick-modal">
@@ -170,7 +206,7 @@
             <button type="button" class="data-suggestion-modal-close" data-profile-pick-close>&times;</button>
           </div>
           <div class="data-suggestion-modal-body">
-            <p class="suggestion-hint">Dữ liệu này có trên ${profileEntries.length} hồ sơ. Chọn hồ sơ để mở file Word hiện tại và tải lịch sử (nếu có):</p>
+            <p class="suggestion-hint">Dữ liệu này có trên ${profileEntries.length} hồ sơ. Chọn hồ sơ để mở:</p>
             <div class="suggestion-profile-pick-list"></div>
           </div>
         </div>
@@ -178,33 +214,68 @@
     `);
     const overlay = document.getElementById(overlayId);
     const listEl = overlay.querySelector('.suggestion-profile-pick-list');
-    profileEntries.forEach((entry) => {
+
+    if (sourceEntry) {
+      const lbl = document.createElement('div');
+      lbl.className = 'profile-pick-section-label';
+      lbl.textContent = '📁 Hồ sơ nguồn (gốc)';
+      listEl.appendChild(lbl);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn btn-secondary suggestion-profile-pick-item';
-      btn.textContent = entry.path;
-      btn.addEventListener('click', () => {
-        overlay.remove();
-        void navigateProfileOpenFileAndHistory(entry.commune, entry.profile, null);
-      });
+      btn.className = 'btn btn-primary suggestion-profile-pick-item';
+      btn.textContent = sourceEntry.path;
+      btn.addEventListener('click', () => { overlay.remove(); void navigateProfileOpenFileAndHistory(sourceEntry.commune, sourceEntry.profile, null); });
       listEl.appendChild(btn);
-    });
+    }
+
+    if (otherEntries.length > 0) {
+      const lbl = document.createElement('div');
+      lbl.className = 'profile-pick-section-label';
+      lbl.textContent = `🔗 Ở bộ hồ sơ khác (${otherEntries.length})`;
+      listEl.appendChild(lbl);
+      otherEntries.forEach((entry) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary suggestion-profile-pick-item';
+        btn.textContent = entry.path;
+        btn.addEventListener('click', () => { overlay.remove(); void navigateProfileOpenFileAndHistory(entry.commune, entry.profile, null); });
+        listEl.appendChild(btn);
+      });
+    }
+
     const close = () => overlay.remove();
     overlay.querySelector('[data-profile-pick-close]')?.addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   }
 
-  function handleGotoProfileForResult(result, closeSuggestionModal) {
+  async function handleGotoProfileForResult(result, closeSuggestionModal) {
     const entries = collectProfilesForResult(result);
+    try {
+      const res = await window.ipcRenderer.invoke('find-profiles-referencing-result', {
+        targetCommune: result.commune,
+        targetProfile: result.profile
+      });
+      const referencing = (res.success && res.data) ? res.data : [];
+      for (const r of referencing) {
+        const path = `${r.commune}/${r.profile}`;
+        if (!entries.some(e => e.path === path)) {
+          entries.push({ commune: r.commune, profile: r.profile, path });
+        }
+      }
+    } catch (e) {}
+
     if (entries.length === 0) {
       if (window.showError) window.showError('Không xác định được hồ sơ.');
       return;
     }
+
+    if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
+
     if (entries.length === 1) {
-      void navigateProfileOpenFileAndHistory(entries[0].commune, entries[0].profile, closeSuggestionModal);
+      await navigateProfileOpenFileAndHistory(entries[0].commune, entries[0].profile, null);
       return;
     }
-    if (typeof closeSuggestionModal === 'function') closeSuggestionModal();
+
     showProfilePickModal(entries);
   }
 
@@ -286,6 +357,7 @@
       const selectedCommune = communeFilter.value;
       if (selectedCommune !== '') {filtered = results.filter(result => result.commune === selectedCommune);}
       filteredResults = filtered;
+      filteredResults.forEach((r, idx) => { r._renderIndex = idx; });
       suggestionList.innerHTML = filteredResults.map((result, index) => renderSuggestionItem(result, index, matchField)).join('');
       filterCount.textContent = `(${filteredResults.length} kết quả)`;
       const selectButtons = suggestionList.querySelectorAll('.data-suggestion-select-btn');
@@ -299,12 +371,10 @@
       gotoButtons.forEach((btn, index) => {
         btn.addEventListener('click', () => { handleGotoProfileForResult(filteredResults[index], closeModal);});
       });
-      if (matchField === 'GCN_so' || matchField === 'S_vaoso' || matchField === 'TDS' || matchField === 'TBD' || matchField === 'S') {
-        if (window.requestIdleCallback) {
-          window.requestIdleCallback(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});});
-        } else {
-          setTimeout(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx);});}, 100);
-        }
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx); enrichResultWithFromRefProfiles(result, idx);});});
+      } else {
+        setTimeout(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx); enrichResultWithFromRefProfiles(result, idx);});}, 100);
       }
     };
     communeFilter.addEventListener('change', updateSuggestionList);
@@ -361,6 +431,7 @@
           <span class="data-suggestion-used-label">🔗 Đã dùng trong:</span>
           <span class="data-suggestion-used-profiles">${profileListEscaped}</span>
         </div>` : ''}
+        <div class="data-suggestion-fromref-profiles" id="fromref-profiles-${index}" style="display:none;"></div>
         <div class="data-suggestion-item-fields">${fieldsHTML}</div>
         ${additionalInfo}
         <div class="data-suggestion-item-actions">
@@ -448,6 +519,7 @@
     if (bcnBncnCache.has(cacheKey)) {return bcnBncnCache.get(cacheKey);}
     const result = { bcn: null, bncn: null };
     try {
+      await window.profileManager?.ensureProfileDataLoaded?.(commune, profileName);
       const allProfiles = window.profileManager?.getAllProfiles() || {};
       const profileData = allProfiles[commune]?.[profileName];
       if (!profileData) {
@@ -483,7 +555,8 @@
               const refCommune = actualData.fromProfile.commune;
               const refProfile = actualData.fromProfile.profile;
               const refGroup = actualData.sourceGroup;
-              const refProfileData = allProfiles[refCommune]?.[refProfile];
+              await window.profileManager?.ensureProfileDataLoaded?.(refCommune, refProfile);
+              const refProfileData = window.profileManager?.getProfileData?.(refCommune, refProfile);
               if (refProfileData && refProfileData[refGroup]) {actualData = refProfileData[refGroup];}
             }
             if (actualData && actualData.Name) {
@@ -590,20 +663,42 @@
     return labels[field] || field;
   }
   
-  function selectSuggestion(inputElement, result) {
-    const data = result.data;
+  async function selectSuggestion(inputElement, result) {
+    const rawData = result.data;
+    const data = { ...rawData };
+    delete data.fromProfile;
+    delete data.sourceGroup;
+
+    const sourceProfileKey = `${result.commune}/${result.profile}`;
+    const currentSelectedId = window.profileManager?.getSelectedProfileId?.();
+    const isDifferentProfile = !currentSelectedId || currentSelectedId.commune !== result.commune || currentSelectedId.profile !== result.profile;
+    if (isDifferentProfile && window.profileManager?.ensureProfileDataLoaded) {
+      window.profileManager.ensureProfileDataLoaded(result.commune, result.profile).catch(() => {});
+    }
+
     const currentPh = inputElement.getAttribute('data-ph') || inputElement.id;
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
+    let targetGroupKey = currentSubgroupId;
+    if (!targetGroupKey && currentPh) {
+      targetGroupKey = currentPh;
+    }
+
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
-        sourceFileName: `${result.commune}/${result.profile}`,
+        sourceFileName: sourceProfileKey,
         sourceGroupKey: result.groupKey,
         sourceData: data
       });
     }
+
+    const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
+    if (isSameProfile && currentSelectedId && targetGroupKey) {
+      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, data);
+    }
+
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(data, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
@@ -626,6 +721,33 @@
     };
   }  
 
+  function hasValueInCurrentProfile(fieldName, searchValue) {
+    const pm = window.profileManager;
+    if (!pm) return false;
+    const profileId = pm.getSelectedProfileId();
+    if (!profileId?.commune || !profileId?.profile) return false;
+    const baseField = fieldName.replace(/\d+$/, '');
+    const allData = pm.getProfileData?.(profileId.commune, profileId.profile) || {};
+    if (!allData || typeof allData !== 'object') return false;
+    const searchLower = String(searchValue).trim().toLowerCase();
+    const searchNor = normalizeVietnamese(searchValue);
+    for (const key of Object.keys(allData)) {
+      const group = allData[key];
+      if (!group || typeof group !== 'object') continue;
+      const rawVal = group[baseField];
+      if (!rawVal) continue;
+      const rawLower = String(rawVal).trim().toLowerCase();
+      const rawNor = normalizeVietnamese(rawVal);
+      if (rawLower === searchLower || rawNor === searchNor) return true;
+    }
+    return false;
+  }
+
+  function normalizeVietnamese(str) {
+    if (!str) return '';
+    return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+
   function setupSuggestion(inputElement) {
     if (inputElement.dataset.suggestionSetup === 'true') {return;}    
     const fieldName = inputElement.getAttribute('data-ph') || inputElement.id;
@@ -638,29 +760,33 @@
     const isSField = /^S\d*$/.test(fieldName) && !fieldName.match(/^S[A-Z]/);
     if (!isNameField && !isGCN_soField && !isNamePGField && !isS_vaosoField && !isTDSField && !isTBDField && !isSField) return;
     inputElement.dataset.suggestionSetup = 'true';
-    const debouncedSearch = debounce((value) => {
-      if (isNameField) {
-        const results = findSimilarByName(value);
-        showSuggestionIcon(inputElement, results);
-      } else if (isGCN_soField) {
-        const results = findSimilarByLandField(value, 'GCN_so');
-        showSuggestionIcon(inputElement, results);
-      } else if (isNamePGField) {
-        const results = findSimilarByNamePG(value);
-        showSuggestionIcon(inputElement, results);
-      } else if (isS_vaosoField) {
-        const results = findSimilarByLandField(value, 'S_vaoso');
-        showSuggestionIcon(inputElement, results);
-      } else if (isTDSField) {
-        const results = findSimilarByLandField(value, 'TDS');
-        showSuggestionIcon(inputElement, results);
-      } else if (isTBDField) {
-        const results = findSimilarByLandField(value, 'TBD');
-        showSuggestionIcon(inputElement, results);
-      } else if (isSField) {
-        const results = findSimilarByLandField(value, 'S');
-        showSuggestionIcon(inputElement, results);
+    const debouncedSearch = debounce(async (value) => {
+      const preCheck = hasValueInCurrentProfile(fieldName, value);
+      if (preCheck) {
+        removeSuggestionIcon(inputElement);
+        return;
       }
+      let results = [];
+      try {
+        if (isNameField) {
+          results = await findSimilarByName(value);
+        } else if (isGCN_soField) {
+          results = await findSimilarByLandField(value, 'GCN_so');
+        } else if (isNamePGField) {
+          results = await findSimilarByNamePG(value);
+        } else if (isS_vaosoField) {
+          results = await findSimilarByLandField(value, 'S_vaoso');
+        } else if (isTDSField) {
+          results = await findSimilarByLandField(value, 'TDS');
+        } else if (isTBDField) {
+          results = await findSimilarByLandField(value, 'TBD');
+        } else if (isSField) {
+          results = await findSimilarByLandField(value, 'S');
+        }
+      } catch (err) {
+        console.error('dataSuggestion: search error', err);
+      }
+      showSuggestionIcon(inputElement, results);
     }, 3000);
     inputElement.addEventListener('input', (e) => {
       const value = e.target.value;
