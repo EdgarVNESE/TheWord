@@ -1292,7 +1292,7 @@
       if (window.transferDataToProfile) {
         await window.transferDataToProfile(groupKey, fileName, commune, profileName);
         window._transferDataContext = null;
-        // Select the target profile so the user sees it active
+
         window.profileManager.selectProfile(commune, profileName);
         await window.profileManager.ensureProfileDataLoaded(commune, profileName);
         this.syncUiAfterProfileSelected();

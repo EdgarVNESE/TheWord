@@ -2010,7 +2010,6 @@ function collectGenericFormData() {
 
   const hasLD_VT = !!renderPhMapping['LD_VT'];
   if (hasLD_VT) {
-    // LD_VT mode: preserve user-entered MDSD_dat_D values
   } else {
     mdsdSuffixes.forEach(suffix => {
       const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
@@ -2061,7 +2060,6 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
         allProfileData = {};
       }
     }
-    // Data groups live directly in the profile object, not under .data
     const profileFormData = allProfileData;
     const dataToTransfer = profileFormData[groupKey];
     
@@ -2077,14 +2075,11 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       await window.profileManager?.ensureProfileDataLoaded?.(targetCommune, targetProfile);
       targetProfileData = window.profileManager?.getProfileData?.(targetCommune, targetProfile) || {};
     }
-    // Normalize: if target uses data wrapper (legacy) use it; otherwise write at root level
     const targetKeys = Object.keys(targetProfileData);
     if (targetKeys.length === 1 && targetKeys[0] === 'data' && Object.keys(targetProfileData.data || {}).length === 0) {
-      // Target has empty data wrapper - populate it (legacy format)
       delete targetProfileData[groupKey];
       targetProfileData.data[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
     } else {
-      // Target uses root-level format - write at root (matches source)
       delete targetProfileData.data;
       targetProfileData[groupKey] = JSON.parse(JSON.stringify(dataToTransfer));
     }
@@ -2095,7 +2090,6 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       return;
     }
 
-    // Delete from source
     try {
       const sourceDeleteResult = await window.ipcRenderer.invoke('delete-data-group', currentProfile.commune, currentProfile.profile, groupKey);
       if (!sourceDeleteResult.success) {
@@ -2106,11 +2100,8 @@ async function transferDataToProfile(groupKey, fileName, targetCommune, targetPr
       showError(`Lỗi khi xóa khỏi hồ sơ nguồn: ${error.message}`);
       return;
     }
-
-    // Remove from local cache
     delete allProfileData[groupKey];
     await window.profileManager?.saveToProfile?.(currentProfile.commune, currentProfile.profile, allProfileData);
-
     showSuccess(`Đã chuyển "${groupKey}" sang "${targetProfile}"`);
   } catch (error) {
     console.error('Error transferring data:', error);

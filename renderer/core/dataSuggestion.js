@@ -63,7 +63,6 @@
           }
         }
       } else {
-        // Object: keys are group_keys, values are group data
         for (const key of Object.keys(groups)) {
           const val = groups[key];
           const data = val?.data || val;
@@ -251,7 +250,6 @@
 
   async function handleGotoProfileForResult(result, closeSuggestionModal) {
     const entries = collectProfilesForResult(result);
-    // Tìm tất cả hồ sơ con có fromProfile trỏ đến kết quả này
     try {
       const res = await window.ipcRenderer.invoke('find-profiles-referencing-result', {
         targetCommune: result.commune,
@@ -373,7 +371,6 @@
       gotoButtons.forEach((btn, index) => {
         btn.addEventListener('click', () => { handleGotoProfileForResult(filteredResults[index], closeModal);});
       });
-      // Load fromRef profiles for all results (any field type)
       if (window.requestIdleCallback) {
         window.requestIdleCallback(() => {filteredResults.forEach((result, idx) => {loadBCNBNCNInfo(result, idx); enrichResultWithFromRefProfiles(result, idx);});});
       } else {
@@ -683,9 +680,6 @@
     const match = currentPh.match(/^([A-Za-z_]+?)(\d*)$/);
     const suffix = match ? match[2] : '';
     const currentSubgroupId = getCurrentSubgroupId(inputElement);
-
-    // Derive the target group key from the placeholder.
-    // e.g. "Ho_gioi1" -> "Ho_gioi", then suffix -> "Ho_gioi1" etc.
     let targetGroupKey = currentSubgroupId;
     if (!targetGroupKey && currentPh) {
       targetGroupKey = currentPh;
@@ -700,8 +694,6 @@
       });
     }
 
-    // Inject data into current profile cache so reuse-dropdown can read it immediately.
-    // Only inject when filling from the SAME profile (cross-profile refs go through reusedGroups).
     const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
     if (isSameProfile && currentSelectedId && targetGroupKey) {
       window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, data);

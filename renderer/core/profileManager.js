@@ -340,12 +340,9 @@
   function getProfileData(commune, profileName) {
     const profiles = getAllProfiles();
     const profileData = profiles[commune]?.[profileName];
-    // null = not yet loaded from SQLite, {} = loaded but empty
     return profileData ?? null;
   }
 
-
-  // Load wordFiles (history) from SQLite into metadata cache
   async function loadWordFileMappingsIntoMetadata(commune, profileName) {
     try {
       const result = await window.ipcRenderer.invoke("get-word-file-mappings", commune, profileName);
@@ -358,7 +355,6 @@
         if (!metadata[commune][profileName].wordFiles) {
           metadata[commune][profileName].wordFiles = {};
         }
-        // Transform raw rows {word_file, placeholder, group_key} to {wordFile: {placeholder: groupKey}}
         for (const row of result.data) {
           if (!metadata[commune][profileName].wordFiles[row.word_file]) {
             metadata[commune][profileName].wordFiles[row.word_file] = {};
@@ -374,14 +370,12 @@
     return false;
   }
 
-  // Load profile data from SQLite only when actually needed (lazy loading)
   async function ensureProfileDataLoaded(commune, profileName) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {
       return false;
     }
     if (profiles[commune][profileName] !== null) {
-      // Data already loaded, but still load wordFiles (history) into metadata
       await loadWordFileMappingsIntoMetadata(commune, profileName);
       return true;
     }
@@ -396,7 +390,6 @@
       console.error(" Error loading profile data:", error);
       profiles[commune][profileName] = {};
     }
-    // Load wordFiles (history) into metadata
     await loadWordFileMappingsIntoMetadata(commune, profileName);
     return true;
   }
@@ -418,14 +411,10 @@
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) {return false;}
 
-    // Update session cache immediately (no DB, always fast)
     profiles[commune][profileName] = data;
     profilesCache = profiles;
     window.fileStorage?.session?.setItemSync(PROFILES_KEY, profiles);
-
     if (!window.ipcRenderer) return true;
-
-    // Queue DB writes to prevent "database is locked"
     saveQueue.push({
       fn: async () => {
         const t0 = Date.now();
@@ -433,8 +422,6 @@
           const existingProfileData = profilesCache[commune]?.[profileName] ?? {};
           const nextGroupKeys = new Set(Object.keys(data || {}));
           const existingGroupKeys = Object.keys(existingProfileData);
-
-          // Delete removed groups
           const toDelete = existingGroupKeys.filter(k => !nextGroupKeys.has(k) && !k.startsWith('fromProfile') && !k.startsWith('sourceGroup'));
           for (const groupKey of toDelete) {
             try {
@@ -442,7 +429,6 @@
             } catch (e) {}
           }
 
-          // Build groups map (skip fromProfile/sourceGroup placeholders)
           const groupsToSave = {};
           for (const [groupKey, groupData] of Object.entries(data)) {
             if (groupData && typeof groupData === 'object' && (groupData.fromProfile || groupData.sourceGroup)) {
@@ -464,8 +450,6 @@
     return true;
   }
 
-  // Inject or update a single data group in the profile cache without saving to DB.
-  // This keeps the session cache in sync when data is filled from suggestions before save.
   function injectGroupData(commune, profileName, groupKey, groupData) {
     const profiles = getAllProfiles();
     if (!profiles[commune] || !profiles[commune].hasOwnProperty(profileName)) return;

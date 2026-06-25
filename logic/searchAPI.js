@@ -23,7 +23,6 @@ class SearchAPI {
         const safeSortBy = this.normalizeIdentifier(sortBy, this.allowedProfileSortColumns, 'last_used');
         const safeSortOrder = this.normalizeIdentifier(String(sortOrder).toUpperCase(), this.allowedSortOrders, 'DESC');
 
-        // Use indexed LEFT JOIN for data_count instead of correlated subquery
         let sql = `
             SELECT
                 p.id,

@@ -1812,7 +1812,6 @@ ipcMain.handle("find-profiles-by-fromref", async (event, { sourceCommune, source
   }
 });
 
-// Tìm tất cả profiles có fromProfile trỏ đến kết quả tìm kiếm (commune + profile)
 ipcMain.handle("find-profiles-referencing-result", async (event, { targetCommune, targetProfile }) => {
   try {
     if (!storageAdapter) { initializeStorage(); }

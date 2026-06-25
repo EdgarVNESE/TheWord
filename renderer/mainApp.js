@@ -455,8 +455,6 @@ class MainApp {
       const folderConfig = await this.loadConfig(folderPath);
       this.currentConfig = folderConfig;
 
-      // Ensure current profile data is loaded before rendering form (reuse dropdowns read from it).
-      // ensureProfileDataLoaded is cheap when already cached (no-op internal check).
       const profileId = window.profileManager?.getSelectedProfileId?.();
       if (profileId?.commune && profileId?.profile) {
         await window.profileManager?.ensureProfileDataLoaded?.(profileId.commune, profileId.profile);

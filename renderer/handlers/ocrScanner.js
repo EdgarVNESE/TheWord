@@ -122,7 +122,6 @@
 
   window.openOCRScanner = openScanModal;
 
-  // --- QR Code Scanner (enhanced) ---
   function getCanvasWithGrayScale(img) {
     const canvas = document.createElement('canvas');
     canvas.width = img.width;
@@ -160,7 +159,6 @@
   function tryScan(imageData, width, height) {
     const code = jsQR(imageData.data, width, height, { inversionAttempts: 'dontInvert' });
     if (code) return code;
-    // Also try with invert allowed (covers dark-background QR codes)
     return jsQR(imageData.data, width, height, { inversionAttempts: 'attemptBoth' });
   }
 
@@ -225,29 +223,23 @@
       hometown: '', address: '', issueDate: ''
     };
 
-    // Format pipe-delimited: CCCD(12s)|DocNo(9s)|Name|DOB(8s)|Gender|Address|IssueDate(8s)||||
     if (raw.includes('|')) {
       const parts = raw.split('|');
       if (parts.length >= 1) result.cccd = parts[0].trim();
       if (parts.length >= 3) result.name = parts[2].trim().toUpperCase();
       if (parts.length >= 4) {
         const dobRaw = parts[3].trim();
-        // Chỉ lấy nếu đúng 8 số (DDMMYYYY)
-        result.dob = (dobRaw.length === 8 && /^\d{8}$/.test(dobRaw))
-          ? parseVietnameseDate(dobRaw) : '';
+        result.dob = (dobRaw.length === 8 && /^\d{8}$/.test(dobRaw)) ? parseVietnameseDate(dobRaw) : '';
       }
       if (parts.length >= 5) result.gender = parseGender(parts[4].trim());
       if (parts.length >= 6) result.address = parts[5].trim();
       if (parts.length >= 7) {
         const issueRaw = parts[6].trim();
-        // Chỉ lấy nếu đúng 8 số (DDMMYYYY)
-        result.issueDate = (issueRaw.length === 8 && /^\d{8}$/.test(issueRaw))
-          ? parseVietnameseDate(issueRaw) : '';
+        result.issueDate = (issueRaw.length === 8 && /^\d{8}$/.test(issueRaw)) ? parseVietnameseDate(issueRaw) : '';
       }
       return result;
     }
 
-    // Format colon-delimited (fallback)
     const lines = raw.split('\n');
     for (const line of lines) {
       const trimmed = line.trim();
@@ -296,7 +288,6 @@
       { re: /(\d{2})-(\d{2})-(\d{4})/, swap: false },
       { re: /(\d{2})\.(\d{2})\.(\d{4})/, swap: false },
       { re: /(\d{4})-(\d{2})-(\d{2})/, swap: true },
-      // DDMMYYYY without separator (e.g. 12101959)
       { re: /^(\d{2})(\d{2})(\d{4})$/, swap: false },
     ];
     for (const fmt of fmts) {
