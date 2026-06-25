@@ -49,11 +49,23 @@
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
+        "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1"],
         "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hs-kiem-tra-do-dac-cd-hdong",
+      "filename": "HS Kiem tra  Do dac-CD-HDong.docx",
+      "name": "HS Kiem tra  Do dac-CD-HDong",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
       }
     }
   ]
