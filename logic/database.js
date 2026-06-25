@@ -3,16 +3,11 @@ const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
 
-// Chuẩn hóa tiếng Việt: loại bỏ dấu, viết HOA, loại bỏ khoảng trắng thừa
-// "KỲ VÂN" → "KY VAN" | "Nguyễn Thị Ánh" → "NGUYEN THI ANH"
 function normalizeVietnamese(str) {
     if (!str) return '';
-    // Xóa combining diacritical marks (U+0300–U+036F) để khử dấu
-    // Hoạt động cho cả NFC (Ỳ = 1 char) lẫn NFD (Ỳ = E + combining ̂ = 2 chars)
     return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 }
 
-// Lấy trường chuẩn hóa từ JSON data
 function extractNormalizedField(data, fieldName) {
     if (!data) return '';
     const obj = typeof data === 'string' ? JSON.parse(data) : data;
@@ -375,8 +370,6 @@ class TheWordDatabase {
     deleteDataGroup(communeName, profileName, groupKey) {
         const profile = this.getProfile(communeName, profileName);
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
-
-        // Targeted search using SQL LIKE instead of loading all rows into memory
         const sourceMarker = JSON.stringify({ fromProfile: { commune: communeName, profile: profileName }, sourceGroup: groupKey });
         const searchPattern = `%${sourceMarker.replace(/"/g, '\\"')}%`;
 
@@ -628,7 +621,6 @@ class TheWordDatabase {
             });
         });
 
-        // Only load word files mapping, NOT data groups (metadata-only export)
         const wordFilesMap = new Map();
         allProfiles.forEach(profile => {
             const commune = communeNameMap.get(profile.id);
@@ -642,7 +634,7 @@ class TheWordDatabase {
                 result.theword_profiles[commune] = {};
                 result.theword_profiles_metadata[commune] = {};
             }
-            // Only metadata — data groups loaded lazily on demand
+
             result.theword_profiles[commune][profile.name] = {};
             result.theword_profiles_metadata[commune][profile.name] = {
                 createdAt: profile.created_at,
@@ -823,7 +815,6 @@ class TheWordDatabase {
         const fuzzyName = field === 'Name' && matchType === 'fuzzy';
 
         if (fuzzyName) {
-            // Match raw field OR normalized field
             sqlConditions += ` AND (lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ? OR lower(dg.data_nor) LIKE ?)`;
             sqlParams.push(`%${originalValue.toLowerCase()}%`, `%${queryNor}%`);
         } else if (matchType === 'fuzzy') {
@@ -844,10 +835,14 @@ class TheWordDatabase {
             SELECT
                 dg.profile_id, dg.group_key, dg.group_type, dg.data, dg.data_nor,
                 p.name AS profile_name, c.name AS commune_name,
-                json_extract(dg.data, '$.${normalizedField}') AS field_value
+                json_extract(dg.data, '$.${normalizedField}') AS field_value,
+                parent_dg.group_key AS parent_group_key,
+                parent_dg.data AS parent_data
             FROM data_groups dg
             JOIN profiles p ON dg.profile_id = p.id
             JOIN communes c ON p.commune_id = c.id
+            LEFT JOIN data_groups parent_dg ON parent_dg.profile_id = dg.profile_id
+                AND parent_dg.data LIKE '%fromProfile%'
             WHERE ${sqlConditions}
             ORDER BY dg.id DESC
             LIMIT ?
@@ -879,18 +874,101 @@ class TheWordDatabase {
                 }
                 if (similarity < 70) continue;
                 const sourceKey = `${row.commune_name}|${row.profile_name}|${row.group_key}`;
+
+                let fromProfile = null;
+                let sourceGroup = null;
+                if (row.parent_data) {
+                    try {
+                        const parentData = JSON.parse(row.parent_data);
+                        fromProfile = parentData.fromProfile || null;
+                        sourceGroup = parentData.sourceGroup || null;
+                    } catch (e) {}
+                }
+
                 if (!sourceMap.has(sourceKey)) {
                     sourceMap.set(sourceKey, {
                         commune: row.commune_name, profile: row.profile_name,
                         groupKey: row.group_key, groupType: row.group_type,
                         data, similarity, matchField: normalizedField,
-                        usedInProfiles: []
+                        usedInProfiles: [],
+                        fromProfile, sourceGroup
                     });
                 }
                 sourceMap.get(sourceKey).usedInProfiles.push(`${row.commune_name}/${row.profile_name}`);
             } catch (e) {}
         }
         return Array.from(sourceMap.values()).sort((a, b) => b.similarity - a.similarity);
+    }
+
+    findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup) {
+        console.log('🔍 [DB] findProfilesByFromRef called:', { sourceCommune, sourceProfile, sourceGroup });
+        const results = [];
+        if (!sourceCommune || !sourceProfile) {
+            console.log('⚠️ [DB] Missing sourceCommune or sourceProfile, returning empty');
+            return results;
+        }
+        try {
+            const rows = this.db.prepare(`
+                SELECT dg.group_key, dg.data,
+                       p.name AS profile_name, c.name AS commune_name
+                FROM data_groups dg
+                JOIN profiles p ON dg.profile_id = p.id
+                JOIN communes c ON p.commune_id = c.id
+                WHERE json_extract(dg.data, '$.fromProfile.commune') = ?
+                  AND json_extract(dg.data, '$.fromProfile.profile') = ?
+                  AND json_extract(dg.data, '$.sourceGroup') = ?
+                LIMIT 50
+            `).all(sourceCommune, sourceProfile, sourceGroup || '');
+            console.log('📦 [DB] Found rows:', rows.length, rows.map(r => `${r.commune_name}/${r.profile_name} [${r.group_key}]`));
+            for (const row of rows) {
+                try {
+                    const data = JSON.parse(row.data);
+                    results.push({
+                        commune: row.commune_name,
+                        profile: row.profile_name,
+                        groupKey: row.group_key,
+                        data
+                    });
+                } catch (e) { console.error('❌ [DB] Parse error:', e.message); }
+            }
+        } catch (error) {
+            console.error('❌ [DB] Error in findProfilesByFromRef:', error.message);
+        }
+        console.log('✅ [DB] findProfilesByFromRef returning:', results.length, 'results');
+        return results;
+    }
+
+    findProfilesReferencingResult(targetCommune, targetProfile) {
+        const results = [];
+        if (!targetCommune || !targetProfile) return results;
+        try {
+            const rows = this.db.prepare(`
+                SELECT dg.group_key, dg.data,
+                       p.name AS profile_name, c.name AS commune_name
+                FROM data_groups dg
+                JOIN profiles p ON dg.profile_id = p.id
+                JOIN communes c ON p.commune_id = c.id
+                WHERE json_extract(dg.data, '$.fromProfile.commune') = ?
+                  AND json_extract(dg.data, '$.fromProfile.profile') = ?
+                LIMIT 100
+            `).all(targetCommune, targetProfile);
+            console.log('🔍 [DB] findProfilesReferencingResult rows:', rows.length, 'target:', targetCommune, targetProfile);
+            for (const row of rows) {
+                try {
+                    const data = JSON.parse(row.data);
+                    results.push({
+                        commune: row.commune_name,
+                        profile: row.profile_name,
+                        groupKey: row.group_key,
+                        sourceGroup: data.sourceGroup || null,
+                        fromProfile: data.fromProfile || null
+                    });
+                } catch (e) {}
+            }
+        } catch (error) {
+            console.error('❌ [DB] Error in findProfilesReferencingResult:', error.message);
+        }
+        return results;
     }
 
 }

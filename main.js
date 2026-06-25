@@ -1801,6 +1801,31 @@ ipcMain.handle("search-data-similar", async (event, { field, value, groupType, e
   }
 });
 
+ipcMain.handle("find-profiles-by-fromref", async (event, { sourceCommune, sourceProfile, sourceGroup }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    console.log('🔍 [IPC] find-profiles-by-fromref:', { sourceCommune, sourceProfile, sourceGroup });
+    const results = storageAdapter.findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup);
+    console.log('📦 [IPC] results:', results.length, results.map(r => `${r.commune}/${r.profile}`));
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in find-profiles-by-fromref:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
+// Tìm tất cả profiles có fromProfile trỏ đến kết quả tìm kiếm (commune + profile)
+ipcMain.handle("find-profiles-referencing-result", async (event, { targetCommune, targetProfile }) => {
+  try {
+    if (!storageAdapter) { initializeStorage(); }
+    const results = storageAdapter.findProfilesReferencingResult(targetCommune, targetProfile);
+    return { success: true, data: results };
+  } catch (error) {
+    console.error('Error in find-profiles-referencing-result:', error);
+    return { success: false, error: error.message, data: [] };
+  }
+});
+
 ipcMain.handle("get-all-communes", async () => {
   try {
     if (!storageAdapter) {initializeStorage();}

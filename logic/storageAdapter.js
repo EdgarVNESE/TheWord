@@ -425,5 +425,25 @@ class StorageAdapter {
             return [];
         }
     }
+
+    findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            return this.db.findProfilesByFromRef(sourceCommune, sourceProfile, sourceGroup);
+        } catch (error) {
+            console.error('❌ Error in findProfilesByFromRef:', error);
+            return [];
+        }
+    }
+
+    findProfilesReferencingResult(targetCommune, targetProfile) {
+        try {
+            if (!this.db) { throw new Error('Database not initialized');}
+            return this.db.findProfilesReferencingResult(targetCommune, targetProfile);
+        } catch (error) {
+            console.error('❌ Error in findProfilesReferencingResult:', error);
+            return [];
+        }
+    }
 }
 module.exports = StorageAdapter;
