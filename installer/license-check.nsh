@@ -228,6 +228,8 @@ Pop $CheckButton
 
 ${NSD_OnClick} $CheckButton CheckLicense
 
+${NSD_OnKey} $KeyInput CheckLicense
+
 ${NSD_CreateLabel} 0 90u 100% 20u ""
 Pop $StatusLabel
 
