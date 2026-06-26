@@ -885,10 +885,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
         });
 
         if (workflowLayoutMode) {
-          const activeTaskbarGroupKey = getActiveTaskbarGroupKey();
-          const isActiveWorkflowHost = activeTaskbarGroupKey === groupKey;
           const isOrder1Group = (config.groups.find(g => g.id === groupKey)?.order || 999) === 1;
-          if (isActiveWorkflowHost && isOrder1Group) {
+          if (isOrder1Group) {
             const workflowGroups = ['LAND', 'PAGE', 'ASSET'];
             workflowGroups.forEach(wGroup => {
               const wGroupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === wGroup) : null;
