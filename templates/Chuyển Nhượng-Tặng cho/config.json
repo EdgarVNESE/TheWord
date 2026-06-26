@@ -30,10 +30,11 @@
       "filename": "Test3.docx",
       "name": "Test3",
       "description": "",
-      "groups": ["LAND","CTI","TTCSD"],
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO","INFO2"],
         "CTI": ["CONTRACT","CONTRACT2"],
+        "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"]
       }
     }
