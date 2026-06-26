@@ -395,6 +395,20 @@ function getWorkflowLandSortedSubgroups(subgroups) {
   });
 }
 
+function getWorkflowAssetSortedSubgroups(subgroups) {
+  return [...subgroups].sort((a, b) => {
+    const aId = window.PlaceholderHelpers.getSubgroupId(a);
+    const bId = window.PlaceholderHelpers.getSubgroupId(b);
+    const aAsset = /^ASSET(\d*)$/.test(aId);
+    const bAsset = /^ASSET(\d*)$/.test(bId);
+    const normalize = (id) => (id === 'ASSET' ? 1 : (parseInt(String(id).replace('ASSET', ''), 10) || 0));
+    if (aAsset && bAsset) { return normalize(aId) - normalize(bId);}
+    if (aAsset) return -1;
+    if (bAsset) return 1;
+    return 0;
+  });
+}
+
 function reorderWorkflowSubgroups(groupDiv) {
   if (!groupDiv || !isWorkflowLayoutMode()) return;
   const subgroups = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
@@ -402,20 +416,44 @@ function reorderWorkflowSubgroups(groupDiv) {
   const sorted = subgroups.sort((a, b) => {
     const aId = a.getAttribute('data-subgroup-id') || '';
     const bId = b.getAttribute('data-subgroup-id') || '';
-    const isLandSub = /^INFO\d*$/.test(aId) || /^INFO\d*$/.test(bId);
-    if (isLandSub) {
-      const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
-      const aInfo = /^INFO\d*$/.test(aId);
-      const bInfo = /^INFO\d*$/.test(bId);
-      if (aInfo && bInfo) return normalize(aId) - normalize(bId);
-      if (aInfo) return 1;
-      if (bInfo) return -1;
-    }
+
     const aMen = /^MEN(\d+)$/.test(aId);
     const bMen = /^MEN(\d+)$/.test(bId);
-    if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
-    if (aMen) return -1;
-    if (bMen) return 1;
+    const aInfo = /^INFO\d*$/.test(aId);
+    const bInfo = /^INFO\d*$/.test(bId);
+    const aPage = /^HOME\d*$/.test(aId);
+    const bPage = /^HOME\d*$/.test(bId);
+    const aAsset = /^ASSET\d*$/.test(aId);
+    const bAsset = /^ASSET\d*$/.test(bId);
+
+    if (aMen || bMen) {
+      if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
+      if (aMen) return -1;
+      return 1;
+    }
+    if (aInfo || bInfo) {
+      if (aInfo && bInfo) {
+        const na = aId === 'INFO' ? 1 : (parseInt(aId.replace('INFO', ''), 10) || 0);
+        const nb = bId === 'INFO' ? 1 : (parseInt(bId.replace('INFO', ''), 10) || 0);
+        return na - nb;
+      }
+      if (aInfo) return -1;
+      return 1;
+    }
+    if (aPage || bPage) {
+      if (aPage && bPage) return 0;
+      if (aPage) return -1;
+      return 1;
+    }
+    if (aAsset || bAsset) {
+      if (aAsset && bAsset) {
+        const na = aId === 'ASSET' ? 1 : (parseInt(aId.replace('ASSET', ''), 10) || 0);
+        const nb = bId === 'ASSET' ? 1 : (parseInt(bId.replace('ASSET', ''), 10) || 0);
+        return na - nb;
+      }
+      if (aAsset) return -1;
+      return 1;
+    }
     return 0;
   });
   sorted.forEach(node => groupDiv.appendChild(node));
@@ -423,25 +461,46 @@ function reorderWorkflowSubgroups(groupDiv) {
 function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
   if (!groupDiv || !isWorkflowLayoutMode()) return null;
   const nodes = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
-  if (groupKey === 'LAND' && /^INFO\d*$/.test(subgroupId)) {
-    const targetNum = subgroupId === 'INFO' ? 1 : (parseInt(subgroupId.replace('INFO', ''), 10) || 0);
-    return nodes.find(node => {
+
+  const normalizeNum = (id, prefix) => {
+    const clean = id.replace(prefix, '');
+    return clean === '' ? 1 : (parseInt(clean, 10) || 0);
+  };
+
+  const getType = (id) => {
+    if (/^INFO\d*$/.test(id)) return 'INFO';
+    if (/^ASSET\d*$/.test(id)) return 'ASSET';
+    if (/^HOME\d*$/.test(id)) return 'PAGE';
+    if (/^MEN\d+$/.test(id)) return 'MEN';
+    return 'OTHER';
+  };
+
+  const targetType = getType(subgroupId);
+  const targetNum = (targetType === 'INFO' || targetType === 'ASSET')
+    ? normalizeNum(subgroupId, targetType === 'INFO' ? 'INFO' : 'ASSET')
+    : 0;
+
+  // Thứ tự ưu tiên: MEN(1) → INFO(2) → PAGE(3) → ASSET(4)
+  const typeOrder = { MEN: 1, INFO: 2, PAGE: 3, ASSET: 4 };
+
+  // Tìm node đầu tiên thuộc type lớn hơn target
+  const firstHigherType = nodes.find(node => {
+    const id = node.getAttribute('data-subgroup-id') || '';
+    const t = getType(id);
+    return typeOrder[t] > typeOrder[targetType];
+  });
+  if (firstHigherType) return firstHigherType;
+
+  // Nếu cùng type, tìm node cùng type có số lớn hơn
+  if (targetType === 'INFO' || targetType === 'ASSET') {
+    const sameTypeHigher = nodes.find(node => {
       const id = node.getAttribute('data-subgroup-id') || '';
-      if (!/^INFO\d*$/.test(id)) return false;
-      const currentNum = id === 'INFO' ? 1 : (parseInt(id.replace('INFO', ''), 10) || 0);
-      return currentNum > targetNum;
-    }) || null;
+      if (getType(id) !== targetType) return false;
+      return normalizeNum(id, targetType === 'INFO' ? 'INFO' : 'ASSET') > targetNum;
+    });
+    if (sameTypeHigher) return sameTypeHigher;
   }
-  if (/^MEN\d+$/.test(subgroupId)) {
-    const targetNum = parseInt(subgroupId.replace('MEN', ''), 10) || 0;
-    return nodes.find(node => {
-      const id = node.getAttribute('data-subgroup-id') || '';
-      const isMen = /^MEN\d+$/.test(id);
-      if (!isMen) return true;
-      const currentNum = parseInt(id.replace('MEN', ''), 10) || 0;
-      return currentNum > targetNum;
-    }) || null;
-  }
+
   return null;
 }
 
@@ -758,7 +817,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
     if (!window.enabledGroups || window.enabledGroups === null) { window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
     const workflowLayoutMode = isWorkflowLayoutMode();
-    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || groupKey !== 'LAND'));
+    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || (groupKey !== 'LAND' && groupKey !== 'ASSET' && groupKey !== 'PAGE')));
     const getActiveTaskbarGroupKey = () => {
       const activeTaskbarBtn = formArea.querySelector('.taskbar-btn.active');
       return activeTaskbarBtn?.dataset?.section || visibleGroups[0] || null;
@@ -781,7 +840,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
       if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) continue;
-      if (workflowLayoutMode && groupKey === 'LAND') continue;
+      if (workflowLayoutMode && (groupKey === 'LAND' || groupKey === 'ASSET' || groupKey === 'PAGE')) continue;
       const visibleGroupIndex = visibleGroups.indexOf(groupKey);
       const sectionDiv = document.createElement('div');
       sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
@@ -826,20 +885,21 @@ async function renderGenericForm(placeholders, config, folderPath) {
         });
 
         if (workflowLayoutMode) {
-          const activeTaskbarGroupKey = getActiveTaskbarGroupKey();
-          const isActiveWorkflowHost = activeTaskbarGroupKey === groupKey;
           const isOrder1Group = (config.groups.find(g => g.id === groupKey)?.order || 999) === 1;
-          if (isActiveWorkflowHost && isOrder1Group) {
-            const landGroupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === 'LAND') : null;
-            const landAvailableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(landGroupMapping, 'LAND', phMapping);
-            const landPlaceholders = templatePlaceholders.LAND || [];
-            landAvailableSubgroups.forEach(subgroup => {
-              const landSubgroupId = window.PlaceholderHelpers.getSubgroupId(subgroup);
-              if (!window.visibleSubgroups.has(landSubgroupId)) return;
-              if (landPlaceholders.length > 0 && !landPlaceholders.includes(landSubgroupId)) return;
-              const landSubgroupDiv = window.SubgroupRenderer.renderSingleSubgroup('LAND', landSubgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
-              landSubgroupDiv.classList.add('workflow-land-subgroup');
-              groupDiv.appendChild(landSubgroupDiv);
+          if (isOrder1Group) {
+            const workflowGroups = ['LAND', 'PAGE', 'ASSET'];
+            workflowGroups.forEach(wGroup => {
+              const wGroupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === wGroup) : null;
+              const wAvailableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(wGroupMapping, wGroup, phMapping);
+              const wPlaceholders = templatePlaceholders[wGroup] || [];
+              wAvailableSubgroups.forEach(subgroup => {
+                const wSubgroupId = window.PlaceholderHelpers.getSubgroupId(subgroup);
+                if (!window.visibleSubgroups.has(wSubgroupId)) return;
+                if (wPlaceholders.length > 0 && !wPlaceholders.includes(wSubgroupId)) return;
+                const wSubgroupDiv = window.SubgroupRenderer.renderSingleSubgroup(wGroup, wSubgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
+                wSubgroupDiv.classList.add(`workflow-${wGroup.toLowerCase()}-subgroup`);
+                groupDiv.appendChild(wSubgroupDiv);
+              });
             });
             reorderWorkflowSubgroups(groupDiv);
           }
@@ -1524,8 +1584,8 @@ function setupInlineAddButtonListeners() {
       if (groupMapping && groupMapping.subgroups) {
         const rawSubgroups = groupMapping.subgroups || [];
         const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
-        const sourceSubgroups = (isWorkflowLayoutMode() && groupKey === 'LAND') ? rawSubgroups : availableSubgroups;
-        const orderedSubgroups = (isWorkflowLayoutMode() && groupKey === 'LAND') ? getWorkflowLandSortedSubgroups(sourceSubgroups) : (isWorkflowLayoutMode() ? getWorkflowSortedSubgroups(sourceSubgroups) : sourceSubgroups);
+        const sourceSubgroups = (isWorkflowLayoutMode() && (groupKey === 'LAND' || groupKey === 'ASSET')) ? rawSubgroups : availableSubgroups;
+        const orderedSubgroups = (isWorkflowLayoutMode() && (groupKey === 'LAND' || groupKey === 'ASSET')) ? getWorkflowLandSortedSubgroups(sourceSubgroups) : (isWorkflowLayoutMode() && groupKey === 'PAGE') ? getWorkflowAssetSortedSubgroups(sourceSubgroups) : (isWorkflowLayoutMode() ? getWorkflowSortedSubgroups(sourceSubgroups) : sourceSubgroups);
         const nextHidden = orderedSubgroups.find(sg => !window.visibleSubgroups.has(window.PlaceholderHelpers.getSubgroupId(sg)));
         if (!nextHidden) return;
         const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
@@ -1678,7 +1738,7 @@ function setupInlineAddButtonListeners() {
       if (groupMapping && groupMapping.subgroups) {
         const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
         const orderedSubgroups = isWorkflowLayoutMode()
-          ? (groupKey === 'LAND' ? getWorkflowLandSortedSubgroups(availableSubgroups) : getWorkflowSortedSubgroups(availableSubgroups))
+          ? (groupKey === 'LAND' ? getWorkflowLandSortedSubgroups(availableSubgroups) : groupKey === 'ASSET' ? getWorkflowAssetSortedSubgroups(availableSubgroups) : groupKey === 'PAGE' ? getWorkflowAssetSortedSubgroups(availableSubgroups) : getWorkflowSortedSubgroups(availableSubgroups))
           : availableSubgroups;
         const orderedIds = orderedSubgroups.map(sg => window.PlaceholderHelpers.getSubgroupId(sg));
         const nextHidden = orderedSubgroups.find(sg => {
@@ -1689,7 +1749,7 @@ function setupInlineAddButtonListeners() {
           const subgroupId = window.PlaceholderHelpers.getSubgroupId(nextHidden);
           window.visibleSubgroups.add(subgroupId);
           const newSubgroupDiv = renderSingleSubgroup(groupKey, subgroupId, config, phMapping, grouped, groupLabels, subgroupLabels);
-          const sectionDiv = isWorkflowLayoutMode() && groupKey === 'LAND' ? window.stateManager.querySelector('.form-section.active') : window.stateManager.querySelector(`#section-${groupKey}`);
+          const sectionDiv = isWorkflowLayoutMode() && (groupKey === 'LAND' || groupKey === 'ASSET' || groupKey === 'PAGE') ? window.stateManager.querySelector('.form-section.active') : window.stateManager.querySelector(`#section-${groupKey}`);
           if (sectionDiv) {
             const groupDiv = sectionDiv.querySelector('.form-group');
             if (groupDiv) {

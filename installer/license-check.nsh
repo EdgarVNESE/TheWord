@@ -5,6 +5,7 @@
 
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "WinMessages.nsh"
 
 Var MachineID
 Var ActivationKey
