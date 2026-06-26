@@ -33,10 +33,11 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const isLandGroup = groupKey === 'LAND';
   const isAssetGroup = groupKey === 'ASSET';
   const isPageGroup = groupKey === 'PAGE';
-  const workflowGroupVisibleSubgroups = isWorkflowMode && (isLandGroup || isAssetGroup)
+    const workflowGroupVisibleSubgroups = isWorkflowMode && (isLandGroup || isAssetGroup || groupKey === 'CTI')
     ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && (
         (isLandGroup && /^INFO(\d+)?$/.test(sk)) ||
-        (isAssetGroup && /^ASSET(\d+)?$/.test(sk))
+        (isAssetGroup && /^ASSET(\d+)?$/.test(sk)) ||
+        (groupKey === 'CTI' && /^CONTRACT(\d+)?$/.test(sk))
       ))
     : isWorkflowMode && isPageGroup
       ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^HOME(\d*)$/.test(sk))
@@ -198,7 +199,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const firstGroupId = sortedGroups.length > 0 ? (typeof sortedGroups[0] === 'string' ? sortedGroups[0] : sortedGroups[0].id) : null;
   const isFirstGroup = firstGroupId === groupKey;
   const hasFileHistory = checkFileHasHistory();
-  const shouldShowAddButton = hiddenSubgroups.length > 0 && (groupKey === 'LAND' && isWorkflowMode ? isLastVisibleSubgroup : isLastVisibleSubgroup);
+  const shouldShowAddButton = hiddenSubgroups.length > 0 && (groupKey === 'LAND' || groupKey === 'ASSET' || groupKey === 'PAGE' || groupKey === 'CTI') && isWorkflowMode ? isLastVisibleSubgroup : hiddenSubgroups.length > 0 && isLastVisibleSubgroup;
   
   let buttonLabel = subgroupLabels[subKey] || subKey;
   if (buttonLabel) {

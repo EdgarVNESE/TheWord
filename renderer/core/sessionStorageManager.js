@@ -983,9 +983,6 @@
           window.profileManager?.ensureProfileDataLoaded?.(sourceProfile.commune, sourceProfile.profile);
           const profileData = window.profileManager?.getProfileData?.(sourceProfile.commune, sourceProfile.profile);
           sourceData = profileData?.[sourceGroup];
-          if (!sourceData) {
-            console.warn(`[getAvailableMenGroups] Cannot resolve reference: ${sourceProfile.commune}/${sourceProfile.profile} -> ${sourceGroup}`);
-          }
         }
         if (sourceData) {displayData = sourceData;}
       }
