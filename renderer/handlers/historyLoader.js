@@ -155,7 +155,7 @@
           const isLandSubgroup = parentGroup === 'LAND';
           const isAssetSubgroup = parentGroup === 'ASSET';
           const isPageSubgroup = parentGroup === 'PAGE';
-          const isWorkflowSubgroup = isLandSubgroup || isAssetSubgroup || isPageSubgroup;
+          const isWorkflowSubgroup = isLandSubgroup || isAssetSubgroup || isPageSubgroup || parentGroup === 'CTI';
           
           let targetBtn = null;
           if (isWorkflowMode && isWorkflowSubgroup) {
@@ -165,7 +165,7 @@
               for (const group of config.groups) {
                 const groupId = typeof group === 'string' ? group : group.id;
                 const groupOrder = typeof group === 'object' && group.order !== undefined ? group.order : 999;
-                if (groupOrder === 1 && groupId !== 'LAND' && groupId !== 'ASSET' && groupId !== 'PAGE') {
+                if (groupOrder === 1 && groupId !== 'LAND' && groupId !== 'ASSET' && groupId !== 'PAGE' && groupId !== 'CTI') {
                   order1GroupId = groupId;
                   break;
                 }
@@ -214,7 +214,7 @@
               for (const addBtn of currentAddButtons) {
                 const btnGroup = addBtn.getAttribute('data-group');
                 const matchesGroup = (isWorkflowMode && isWorkflowSubgroup)
-                  ? (btnGroup === parentGroup || btnGroup === 'LAND' || btnGroup === 'ASSET' || btnGroup === 'PAGE')
+                  ? (btnGroup === parentGroup || btnGroup === 'LAND' || btnGroup === 'ASSET' || btnGroup === 'PAGE' || btnGroup === 'CTI')
                   : (btnGroup === parentGroup);
                 
                 if (matchesGroup && addBtn.offsetParent !== null) {
