@@ -5,6 +5,7 @@
 
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "WinMessages.nsh"
 
 Var MachineID
 Var ActivationKey
@@ -227,8 +228,6 @@ ${NSD_CreateButton} 72% 54u 28% 14u "Kiểm tra"
 Pop $CheckButton
 
 ${NSD_OnClick} $CheckButton CheckLicense
-
-${NSD_OnKey} $KeyInput CheckLicense
 
 ${NSD_CreateLabel} 0 90u 100% 20u ""
 Pop $StatusLabel
