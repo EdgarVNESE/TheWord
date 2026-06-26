@@ -30,7 +30,17 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const isDefaultVisible = window.defaultVisibleSubgroups && window.defaultVisibleSubgroups.has(subKey);
   const isWorkflowMode = typeof window !== 'undefined' && window.localStorage?.getItem('genericFormLayoutMode') === 'workflow';
   const visibleSubgroupsInGroup = subgroupKeys.filter(sk => window.visibleSubgroups.has(sk));
-  const workflowGroupVisibleSubgroups = isWorkflowMode && groupKey === 'LAND' ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^INFO(\d+)?$/.test(sk)) : visibleSubgroupsInGroup;
+  const isLandGroup = groupKey === 'LAND';
+  const isAssetGroup = groupKey === 'ASSET';
+  const isPageGroup = groupKey === 'PAGE';
+  const workflowGroupVisibleSubgroups = isWorkflowMode && (isLandGroup || isAssetGroup)
+    ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && (
+        (isLandGroup && /^INFO(\d+)?$/.test(sk)) ||
+        (isAssetGroup && /^ASSET(\d+)?$/.test(sk))
+      ))
+    : isWorkflowMode && isPageGroup
+      ? subgroupKeys.filter(sk => window.visibleSubgroups.has(sk) && /^HOME(\d*)$/.test(sk))
+      : visibleSubgroupsInGroup;
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
   const deleteButtonHtml = canDelete ? `
     <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
@@ -85,21 +95,37 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     ? availableSubgroups.sort((a, b) => {
         const aId = typeof a === 'string' ? a : a.id;
         const bId = typeof b === 'string' ? b : b.id;
-        const isLandGroup = groupKey === 'LAND';
-        if (isLandGroup) {
-          const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
-          const aInfo = /^INFO\d*$/.test(aId);
-          const bInfo = /^INFO\d*$/.test(bId);
-          if (aInfo && bInfo) return normalize(aId) - normalize(bId);
-          if (aInfo) return -1;
-          if (bInfo) return 1;
-          return 0;
-        }
+
         const aMen = /^MEN(\d+)$/.test(aId);
         const bMen = /^MEN(\d+)$/.test(bId);
-        if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
-        if (aMen) return -1;
-        if (bMen) return 1;
+        const aInfo = /^INFO\d*$/.test(aId);
+        const bInfo = /^INFO\d*$/.test(bId);
+        const aHome = /^HOME\d*$/.test(aId);
+        const bHome = /^HOME\d*$/.test(bId);
+        const aAsset = /^ASSET\d*$/.test(aId);
+        const bAsset = /^ASSET\d*$/.test(bId);
+
+        const orderOf = (id) => {
+          if (/^MEN\d+$/.test(id)) return 1;
+          if (/^INFO\d*$/.test(id)) return 2;
+          if (/^HOME\d*$/.test(id)) return 3;
+          if (/^ASSET\d*$/.test(id)) return 4;
+          return 99;
+        };
+        const oa = orderOf(aId);
+        const ob = orderOf(bId);
+        if (oa !== ob) return oa - ob;
+
+        if (aInfo && bInfo) {
+          const na = aId === 'INFO' ? 1 : (parseInt(aId.replace('INFO', ''), 10) || 0);
+          const nb = bId === 'INFO' ? 1 : (parseInt(bId.replace('INFO', ''), 10) || 0);
+          return na - nb;
+        }
+        if (aAsset && bAsset) {
+          const na = aId === 'ASSET' ? 1 : (parseInt(aId.replace('ASSET', ''), 10) || 0);
+          const nb = bId === 'ASSET' ? 1 : (parseInt(bId.replace('ASSET', ''), 10) || 0);
+          return na - nb;
+        }
         return 0;
       })
     : availableSubgroups;
@@ -114,30 +140,44 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     return window.visibleSubgroups.has(subId);
   });
 
-  const workflowVisibleSubgroups = isWorkflowMode && groupKey === 'LAND'
+  const workflowVisibleSubgroups = isWorkflowMode
     ? [...currentVisibleSubgroups].sort((a, b) => {
         const aId = typeof a === 'string' ? a : a.id;
         const bId = typeof b === 'string' ? b : b.id;
-        const normalize = (id) => (id === 'INFO' ? 1 : (parseInt(String(id).replace('INFO', ''), 10) || 0));
+
+        const aMen = /^MEN(\d+)$/.test(aId);
+        const bMen = /^MEN(\d+)$/.test(bId);
         const aInfo = /^INFO\d*$/.test(aId);
         const bInfo = /^INFO\d*$/.test(bId);
-        if (aInfo && bInfo) return normalize(aId) - normalize(bId);
-        if (aInfo) return -1;
-        if (bInfo) return 1;
+        const aHome = /^HOME\d*$/.test(aId);
+        const bHome = /^HOME\d*$/.test(bId);
+        const aAsset = /^ASSET\d*$/.test(aId);
+        const bAsset = /^ASSET\d*$/.test(bId);
+
+        const orderOf = (id) => {
+          if (/^MEN\d+$/.test(id)) return 1;
+          if (/^INFO\d*$/.test(id)) return 2;
+          if (/^HOME\d*$/.test(id)) return 3;
+          if (/^ASSET\d*$/.test(id)) return 4;
+          return 99;
+        };
+        const oa = orderOf(aId);
+        const ob = orderOf(bId);
+        if (oa !== ob) return oa - ob;
+
+        if (aInfo && bInfo) {
+          const na = aId === 'INFO' ? 1 : (parseInt(aId.replace('INFO', ''), 10) || 0);
+          const nb = bId === 'INFO' ? 1 : (parseInt(bId.replace('INFO', ''), 10) || 0);
+          return na - nb;
+        }
+        if (aAsset && bAsset) {
+          const na = aId === 'ASSET' ? 1 : (parseInt(aId.replace('ASSET', ''), 10) || 0);
+          const nb = bId === 'ASSET' ? 1 : (parseInt(bId.replace('ASSET', ''), 10) || 0);
+          return na - nb;
+        }
         return 0;
       })
-    : isWorkflowMode
-      ? [...currentVisibleSubgroups].sort((a, b) => {
-          const aId = typeof a === 'string' ? a : a.id;
-          const bId = typeof b === 'string' ? b : b.id;
-          const aMen = /^MEN(\d+)$/.test(aId);
-          const bMen = /^MEN(\d+)$/.test(bId);
-          if (aMen && bMen) return (parseInt(aId.replace('MEN', ''), 10) || 0) - (parseInt(bId.replace('MEN', ''), 10) || 0);
-          if (aMen) return -1;
-          if (bMen) return 1;
-          return 0;
-        })
-      : currentVisibleSubgroups;
+    : currentVisibleSubgroups;
   
   const isLastVisibleSubgroup = workflowVisibleSubgroups.length > 0 && 
     (typeof workflowVisibleSubgroups[workflowVisibleSubgroups.length - 1] === 'string' ? 
