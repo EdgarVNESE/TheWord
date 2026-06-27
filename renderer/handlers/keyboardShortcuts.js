@@ -70,13 +70,15 @@
       activeElement.tagName === 'SELECT'
     );
 
-    if (event.ctrlKey && event.key === 'p') {
+    const key = event.key.toLowerCase();
+
+    if (event.ctrlKey && key === 'p') {
       event.preventDefault();
       handleExportWord();
       return;
     }
 
-    if (event.ctrlKey && event.key === 's') {
+    if (event.ctrlKey && key === 's') {
       event.preventDefault();
       handleSaveData();
       return;
@@ -84,19 +86,19 @@
 
     if (isInputField) {return;}
 
-    if (event.ctrlKey && event.key === 'a') {
+    if (event.ctrlKey && key === 'a') {
       event.preventDefault();
       handleResetForm();
       return;
     }
 
-    if (event.ctrlKey && event.key === 'n') {
+    if (event.ctrlKey && key === 'n') {
       event.preventDefault();
       handleCreateProfile();
       return;
     }
 
-    if (event.ctrlKey && event.key === 'f') {
+    if (event.ctrlKey && key === 'f') {
       event.preventDefault();
       handleSwitchProfile();
       return;
