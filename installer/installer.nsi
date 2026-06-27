@@ -10,10 +10,10 @@
 
 ; Application Information
 !define APP_NAME "TheWord"
-!define APP_DISPLAY_NAME "Ho So Dia Chinh"
-!define APP_VERSION "1.0.0"
+!define APP_DISPLAY_NAME "Land file Trong Quy"
+!define APP_VERSION "1.1.0"
 !define APP_PUBLISHER "Product of BBCOIN. Developer: LuuTung0102"
-!define APP_DESCRIPTION "Ho So Dia Chinh"
+!define APP_DESCRIPTION "Land file Trong Quy"
 !define APP_EXE "TheWord.exe"
 
 ; Installer settings

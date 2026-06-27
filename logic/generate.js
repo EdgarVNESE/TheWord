@@ -834,6 +834,20 @@ function processLandTypeSizeFields(dataObj, phMapping = {}) {
               area = pipeMatch[2];
               formattedCode = `${area}m²: ${code}`;
               formattedName = `${area}m²: ${landTypesMap[code] || code}`;
+            } else {
+              const pipeOnlyMatch = pair.match(/^([A-Z]+)\|$/i);
+              if (pipeOnlyMatch) {
+                code = pipeOnlyMatch[1].toUpperCase();
+                formattedCode = code;
+                formattedName = landTypesMap[code] || code;
+              } else {
+                const codeOnlyMatch = pair.match(/^([A-Z]+)$/i);
+                if (codeOnlyMatch) {
+                  code = codeOnlyMatch[1].toUpperCase();
+                  formattedCode = code;
+                  formattedName = landTypesMap[code] || code;
+                }
+              }
             }
           }
           return { code, formattedCode, formattedName };
@@ -1526,7 +1540,7 @@ function markTablesWithPlaceholders(xmlString, templatePhs, options) {
 
 async function generateDocx(templatePath, data, outputPath, options = {}) {
   try {
-    const content = fs.readFileSync(templatePath);
+ content = fs.readFileSync(templatePath);
     const zip = new PizZip(content);
     const templatePhs = getPlaceholders(templatePath);
     let baseConfig = null;
@@ -2082,14 +2096,17 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
     try {
       const pairs = data[loaiDatSKey].split(';').map(p => p.trim()).filter(Boolean);
       const parsed = pairs.map(pair => {
-        let code = '', area = '', formatted = pair;
         const pipeMatch = pair.match(/^([A-Z]+)\|(\d+(?:\.\d+)?)$/i);
         if (pipeMatch) {
-          code = pipeMatch[1].toUpperCase();
-          area = pipeMatch[2];
-          formatted = `${area}m² ${code}`;
+          const code = pipeMatch[1].toUpperCase();
+          const area = pipeMatch[2];
+          return { code, formatted: `${area}m² ${code}` };
         }
-        return { code, formatted };
+        const codeOnlyMatch = pair.match(/^([A-Z]+)\|$/i);
+        if (codeOnlyMatch) return { code: codeOnlyMatch[1], formatted: codeOnlyMatch[1] };
+        const codeMatch = pair.match(/^([A-Z]+)$/i);
+        if (codeMatch) return { code: codeMatch[1], formatted: pair };
+        return { code: '', formatted: pair };
       }).filter(p => p.code);
       parsed.sort((a, b) => {
         const indexA = LAND_TYPE_ORDER.indexOf(a.code);
