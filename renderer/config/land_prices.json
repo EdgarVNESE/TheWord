@@ -24564,20 +24564,9 @@
       "note": "Vị trí 1:  Toàn xã xác định 1 vị trí.",
       "items": [
         {
-          "id": "lp_1780536234353_sjg1ykrvv",
-          "stt": "51",
-          "subUnit": "",
-          "vt1": "17",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
           "id": "lp_1781772417473_c2bk7jjm5",
           "stt": "51",
-          "subUnit": "XÃ CƯ YANG",
+          "subUnit": "",
           "vt1": "20",
           "vt2": "",
           "vt3": "",
@@ -24591,20 +24580,9 @@
       "note": "Vị trí 1:  Toàn xã xác định 1 vị trí.",
       "items": [
         {
-          "id": "lp_1780536234353_asywoitjm",
-          "stt": "48",
-          "subUnit": "",
-          "vt1": "30",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
           "id": "lp_1781772417473_jaj6o6q2y",
           "stt": "48",
-          "subUnit": "XÃ EA KAR",
+          "subUnit": "",
           "vt1": "30",
           "vt2": "",
           "vt3": "",
@@ -24618,20 +24596,9 @@
       "note": "Vị trí 1:  Toàn xã xác định 1 vị trí.",
       "items": [
         {
-          "id": "lp_1780536234353_e9f8gnucl",
-          "stt": "50",
-          "subUnit": "",
-          "vt1": "30",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
           "id": "lp_1781772417473_b3rv8sdvr",
           "stt": "50",
-          "subUnit": "XÃ EA KNỐP",
+          "subUnit": "",
           "vt1": "22",
           "vt2": "",
           "vt3": "",
@@ -24645,20 +24612,9 @@
       "note": "Vị trí 1:  Toàn xã xác định 1 vị trí.",
       "items": [
         {
-          "id": "lp_1780536234353_rs90vnluh",
-          "stt": "52",
-          "subUnit": "",
-          "vt1": "20",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
           "id": "lp_1781772417473_n67vuvlws",
           "stt": "52",
-          "subUnit": "XÃ EA PĂL",
+          "subUnit": "",
           "vt1": "17",
           "vt2": "",
           "vt3": "",
@@ -24672,20 +24628,9 @@
       "note": "Vị trí 1:  Toàn xã xác định 1 vị trí.",
       "items": [
         {
-          "id": "lp_1780536234353_84pjdq6qr",
-          "stt": "49",
-          "subUnit": "",
-          "vt1": "30",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
           "id": "lp_1781772417473_ogousf2sk",
           "stt": "49",
-          "subUnit": "XÃ EA Ô",
+          "subUnit": "",
           "vt1": "30",
           "vt2": "",
           "vt3": "",
@@ -24710,17 +24655,6 @@
           "vt4": "",
           "roadFrom": "",
           "roadTo": ""
-        },
-        {
-          "id": "lp_1781772400880_muhv6r55j",
-          "stt": "51",
-          "subUnit": "XÃ CƯ YANG",
-          "vt1": "17",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
         }
       ]
     },
@@ -24731,17 +24665,6 @@
           "id": "lp_1780536859184_a1dom161w",
           "stt": "48",
           "subUnit": "",
-          "vt1": "20",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
-          "id": "lp_1781772400880_gcz8ebw56",
-          "stt": "48",
-          "subUnit": "XÃ EA KAR",
           "vt1": "20",
           "vt2": "",
           "vt3": "",
@@ -24764,17 +24687,6 @@
           "vt4": "",
           "roadFrom": "",
           "roadTo": ""
-        },
-        {
-          "id": "lp_1781772400880_dl9htx54j",
-          "stt": "50",
-          "subUnit": "XÃ EA KNỐP",
-          "vt1": "22",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
         }
       ]
     },
@@ -24791,17 +24703,6 @@
           "vt4": "",
           "roadFrom": "",
           "roadTo": ""
-        },
-        {
-          "id": "lp_1781772400880_fm77x4s3q",
-          "stt": "52",
-          "subUnit": "XÃ EA PĂL",
-          "vt1": "17",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
         }
       ]
     },
@@ -24812,17 +24713,6 @@
           "id": "lp_1780536859184_tkpjxw0vu",
           "stt": "49",
           "subUnit": "",
-          "vt1": "18",
-          "vt2": "",
-          "vt3": "",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        },
-        {
-          "id": "lp_1781772400880_cmbbn5w2x",
-          "stt": "49",
-          "subUnit": "XÃ EA Ô",
           "vt1": "18",
           "vt2": "",
           "vt3": "",
@@ -24989,7 +24879,7 @@
         {
           "id": "lp_1781771344729_1eaafm0ga",
           "stt": "51",
-          "subUnit": "XÃ CƯ YANG",
+          "subUnit": "",
           "vt1": "35",
           "vt2": "32",
           "vt3": "17",
@@ -25005,7 +24895,7 @@
         {
           "id": "lp_1781771344729_9imo6l2n1",
           "stt": "48",
-          "subUnit": "XÃ EA KAR",
+          "subUnit": "",
           "vt1": "46",
           "vt2": "38",
           "vt3": "30",
@@ -25021,7 +24911,7 @@
         {
           "id": "lp_1781771344729_yg3tg3lpd",
           "stt": "50",
-          "subUnit": "XÃ EA KNỐP",
+          "subUnit": "",
           "vt1": "50",
           "vt2": "39",
           "vt3": "30",
@@ -25037,7 +24927,7 @@
         {
           "id": "lp_1781771344729_qh0knq8ty",
           "stt": "52",
-          "subUnit": "XÃ EA PĂL",
+          "subUnit": "",
           "vt1": "40",
           "vt2": "30",
           "vt3": "20",
@@ -25053,7 +24943,7 @@
         {
           "id": "lp_1781771344729_o3bvdmnsu",
           "stt": "49",
-          "subUnit": "XÃ EA Ô",
+          "subUnit": "",
           "vt1": "40",
           "vt2": "38",
           "vt3": "35",
@@ -25071,7 +24961,7 @@
         {
           "id": "lp_1781771966207_t6fihgn8x",
           "stt": "51",
-          "subUnit": "XÃ CƯ YANG",
+          "subUnit": "",
           "vt1": "35",
           "vt2": "32",
           "vt3": "17",
@@ -25087,7 +24977,7 @@
         {
           "id": "lp_1781771966207_b2dj5nfzp",
           "stt": "48",
-          "subUnit": "XÃ EA KAR",
+          "subUnit": "",
           "vt1": "59",
           "vt2": "51",
           "vt3": "32",
@@ -25103,7 +24993,7 @@
         {
           "id": "lp_1781771966207_bcew5ix1h",
           "stt": "50",
-          "subUnit": "XÃ EA KNỐP",
+          "subUnit": "",
           "vt1": "56",
           "vt2": "36",
           "vt3": "30",
@@ -25119,7 +25009,7 @@
         {
           "id": "lp_1781771966208_sdzo8p9ow",
           "stt": "52",
-          "subUnit": "XÃ EA PĂL",
+          "subUnit": "",
           "vt1": "42",
           "vt2": "30",
           "vt3": "",
@@ -25135,7 +25025,7 @@
         {
           "id": "lp_1781771966208_wf8ywfvk9",
           "stt": "49",
-          "subUnit": "XÃ EA Ô",
+          "subUnit": "",
           "vt1": "45",
           "vt2": "39",
           "vt3": "32",
