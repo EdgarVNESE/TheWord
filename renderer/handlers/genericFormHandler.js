@@ -1053,6 +1053,16 @@ async function renderGenericForm(placeholders, config, folderPath) {
             const ph = el.getAttribute('data-ph');
             if (!ph) return;
             const fieldType = el.getAttribute('data-type');
+            if (fieldType === 'land_type_size' || fieldType === 'land_type_detail' || fieldType === 'land_type') {
+              const container = el.closest('.land-type-size-container, .land-type-detail-container');
+              if (container) {
+                const tagsWrapper = container.querySelector('.tags-wrapper');
+                if (tagsWrapper && tagsWrapper.querySelector('.land-type-tag')) {
+                  currentFormData[ph] = el.value;
+                }
+              }
+              return;
+            }
             if (window.FormHelpers.shouldSkipField(fieldType)) return;
             if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
               currentFormData[ph] = el.value;
@@ -1856,6 +1866,11 @@ function collectGenericFormData() {
     if (!ph) return;
     const fieldType = el.getAttribute('data-type');
     if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) { return;}
+    if (fieldType === 'land_type_size' || fieldType === 'land_type_detail' || fieldType === 'land_type') {
+      const value = (el.value || '').trim();
+      if (value) { data[ph] = value; }
+      return;
+    }
     if (fieldType === 'land_price_ref') {
       const value = (el.value || '').trim();
       if (value) { data[ph] = value;}

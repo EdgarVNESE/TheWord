@@ -1217,7 +1217,7 @@ class LandPriceUI {
           
           const row = worksheet.addRow([
             rowIndex === 0 ? sttGroup.mainStt : '',
-            itemIndex === 0 ? subUnitGroup.subUnit : '',
+            itemIndex === 0 ? subUnitGroup.subUnit || '' : '',
             item.roadFrom || '',
             item.roadTo || '',
             vt1,
