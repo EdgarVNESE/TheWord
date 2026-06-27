@@ -917,8 +917,10 @@ class LandPriceUI {
       data.commune = newCommune;
     }
     delete data.newCommune;
+    if (!data.subUnit) data.subUnit = '';
     if (!data.roadFrom) data.roadFrom = '';
     if (!data.roadTo) data.roadTo = '';
+    ['vt1', 'vt2', 'vt3', 'vt4'].forEach(vt => { if (!data[vt]) data[vt] = ''; });
     try {
       if (this.currentEditId) {
         await window.landPriceManager.updateLandPrice(this.currentEditId, data);

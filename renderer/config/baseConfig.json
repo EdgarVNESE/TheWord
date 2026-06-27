@@ -135,7 +135,7 @@
         {"name":"T_thanh","label":"Số thửa cần tách","type":"number","order":56,"required":false},
         {"name":"NGSD_dat","label":"Nguồn gốc SD đất","type":"select-or-textarea","order":57,"required":false,"options":["Nhận chuyển nhượng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhận chuyển nhượng đất nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất có thu tiền sử dụng đất","Nhà nước công nhận QSDĐ như nhà nước giao đất không thu tiền sử dụng đất","Nhà nước cho thuê đất trả tiền hàng năm","Nhà nước cho thuê đất trả tiền một lần cho ca thời kỳ thuê","Công nhận QSĐ như giao đất không thu tiền sử dụng đất","nhận thừa kế QSD đất như nhà nước giao đất không thu tiền sử dụng đất."],"placeholder":"Chọn hoặc nhập tay..."},
         {"name":"Csau_Ttu_Vtdat","label":"Chiều sâu tính từ Đđường- Kvực","type":"land_price_ref","order":58,"required":false},
-        {"name":"Hso_Dduong_KV","label":"Hệ số Đđường KVực","type":"number","order":59,"required":false},
+        {"name":"Hso_Dduong_KV","label":"Hệ số Đđường KVực","type":"textarea","order":59,"required":false},
         {"name":"Cket_Csd","label":"Cam kết của chủ SD","type":"number","order":60,"required":false,"placeholder":"Số bản cam kết chủ SD"},
         {"name":"B_Goc","label":"Bản gốc GCN","type":"number","order":61,"required":false},
         {"name":"B_Sao","label":"Bản sao GCN","type":"number","order":61,"required":false},
