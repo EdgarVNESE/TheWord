@@ -174,8 +174,8 @@ function processHTSDValue(value, printMode) {
       const areaText = [];
       const chungValue = parseFloat(numbers[0] || 0);
       const riengValue = parseFloat(numbers[1] || 0);
-      areaText.push(chungValue > 0 ? `${numbers[0]}m² Chung` : `Không m² Chung`);
-      areaText.push(riengValue > 0 ? `${numbers[1]}m² Riêng` : `Không m² Riêng`);
+      areaText.push(chungValue > 0 ? `Sử dụng chung: ${numbers[0]}m²` : `Sử dụng chung: không m²`);
+      areaText.push(riengValue > 0 ? `Sử dụng riêng: ${numbers[1]}m²` : `Sử dụng riêng: không m²`);
       const result = areaText.join('; ');
       return result;
     }
@@ -195,14 +195,14 @@ function processHTSDValue(value, printMode) {
     const chungValue = parseFloat(numbers[0] || 0);
     const riengValue = parseFloat(numbers[1] || 0);
     if (chungValue > 0) {
-      outputs.push(`${numbers[0]}m² Chung`);
+      outputs.push(`Sử dụng chung: ${numbers[0]}m²`);
     } else if (numbers[0] !== undefined) {
-      outputs.push(`Không m² Chung`);
+      outputs.push(`Sử dụng chung: không m²`);
     }
     if (riengValue > 0) {
-      outputs.push(`${numbers[1]}m² Riêng`);
+      outputs.push(`Sử dụng riêng: ${numbers[1]}m²`);
     } else if (numbers[1] !== undefined) {
-      outputs.push(`Không m² Riêng`);
+      outputs.push(`Sử dụng riêng: không m²`);
     }
   }
   const result = outputs.join('; ');
@@ -548,8 +548,7 @@ function getChiaLDKeyFromColumnPlaceholder(ph) {
 
 function parseChiaLDEntriesFromValue(chiaLDValue) {
   if (!chiaLDValue?.trim() || !chiaLDValue.includes('|')) return [];
-  return chiaLDValue.split(';').map(e => e.trim()).filter(Boolean)
-    .map(parseChiaLDStorageEntry).filter(Boolean);
+  return chiaLDValue.split(';').map(e => e.trim()).filter(Boolean).map(parseChiaLDStorageEntry).filter(Boolean);
 }
 
 function collectChiaLDTableEntries(dataObj) {
@@ -563,10 +562,7 @@ function collectChiaLDTableEntries(dataObj) {
 }
 
 function escapeXmlText(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function buildSplitPlaceholderRegex(ph) {
@@ -691,7 +687,6 @@ function extractChiaLDTableRowTemplates(xmlString) {
         return `<!--TNG_ChiaLD_ROW:${chiaLDKey}-->`;
       }
     }
-
     return match;
   });
   return { xml: newXml, templates };
@@ -719,13 +714,10 @@ function ensureChiaLDFieldsFromMdsd(dataObj) {
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     const chiaLDKey = suffix ? `Chia_LD${suffix}` : 'Chia_LD';
-
     if (dataObj[chiaLDKey]?.trim()) return;
-
     const mdsdSValue = dataObj[mdsdSKey] || dataObj[mdsdDKey] || '';
     const thsdValue = dataObj[thsdKey] || '';
     if (!mdsdSValue && !thsdValue) return;
-
     const entries = mdsdSValue.split(';').map(e => e.trim()).filter(Boolean);
     const thsdParts = thsdValue.split(';').map(e => e.trim()).filter(Boolean);
     const chiaLDEntries = [];
@@ -753,10 +745,8 @@ function ensureChiaLDFieldsFromMdsd(dataObj) {
         const thsdMatch = thsdParts[index].match(/:\s*(.+)$/);
         if (thsdMatch) than = thsdMatch[1].trim();
       }
-
       chiaLDEntries.push(`${landCode}|${privateArea}||${than}|`);
     });
-
     if (chiaLDEntries.length) dataObj[chiaLDKey] = chiaLDEntries.join('; ');
   });
 }
@@ -912,9 +902,7 @@ function computeTDTich_LD(dataObj) {
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const sourceKey = dataObj[mdsdSKey]?.trim() ? mdsdSKey : (dataObj[mdsdDKey]?.trim() ? mdsdDKey : '');
     const rawValue = sourceKey ? String(dataObj[sourceKey]).trim() : '';
-
     if (!rawValue) return;
-
     rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
       const parsed = parseLandTypeAreaEntry(entry);
       if (!parsed || !parsed.code || !Number.isFinite(parsed.area)) return;
@@ -922,10 +910,8 @@ function computeTDTich_LD(dataObj) {
       codeTotals[parsed.code] = Math.round(((codeTotals[parsed.code] || 0) + parsed.area) * 100) / 100;
     });
   });
-
   const sortedCodes = sortCodesByLandTypeOrder([...codeOrder]);
   const parts = sortedCodes.map(code => `${code}: ${formatTDTinhArea(codeTotals[code])}m²`);
-
   if (parts.length) {
     dataObj.TDTich_LD = parts.join('; ');
   } else {
@@ -971,17 +957,14 @@ function computeTgiam_TLD(dataObj) {
   const currentTotals = {};
   const oldTotals = {};
   const codeOrder = [];
-
   suffixes.forEach(suffix => {
     const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const mdsdCKey = suffix ? `MDSD_dat_C_S${suffix}` : 'MDSD_dat_C_S';
-
     const curSource = dataObj[mdsdSKey]?.trim() ? mdsdSKey : (dataObj[mdsdDKey]?.trim() ? mdsdDKey : '');
     const oldSource = mdsdCKey;
     const curVal = curSource ? String(dataObj[curSource]).trim() : '';
     const oldVal = dataObj[oldSource]?.trim() ? String(dataObj[oldSource]).trim() : '';
-
     const parse = (raw) => {
       const totals = {};
       raw.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
@@ -995,16 +978,13 @@ function computeTgiam_TLD(dataObj) {
 
     const curParsed = parse(curVal);
     Object.entries(curParsed).forEach(([code, area]) => { currentTotals[code] = Math.round(((currentTotals[code] || 0) + area) * 100) / 100; });
-
     const oldParsed = parse(oldVal);
     Object.entries(oldParsed).forEach(([code, area]) => { oldTotals[code] = Math.round(((oldTotals[code] || 0) + area) * 100) / 100; });
   });
 
   const allCodes = [...new Set([...codeOrder])];
   const sortedCodes = sortCodesByLandTypeOrder(allCodes);
-
   if (sortedCodes.length === 0) { delete dataObj.Tgiam_TLD; return; }
-
   const seen = new Set();
   const orderedCodes = sortedCodes.filter(c => { if (seen.has(c)) return false; seen.add(c); return true; });
   const parts = [];
@@ -1018,7 +998,6 @@ function computeTgiam_TLD(dataObj) {
       parts.push(`${code} giảm ${formatTDTinhArea(Math.abs(diff))}m²`);
     }
   });
-
   if (parts.length > 0) {
     dataObj.Tgiam_TLD = parts.join('; ');
   } else {
@@ -1034,23 +1013,17 @@ function computeLD_VT(dataObj) {
   });
 
   const codeInfo = {};
-
   suffixes.forEach(suffix => {
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const dVal = dataObj[mdsdDKey]?.toString().trim();
     const sVal = dataObj[mdsdSKey]?.toString().trim();
     const rawValue = (dVal && dVal !== 'undefined' && dVal !== '') ? dVal : (sVal || '');
-
     if (!rawValue) return;
-
     rawValue.split(';').map(e => e.trim()).filter(Boolean).forEach(entry => {
       if (entry.includes('Loại đất')) return;
-
       const pipeCount = (entry.match(/\|/g) || []).length;
-
       let code, location, areaStr;
-
       if (pipeCount === 0) {
         return;
       } else if (pipeCount === 1) {
@@ -1069,7 +1042,6 @@ function computeLD_VT(dataObj) {
 
       if (!code) return;
       const area = parseFloat(areaStr);
-
       if (!codeInfo[code]) codeInfo[code] = { locations: new Set(), totalArea: 0 };
       if (location) {
         const deduped = [...new Set(location.split(',').map(s => s.trim()).filter(Boolean))].join(',');
@@ -1081,20 +1053,16 @@ function computeLD_VT(dataObj) {
 
   const codes = Object.keys(codeInfo);
   if (codes.length === 0) { delete dataObj.LD_VT; return; }
-
   const sortedCodes = sortCodesByLandTypeOrder(codes);
-
   const COL1 = 30;
   const COL2 = 44;
   const COL3 = COL2 + 20;
-
   const lines = sortedCodes.map(code => {
     const info = codeInfo[code];
     const areaVal = info.totalArea;
     const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
     const locations = [...info.locations].filter(Boolean);
     const locStr = locations.length > 0 ? locations.join(', ') : '';
-
     if (locStr) {
       const part1 = `+ Loại đất ${code}`;
       const part2 = `Vị trí: ${locStr}`;
@@ -1105,12 +1073,10 @@ function computeLD_VT(dataObj) {
         part3.padStart(COL3 - COL2, ' ')
       );
     }
-
     const part1 = `+ Loại đất ${code}`;
     const part3 = `Diện tích: ${areaStr}m².`;
     return part1.padEnd(COL3 - part3.length, ' ') + part3;
   });
-
   dataObj.LD_VT = lines.join('\n');
 }
 
@@ -1129,8 +1095,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
         const explanation = (e.explanation || '').toLowerCase();
         const message = (e.message || '').toLowerCase();
         const id = (e.properties?.id || '').toLowerCase();
-        return explanation.includes('scope parser') || explanation.includes('compilation failed') ||
-               explanation.includes('failed to compile') || message.includes('scope parser') || id.includes('scopeparser');
+        return explanation.includes('scope parser') || explanation.includes('compilation failed') || explanation.includes('failed to compile') || message.includes('scope parser') || id.includes('scopeparser');
       });
       
       if (scopeParserErrors.length > 0) {
@@ -1140,8 +1105,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
             invalidTags.push(e.properties.xtag.trim());
           } else {
             const explanation = e.explanation || e.message || '';
-            let match = explanation.match(/tag\s+"([^"]+)"/i) || explanation.match(/tag\s+'([^']+)'/i) ||
-                        explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) || explanation.match(/\{\{([^}]+)\}\}/);
+            let match = explanation.match(/tag\s+"([^"]+)"/i) || explanation.match(/tag\s+'([^']+)'/i) || explanation.match(/for\s+the\s+tag\s+"([^"]+)"/i) || explanation.match(/\{\{([^}]+)\}\}/);
             if (match && match[1]) { invalidTags.push(match[1].trim());}
           }
         });
@@ -1209,9 +1173,7 @@ function handleTemplateError(error, templatePath, phase = 'compile') {
             unclosedTags.push(e.properties.xtag.trim());
           } else if (e.properties && e.properties.context) {
             const match = e.properties.context.match(/\{\{([^}]+)$/);
-            if (match) {
-              unclosedTags.push(match[1].trim());
-            }
+            if (match) { unclosedTags.push(match[1].trim());}
           }
         });
         
@@ -1397,9 +1359,7 @@ function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
   const dchiDatPlaceholders = placeholders.filter(ph => ph.match(/^(Dchi_dat)(\d*)(\*|_STAR)?$/));
   const hasAddressPlaceholders = addressPlaceholders.length > 0;
   const hasDchiDatPlaceholders = dchiDatPlaceholders.length > 0;
-  
   if (!hasAddressPlaceholders && !hasDchiDatPlaceholders) return false;
-  
   if (hasAddressPlaceholders) {
     const nonAddressPlaceholders = placeholders.filter(ph => !ph.match(/^(Noi_tt)(\d*)(\*|_STAR)?$/));
     if (nonAddressPlaceholders.length === 0 && addressPlaceholders.length === 1) {
@@ -1423,7 +1383,6 @@ function shouldRemoveDuplicateAddressLine(placeholders, data, phMapping = {}) {
       if (data._duplicateRemovalSet && data._duplicateRemovalSet.has(cleanPh)) return true;
     }
   }
-  
   return false;
 }
 
@@ -1435,13 +1394,11 @@ function processXmlWithMarkers(xmlString, data, options) {
     const subgroups = markerMatch[2] ? markerMatch[2].split(',').filter(Boolean) : [];
     const contentWithoutMarker = paraContent.replace(/^<!--TNG_PH:[^>]*-->/, '');
     const hasConditionalField = placeholders.some(ph => 
-      ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' ||
-      ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
+      ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' || ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
     );
     if (hasConditionalField) {
       const conditionalPlaceholders = placeholders.filter(ph => 
-        ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' ||
-        ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
+        ph === 'Cnhat_CG_Gthong' || ph === 'Tdoi_DV_Hchinh' || ph.match(/^(Cnhat_CG_Gthong|Tdoi_DV_Hchinh)\d*$/)
       );
       const allConditionalEmpty = conditionalPlaceholders.every(ph => {
         const value = data[ph];
@@ -1469,7 +1426,6 @@ function processXmlWithMarkers(xmlString, data, options) {
     contentWithoutMarker.replace(/<w:t[^>]*>([^<]*)<\/w:t>/g, (_, text) => {textNodes.push(text); return _;});
     const fullText = textNodes.join('');
     let finalContent = contentWithoutMarker;
-    
     if (/,\s*,/.test(fullText)) {
       const cleanedText = cleanCommaSegments(fullText);
       if (fullText !== cleanedText) {
@@ -1708,7 +1664,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       const suffix = tongStKey.replace('Tong_st', '');
       let total = 0;
       let hasAnyValue = false;
-      
       tongStSlFields.forEach(field => {
         const fieldKey = `${field}${suffix}`;
         if (data[fieldKey]) {
@@ -1742,7 +1697,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const mainKey = main + suffix;
         const oldValue = data[oldKey]?.trim?.() || '';
         const newValue = data[newKey]?.trim?.() || '';
-        
         if (oldValue || newValue) {
           if (oldValue && newValue) {
             data[mainKey] = `${oldValue}, nay là ${newValue}`;
@@ -1831,7 +1785,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     processHTSDFields(data, options.phMapping);
     processMeasurementPriceFields(data);
-    
     processSLFields(data);
     processCurrencyFields(data, options.phMapping);
     sanitizeDataStrings(data);
@@ -1864,7 +1817,6 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     processLandTypeSizeFields(fullData, options.phMapping);
     processAreaFields(fullData, options.phMapping, aliasMap);
     processDuplicateAddresses(fullData, options.phMapping);
-    
     const processedData = applyDotPlaceholder(fullData, options.phMapping || {}, options.visibleSubgroups);
     Object.keys(processedData).forEach(key => {
       const fieldInfo = options.phMapping ? options.phMapping[key] : null;
@@ -2011,7 +1963,7 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
     }
   }
   
-    if (!loaiDatD || !loaiDatD.trim()) {
+  if (!loaiDatD || !loaiDatD.trim()) {
     if (sourceType === 'S') {
       data[loaiDatDKey] = convertLoaiDatStoD(sourceValue);
     } else if (sourceType === 'basic') {
@@ -2130,7 +2082,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
           const location = parts[1] ? parts[1].trim() : '';
           const area = parts[2] ? parts[2].trim() : '';
           if (!code) return null;
-          const locationPart = location ? `       Vị tri: ${location}` : '';
+          const locationPart = location ? `       Vị trí: ${location}` : '';
           const areaPart = area ? `                     Diện tích: ${area}m²` : '';
           return { code, text: `\t+ Loại đất: ${code}:${locationPart}${areaPart}.` };
         }).filter(Boolean);
