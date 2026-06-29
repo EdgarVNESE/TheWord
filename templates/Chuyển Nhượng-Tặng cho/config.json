@@ -1,17 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "h-chuy-n-nh-ng-1",
-      "filename": "HĐ chuyển nhượng+1.docx",
-      "name": "HĐ chuyển nhượng+1",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3"],
-        "ASSET": ["ASSET","ASSET2","ASSET3"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
-      }
-    }
-  ]
+  "templates": []
 }
