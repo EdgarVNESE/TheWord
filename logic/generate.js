@@ -174,8 +174,8 @@ function processHTSDValue(value, printMode) {
       const areaText = [];
       const chungValue = parseFloat(numbers[0] || 0);
       const riengValue = parseFloat(numbers[1] || 0);
-      areaText.push(chungValue > 0 ? `${numbers[0]}m² Chung` : `Không m² Chung`);
-      areaText.push(riengValue > 0 ? `${numbers[1]}m² Riêng` : `Không m² Riêng`);
+      areaText.push(chungValue > 0 ? `Sử dụng chung: ${numbers[0]}m²` : `Sử dụng chung: không m²`);
+      areaText.push(riengValue > 0 ? `Sử dụng riêng: ${numbers[1]}m²` : `Sử dụng riêng: không m²`);
       const result = areaText.join('; ');
       return result;
     }
@@ -195,14 +195,14 @@ function processHTSDValue(value, printMode) {
     const chungValue = parseFloat(numbers[0] || 0);
     const riengValue = parseFloat(numbers[1] || 0);
     if (chungValue > 0) {
-      outputs.push(`${numbers[0]}m² Chung`);
+      outputs.push(`Sử dụng chung: ${numbers[0]}m²`);
     } else if (numbers[0] !== undefined) {
-      outputs.push(`Không m² Chung`);
+      outputs.push(`Sử dụng chung: không m²`);
     }
     if (riengValue > 0) {
-      outputs.push(`${numbers[1]}m² Riêng`);
+      outputs.push(`Sử dụng riêng: ${numbers[1]}m²`);
     } else if (numbers[1] !== undefined) {
-      outputs.push(`Không m² Riêng`);
+      outputs.push(`Sử dụng riêng: không m²`);
     }
   }
   const result = outputs.join('; ');

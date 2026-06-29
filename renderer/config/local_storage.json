@@ -16,8 +16,8 @@
         }
     },
     {
-      "id": "PERSON3",
-      "name": "NV 3",
+      "id": "PERSON2",
+      "name": "NV 2",
       "data": {
         "GT": "Bà",
         "Name": "NGUYỄN THỊ THẢO",
@@ -31,8 +31,8 @@
       }
     },
     {
-      "id": "PERSON4",
-      "name": "NV 4",
+      "id": "PERSON3",
+      "name": "NV 3",
       "data": {
         "GT": "Bà",
         "Name": "NGUYỄN THỊ HOÀI THU",
