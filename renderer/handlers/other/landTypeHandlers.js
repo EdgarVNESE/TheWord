@@ -261,7 +261,14 @@ function setupLandTypeSync() {
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
     const { suffix, sizePh, basicPh, thsdPh } = window.OtherHelpers.SuffixHelpers.extractLandTypeSuffix(detailPh);
+    
+    // Clear sync flag on both focus AND keydown to properly detect manual user input
     registerListener(loaiDatDInput, 'focus', () => { loaiDatDInput.removeAttribute('data-synced-from'); }, false, bag);
+    registerListener(loaiDatDInput, 'keydown', () => { 
+      if (loaiDatDInput.getAttribute('data-synced-from')) {
+        loaiDatDInput.removeAttribute('data-synced-from');
+      }
+    }, false, bag);
     let loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
     let loaiDatInput = document.querySelector(`[data-ph="${basicPh}"]`);
     if (!loaiDatSInput && skipLandFields.has(sizePh)) {
@@ -284,7 +291,15 @@ function setupLandTypeSync() {
     }
 
     if (loaiDatSInput) {
+      // Clear sync flag on both focus AND input to properly detect manual user input
       registerListener(loaiDatSInput, 'focus', () => { loaiDatSInput.removeAttribute('data-synced-from'); }, false, bag);
+      registerListener(loaiDatSInput, 'keydown', () => { 
+        // Clear sync flag when user actually types, not just focus
+        if (loaiDatSInput.getAttribute('data-synced-from')) {
+          loaiDatSInput.removeAttribute('data-synced-from');
+        }
+      }, false, bag);
+      
       const syncDtoS = () => {
         if (isSyncing) return;
         const value = loaiDatDInput.value;
@@ -309,13 +324,18 @@ function setupLandTypeSync() {
       };
       const syncStoBasicAndDetail = () => {
         if (isSyncing) return;
+        
         const value = loaiDatSInput.value;
         if (!value) return;
+        
+        // Check if this input event came from another field's sync
         const syncedFrom = loaiDatSInput.getAttribute('data-synced-from');
+        
         if (syncedFrom === basicPh || syncedFrom === detailPh) {
           loaiDatSInput.removeAttribute('data-synced-from');
           return;
         }
+        
         isSyncing = true;
         const entries = value.split(';').map(e => e.trim()).filter(Boolean);
         const codes = entries.map(entry => {
@@ -324,6 +344,7 @@ function setupLandTypeSync() {
         }).filter(Boolean);
         const syncSource = loaiDatSInput.getAttribute('data-synced-from') || sizePh;
         const basicValue = codes.join('+');
+        
         if (loaiDatInput) {
           loaiDatInput.value = basicValue;
           loaiDatInput.setAttribute('data-synced-from', syncSource);
@@ -376,7 +397,13 @@ function setupLandTypeSync() {
     }
 
     if (loaiDatSInput && loaiDatInput) {
+      // Clear sync flag on both focus AND keydown to properly detect manual user input
       registerListener(loaiDatInput, 'focus', () => { loaiDatInput.removeAttribute('data-synced-from'); }, false, bag);
+      registerListener(loaiDatInput, 'keydown', () => { 
+        if (loaiDatInput.getAttribute('data-synced-from')) {
+          loaiDatInput.removeAttribute('data-synced-from');
+        }
+      }, false, bag);
       const syncBasicToS = () => {
         if (isSyncing) return;
         const value = loaiDatInput.value;

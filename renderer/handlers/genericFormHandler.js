@@ -1844,6 +1844,7 @@ function collectGenericFormData() {
   const data = {};
   const renderPhMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const localStoragePersonIds = {};
+  
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
     const groupKey = buttonContainer.getAttribute('data-group');
     const suffix = buttonContainer.getAttribute('data-suffix');
@@ -2110,17 +2111,10 @@ function collectGenericFormData() {
     }
   });
 
-  const hasLD_VT = !!renderPhMapping['LD_VT'];
-  if (hasLD_VT) {
-  } else {
-    mdsdSuffixes.forEach(suffix => {
-      const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-      if (data[dKey]) {
-        delete data[dKey];
-      }
-    });
-  }
-
+  // Note: We now keep MDSD_dat_D in all cases because it's needed for database storage
+  // Previously, MDSD_dat_D was only kept when LD_VT field existed
+  // But processLandTypeFields generates MDSD_dat_D from MDSD_dat_S, and we want to persist it
+  
   return data;
 }
 

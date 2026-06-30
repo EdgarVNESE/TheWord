@@ -103,9 +103,7 @@ class MainApp {
     modal.querySelector('.profile-selection-btn-create').onclick = () => {
       close();
       if (window.profileManagerUI && window.profileManagerUI.showCreateProfileModal) {
-        setTimeout(() => {
-          window.profileManagerUI.showCreateProfileModal();
-        }, 300);
+        setTimeout(() => { window.profileManagerUI.showCreateProfileModal();}, 300);
       }
     };
 
@@ -219,12 +217,9 @@ class MainApp {
         }
       }
     });
+
     this.setupTemplateListeners();
-    
-    window.addEventListener('profile-changed', () => {
-      this.renderTemplates();
-    });
-    
+    window.addEventListener('profile-changed', () => { this.renderTemplates();});
     window.addEventListener('templates-updated', async (e) => {
       const folderName = e.detail?.folderName;
       try {
@@ -313,25 +308,18 @@ class MainApp {
   showCreateProfileDialog(fileName) {
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
-
     const existingModal = document.getElementById('createProfileConfirmOverlay');
-    if (existingModal) {
-      existingModal.remove();
-    }
-
+    if (existingModal) { existingModal.remove();}
     const overlay = document.createElement('div');
     overlay.className = 'create-profile-confirm-overlay';
     overlay.id = 'createProfileConfirmOverlay';
-
     const modal = document.createElement('div');
     modal.className = 'create-profile-confirm-modal';
-
     const header = document.createElement('div');
     header.className = 'create-profile-confirm-header';
     const title = document.createElement('h3');
     title.textContent = '📁 Tạo hồ sơ mới';
     header.appendChild(title);
-
     const body = document.createElement('div');
     body.className = 'create-profile-confirm-body';
     const prompt = document.createElement('p');
@@ -362,7 +350,6 @@ class MainApp {
     confirmBtn.id = 'confirmCreateProfileConfirm';
     confirmBtn.textContent = 'Có';
     footer.append(skipLabel, cancelBtn, confirmBtn);
-
     modal.append(header, body, footer);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
@@ -380,9 +367,7 @@ class MainApp {
     cancelBtn.addEventListener('click', () => {
       applySkipPreference();
       closeModal();
-      if (hasProfile) {
-        this.selectFile(fileName);
-      }
+      if (hasProfile) { this.selectFile(fileName);}
     });
 
     confirmBtn.addEventListener('click', () => {
