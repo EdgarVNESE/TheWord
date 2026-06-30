@@ -506,10 +506,7 @@ function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
     ? normalizeNum(subgroupId, targetType === 'INFO' ? 'INFO' : targetType === 'ASSET' ? 'ASSET' : 'CONTRACT')
     : 0;
 
-  // Thứ tự ưu tiên: MEN(1) → INFO(2) → CTI(3) → PAGE(4) → ASSET(5)
   const typeOrder = { MEN: 1, INFO: 2, CTI: 3, PAGE: 4, ASSET: 5 };
-
-  // Tìm node đầu tiên thuộc type lớn hơn target
   const firstHigherType = nodes.find(node => {
     const id = node.getAttribute('data-subgroup-id') || '';
     const t = getType(id);
@@ -517,7 +514,6 @@ function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
   });
   if (firstHigherType) return firstHigherType;
 
-  // Nếu cùng type, tìm node cùng type có số lớn hơn
   if (targetType === 'INFO' || targetType === 'ASSET' || targetType === 'CTI') {
     const prefix = targetType === 'INFO' ? 'INFO' : targetType === 'ASSET' ? 'ASSET' : 'CONTRACT';
     const sameTypeHigher = nodes.find(node => {
@@ -1844,6 +1840,7 @@ function collectGenericFormData() {
   const data = {};
   const renderPhMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const localStoragePersonIds = {};
+  
   document.querySelectorAll('.person-buttons').forEach(buttonContainer => {
     const groupKey = buttonContainer.getAttribute('data-group');
     const suffix = buttonContainer.getAttribute('data-suffix');
@@ -2109,18 +2106,6 @@ function collectGenericFormData() {
       mdsdSuffixes.add(match[1] || '');
     }
   });
-
-  const hasLD_VT = !!renderPhMapping['LD_VT'];
-  if (hasLD_VT) {
-  } else {
-    mdsdSuffixes.forEach(suffix => {
-      const dKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
-      if (data[dKey]) {
-        delete data[dKey];
-      }
-    });
-  }
-
   return data;
 }
 

@@ -1,4 +1,26 @@
 function parseLandTypeKey(key) {
+  const variantMatch = key.match(/^MDSD_dat_([SD])$/);
+  if (variantMatch) {
+    return {
+      pattern: 'numeric',
+      letter: null,
+      variant: variantMatch[1],
+      suffix: '',
+      fullBase: 'MDSD_dat'
+    };
+  }
+  
+  const variantNumberMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
+  if (variantNumberMatch) {
+    return {
+      pattern: 'numeric',
+      letter: null,
+      variant: variantNumberMatch[1],
+      suffix: variantNumberMatch[2],
+      fullBase: `MDSD_dat${variantNumberMatch[2]}`
+    };
+  }
+  
   const letterVariantMatch = key.match(/^MDSD_dat_([A-Z])_([SD])(\d*)$/);
   if (letterVariantMatch) {
     return {
@@ -37,28 +59,6 @@ function parseLandTypeKey(key) {
     };
   }
   
-  const variantNumberMatch = key.match(/^MDSD_dat_([SD])(\d+)$/);
-  if (variantNumberMatch) {
-    return {
-      pattern: 'numeric',
-      letter: null,
-      variant: variantNumberMatch[1],
-      suffix: variantNumberMatch[2],
-      fullBase: `MDSD_dat${variantNumberMatch[2]}`
-    };
-  }
-  
-  const variantMatch = key.match(/^MDSD_dat_([SD])$/);
-  if (variantMatch) {
-    return {
-      pattern: 'numeric',
-      letter: null,
-      variant: variantMatch[1],
-      suffix: '',
-      fullBase: 'MDSD_dat'
-    };
-  }
-  
   const numberMatch = key.match(/^MDSD_dat(\d+)$/);
   if (numberMatch) {
     return {
@@ -79,6 +79,7 @@ function parseLandTypeKey(key) {
       fullBase: 'MDSD_dat'
     };
   }
+  
   return null;
 }
 
@@ -120,13 +121,14 @@ function generateMissingVariants(data, field, fullBase) {
   const hasS = field.S !== null;
   const hasD = field.D !== null;
   const count = (hasBase ? 1 : 0) + (hasS ? 1 : 0) + (hasD ? 1 : 0);
+  
   if (count === 3) return;
   
   if (field.S && !field.base) {
     if (!data[baseKey]) {
       data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
     }
-    if (!field.D && !data[dKey]) {
+    if ((!field.D || field.D === '') && !data[dKey]) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatStoD?.(field.S) || field.S;
     }
   }
@@ -134,7 +136,7 @@ function generateMissingVariants(data, field, fullBase) {
     if (!data[baseKey]) {
       data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) || field.D.split(';').map(p => p.split('|')[0]).join(';');
     }
-    if (!field.S && !data[sKey]) {
+    if ((!field.S || field.S === '') && !data[sKey]) {
       data[sKey] = window.LandTypeHandlers?.convertLoaiDatDtoS?.(field.D) || field.D;
     }
   }
@@ -142,7 +144,7 @@ function generateMissingVariants(data, field, fullBase) {
     if (!data[sKey]) {
       data[sKey] = window.LandTypeHandlers?.convertLoaiDatBasicToS?.(field.base) || field.base;
     }
-    if (!field.D && !data[dKey]) {
+    if ((!field.D || field.D === '') && !data[dKey]) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatBasicToD?.(field.base) || field.base;
     }
   }
@@ -176,7 +178,10 @@ function processLandTypeFields(data) {
       landTypeFields[fullBase].base = data[key];
     }
   });
-  Object.keys(landTypeFields).forEach(fullBase => {generateMissingVariants(data, landTypeFields[fullBase], fullBase);});
+  
+  Object.keys(landTypeFields).forEach(fullBase => {
+    generateMissingVariants(data, landTypeFields[fullBase], fullBase);
+  });
 }
 
 if (typeof window !== 'undefined') {
