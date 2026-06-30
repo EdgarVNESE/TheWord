@@ -627,9 +627,7 @@ class MainApp {
       } else {
         return [];
       }
-    } catch (error) {
-      return [];
-    }
+    } catch (error) { return [];}
   }
 
   async loadConfig(folderPath) {
@@ -700,7 +698,6 @@ class MainApp {
         const phMapping = window.stateManager.getRenderDataStructures()?.phMapping || {};
         const visibleSubgroups = window.visibleSubgroups ? Array.from(window.visibleSubgroups) : [];
         const enabledGroups = window.enabledGroups ? Array.from(window.enabledGroups) : [];
-        
         if (window.previewHandler) {
           await window.previewHandler.exportDirectly(
             selectedTemplate.path,
@@ -711,7 +708,6 @@ class MainApp {
         } else {
           throw new Error('Preview handler not available');
         }
-        
         this.hideLoading();
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
@@ -780,15 +776,15 @@ class MainApp {
             return !genderFields.includes(fieldName);
           });
           
-          if (hasRealData && window.sessionStorageManager && window.sessionStorageManager.saveFormData) {
-            const renderParams = window.stateManager?.getRenderParams?.();
-            const config = renderParams?.config;
-            const reusedGroups = window.stateManager?.getReusedGroups?.();
-            const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
-            await window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
-          }
+        if (hasRealData && window.sessionStorageManager && window.sessionStorageManager.saveFormData) {
+          const renderParams = window.stateManager?.getRenderParams?.();
+          const config = renderParams?.config;
+          const reusedGroups = window.stateManager?.getReusedGroups?.();
+          const reusedGroupSources = window.stateManager?.getReusedGroupSources?.();
+          await window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
         }
       }
+    }
 
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile || !currentProfile.commune || !currentProfile.profile) {
@@ -798,7 +794,6 @@ class MainApp {
 
       const exportYear = await window.previewHandler?._askExportYear?.();
       if (!exportYear) { return; }
-
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
@@ -864,11 +859,7 @@ class MainApp {
             console.error('❌ Error tracking Word file usage:', trackError);
           }
         }
-        
-        window.notificationManager.show(
-          `Đã lưu dữ liệu và xuất hồ sơ thành công!\nFile: ${result.exportPath}`,
-          'success'
-        );
+        window.notificationManager.show(`Đã lưu dữ liệu và xuất hồ sơ thành công!\nFile: ${result.exportPath}`,'success');
       } else {
         throw new Error(result.error || 'Export failed');
       }
@@ -900,9 +891,7 @@ class MainApp {
       const data = {};
       document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
         const ph = el.getAttribute('data-ph');
-        if (ph) {
-          data[ph] = el.value.trim();
-        }
+        if (ph) { data[ph] = el.value.trim();}
       });
       return data;
     } catch (error) {
@@ -920,9 +909,7 @@ class MainApp {
         if (match) {
           const fieldName = match[1];
           const suffix = match[2] || '1';
-          if (!groupedData[suffix]) {
-            groupedData[suffix] = {};
-          }
+          if (!groupedData[suffix]) { groupedData[suffix] = {};}
           groupedData[suffix][fieldName] = formData[key];
         }
       });
@@ -942,14 +929,12 @@ class MainApp {
 
   findExistingPerson(data) {
     if (!window.personDataService || !window.personDataService.people) return null;
-    
     const found = window.personDataService.people.find(person => {
       const personData = person.data || {};
       const nameMatch = data.Name && personData.Name === data.Name;
       const cccdMatch = data.CCCD && personData.CCCD === data.CCCD && data.CCCD.trim() !== '';
       return nameMatch || cccdMatch;
     });
-    
     return found;
   }
 
