@@ -506,10 +506,7 @@ function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
     ? normalizeNum(subgroupId, targetType === 'INFO' ? 'INFO' : targetType === 'ASSET' ? 'ASSET' : 'CONTRACT')
     : 0;
 
-  // Thứ tự ưu tiên: MEN(1) → INFO(2) → CTI(3) → PAGE(4) → ASSET(5)
   const typeOrder = { MEN: 1, INFO: 2, CTI: 3, PAGE: 4, ASSET: 5 };
-
-  // Tìm node đầu tiên thuộc type lớn hơn target
   const firstHigherType = nodes.find(node => {
     const id = node.getAttribute('data-subgroup-id') || '';
     const t = getType(id);
@@ -517,7 +514,6 @@ function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
   });
   if (firstHigherType) return firstHigherType;
 
-  // Nếu cùng type, tìm node cùng type có số lớn hơn
   if (targetType === 'INFO' || targetType === 'ASSET' || targetType === 'CTI') {
     const prefix = targetType === 'INFO' ? 'INFO' : targetType === 'ASSET' ? 'ASSET' : 'CONTRACT';
     const sameTypeHigher = nodes.find(node => {
@@ -2110,11 +2106,6 @@ function collectGenericFormData() {
       mdsdSuffixes.add(match[1] || '');
     }
   });
-
-  // Note: We now keep MDSD_dat_D in all cases because it's needed for database storage
-  // Previously, MDSD_dat_D was only kept when LD_VT field existed
-  // But processLandTypeFields generates MDSD_dat_D from MDSD_dat_S, and we want to persist it
-  
   return data;
 }
 
