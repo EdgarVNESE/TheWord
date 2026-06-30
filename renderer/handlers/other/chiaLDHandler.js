@@ -280,6 +280,14 @@ function setupChiaLDFieldInput(container, inputId, suffix) {
   });
 
   shareInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); thsdInput.focus(); }
+  });
+
+  privateInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); shareInput.focus(); }
+  });
+
+  thsdInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); ngInput.focus(); }
   });
 

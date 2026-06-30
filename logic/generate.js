@@ -154,10 +154,15 @@ function processAreaFields(dataObj, phMapping = {}, aliasMap = {}) {
         alias.match(/^DT(_[A-Z]+)?(\d*)$/)
       );
     }
+    
+    const isPlainS = /^S\d*$/.test(key);
+    
     if ((isAreaType || isAreaField || isRealFieldArea || isAreaAlias) && dataObj[key] && typeof dataObj[key] === 'string') {
       const value = dataObj[key].trim();
       if (value && !value.includes('m²') && !isNaN(parseFloat(value))) {
-        dataObj[key] = `${value}m²`;
+        if (!isPlainS) {
+          dataObj[key] = `${value}m²`;
+        }
       }
     }
   });
