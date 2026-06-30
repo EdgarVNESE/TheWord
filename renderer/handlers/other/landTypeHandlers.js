@@ -261,8 +261,6 @@ function setupLandTypeSync() {
   allLoaiDatDInputs.forEach(loaiDatDInput => {
     const detailPh = loaiDatDInput.getAttribute('data-ph');
     const { suffix, sizePh, basicPh, thsdPh } = window.OtherHelpers.SuffixHelpers.extractLandTypeSuffix(detailPh);
-    
-    // Clear sync flag on both focus AND keydown to properly detect manual user input
     registerListener(loaiDatDInput, 'focus', () => { loaiDatDInput.removeAttribute('data-synced-from'); }, false, bag);
     registerListener(loaiDatDInput, 'keydown', () => { 
       if (loaiDatDInput.getAttribute('data-synced-from')) {
@@ -291,10 +289,8 @@ function setupLandTypeSync() {
     }
 
     if (loaiDatSInput) {
-      // Clear sync flag on both focus AND input to properly detect manual user input
       registerListener(loaiDatSInput, 'focus', () => { loaiDatSInput.removeAttribute('data-synced-from'); }, false, bag);
       registerListener(loaiDatSInput, 'keydown', () => { 
-        // Clear sync flag when user actually types, not just focus
         if (loaiDatSInput.getAttribute('data-synced-from')) {
           loaiDatSInput.removeAttribute('data-synced-from');
         }
@@ -324,13 +320,9 @@ function setupLandTypeSync() {
       };
       const syncStoBasicAndDetail = () => {
         if (isSyncing) return;
-        
         const value = loaiDatSInput.value;
         if (!value) return;
-        
-        // Check if this input event came from another field's sync
         const syncedFrom = loaiDatSInput.getAttribute('data-synced-from');
-        
         if (syncedFrom === basicPh || syncedFrom === detailPh) {
           loaiDatSInput.removeAttribute('data-synced-from');
           return;
@@ -397,7 +389,6 @@ function setupLandTypeSync() {
     }
 
     if (loaiDatSInput && loaiDatInput) {
-      // Clear sync flag on both focus AND keydown to properly detect manual user input
       registerListener(loaiDatInput, 'focus', () => { loaiDatInput.removeAttribute('data-synced-from'); }, false, bag);
       registerListener(loaiDatInput, 'keydown', () => { 
         if (loaiDatInput.getAttribute('data-synced-from')) {

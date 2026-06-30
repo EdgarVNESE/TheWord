@@ -1,5 +1,4 @@
 function parseLandTypeKey(key) {
-  // Check variant S/D FIRST before single letter check
   const variantMatch = key.match(/^MDSD_dat_([SD])$/);
   if (variantMatch) {
     return {
@@ -129,7 +128,6 @@ function generateMissingVariants(data, field, fullBase) {
     if (!data[baseKey]) {
       data[baseKey] = window.LandTypeHandlers?.convertLoaiDatStoBasic?.(field.S) || field.S.split(';').map(p => p.split('|')[0]).join(';');
     }
-    // Check for both null/undefined AND empty string
     if ((!field.D || field.D === '') && !data[dKey]) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatStoD?.(field.S) || field.S;
     }
@@ -138,7 +136,6 @@ function generateMissingVariants(data, field, fullBase) {
     if (!data[baseKey]) {
       data[baseKey] = window.LandTypeHandlers?.convertLoaiDatDtoBasic?.(field.D) || field.D.split(';').map(p => p.split('|')[0]).join(';');
     }
-    // Check for both null/undefined AND empty string
     if ((!field.S || field.S === '') && !data[sKey]) {
       data[sKey] = window.LandTypeHandlers?.convertLoaiDatDtoS?.(field.D) || field.D;
     }
@@ -147,7 +144,6 @@ function generateMissingVariants(data, field, fullBase) {
     if (!data[sKey]) {
       data[sKey] = window.LandTypeHandlers?.convertLoaiDatBasicToS?.(field.base) || field.base;
     }
-    // Check for both null/undefined AND empty string
     if ((!field.D || field.D === '') && !data[dKey]) {
       data[dKey] = window.LandTypeHandlers?.convertLoaiDatBasicToD?.(field.base) || field.base;
     }
