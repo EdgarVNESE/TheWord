@@ -3072,7 +3072,8 @@ function filterMdsdFields(fields) {
   const loaiDatGroups = {};
   
   fieldArray.forEach(fieldName => {
-    const match = fieldName.match(/^MDSD_dat(_([A-Z]))?(_(D|S))?(\d*)$/);
+    // Pattern: MDSD_dat[_Letter][_D|_S][Number]
+    const match = fieldName.match(/^MDSD_dat(_([A-Z]))?(_(D|S))?(\d+)?$/);
     if (match) {
       const letter = match[2] || '';
       const sizeDetail = match[4] || '';
@@ -3080,7 +3081,7 @@ function filterMdsdFields(fields) {
       
       const baseKey = `MDSD_dat${letter ? `_${letter}` : ''}${numSuffix}`;
       const variantType = sizeDetail ? `_${sizeDetail}` : '';
-      const fullVariant = `MDSD_dat${letter ? `_${letter}` : ''}${variantType}`;
+      const fullVariant = `MDSD_dat${letter ? `_${letter}` : ''}${variantType}${numSuffix}`;
       
       if (!loaiDatGroups[baseKey]) {
         loaiDatGroups[baseKey] = [];
@@ -3092,41 +3093,17 @@ function filterMdsdFields(fields) {
   const toRemove = new Set();
   Object.values(loaiDatGroups).forEach(group => {
     if (group.length > 1) {
-      const priority = { 
-        'MDSD_dat_D': 3, 'MDSD_dat_S': 2, 'MDSD_dat': 1,
-        'MDSD_dat_M_D': 3, 'MDSD_dat_M_S': 2, 'MDSD_dat_M': 1,
-        'MDSD_dat_A_D': 3, 'MDSD_dat_A_S': 2, 'MDSD_dat_A': 1,
-        'MDSD_dat_B_D': 3, 'MDSD_dat_B_S': 2, 'MDSD_dat_B': 1,
-        'MDSD_dat_C_D': 3, 'MDSD_dat_C_S': 2, 'MDSD_dat_C': 1,
-        'MDSD_dat_D_D': 3, 'MDSD_dat_D_S': 2, 'MDSD_dat_D': 1,
-        'MDSD_dat_E_D': 3, 'MDSD_dat_E_S': 2, 'MDSD_dat_E': 1,
-        'MDSD_dat_F_D': 3, 'MDSD_dat_F_S': 2, 'MDSD_dat_F': 1,
-        'MDSD_dat_G_D': 3, 'MDSD_dat_G_S': 2, 'MDSD_dat_G': 1,
-        'MDSD_dat_H_D': 3, 'MDSD_dat_H_S': 2, 'MDSD_dat_H': 1,
-        'MDSD_dat_I_D': 3, 'MDSD_dat_I_S': 2, 'MDSD_dat_I': 1,
-        'MDSD_dat_J_D': 3, 'MDSD_dat_J_S': 2, 'MDSD_dat_J': 1,
-        'MDSD_dat_K_D': 3, 'MDSD_dat_K_S': 2, 'MDSD_dat_K': 1,
-        'MDSD_dat_L_D': 3, 'MDSD_dat_L_S': 2, 'MDSD_dat_L': 1,
-        'MDSD_dat_N_D': 3, 'MDSD_dat_N_S': 2, 'MDSD_dat_N': 1,
-        'MDSD_dat_O_D': 3, 'MDSD_dat_O_S': 2, 'MDSD_dat_O': 1,
-        'MDSD_dat_P_D': 3, 'MDSD_dat_P_S': 2, 'MDSD_dat_P': 1,
-        'MDSD_dat_Q_D': 3, 'MDSD_dat_Q_S': 2, 'MDSD_dat_Q': 1,
-        'MDSD_dat_R_D': 3, 'MDSD_dat_R_S': 2, 'MDSD_dat_R': 1,
-        'MDSD_dat_T_D': 3, 'MDSD_dat_T_S': 2, 'MDSD_dat_T': 1,
-        'MDSD_dat_U_D': 3, 'MDSD_dat_U_S': 2, 'MDSD_dat_U': 1,
-        'MDSD_dat_V_D': 3, 'MDSD_dat_V_S': 2, 'MDSD_dat_V': 1,
-        'MDSD_dat_W_D': 3, 'MDSD_dat_W_S': 2, 'MDSD_dat_W': 1,
-        'MDSD_dat_X_D': 3, 'MDSD_dat_X_S': 2, 'MDSD_dat_X': 1,
-        'MDSD_dat_Y_D': 3, 'MDSD_dat_Y_S': 2, 'MDSD_dat_Y': 1,
-        'MDSD_dat_Z_D': 3, 'MDSD_dat_Z_S': 2, 'MDSD_dat_Z': 1
-      };
-      
+      // Sort by priority: _D (3) > _S (2) > none (1)
       group.sort((a, b) => {
-        const priorityA = priority[a.variant] || 0;
-        const priorityB = priority[b.variant] || 0;
-        return priorityB - priorityA;
+        const getPriority = (variant) => {
+          if (variant.includes('_D')) return 3;
+          if (variant.includes('_S')) return 2;
+          return 1;
+        };
+        return getPriority(b.variant) - getPriority(a.variant);
       });
       
+      // Remove all except the highest priority one (index 0)
       for (let i = 1; i < group.length; i++) {
         toRemove.add(group[i].fieldName);
       }
