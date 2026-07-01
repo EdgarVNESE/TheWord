@@ -146,7 +146,7 @@
         {"name":"Uq_Bs","label":"Ủy Quyền bản sao","type":"number","order":64,"required":false,"placeholder":"Số bản ủy quyền bản sao"},
         {"name":"LP_Tba","label":"Tờ khai lệ phí Trước bạ","type":"number","order":64,"required":false},
         {"name":"TN_Cnhan","label":"Tờ khai thuế thu nhập cá nhân","type":"number","order":64,"required":false},
-        {"name":"D_T_N_Bac","label":"Phương hướng","type":"select","order":65,"required":false,"options":["Đông","Tây","Nam","Bắc"]},
+        {"name":"D_T_N_Bac","label":"Phương hướng","type":"select-or-textarea","order":65,"required":false,"options":["Đông","Tây","Nam","Bắc"]},
         {"name":"Csau_Ttu_VTdat","order":66,"label":"Csâu-từ Vtrí: 1,2,3,4","type":"textarea","required":false},
         {"name":"SPHQH","order":67,"label":"Sự phù hợp với QH","type":"select-or-textarea","required":false,"placeholder":"Nhập sự phù hợp với quy hoạch","options":[]},
         {"name":"TDTich_dat_c","label":"Diện tích đất tổng cũ","type":"compass","order":67,"required":false,"hidden":true},
