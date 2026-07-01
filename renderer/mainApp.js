@@ -17,9 +17,7 @@ class MainApp {
       await this.loadTemplates();
       this.setupEventListeners();
       this.updateUI(); 
-      setTimeout(() => {
-        this.showProfileSelectionModal();
-      }, 100);
+      setTimeout(() => { this.showProfileSelectionModal();}, 100);
       setTimeout(async () => {
         await this.checkAndRestoreSession();
         this.sessionRestoreChecked = true;
@@ -41,16 +39,11 @@ class MainApp {
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
             window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
             await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
-            if (window.updateProfileIndicator) {
-              window.updateProfileIndicator();
-            }
+            if (window.updateProfileIndicator) { window.updateProfileIndicator();}
             
             setTimeout(() => {
               if (window.notificationManager) {
-                window.notificationManager.show(
-                  `Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,
-                  'success'
-                );
+                window.notificationManager.show(`Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,'success');
               }
             }, 500);
           }
@@ -208,7 +201,7 @@ class MainApp {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
         const subgroupId = btn.getAttribute('data-subgroup');
-        if (window.openOCRScanner) {window.openOCRScanner(subgroupId);}
+        if (window.openOCRScanner) { window.openOCRScanner(subgroupId);}
       }
       
       if (e.target.closest('.load-history-subgroup-btn')) {
@@ -439,7 +432,6 @@ class MainApp {
       if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache(folderPath);}
       const folderConfig = await this.loadConfig(folderPath);
       this.currentConfig = folderConfig;
-
       const profileId = window.profileManager?.getSelectedProfileId?.();
       if (profileId?.commune && profileId?.profile) {
         await window.profileManager?.ensureProfileDataLoaded?.(profileId.commune, profileId.profile);
@@ -871,12 +863,8 @@ class MainApp {
   createSessionFormData(formData) {
     const sessionFormData = {};
     Object.keys(formData).forEach(key => {
-      if (key.endsWith('TXT') || key.endsWith('VND')) {
-        return;
-      }
-      if (key === 'ThueVND') {
-        return;
-      }
+      if (key.endsWith('TXT') || key.endsWith('VND')) { return;}
+      if (key === 'ThueVND') { return;}
       sessionFormData[key] = formData[key];
     });
     return sessionFormData;
@@ -958,17 +946,13 @@ class MainApp {
   createEmptyState({ icon, title, message, small = false }) {
     const wrapper = document.createElement('div');
     wrapper.className = small ? 'empty-state-small' : 'empty-state';
-
     const iconEl = document.createElement('span');
     iconEl.className = 'icon';
     iconEl.textContent = icon;
-
     const titleEl = document.createElement(small ? 'p' : 'h3');
     titleEl.textContent = title;
-
     const messageEl = document.createElement('p');
     messageEl.textContent = message;
-
     wrapper.append(iconEl, titleEl, messageEl);
     return wrapper;
   }
@@ -996,19 +980,15 @@ class MainApp {
       const item = document.createElement('div');
       item.className = `file-item ${this.selectedFile === file.name ? 'selected' : ''}`;
       item.dataset.fileName = file.name;
-
       const icon = document.createElement('div');
       icon.className = 'file-icon';
       icon.textContent = file.icon;
-
       const name = document.createElement('div');
       name.className = 'file-name';
       name.textContent = file.displayName;
-
       item.append(icon, name);
       fragment.appendChild(item);
     });
-
     fileList.appendChild(fragment);
     if (fileCount) fileCount.textContent = String(this.files.length);
     this.setupFileListeners();
@@ -1056,56 +1036,43 @@ class MainApp {
     this.templates.forEach(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
-
       const folderItem = document.createElement('div');
       folderItem.className = `folder-item ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}`;
       folderItem.dataset.templateName = template.name;
-
       const folderHeader = document.createElement('div');
       folderHeader.className = 'folder-header';
-
       const folderIcon = document.createElement('div');
       folderIcon.className = 'folder-icon';
       folderIcon.textContent = template.icon;
-
       const folderName = document.createElement('div');
       folderName.className = 'folder-name';
       folderName.textContent = template.displayName;
-
       const folderToggle = document.createElement('div');
       folderToggle.className = 'folder-toggle';
       folderToggle.textContent = isExpanded ? '▼' : '▶';
-
       folderHeader.append(folderIcon, folderName, folderToggle);
       folderItem.appendChild(folderHeader);
 
       if (isExpanded && this.files.length > 0) {
         const filesContainer = document.createElement('div');
         filesContainer.className = 'folder-files';
-
         this.files.forEach(file => {
           const fileItem = document.createElement('div');
           fileItem.className = `file-item ${this.selectedFile === file.name ? 'selected' : ''} ${!hasProfile ? 'disabled' : ''}`;
           fileItem.dataset.fileName = file.name;
-
           const fileIcon = document.createElement('div');
           fileIcon.className = 'file-icon';
           fileIcon.textContent = file.icon;
-
           const fileName = document.createElement('div');
           fileName.className = 'file-name';
           fileName.textContent = file.displayName;
-
           fileItem.append(fileIcon, fileName);
           filesContainer.appendChild(fileItem);
         });
-
         folderItem.appendChild(filesContainer);
       }
-
       fragment.appendChild(folderItem);
     });
-
     templateList.appendChild(fragment);
     this.setupTemplateListeners();
     this.setupFileListeners();
@@ -1193,7 +1160,6 @@ class MainApp {
     const exportBtn = window.stateManager.getElement('exportBtn');
     const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
     const loadHistoryBtn = window.stateManager.getElement('loadHistoryBtn');
-    
     if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
@@ -1208,16 +1174,12 @@ class MainApp {
     if (formArea) {
       const wrapper = document.createElement('div');
       wrapper.className = 'empty-state';
-
       const spinner = document.createElement('div');
       spinner.className = 'loading-spinner';
-
       const title = document.createElement('h3');
       title.textContent = 'Đang tải form...';
-
       const message = document.createElement('p');
       message.textContent = 'Vui lòng chờ trong giây lát';
-
       wrapper.append(spinner, title, message);
       formArea.replaceChildren(wrapper);
     }
@@ -1227,11 +1189,7 @@ class MainApp {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
       formArea.replaceChildren(
-        this.createEmptyState({
-          icon: '❌',
-          title: 'Lỗi tải form',
-          message
-        })
+        this.createEmptyState({ icon: '❌', title: 'Lỗi tải form', message})
       );
     }
   }
