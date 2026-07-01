@@ -1976,6 +1976,7 @@
         const filteredPlaceholders = placeholdersWithLabels.filter(p => !toRemove.has(p.name));
         const placeholdersWithData = filteredPlaceholders.filter(placeholder => {
           if (placeholder.name === 'TT' || placeholder.name === 'LB') {return false;}
+          if (placeholder.name.startsWith('Chia_LD')) {return false;}
           const match = placeholder.name.match(/^([A-Za-z_]+?)(\d*)$/);
           if (match) {
             const baseName = match[1];

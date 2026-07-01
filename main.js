@@ -3300,7 +3300,7 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
       });
     }
     
-    const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap);
+    const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap).filter(field => !field.startsWith('Chia_LD'));
     const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
     const headerRow = worksheet.addRow(headers);
     styleHeaderRow(headerRow);
@@ -3381,7 +3381,7 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
         allFields.forEach(field => allFieldsSet.add(field));
         profilesData.push({profileName: profile.name, createdAt: profile.created_at, data: mergedData});
       }
-      const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap);
+      const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap).filter(field => !field.startsWith('Chia_LD'));
       const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
       const headerRow = worksheet.addRow(headers);
       styleHeaderRow(headerRow);
