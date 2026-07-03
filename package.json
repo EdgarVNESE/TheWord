@@ -12,7 +12,8 @@
     "build:installer": "node build-installer.js",
     "test:db": "node test-sqlite.js",
     "rebuild": "electron-rebuild",
-    "postinstall": "electron-rebuild"
+    "postinstall": "electron-rebuild",
+    "reset-configs": "node reset-template-configs.js --force"
   },
   "keywords": [
     "word",
@@ -61,13 +62,10 @@
       "!**/*.sqlite",
       "!.cursor/**/*",
       "!**/terminals/**",
-      "!format-all-configs.js",
-      "!format-config.js",
-      "!build-installer.js",
-      "!seend-50k.js",
+      "!caidat.js",
+      "!reset.js",
       "!.gitignore",
       "!license/**/*",
-      "!generate-test-profiles.js",
       "!templates/**/*",
       "!dist/**/*"
     ],
