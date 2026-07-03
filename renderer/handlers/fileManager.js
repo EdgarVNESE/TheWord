@@ -54,13 +54,9 @@
     },
 
     cancel() {
-      if (this.abortController) {
-        this.abortController.abort();
-      }
+      if (this.abortController) { this.abortController.abort();}
       this.hide();
-      if (typeof showError === 'function') {
-        showError('Đã hủy thao tác');
-      }
+      if (typeof showError === 'function') { showError('Đã hủy thao tác');}
     },
 
     hide() {
@@ -72,13 +68,8 @@
       this.abortController = null;
     },
 
-    getAbortSignal() {
-      return this.abortController ? this.abortController.signal : null;
-    },
-
-    isAborted() {
-      return this.abortController ? this.abortController.signal.aborted : false;
-    }
+    getAbortSignal() { return this.abortController ? this.abortController.signal : null;},
+    isAborted() { return this.abortController ? this.abortController.signal.aborted : false;}
   };
 
   window.ExcelLoadingModal = ExcelLoadingModal;
@@ -132,19 +123,13 @@
       return `
         <div class="file-manager-content">
           <div class="file-manager-sidebar">
-            <div class="file-manager-sidebar-header">
-              <h3>Folders</h3>
-            </div>
-            <div id="folderListContainer" class="folder-list-container">
-              <!-- Danh sách thư mục sẽ được hiển thị tại đây -->
-            </div>
+            <div class="file-manager-sidebar-header"><h3>Folders</h3></div>
+            <div id="folderListContainer" class="folder-list-container"><!-- Danh sách thư mục sẽ được hiển thị tại đây --></div>
           </div>
           <div class="file-manager-main">
             <div class="file-manager-main-header">
               <h3 id="currentFolderName">Chọn folder</h3>
-              <button id="addFileBtn" class="file-add-btn" disabled>
-                ➕ Thêm file
-              </button>
+              <button id="addFileBtn" class="file-add-btn" disabled>➕ Thêm file</button>
             </div>
             <div id="fileListContainer" class="file-list-container">
               <div class="file-empty-state">
@@ -164,7 +149,7 @@
       if (folderContainer) {
         this.addDelegatedListener(folderContainer, '.folder-list-item', 'click', function(e) {
           const folderName = this.getAttribute('data-folder-name');
-          if (folderName) {window.fileManager.selectFolder(folderName);}
+          if (folderName) { window.fileManager.selectFolder(folderName);}
         });
       }
 
@@ -172,29 +157,29 @@
       if (fileContainer) {
         this.addDelegatedListener(fileContainer, '.file-config-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {window.fileManager.handleConfigFile(fileName);}
+          if (fileName) { window.fileManager.handleConfigFile(fileName);}
         });
 
         this.addDelegatedListener(fileContainer, '.file-open-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {window.fileManager.handleOpenFile(fileName);}
+          if (fileName) { window.fileManager.handleOpenFile(fileName);}
         });
 
         this.addDelegatedListener(fileContainer, '.file-delete-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {window.fileManager.handleDeleteFile(fileName);}
+          if (fileName) { window.fileManager.handleDeleteFile(fileName);}
         });
 
         this.addDelegatedListener(fileContainer, '.file-export-excel-btn', 'click', function(e) {
           const fileName = this.getAttribute('data-file-name');
-          if (fileName) {window.fileManager.handleExportExcel(fileName);}
+          if (fileName) { window.fileManager.handleExportExcel(fileName);}
         });
         
         this.addDelegatedListener(fileContainer, '.file-item-name', 'dblclick', function(e) {
           const fileCard = this.closest('.file-item-card');
           if (fileCard) {
             const fileName = fileCard.querySelector('.file-open-btn')?.getAttribute('data-file-name');
-            if (fileName) {window.fileManager.handleRenameFile(fileName, this);}
+            if (fileName) { window.fileManager.handleRenameFile(fileName, this);}
           }
         });
       }
