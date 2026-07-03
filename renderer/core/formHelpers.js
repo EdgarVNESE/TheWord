@@ -3127,14 +3127,26 @@ function setupMeasurementPriceAutoUpdate() {
     const provinceText = normalize(provinceValue);
     const wardText = normalize(wardValue);
     const allAreas = window.measurementPriceManager.getAllAreas?.() || [];
-    const areaInfo = allAreas.find(area => {
+    // Prioritize exact matches over partial matches
+    let areaInfo = allAreas.find(area => {
       if (!area?.name || !area?.province) return false;
       const areaProvinceText = normalize(area.province);
       const areaWardText = normalize(area.name);
-      const provinceMatch = areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText);
-      const wardMatch = areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText);
+      const provinceMatch = areaProvinceText === provinceText;
+      const wardMatch = areaWardText === wardText;
       return provinceMatch && wardMatch;
     });
+    // If no exact match, try partial match
+    if (!areaInfo) {
+      areaInfo = allAreas.find(area => {
+        if (!area?.name || !area?.province) return false;
+        const areaProvinceText = normalize(area.province);
+        const areaWardText = normalize(area.name);
+        const provinceMatch = areaProvinceText === provinceText || areaProvinceText.includes(provinceText) || provinceText.includes(areaProvinceText);
+        const wardMatch = areaWardText === wardText || areaWardText.includes(wardText) || wardText.includes(areaWardText);
+        return provinceMatch && wardMatch;
+      });
+    }
     if (!areaInfo) return;
 
     const hskvInput = getField('HSKV', suffix);
