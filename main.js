@@ -11,6 +11,7 @@ const { getPlaceholders } = require("./logic/placeholder");
 const { createFieldDefinition } = require("./logic/fieldDefinitionHelper");
 const StorageAdapter = require("./logic/storageAdapter");
 const SearchAPI = require("./logic/searchAPI");
+const UpdateChecker = require("./logic/updateChecker");
 const ENCRYPTION_KEY_SOURCE = 'TheWord2026SecretKey!@#$%^&*()NG';
 const ENCRYPTION_IV_LENGTH = 16;
 const TWDATA_MAGIC = 'TWD1';
@@ -1111,6 +1112,10 @@ app.whenReady().then(async () => {
       console.error('Background cleanup error:', err);
     });
   });
+
+  setTimeout(() => {
+    checkForAppUpdates();
+  }, 3000);
 });
 
 app.on('before-quit', (event) => {
@@ -3072,7 +3077,6 @@ function filterMdsdFields(fields) {
   const loaiDatGroups = {};
   
   fieldArray.forEach(fieldName => {
-    // Pattern: MDSD_dat[_Letter][_D|_S][Number]
     const match = fieldName.match(/^MDSD_dat(_([A-Z]))?(_(D|S))?(\d+)?$/);
     if (match) {
       const letter = match[2] || '';
@@ -3093,7 +3097,6 @@ function filterMdsdFields(fields) {
   const toRemove = new Set();
   Object.values(loaiDatGroups).forEach(group => {
     if (group.length > 1) {
-      // Sort by priority: _D (3) > _S (2) > none (1)
       group.sort((a, b) => {
         const getPriority = (variant) => {
           if (variant.includes('_D')) return 3;
@@ -3103,7 +3106,6 @@ function filterMdsdFields(fields) {
         return getPriority(b.variant) - getPriority(a.variant);
       });
       
-      // Remove all except the highest priority one (index 0)
       for (let i = 1; i < group.length; i++) {
         toRemove.add(group[i].fieldName);
       }
@@ -3965,6 +3967,105 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
   } catch (error) {
     console.error('❌ Import error:', error);
     console.error(error.stack);
+    return { success: false, error: error.message };
+  }
+});
+
+function readGitHubToken() {
+  try {
+    const tokenPath = path.join(__dirname, '.github-token');
+    if (!fs.existsSync(tokenPath)) {
+      return null;
+    }
+    
+    const content = fs.readFileSync(tokenPath, 'utf8');
+    const token = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#'))[0];
+    
+    return token || null;
+  } catch (error) {
+    console.warn('Failed to read GitHub token:', error.message);
+    return null;
+  }
+}
+
+async function checkForAppUpdates() {
+  try {
+    const currentVersion = getAppVersion();
+    const githubToken = readGitHubToken();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: currentVersion,
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken
+    });
+
+    const updateInfo = await updateChecker.checkForUpdates();
+    
+    if (updateInfo && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('update-available', updateInfo);
+    }
+  } catch (error) {
+    console.error('Error checking for updates:', error);
+  }
+}
+
+ipcMain.handle('check-for-updates', async () => {
+  try {
+    const currentVersion = getAppVersion();
+    const githubToken = readGitHubToken();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: currentVersion,
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken
+    });
+    return await updateChecker.forceCheck();
+  } catch (error) {
+    console.error('Error force checking updates:', error);
+    return null;
+  }
+});
+
+ipcMain.handle('skip-update-version', async (event, version) => {
+  try {
+    const githubToken = readGitHubToken();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: getAppVersion(),
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken
+    });
+    updateChecker.skipVersion(version);
+    return { success: true };
+  } catch (error) {
+    console.error('Error skipping update version:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('get-current-version', async () => {
+  return getAppVersion();
+});
+
+
+ipcMain.handle('open-external-url', async (event, url) => {
+  try {
+    await shell.openExternal(url);
+    return { success: true };
+  } catch (error) {
+    console.error('Error opening external URL:', error);
     return { success: false, error: error.message };
   }
 });

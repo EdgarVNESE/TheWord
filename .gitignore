@@ -18,6 +18,9 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+# GitHub token (KHÔNG commit lên GitHub!)
+.github-token
+
 # Tesseract cache
 /*.traineddata
 

@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "description": "Hệ thống tự động hóa văn bản Word",
   "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LuuTung0102/TheWord.git"
+  },
   "scripts": {
     "start": "electron .",
     "build": "electron-builder",
