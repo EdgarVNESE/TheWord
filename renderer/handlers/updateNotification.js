@@ -1,8 +1,3 @@
-/**
- * Update Notification Handler
- * Hiển thị thông báo khi có phiên bản mới
- */
-
 class UpdateNotificationUI {
   constructor() {
     this.currentNotification = null;
@@ -10,9 +5,6 @@ class UpdateNotificationUI {
     this.injectStyles();
   }
 
-  /**
-   * Inject CSS styles
-   */
   injectStyles() {
     const styleId = 'update-notification-styles';
     if (document.getElementById(styleId)) return;
@@ -164,9 +156,6 @@ class UpdateNotificationUI {
     document.head.appendChild(style);
   }
 
-  /**
-   * Setup IPC listeners
-   */
   setupIPC() {
     if (window.ipcRenderer) {
       window.ipcRenderer.on('update-available', (event, updateInfo) => {
@@ -175,19 +164,13 @@ class UpdateNotificationUI {
     }
   }
 
-  /**
-   * Hiển thị thông báo update
-   */
   show(updateInfo) {
-    // Đóng notification cũ nếu có
     if (this.currentNotification) {
       this.currentNotification.remove();
     }
 
     const notification = document.createElement('div');
     notification.className = 'update-notification';
-    
-    // Tạo changelog ngắn gọn
     let changelog = '';
     if (updateInfo.body) {
       const lines = updateInfo.body.split('\n').slice(0, 5);
@@ -223,8 +206,6 @@ class UpdateNotificationUI {
 
     document.body.appendChild(notification);
     this.currentNotification = notification;
-
-    // Tự động đóng sau 30 giây
     setTimeout(() => {
       if (this.currentNotification === notification) {
         this.close();
@@ -232,9 +213,6 @@ class UpdateNotificationUI {
     }, 30000);
   }
 
-  /**
-   * Đóng notification
-   */
   close() {
     if (this.currentNotification) {
       this.currentNotification.style.animation = 'slideIn 0.3s ease-in reverse';
@@ -247,9 +225,6 @@ class UpdateNotificationUI {
     }
   }
 
-  /**
-   * Mở trang download
-   */
   async openDownloadPage(url) {
     if (window.ipcRenderer) {
       await window.ipcRenderer.invoke('open-external-url', url);
@@ -261,9 +236,6 @@ class UpdateNotificationUI {
     this.close();
   }
 
-  /**
-   * Bỏ qua phiên bản này
-   */
   async skipVersion(version) {
     if (window.ipcRenderer) {
       await window.ipcRenderer.invoke('skip-update-version', version);
@@ -271,9 +243,6 @@ class UpdateNotificationUI {
     this.close();
   }
 
-  /**
-   * Kiểm tra update thủ công
-   */
   async checkForUpdates() {
     if (!window.ipcRenderer) {
       console.error('IPC Renderer not available');
@@ -285,7 +254,6 @@ class UpdateNotificationUI {
       if (updateInfo) {
         this.show(updateInfo);
       } else {
-        // Hiển thị thông báo đã cập nhật mới nhất
         if (window.showSuccess) {
           window.showSuccess('Bạn đang sử dụng phiên bản mới nhất! ✅');
         } else {
@@ -301,7 +269,6 @@ class UpdateNotificationUI {
   }
 }
 
-// Khởi tạo global instance
 if (typeof window !== 'undefined') {
   window.updateNotificationUI = new UpdateNotificationUI();
 }

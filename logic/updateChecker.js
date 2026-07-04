@@ -12,6 +12,7 @@ class UpdateChecker {
     this.userDataDir = options.userDataDir;
     this.targetBranch = options.targetBranch || 'quy'; // Nhánh để lấy phiên bản
     this.token = options.token || null; // GitHub Personal Access Token (cho private repo)
+    this.downloadLink = options.downloadLink || null; // Link download cố định
   }
 
   getUpdatePrefsPath() {
@@ -191,12 +192,32 @@ class UpdateChecker {
 
         console.log(`New version available: ${latestVersion} (current: ${this.currentVersion})`);
         
+        // Ưu tiên: 1. Link cố định, 2. Link trong body, 3. Link GitHub
+        let downloadUrl = this.downloadLink || release.html_url;
+        
+        // Nếu không có link cố định, tìm trong release body
+        if (!this.downloadLink) {
+          const body = release.body || '';
+          // Tìm link Google Drive, OneDrive, hoặc Dropbox trong description
+          const driveMatch = body.match(/https:\/\/drive\.google\.com\/[^\s)]+/i);
+          const oneDriveMatch = body.match(/https:\/\/1drv\.ms\/[^\s)]+/i);
+          const dropboxMatch = body.match(/https:\/\/(www\.)?dropbox\.com\/[^\s)]+/i);
+          
+          if (driveMatch) {
+            downloadUrl = driveMatch[0];
+          } else if (oneDriveMatch) {
+            downloadUrl = oneDriveMatch[0];
+          } else if (dropboxMatch) {
+            downloadUrl = dropboxMatch[0];
+          }
+        }
+        
         return {
           version: latestVersion,
           currentVersion: this.currentVersion,
           name: release.name,
           body: release.body,
-          htmlUrl: release.html_url,
+          htmlUrl: downloadUrl, // Sử dụng link public
           publishedAt: release.published_at,
           assets: release.assets || []
         };

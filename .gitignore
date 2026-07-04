@@ -21,6 +21,9 @@ npm-debug.log*
 # GitHub token (KHÔNG commit lên GitHub!)
 .github-token
 
+# Download link (KHÔNG commit lên GitHub!)
+.download-link
+
 # Tesseract cache
 /*.traineddata
 

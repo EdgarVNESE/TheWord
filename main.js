@@ -3991,10 +3991,31 @@ function readGitHubToken() {
   }
 }
 
+function readDownloadLink() {
+  try {
+    const linkPath = path.join(__dirname, '.download-link');
+    if (!fs.existsSync(linkPath)) {
+      return null;
+    }
+    
+    const content = fs.readFileSync(linkPath, 'utf8');
+    const link = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#') && line.startsWith('http'))[0];
+    
+    return link || null;
+  } catch (error) {
+    console.warn('Failed to read download link:', error.message);
+    return null;
+  }
+}
+
 async function checkForAppUpdates() {
   try {
     const currentVersion = getAppVersion();
     const githubToken = readGitHubToken();
+    const downloadLink = readDownloadLink();
     
     const updateChecker = new UpdateChecker({
       owner: 'LuuTung0102',
@@ -4002,7 +4023,8 @@ async function checkForAppUpdates() {
       currentVersion: currentVersion,
       userDataDir: getUserDataDir(),
       targetBranch: 'quy',
-      token: githubToken
+      token: githubToken,
+      downloadLink: downloadLink
     });
 
     const updateInfo = await updateChecker.checkForUpdates();
