@@ -1423,7 +1423,11 @@ class LandPriceUI {
                 currentSubUnit = unitName;
               }
               
+              // Nếu đơn vị hành chính trùng với tên xã (tên sheet) thì không gán vào subUnit
               let subUnit = unitName || currentSubUnit;
+              if (subUnit && subUnit.toUpperCase() === communeName.toUpperCase()) {
+                subUnit = '';
+              }
               const landPriceData = {
                 id: window.landPriceManager.generateId(),
                 stt: currentStt,
