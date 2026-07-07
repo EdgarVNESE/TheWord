@@ -1,12 +1,11 @@
 https://mega.nz/folder/cM1EgJYQ#EHs2YXR43L243_esEsf5xA
 
 # Hướng dẫn:
-# 1. Upload file .exe lên Google Drive
-# 2. Click chuột phải → Get link → Anyone with the link
-# 3. Copy link và paste vào dòng đầu tiên của file này
-# 4. Lưu file
+# 1. Đăng nhập vào Mega
+# 2. Tạo thư mục chứa phiên bản 
+# 3. Click chuột phải chọn chia sẻ
+# 4. Thay thể đường link trên
 # 
 # Khi có bản mới, chỉ cần:
-# - Upload file mới lên Drive (có thể thay thế file cũ hoặc tạo mới)
-# - Cập nhật link ở đây
+# - Xóa bản cũ trên Mega và tải bản mới lên
 # - Tạo Release trên GitHub (không cần paste link vào description)

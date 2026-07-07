@@ -1,19 +1,6 @@
 const fs = require('fs');
 const path = require('path');
 
-/**
- * Script reset tất cả config.json về trạng thái mặc định
- * Dùng khi chuyển code sang máy khác để xóa các cấu hình cũ
- * 
- * Cách dùng:
- *   node reset-template-configs.js
- * 
- * Script sẽ:
- * - Quét tất cả folders trong templates/
- * - Reset mỗi config.json về { "templates": [] }
- * - Xóa toàn bộ cấu hình groups, placeholders cũ
- */
-
 function resetAllTemplateConfigs() {
   const templatesDir = path.join(__dirname, 'templates');
   
@@ -54,12 +41,9 @@ function resetAllTemplateConfigs() {
     try {
       const configData = fs.readFileSync(configPath, 'utf8');
       const config = JSON.parse(configData);
-
-      // Kiểm tra xem có cần reset không
       const needsReset = config.templates && config.templates.length > 0;
       
       if (needsReset) {
-        // Reset về config mặc định
         fs.writeFileSync(
           configPath, 
           JSON.stringify(defaultConfig, null, 2), 
@@ -95,9 +79,7 @@ function resetAllTemplateConfigs() {
   console.log(`\n💡 Lưu ý: Người dùng cần cấu hình lại templates từ đầu.`);
 }
 
-// Hỏi xác nhận trước khi chạy
 const args = process.argv.slice(2);
-
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`
 📖 HƯỚNG DẪN SỬ DỤNG
@@ -131,10 +113,8 @@ về trạng thái mặc định { "templates": [] }
 }
 
 if (args.includes('--force') || args.includes('-f')) {
-  // Chạy ngay không cần xác nhận
   resetAllTemplateConfigs();
 } else {
-  // Hỏi xác nhận
   console.log(`\n⚠️  CẢNH BÁO: Lệnh này sẽ XÓA TẤT CẢ cấu hình templates!`);
   console.log(`\n💡 Để chạy mà không cần xác nhận:`);
   console.log(`   node reset-template-configs.js --force\n`);

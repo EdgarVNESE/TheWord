@@ -8,19 +8,17 @@ class UpdateChecker {
     this.owner = options.owner || 'LuuTung0102';
     this.repo = options.repo || 'TheWord';
     this.currentVersion = options.currentVersion || '1.0.0';
-    this.checkInterval = options.checkInterval || 24 * 60 * 60 * 1000; // 24 giờ
+    this.checkInterval = options.checkInterval || 24 * 60 * 60 * 1000;
     this.userDataDir = options.userDataDir;
-    this.targetBranch = options.targetBranch || 'quy'; // Nhánh để lấy phiên bản
-    this.token = options.token || null; // GitHub Personal Access Token (cho private repo)
-    this.downloadLink = options.downloadLink || null; // Link download cố định
+    this.targetBranch = options.targetBranch || 'quy';
+    this.token = options.token || null;
+    this.downloadLink = options.downloadLink || null;
   }
 
   getUpdatePrefsPath() {
     const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
     const appDir = path.join(localAppData, 'TheWord', 'user-data');
-    if (!fs.existsSync(appDir)) {
-      fs.mkdirSync(appDir, { recursive: true });
-    }
+    if (!fs.existsSync(appDir)) { fs.mkdirSync(appDir, { recursive: true });}
     return path.join(appDir, 'update-prefs.json');
   }
 
@@ -28,10 +26,7 @@ class UpdateChecker {
     try {
       const prefsPath = this.getUpdatePrefsPath();
       if (!fs.existsSync(prefsPath)) {
-        return {
-          lastCheckTime: 0,
-          skippedVersion: null
-        };
+        return { lastCheckTime: 0, skippedVersion: null};
       }
       return JSON.parse(fs.readFileSync(prefsPath, 'utf8'));
     } catch (error) {
@@ -63,11 +58,9 @@ class UpdateChecker {
     for (let i = 0; i < maxLength; i++) {
       const num1 = parts1[i] || 0;
       const num2 = parts2[i] || 0;
-      
       if (num1 > num2) return 1;
       if (num1 < num2) return -1;
     }
-    
     return 0;
   }
 
@@ -78,10 +71,7 @@ class UpdateChecker {
         'Accept': 'application/vnd.github.v3+json'
       };
 
-      // Thêm Authorization header nếu có token (cho private repo)
-      if (this.token) {
-        headers['Authorization'] = `token ${this.token}`;
-      }
+      if (this.token) { headers['Authorization'] = `token ${this.token}`;}
 
       const options = {
         hostname: 'api.github.com',
@@ -93,75 +83,51 @@ class UpdateChecker {
 
       const req = https.request(options, (res) => {
         let data = '';
-
-        res.on('data', (chunk) => {
-          data += chunk;
-        });
-
+        res.on('data', (chunk) => { data += chunk;});
         res.on('end', () => {
           try {
             if (res.statusCode === 200) {
               const releases = JSON.parse(data);
-              
               if (!releases || releases.length === 0) {
                 resolve(null);
                 return;
               }
 
-              // Lọc releases từ nhánh target
               const branchReleases = releases.filter(release => {
-                // Kiểm tra target_commitish khớp với branch
-                if (release.target_commitish === this.targetBranch) {
-                  return true;
-                }
-                
-                // Fallback: check tag name có prefix branch không
+                if (release.target_commitish === this.targetBranch) { return true;}
                 if (release.tag_name) {
                   const tagLower = release.tag_name.toLowerCase();
                   const branchLower = this.targetBranch.toLowerCase();
-                  return tagLower.startsWith(`${branchLower}-`) ||
-                         tagLower.startsWith(`${branchLower}_`);
+                  return tagLower.startsWith(`${branchLower}-`) || tagLower.startsWith(`${branchLower}_`);
                 }
-                
                 return false;
               });
 
               if (branchReleases.length === 0) {
                 console.log(`No releases found from branch '${this.targetBranch}', using latest release`);
-                resolve(releases[0]); // GitHub trả về theo thứ tự mới nhất
+                resolve(releases[0]);
                 return;
               }
 
-              // Sắp xếp theo published_at để lấy mới nhất
-              branchReleases.sort((a, b) => {
-                return new Date(b.published_at) - new Date(a.published_at);
-              });
-
+              branchReleases.sort((a, b) => { return new Date(b.published_at) - new Date(a.published_at);});
               resolve(branchReleases[0]);
             } else if (res.statusCode === 404) {
               resolve(null);
             } else if (res.statusCode === 403) {
-              // Rate limit hit - GitHub API giới hạn request
               console.warn('GitHub API rate limit exceeded. Update check will retry later.');
               resolve(null);
             } else {
               reject(new Error(`GitHub API returned status ${res.statusCode}`));
             }
-          } catch (error) {
-            reject(error);
-          }
+          } catch (error) { reject(error);}
         });
       });
 
-      req.on('error', (error) => {
-        reject(error);
-      });
-
+      req.on('error', (error) => { reject(error);});
       req.on('timeout', () => {
         req.destroy();
         reject(new Error('Request timeout'));
       });
-
       req.end();
     });
   }
@@ -170,43 +136,21 @@ class UpdateChecker {
     try {
       const prefs = this.readPreferences();
       const now = Date.now();
-      if (now - prefs.lastCheckTime < this.checkInterval) {
-        console.log('Update check skipped (recently checked)');
-        return null;
-      }
-
-      console.log('Checking for updates...');
+      if (now - prefs.lastCheckTime < this.checkInterval) { return null;}
       const release = await this.fetchLatestRelease();
       prefs.lastCheckTime = now;
       this.savePreferences(prefs);
-
-      if (!release) {
-        console.log('No releases found on GitHub');
-        return null;
-      }
-
+      if (!release) { return null;}
       const latestVersion = release.tag_name || release.name;
       const comparison = this.compareVersions(latestVersion, this.currentVersion);
-      
       if (comparison > 0) {
-        if (prefs.skippedVersion === latestVersion) {
-          console.log(`Update ${latestVersion} was skipped by user`);
-          return null;
-        }
-
-        console.log(`New version available: ${latestVersion} (current: ${this.currentVersion})`);
-        
-        // Ưu tiên: 1. Link cố định, 2. Link trong body, 3. Link GitHub
+        if (prefs.skippedVersion === latestVersion) { return null;}
         let downloadUrl = this.downloadLink || release.html_url;
-        
-        // Nếu không có link cố định, tìm trong release body
         if (!this.downloadLink) {
           const body = release.body || '';
-          // Tìm link Google Drive, OneDrive, hoặc Dropbox trong description
           const driveMatch = body.match(/https:\/\/drive\.google\.com\/[^\s)]+/i);
           const oneDriveMatch = body.match(/https:\/\/1drv\.ms\/[^\s)]+/i);
           const dropboxMatch = body.match(/https:\/\/(www\.)?dropbox\.com\/[^\s)]+/i);
-          
           if (driveMatch) {
             downloadUrl = driveMatch[0];
           } else if (oneDriveMatch) {
@@ -221,12 +165,11 @@ class UpdateChecker {
           currentVersion: this.currentVersion,
           name: release.name,
           body: release.body,
-          htmlUrl: downloadUrl, // Sử dụng link public
+          htmlUrl: downloadUrl,
           publishedAt: release.published_at,
           assets: release.assets || []
         };
       } else {
-        console.log('App is up to date');
         return null;
       }
     } catch (error) {

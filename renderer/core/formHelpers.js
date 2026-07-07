@@ -3127,7 +3127,6 @@ function setupMeasurementPriceAutoUpdate() {
     const provinceText = normalize(provinceValue);
     const wardText = normalize(wardValue);
     const allAreas = window.measurementPriceManager.getAllAreas?.() || [];
-    // Prioritize exact matches over partial matches
     let areaInfo = allAreas.find(area => {
       if (!area?.name || !area?.province) return false;
       const areaProvinceText = normalize(area.province);
@@ -3136,7 +3135,7 @@ function setupMeasurementPriceAutoUpdate() {
       const wardMatch = areaWardText === wardText;
       return provinceMatch && wardMatch;
     });
-    // If no exact match, try partial match
+
     if (!areaInfo) {
       areaInfo = allAreas.find(area => {
         if (!area?.name || !area?.province) return false;
