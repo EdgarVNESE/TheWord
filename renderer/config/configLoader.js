@@ -535,12 +535,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    loadFolderConfig, 
-    loadBaseConfig, 
-    clearConfigCache, 
-    buildPlaceholderMapping, 
-    getGroupLabels, 
-    getSubgroupLabels
-  };
+  module.exports = { loadFolderConfig, loadBaseConfig, clearConfigCache, buildPlaceholderMapping, getGroupLabels, getSubgroupLabels};
 }
