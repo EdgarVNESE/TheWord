@@ -495,7 +495,7 @@
       }
     }
 
-    onCleanup() {this._resetState();}
+    onCleanup() { this._resetState();}
     _getAllPlaceholders() {
       const placeholders = [];
       if (this.templateEntry?.placeholders) {
@@ -540,11 +540,7 @@
       const updatedSuffixes = [...(existingMapping.suffixes || [])];
       newSubgroupIds.forEach(sgId => {
         const metadata = subgroupMetadata[groupId]?.[sgId];
-        updatedSubgroups.push({
-          id: sgId,
-          label: metadata?.label || 'Thông tin',
-          visible: metadata?.visible !== undefined ? metadata.visible : false
-        });
+        updatedSubgroups.push({ id: sgId, label: metadata?.label || 'Thông tin', visible: metadata?.visible !== undefined ? metadata.visible : false});
         const suffixMatch = sgId.match(/^[A-Z]+(\d+)$/);
         if (suffixMatch && !updatedSuffixes.includes(suffixMatch[1])) {updatedSuffixes.push(suffixMatch[1]);}
       });

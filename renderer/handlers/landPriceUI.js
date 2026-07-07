@@ -1217,7 +1217,7 @@ class LandPriceUI {
           
           const row = worksheet.addRow([
             rowIndex === 0 ? sttGroup.mainStt : '',
-            itemIndex === 0 ? subUnitGroup.subUnit : '',
+            itemIndex === 0 ? subUnitGroup.subUnit || '' : '',
             item.roadFrom || '',
             item.roadTo || '',
             vt1,
@@ -1424,6 +1424,7 @@ class LandPriceUI {
               }
               
               let subUnit = unitName || currentSubUnit;
+              if (subUnit && subUnit.toUpperCase() === communeName.toUpperCase()) { subUnit = '';}
               const landPriceData = {
                 id: window.landPriceManager.generateId(),
                 stt: currentStt,

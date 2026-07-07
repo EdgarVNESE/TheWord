@@ -9296,14 +9296,14 @@ body.dark-mode .btn-preview:hover {
 }
 
 .btn-confirm-export {
- background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
   box-shadow: 0 2px 8px rgba(30, 64, 175, 0.3);
 }
 
 .btn-confirm-export:hover {
   background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
   transform: translateY(-2px);
-   box-shadow: 0 4px 12px rgba(30, 64, 175, 0.4);
+  box-shadow: 0 4px 12px rgba(30, 64, 175, 0.4);
 }
 
 body.dark-mode .btn-confirm-export {
@@ -9312,7 +9312,7 @@ body.dark-mode .btn-confirm-export {
 }
 
 body.dark-mode .btn-confirm-export:hover {
- background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
   box-shadow: 0 4px 12px rgba(30, 64, 175, 0.5);
 }
 

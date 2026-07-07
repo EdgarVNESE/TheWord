@@ -11,6 +11,7 @@ const { getPlaceholders } = require("./logic/placeholder");
 const { createFieldDefinition } = require("./logic/fieldDefinitionHelper");
 const StorageAdapter = require("./logic/storageAdapter");
 const SearchAPI = require("./logic/searchAPI");
+const UpdateChecker = require("./logic/updateChecker");
 const ENCRYPTION_KEY_SOURCE = 'TheWord2026SecretKey!@#$%^&*()NG';
 const ENCRYPTION_IV_LENGTH = 16;
 const TWDATA_MAGIC = 'TWD1';
@@ -1111,6 +1112,10 @@ app.whenReady().then(async () => {
       console.error('Background cleanup error:', err);
     });
   });
+
+  setTimeout(() => {
+    checkForAppUpdates();
+  }, 3000);
 });
 
 app.on('before-quit', (event) => {
@@ -3067,6 +3072,49 @@ function mergeProfileDataGroups(dataGroups, commune, storageAdapter, aliasToMain
   return { allFields, mergedData };
 }
 
+function filterMdsdFields(fields) {
+  const fieldArray = Array.from(fields);
+  const loaiDatGroups = {};
+  
+  fieldArray.forEach(fieldName => {
+    const match = fieldName.match(/^MDSD_dat(_([A-Z]))?(_(D|S))?(\d+)?$/);
+    if (match) {
+      const letter = match[2] || '';
+      const sizeDetail = match[4] || '';
+      const numSuffix = match[5] || '';
+      
+      const baseKey = `MDSD_dat${letter ? `_${letter}` : ''}${numSuffix}`;
+      const variantType = sizeDetail ? `_${sizeDetail}` : '';
+      const fullVariant = `MDSD_dat${letter ? `_${letter}` : ''}${variantType}${numSuffix}`;
+      
+      if (!loaiDatGroups[baseKey]) {
+        loaiDatGroups[baseKey] = [];
+      }
+      loaiDatGroups[baseKey].push({ fieldName, variant: fullVariant });
+    }
+  });
+  
+  const toRemove = new Set();
+  Object.values(loaiDatGroups).forEach(group => {
+    if (group.length > 1) {
+      group.sort((a, b) => {
+        const getPriority = (variant) => {
+          if (variant.includes('_D')) return 3;
+          if (variant.includes('_S')) return 2;
+          return 1;
+        };
+        return getPriority(b.variant) - getPriority(a.variant);
+      });
+      
+      for (let i = 1; i < group.length; i++) {
+        toRemove.add(group[i].fieldName);
+      }
+    }
+  });
+  
+  return fieldArray.filter(field => !toRemove.has(field));
+}
+
 function sortFields(fields, fieldOrderMap, fieldSchemaMap) {
   return Array.from(fields).sort((a, b) => {
     const { baseName: baseA, suffix: suffixA } = getBaseNameAndSuffix(a);
@@ -3300,7 +3348,8 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
       });
     }
     
-    const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap);
+    const filteredFields = filterMdsdFields(allFieldsSet);
+    const fieldArray = sortFields(new Set(filteredFields), fieldOrderMap, fieldSchemaMap).filter(field => !field.startsWith('Chia_LD'));
     const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
     const headerRow = worksheet.addRow(headers);
     styleHeaderRow(headerRow);
@@ -3381,7 +3430,8 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
         allFields.forEach(field => allFieldsSet.add(field));
         profilesData.push({profileName: profile.name, createdAt: profile.created_at, data: mergedData});
       }
-      const fieldArray = sortFields(allFieldsSet, fieldOrderMap, fieldSchemaMap);
+      const filteredFields = filterMdsdFields(allFieldsSet);
+      const fieldArray = sortFields(new Set(filteredFields), fieldOrderMap, fieldSchemaMap).filter(field => !field.startsWith('Chia_LD'));
       const headers = createHeaders(fieldArray, fieldLabelMap, fieldSchemaMap);
       const headerRow = worksheet.addRow(headers);
       styleHeaderRow(headerRow);
@@ -3917,6 +3967,127 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
   } catch (error) {
     console.error('❌ Import error:', error);
     console.error(error.stack);
+    return { success: false, error: error.message };
+  }
+});
+
+function readGitHubToken() {
+  try {
+    const tokenPath = path.join(__dirname, '.github-token');
+    if (!fs.existsSync(tokenPath)) {
+      return null;
+    }
+    
+    const content = fs.readFileSync(tokenPath, 'utf8');
+    const token = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#'))[0];
+    
+    return token || null;
+  } catch (error) {
+    console.warn('Failed to read GitHub token:', error.message);
+    return null;
+  }
+}
+
+function readDownloadLink() {
+  try {
+    const linkPath = path.join(__dirname, '.download-link');
+    if (!fs.existsSync(linkPath)) {
+      return null;
+    }
+    
+    const content = fs.readFileSync(linkPath, 'utf8');
+    const link = content
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#') && line.startsWith('http'))[0];
+    
+    return link || null;
+  } catch (error) {
+    console.warn('Failed to read download link:', error.message);
+    return null;
+  }
+}
+
+async function checkForAppUpdates() {
+  try {
+    const currentVersion = getAppVersion();
+    const githubToken = readGitHubToken();
+    const downloadLink = readDownloadLink();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: currentVersion,
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken,
+      downloadLink: downloadLink
+    });
+
+    const updateInfo = await updateChecker.checkForUpdates();
+    
+    if (updateInfo && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('update-available', updateInfo);
+    }
+  } catch (error) {
+    console.error('Error checking for updates:', error);
+  }
+}
+
+ipcMain.handle('check-for-updates', async () => {
+  try {
+    const currentVersion = getAppVersion();
+    const githubToken = readGitHubToken();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: currentVersion,
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken
+    });
+    return await updateChecker.forceCheck();
+  } catch (error) {
+    console.error('Error force checking updates:', error);
+    return null;
+  }
+});
+
+ipcMain.handle('skip-update-version', async (event, version) => {
+  try {
+    const githubToken = readGitHubToken();
+    
+    const updateChecker = new UpdateChecker({
+      owner: 'LuuTung0102',
+      repo: 'TheWord',
+      currentVersion: getAppVersion(),
+      userDataDir: getUserDataDir(),
+      targetBranch: 'quy',
+      token: githubToken
+    });
+    updateChecker.skipVersion(version);
+    return { success: true };
+  } catch (error) {
+    console.error('Error skipping update version:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('get-current-version', async () => {
+  return getAppVersion();
+});
+
+
+ipcMain.handle('open-external-url', async (event, url) => {
+  try {
+    await shell.openExternal(url);
+    return { success: true };
+  } catch (error) {
+    console.error('Error opening external URL:', error);
     return { success: false, error: error.message };
   }
 });

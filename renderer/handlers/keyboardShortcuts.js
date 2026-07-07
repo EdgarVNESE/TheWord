@@ -64,12 +64,7 @@
 
   function handleKeyboardShortcut(event) {
     const activeElement = document.activeElement;
-    const isInputField = activeElement && (
-      activeElement.tagName === 'INPUT' ||
-      activeElement.tagName === 'TEXTAREA' ||
-      activeElement.tagName === 'SELECT'
-    );
-
+    const isInputField = activeElement && ( activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'SELECT');
     const key = event.key.toLowerCase();
 
     if (event.ctrlKey && key === 'p') {
@@ -129,13 +124,7 @@
       }
       const formData = window.mainAppInstance.collectFormData();
       const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
-      const defaultValues = {
-        'GT': ['Ông', 'Bà'],
-        'GenderPG': ['ông', 'bà'],
-        'Sex': ['Nam', 'Nữ'],
-        'gt': ['ông', 'bà']
-      };
-
+      const defaultValues = { 'GT': ['Ông', 'Bà'], 'GenderPG': ['ông', 'bà'], 'Sex': ['Nam', 'Nữ'], 'gt': ['ông', 'bà']};
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const value = formData[key];
@@ -264,6 +253,7 @@
       showError('Lỗi khi chuyển profile');
     }
   }
+
   if (typeof window !== 'undefined') {
     window.setupKeyboardShortcuts = setupKeyboardShortcuts;
     window.cleanupKeyboardShortcuts = cleanupKeyboardShortcuts;

@@ -7,6 +7,7 @@
     const existingModal = document.getElementById('ocrScanModal');
     if (existingModal) existingModal.remove();
     const modal = document.createElement('div');
+    
     modal.id = 'ocrScanModal';
     modal.className = 'modal';
     modal.style.display = 'flex';

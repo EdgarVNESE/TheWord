@@ -38,9 +38,7 @@
               <h3 class="modal-title">Nhắc nhở sao lưu dữ liệu</h3>
             </div>
             <div class="modal-body">
-              <p class="backup-reminder-message">
-                Đã 3 tháng kể từ lần nhắc nhở cuối cùng!
-              </p>
+              <p class="backup-reminder-message">Đã 3 tháng kể từ lần nhắc nhở cuối cùng!</p>
               <p class="backup-reminder-description">
                 Để đảm bảo an toàn dữ liệu, bạn nên xuất toàn bộ dữ liệu ra file backup định kỳ.
               </p>
@@ -49,12 +47,8 @@
               </p>
             </div>
             <div class="modal-footer backup-reminder-footer">
-              <button class="btn btn-secondary backup-reminder-no" id="backupReminderNo">
-                Không, nhắc lại sau
-              </button>
-              <button class="btn btn-primary backup-reminder-yes" id="backupReminderYes">
-                Có, xuất dữ liệu ngay
-              </button>
+              <button class="btn btn-secondary backup-reminder-no" id="backupReminderNo">Không, nhắc lại sau</button>
+              <button class="btn btn-primary backup-reminder-yes" id="backupReminderYes">Có, xuất dữ liệu ngay</button>
             </div>
           </div>
         </div>
@@ -122,7 +116,6 @@
     getInfo() {
       const lastReminderStr = localStorage.getItem(BACKUP_REMINDER_KEY);
       if (!lastReminderStr) { return;}
-
       const lastReminder = parseInt(lastReminderStr);
       const now = Date.now();
       const timeSinceLastReminder = now - lastReminder;
