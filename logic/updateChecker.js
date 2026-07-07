@@ -140,6 +140,10 @@ class UpdateChecker {
               resolve(branchReleases[0]);
             } else if (res.statusCode === 404) {
               resolve(null);
+            } else if (res.statusCode === 403) {
+              // Rate limit hit - GitHub API giới hạn request
+              console.warn('GitHub API rate limit exceeded. Update check will retry later.');
+              resolve(null);
             } else {
               reject(new Error(`GitHub API returned status ${res.statusCode}`));
             }
