@@ -67,6 +67,20 @@
         "CTI": ["CONTRACT"],
         "TTCSD": ["MEN1"]
       }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac-cm-tluc",
+      "filename": "Cung cap TT va Do dac-CM-TLUC.docx",
+      "name": "Cung cap TT va Do dac-CM-TLUC",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

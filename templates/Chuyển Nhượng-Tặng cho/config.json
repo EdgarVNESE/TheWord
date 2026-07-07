@@ -41,6 +41,20 @@
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
         "BLC": ["MEN5"]
       }
+    },
+    {
+      "id": "hd-chuyen-nhuong-nthua",
+      "filename": "HD chuyen nhuong NThua.docx",
+      "name": "HD chuyen nhuong NThua",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16","MEN17"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

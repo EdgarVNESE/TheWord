@@ -34,6 +34,30 @@
         "CTI": ["CONTRACT"],
         "TTCSD": ["MEN2"]
       }
+    },
+    {
+      "id": "gi-y-bi-n-nh-n-cd",
+      "filename": "Giấy biên nhận-CD.docx",
+      "name": "Giấy biên nhận-CD",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "gi-y-bi-n-nh-n-cm",
+      "filename": "Giấy biên nhận_CM.docx",
+      "name": "Giấy biên nhận_CM",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }
