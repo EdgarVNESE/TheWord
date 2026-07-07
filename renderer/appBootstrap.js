@@ -5,8 +5,7 @@ function openHelpModal() {
   const content = document.getElementById('helpContent');
   modal.classList.add('show');
   if (!content.innerHTML.trim()) {
-    fetch('renderer/handlers/helpContent.html')
-      .then(res => res.text())
+    fetch('renderer/handlers/helpContent.html').then(res => res.text())
       .then(html => { content.innerHTML = html; })
       .catch(() => { content.innerHTML = '<p>Không thể tải nội dung hướng dẫn.</p>'; });
   }
@@ -30,15 +29,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
   });
 
-  if (window.loadBaseConfig) { await window.loadBaseConfig(); }
-  if (window.updateProfileIndicator) { window.updateProfileIndicator(); }
+  if (window.loadBaseConfig) { await window.loadBaseConfig();}
+  if (window.updateProfileIndicator) { window.updateProfileIndicator();}
   if (window.MainApp) {
     const app = new window.MainApp();
     window.mainAppInstance = app;
     app.init();
   }
 
-  if (window.setupAddressCopyPaste) { window.setupAddressCopyPaste(); }
+  if (window.setupAddressCopyPaste) { window.setupAddressCopyPaste();}
 
   const viewFieldListBtn = document.getElementById('viewFieldListBtn');
   if (viewFieldListBtn) {
@@ -54,15 +53,15 @@ document.addEventListener('DOMContentLoaded', async function() {
   const managePeopleBtn = document.getElementById('managePeopleBtn');
   if (managePeopleBtn) {
     managePeopleBtn.addEventListener('click', async () => {
-      if (window.managementPage) { await window.managementPage.init(); }
+      if (window.managementPage) { await window.managementPage.init();}
     });
   }
 
-  if (window.landPriceManager) { await window.landPriceManager.init(); }
+  if (window.landPriceManager) { await window.landPriceManager.init();}
   const landPriceBtn = document.getElementById('landPriceBtn');
   if (landPriceBtn) {
     landPriceBtn.addEventListener('click', () => {
-      if (window.landPriceUI) { window.landPriceUI.open(); }
+      if (window.landPriceUI) { window.landPriceUI.open();}
     });
   }
 
@@ -82,7 +81,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
   if (window.setupKeyboardShortcuts) { window.setupKeyboardShortcuts(); }
   const scanCCCDBtn = document.getElementById('scanCCCDBtn');
-  if (scanCCCDBtn) { scanCCCDBtn.addEventListener('click', () => { if (window.openOCRScanner) { window.openOCRScanner(); } }); }
+  if (scanCCCDBtn) { scanCCCDBtn.addEventListener('click', () => { if (window.openOCRScanner) { window.openOCRScanner(); } });}
   const helpBtn = document.getElementById('helpBtn');
   if (helpBtn) { helpBtn.addEventListener('click', openHelpModal); }
   const helpModal = document.getElementById('helpModal');

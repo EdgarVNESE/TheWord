@@ -1,6 +1,6 @@
 {
   "name": "TheWord",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Hệ thống tự động hóa văn bản Word",
   "main": "main.js",
   "repository": {

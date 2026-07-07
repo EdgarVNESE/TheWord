@@ -18,10 +18,7 @@ class MainApp {
       this.setupEventListeners();
       this.updateUI(); 
       setTimeout(() => { this.showProfileSelectionModal();}, 100);
-      setTimeout(async () => {
-        await this.checkAndRestoreSession();
-        this.sessionRestoreChecked = true;
-      }, 300);
+      setTimeout(async () => { await this.checkAndRestoreSession(); this.sessionRestoreChecked = true;}, 300);
     } catch (error) {
       this.showError('Không thể khởi tạo ứng dụng');
     }
@@ -35,12 +32,10 @@ class MainApp {
         const now = Date.now();
         if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
           localStorage.removeItem('autoSelectProfile');
-
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
             window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
             await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
             if (window.updateProfileIndicator) { window.updateProfileIndicator();}
-            
             setTimeout(() => {
               if (window.notificationManager) {
                 window.notificationManager.show(`Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,'success');
@@ -140,7 +135,6 @@ class MainApp {
             const folderExists = await window.ipcRenderer.invoke("check-folder-exists", folderPath);
             if (!folderExists) {return null;}
             const files = await window.ipcRenderer.invoke("get-files-in-folder", folderPath);
-            
             return {
               name: folderConfig.name,
               displayName: folderConfig.name,
@@ -192,11 +186,9 @@ class MainApp {
     const checkBtn = window.stateManager.getElement('checkBtn');
     const exportBtn = window.stateManager.getElement('exportBtn');
     const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
-    
     if (checkBtn) {checkBtn.addEventListener('click', () => this.handleCheck());}
     if (exportBtn) {exportBtn.addEventListener('click', () => this.handleExport());}
     if (saveProfileBtn) {saveProfileBtn.addEventListener('click', () => this.handleSaveProfile());}
-    
     document.addEventListener('click', (e) => {
       if (e.target.closest('.scan-cccd-subgroup-btn')) {
         const btn = e.target.closest('.scan-cccd-subgroup-btn');
@@ -218,8 +210,8 @@ class MainApp {
       try {
         this.currentConfig = null;
         window.currentTemplate = null;
-        if (window.clearConfigCache && typeof window.clearConfigCache === 'function') {window.clearConfigCache();}
-        if (window.stateManager && typeof window.stateManager.invalidateDOMCache === 'function') {window.stateManager.invalidateDOMCache();}
+        if (window.clearConfigCache && typeof window.clearConfigCache === 'function') { window.clearConfigCache();}
+        if (window.stateManager && typeof window.stateManager.invalidateDOMCache === 'function') { window.stateManager.invalidateDOMCache();}
         await this.loadTemplates();
         this.renderTemplates();
         if (folderName) {
@@ -284,7 +276,7 @@ class MainApp {
       if (!profileId || !profileId.commune || !profileId.profile) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
         if (window.managementPage) {
-          setTimeout(() => {window.managementPage.openProfileManagement();}, 500);
+          setTimeout(() => { window.managementPage.openProfileManagement();}, 500);
         }
         return;
       }
@@ -348,10 +340,9 @@ class MainApp {
     document.body.appendChild(overlay);
     this.pendingFileName = fileName;
     const applySkipPreference = () => {
-      if (skipCheckbox.checked) {
-        this.suppressCreateProfileDialog = true;
-      }
+      if (skipCheckbox.checked) { this.suppressCreateProfileDialog = true;}
     };
+
     const closeModal = () => {
       overlay.remove();
       this.pendingFileName = null;
@@ -366,9 +357,7 @@ class MainApp {
     confirmBtn.addEventListener('click', () => {
       applySkipPreference();
       closeModal();
-      if (window.managementPage) {
-        window.managementPage.openProfileManagement();
-      }
+      if (window.managementPage) { window.managementPage.openProfileManagement();}
     });
 
     overlay.addEventListener('click', (e) => {
@@ -422,7 +411,6 @@ class MainApp {
           console.error('Error cleaning up previous form state:', error);
         }
       }
-      
       this.showFormLoading();
       const templatesRoot = window.ipcRenderer ? await window.ipcRenderer.invoke("get-templates-root") : 'templates';
       const selectedTemplate = this.templates.find(t => t.name === this.selectedFolder);
@@ -436,7 +424,6 @@ class MainApp {
       if (profileId?.commune && profileId?.profile) {
         await window.profileManager?.ensureProfileDataLoaded?.(profileId.commune, profileId.profile);
       }
-
       if (folderConfig && folderConfig.templates) {
         const matchedTemplate = this.findMatchingTemplate(placeholders, folderConfig.templates, fileName);
         if (matchedTemplate) {
@@ -469,24 +456,19 @@ class MainApp {
       const analyzer = new window.PlaceholderAnalyzer();
       const filePath = `${folderPath}/${fileName}`;
       const analysis = await analyzer.analyzePlaceholders(filePath);
-      
       if (!analysis || !analysis.placeholders || analysis.placeholders.length === 0) {
         window.notificationManager.info('Không thể phân tích placeholders từ file');
         return;
       }
-      
       const generator = new window.ConfigGenerator();
       const templateEntry = generator.generateTemplateEntry(fileName, analysis, finalMergedConfig);
-      
       if (!templateEntry || typeof templateEntry !== 'object') {
         window.notificationManager.info('Không thể tạo template entry');
         return;
       }
-      
       const autoCreatedSubgroups = templateEntry._metadata?.autoCreatedSubgroups || [];
       const wizard = window.configWizard;
       const result = await wizard.open(fileName, templateEntry, autoCreatedSubgroups, folderPath, finalMergedConfig);
-      
       if (result) {
         const { templateEntry: updatedTemplateEntry } = result;
         const newTemplateName = updatedTemplateEntry.name;
@@ -506,7 +488,6 @@ class MainApp {
             const oldFilePath = path.join(folderPath, fileName);
             const newFilePath = path.join(folderPath, newFileName);
             await window.ipcRenderer.invoke('rename-file', { oldPath: oldFilePath, newPath: newFilePath });
-            
             if (window.profileManager) {
               const metadata = window.profileManager.getProfileMetadata();
               let hasChanges = false;
@@ -522,9 +503,7 @@ class MainApp {
               });
               if (hasChanges) { 
                 window.fileStorage?.session?.setItemSync('theword_profiles_metadata', metadata);
-                if (window.clearBCNBNCNCache) {
-                  window.clearBCNBNCNCache();
-                }
+                if (window.clearBCNBNCNCache) { window.clearBCNBNCNCache();}
               }
             }
           } catch (renameError) {
@@ -554,9 +533,7 @@ class MainApp {
   }
 
   findMatchingTemplate(placeholders, templates, fileName) {
-    for (const template of templates) {
-      if (template.filename === fileName) {return template;}
-    }
+    for (const template of templates) { if (template.filename === fileName) {return template;}}
     return null;
   }
 
@@ -597,9 +574,7 @@ class MainApp {
       const filtered = JSON.parse(JSON.stringify(folderConfig));
       if (Array.isArray(filtered.groups)) {filtered.groups = filtered.groups.filter(g => allowedGroups.has(g.id));}
       if (Array.isArray(filtered.fieldMappings)) { 
-        filtered.fieldMappings = filtered.fieldMappings.filter(m => {
-          return allowedGroups.has(m.group) || m.group === 'UNKNOWN';
-        });
+        filtered.fieldMappings = filtered.fieldMappings.filter(m => { return allowedGroups.has(m.group) || m.group === 'UNKNOWN';});
       }
       return filtered;
     } catch (e) {
@@ -638,7 +613,7 @@ class MainApp {
     }
     if (window.validateForm && typeof window.validateForm === 'function') {
       const isValid = window.validateForm();
-      if (!isValid) {return;}
+      if (!isValid) { return;}
     }
     try {
       this.showLoading();
@@ -679,7 +654,7 @@ class MainApp {
     }
     if (window.validateForm && typeof window.validateForm === 'function') {
       const isValid = window.validateForm();
-      if (!isValid) {return;}
+      if (!isValid) { return;}
     }
     try {
       this.showLoading();
@@ -727,13 +702,7 @@ class MainApp {
       if (this.selectedFile) {
         const formData = this.collectFormData();
         const genderFields = ['GT', 'GenderPG', 'Sex', 'gt'];
-        const defaultValues = {
-          'GT': ['Ông', 'Bà'],
-          'GenderPG': ['ông', 'bà'],
-          'Sex': ['Nam', 'Nữ'],
-          'gt': ['ông', 'bà']
-        };
-
+        const defaultValues = { 'GT': ['Ông', 'Bà'], 'GenderPG': ['ông', 'bà'], 'Sex': ['Nam', 'Nữ'], 'gt': ['ông', 'bà']};
         const groupedData = {};
         Object.keys(formData).forEach(key => {
           const value = formData[key];
@@ -776,7 +745,7 @@ class MainApp {
           await window.sessionStorageManager.saveFormData(this.selectedFile, filteredData, reusedGroups, reusedGroupSources, config);
         }
       }
-    }
+      }
 
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       if (!currentProfile || !currentProfile.commune || !currentProfile.profile) {
@@ -809,16 +778,13 @@ class MainApp {
               
               visibleSubgroups.forEach(subgroupId => {
                 let matchedGroupKey = null;
-                
                 if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
                   matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
                 } else {
                   const candidates = [];
                   for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                     const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
-                    if (baseGroupKey === subgroupId) {
-                      candidates.push(savedGroupKey);
-                    }
+                    if (baseGroupKey === subgroupId) { candidates.push(savedGroupKey);}
                   }
                   
                   if (candidates.length > 0) {
@@ -830,10 +796,7 @@ class MainApp {
                     matchedGroupKey = candidates[0];
                   }
                 }
-                
-                if (matchedGroupKey) {
-                  groupMappings[subgroupId] = matchedGroupKey;
-                }
+                if (matchedGroupKey) { groupMappings[subgroupId] = matchedGroupKey;}
               });
               
               await window.profileManager.trackWordFileUsage(
@@ -852,12 +815,8 @@ class MainApp {
           }
         }
         window.notificationManager.show(`Đã lưu dữ liệu và xuất hồ sơ thành công!\nFile: ${result.exportPath}`,'success');
-      } else {
-        throw new Error(result.error || 'Export failed');
-      }
-    } catch (error) {
-      window.notificationManager.show(`Lỗi khi lưu hồ sơ: ${error.message}`, 'error');
-    }
+      } else { throw new Error(result.error || 'Export failed');}
+    } catch (error) { window.notificationManager.show(`Lỗi khi lưu hồ sơ: ${error.message}`, 'error');}
   }
 
   createSessionFormData(formData) {
@@ -963,12 +922,7 @@ class MainApp {
     if (!fileList) return;
     fileList.replaceChildren();
     if (this.files.length === 0) {
-      fileList.appendChild(this.createEmptyState({
-        icon: '📄',
-        title: 'Chưa có file nào',
-        message: '',
-        small: true
-      }));
+      fileList.appendChild(this.createEmptyState({ icon: '📄', title: 'Chưa có file nào', message: '', small: true}));
       const emptyMessage = fileList.querySelector('.empty-state-small p:last-child');
       if (emptyMessage) { emptyMessage.remove(); }
       if (fileCount) fileCount.textContent = '0';
@@ -1021,11 +975,7 @@ class MainApp {
     if (!templateList) return;
     templateList.replaceChildren();
     if (this.templates.length === 0) {
-      templateList.appendChild(this.createEmptyState({
-        icon: '📁',
-        title: 'Không có folder',
-        message: 'Không tìm thấy folder nào trong thư mục'
-      }));
+      templateList.appendChild(this.createEmptyState({ icon: '📁', title: 'Không có folder', message: 'Không tìm thấy folder nào trong thư mục'}));
       return;
     }
 
@@ -1091,7 +1041,7 @@ class MainApp {
 
   updateTemplateCount() {
     const templateCount = window.stateManager.getElement('templateCount');
-    if (templateCount) {templateCount.textContent = this.templates.length;}
+    if (templateCount) { templateCount.textContent = this.templates.length;}
   }
 
   updateFolderSelection() {
@@ -1119,7 +1069,7 @@ class MainApp {
   }
 
   clearFormArea() {
-    if (window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
+    if ( window.cleanupGenericFormState && typeof window.cleanupGenericFormState === 'function') {
       try {
         window.cleanupGenericFormState();
       } catch (error) {
@@ -1130,9 +1080,7 @@ class MainApp {
     const formArea = window.stateManager.getElement('formArea');
     if (formArea) {
       formArea.replaceChildren(
-        this.createEmptyState({
-          icon: '📋',
-          title: 'Chưa chọn file',
+        this.createEmptyState({ icon: '📋', title: 'Chưa chọn file',
           message: 'Vui lòng chọn file từ panel bên phải để bắt đầu nhập dữ liệu'
         })
       );
@@ -1197,31 +1145,31 @@ class MainApp {
   showLoading() {
     this.isLoading = true;
     const loadingOverlay = window.stateManager.getElement('loadingOverlay');
-    if (loadingOverlay) {loadingOverlay.style.display = 'flex';}
+    if (loadingOverlay) { loadingOverlay.style.display = 'flex';}
     this.updateExportButton();
   }
 
   hideLoading() {
     this.isLoading = false;
     const loadingOverlay = window.stateManager.getElement('loadingOverlay');
-    if (loadingOverlay) {loadingOverlay.style.display = 'none';}
+    if (loadingOverlay) { loadingOverlay.style.display = 'none';}
     this.updateExportButton();
   }
 
   showSuccess() {
     const successModal = window.stateManager.getElement('successModal');
-    if (successModal) {successModal.style.display = 'flex';}
+    if (successModal) { successModal.style.display = 'flex';}
   }
 
   showError(message) {
     const errorModal = window.stateManager.getElement('errorModal');
     const errorMessage = window.stateManager.getElement('errorMessage');
     if (errorModal) {
-      if (errorMessage) {errorMessage.textContent = message;}
+      if (errorMessage) { errorMessage.textContent = message;}
       errorModal.style.display = 'flex';
     }
   }
 }
 
-if (typeof window !== 'undefined') {window.MainApp = MainApp;}
-if (typeof module !== 'undefined' && module.exports) {module.exports = MainApp;}
+if (typeof window !== 'undefined') { window.MainApp = MainApp;}
+if (typeof module !== 'undefined' && module.exports) { module.exports = MainApp;}
