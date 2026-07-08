@@ -7,12 +7,15 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
   const safeId = inputId.replace(/[^a-zA-Z0-9-_]/g, '_');
   const placeholder = fieldDef.placeholder || '';
   const isHidden = fieldDef.hidden === true || fieldDef.hidden === "true";
+  const isOldField = ph.match(/^(Noi_tt_c|Dchi_dat_c)(\d*)$/);
+  const shouldHideByDefault = isOldField ? true : false;
   const isRequired = fieldDef.required === true;
   const requiredClass = isRequired ? ' class="required"' : '';
-  const hiddenStyle = isHidden ? 'style="display: none;"' : '';
+  const hiddenStyle = (isHidden || shouldHideByDefault) ? 'style="display: none !important;"' : '';
+  const hiddenClass = (isHidden || shouldHideByDefault) ? ' hidden-field' : '';
   const isFullWidth = type === 'textarea' || type === 'ht_field';
   const fullWidthClass = isFullWidth ? ' full-width' : '';
-  const wrapperStart = `<div class="field-wrapper${fullWidthClass}" data-field-name="${ph}" ${hiddenStyle}>`;
+  const wrapperStart = `<div class="field-wrapper${fullWidthClass}${hiddenClass}" data-field-name="${ph}" ${hiddenStyle}>`;
   const wrapperEnd = `</div>`;
 
   if (type === "select") {
@@ -65,13 +68,24 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       ${wrapperEnd}
     `;
   } else if (type === "address-select") {
+    const hasOldField = ph.match(/^(Noi_tt_m|Dchi_dat_m)(\d*)$/);
+    const oldFieldName = hasOldField ? ph.replace(/_m(\d*)$/, '_c$1') : null;
+    const toggleBtnHtml = hasOldField && oldFieldName ? `
+      <button type="button" class="toggle-old-field-btn" data-old-field="${oldFieldName}" data-new-field="${ph}" title="Hiện trường cũ" style="padding: 4px 8px; font-size: 12px; background: #9E9E9E; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 4px;">
+        ➕
+      </button>
+    ` : '';
+    
     inputHtml = `
       ${wrapperStart}
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-        <button type="button" class="copy-address-btn" data-address-group="${safeId}_address_group" title="Copy địa chỉ" style="padding: 4px 8px; font-size: 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-          📋
-        </button>
+        <div style="display: flex; gap: 4px;">
+          ${toggleBtnHtml}
+          <button type="button" class="copy-address-btn" data-address-group="${safeId}_address_group" title="Copy địa chỉ" style="padding: 4px 8px; font-size: 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+            📋
+          </button>
+        </div>
       </div>
       <div class="address-group" id="${safeId}_address_group" data-ph="${ph}">
         <div class="address-field-wrapper">

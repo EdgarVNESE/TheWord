@@ -253,10 +253,15 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     rowDiv.className = "form-row";
     const { ph, def } = filteredItems[i];
     const isFullWidth = isFullWidthFieldType(def.type);
+    const isHidden = def && (def.hidden === true || def.hidden === "true");
+    const isOldField = ph && ph.match(/^(Noi_tt_c|Dchi_dat_c)(\d*)$/);
+    const shouldHide = isHidden || isOldField;
+    
     if (isFullWidth) {
       const { inputHtml } = renderGenericInputField(ph, def, groupKey, subKey);
       const cellDiv = document.createElement("div");
       cellDiv.className = "form-cell form-field form-cell-full";
+      if (shouldHide) cellDiv.classList.add("hidden-field-cell");
       cellDiv.innerHTML = inputHtml;
       rowDiv.appendChild(cellDiv);
       i++;
@@ -264,9 +269,15 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       for (let j = 0; j < 3 && i < filteredItems.length; j++) {
         const { ph: currentPh, def: currentDef } = filteredItems[i];
         if (isFullWidthFieldType(currentDef.type)) {break;}
+        
+        const currentIsHidden = currentDef && (currentDef.hidden === true || currentDef.hidden === "true");
+        const currentIsOldField = currentPh && currentPh.match(/^(Noi_tt_c|Dchi_dat_c)(\d*)$/);
+        const currentShouldHide = currentIsHidden || currentIsOldField;
+        
         const { inputHtml } = renderGenericInputField(currentPh, currentDef, groupKey, subKey);
         const cellDiv = document.createElement("div");
         cellDiv.className = "form-cell form-field";
+        if (currentShouldHide) cellDiv.classList.add("hidden-field-cell");
         cellDiv.innerHTML = inputHtml;
         rowDiv.appendChild(cellDiv);
         i++;

@@ -2585,9 +2585,53 @@ window.showPositionInputModal = showPositionInputModal;
 window.showConfirmModal = showConfirmModal;
 let copiedAddressData = null;
 let addressCopyPasteInitialized = false;
+const toggledOldFieldsState = {};
+
 function setupAddressCopyPaste() {
   if (addressCopyPasteInitialized) return;
   addressCopyPasteInitialized = true;
+  document.addEventListener('click', (e) => {
+    if (e.target.classList.contains('toggle-old-field-btn') || e.target.closest('.toggle-old-field-btn')) {
+      const btn = e.target.classList.contains('toggle-old-field-btn') ? e.target : e.target.closest('.toggle-old-field-btn');
+      const oldFieldPh = btn.getAttribute('data-old-field');
+      const newFieldPh = btn.getAttribute('data-new-field');
+      if (!oldFieldPh) return;
+      const oldFieldWrapper = document.querySelector(`.field-wrapper[data-field-name="${oldFieldPh}"]`);
+      if (!oldFieldWrapper) return;
+      const parentCell = oldFieldWrapper.closest('.form-cell');
+      const isCurrentlyHidden = oldFieldWrapper.style.display === 'none' || window.getComputedStyle(oldFieldWrapper).display === 'none';
+      if (isCurrentlyHidden) {
+        oldFieldWrapper.style.display = '';
+        oldFieldWrapper.classList.remove('hidden-field');
+        if (parentCell) {
+          parentCell.style.display = '';
+          parentCell.classList.remove('hidden-field-cell');
+        }
+        btn.innerHTML = '➖';
+        btn.style.background = '#F44336';
+        btn.title = 'Ẩn trường cũ';
+        toggledOldFieldsState[oldFieldPh] = true;
+      } else {
+        oldFieldWrapper.style.display = 'none';
+        oldFieldWrapper.classList.add('hidden-field');
+        if (parentCell) {
+          parentCell.style.display = 'none';
+          parentCell.classList.add('hidden-field-cell');
+        }
+        btn.innerHTML = '➕';
+        btn.style.background = '#9E9E9E';
+        btn.title = 'Hiện trường cũ';
+        toggledOldFieldsState[oldFieldPh] = false;
+      }
+      
+      try {
+        sessionStorage.setItem('toggledOldFields', JSON.stringify(toggledOldFieldsState));
+      } catch (err) {
+        console.warn('Could not save toggle state:', err);
+      }
+    }
+  });
+  
   document.addEventListener('click', (e) => {
     if (e.target.classList.contains('copy-address-btn') || e.target.closest('.copy-address-btn')) {
       const btn = e.target.classList.contains('copy-address-btn') ? e.target : e.target.closest('.copy-address-btn');
@@ -2657,6 +2701,56 @@ function setupAddressCopyPaste() {
       }, 100);
     }
   });
+  
+  setTimeout(() => {
+    let savedState = {};
+    try {
+      const saved = sessionStorage.getItem('toggledOldFields');
+      if (saved) {
+        savedState = JSON.parse(saved);
+        Object.assign(toggledOldFieldsState, savedState);
+      }
+    } catch (err) {
+      console.warn('Could not restore toggle state:', err);
+    }
+    
+    document.querySelectorAll('.field-wrapper').forEach(wrapper => {
+      const fieldName = wrapper.getAttribute('data-field-name');
+      if (!fieldName) return;
+      const isOldField = fieldName.match(/^(Noi_tt_c|Dchi_dat_c)(\d*)$/);
+      if (!isOldField) return;
+      const parentCell = wrapper.closest('.form-cell');
+      if (toggledOldFieldsState[fieldName] === true) {
+        wrapper.style.display = '';
+        wrapper.classList.remove('hidden-field');
+        if (parentCell) {
+          parentCell.style.display = '';
+          parentCell.classList.remove('hidden-field-cell');
+        }
+        const baseFieldName = fieldName.replace(/_c(\d*)$/, '_m$1');
+        const btn = document.querySelector(`.toggle-old-field-btn[data-old-field="${fieldName}"]`);
+        if (btn) {
+          btn.innerHTML = '➖';
+          btn.style.background = '#F44336';
+          btn.title = 'Ẩn trường cũ';
+        }
+      } else {
+        wrapper.style.display = 'none';
+        wrapper.classList.add('hidden-field');
+        if (parentCell) {
+          parentCell.style.display = 'none';
+          parentCell.classList.add('hidden-field-cell');
+        }
+        toggledOldFieldsState[fieldName] = false;
+        const btn = document.querySelector(`.toggle-old-field-btn[data-old-field="${fieldName}"]`);
+        if (btn) {
+          btn.innerHTML = '➕';
+          btn.style.background = '#9E9E9E';
+          btn.title = 'Hiện trường cũ';
+        }
+      }
+    });
+  }, 100);
 }
 
 window.setupAddressCopyPaste = setupAddressCopyPaste;

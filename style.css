@@ -1424,6 +1424,15 @@ body.dark-mode .form-subgroup h4 {
   margin-bottom: 0.75rem;
 }
 
+/* Hide form cells that contain hidden fields */
+.form-cell.hidden-field-cell {
+  display: none !important;
+}
+
+.form-cell:has(.field-wrapper.hidden-field) {
+  display: none !important;
+}
+
 .form-cell {
   flex: 1;
   min-width: 0;
