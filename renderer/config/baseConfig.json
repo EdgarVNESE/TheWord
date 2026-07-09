@@ -105,7 +105,7 @@
         {"name":"THSD_dat","order":31,"label":"Thời hạn sử dụng","type":"textarea","required":false,"placeholder":"Nhập thời hạn sử dụng"},
         {"name":"Chia_LD","order":32,"label":"Chia ra các loại đất","type":"ht_field","required":false},
         {"name":"THSD_ont","label":"Thời hạn S-dụng đất ở","type":"textarea","order":33,"required":false},
-        {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom","options":["Sử dụng chung","Sử dụng riêng"]},
+        {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom","options":["Sử dụng chung","Sử dụng chung của vợ và chồng","Sử dụng chung của nhóm người được cấp Giấy chứng nhận","Sử dụng riêng"]},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"text","order":34,"required":false},
         {"name":"DTich_Nthue","label":"Diện tích nộp thuế đất","type":"compass","order":35,"required":false,"aliases":"Diện Tích nộp Thuế"},
         {"name":"DTich_THD","label":"Diện tích trong hạn mức","type":"compass","order":36,"required":false},
