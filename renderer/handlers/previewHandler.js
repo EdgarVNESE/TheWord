@@ -107,7 +107,9 @@ class PreviewHandler {
 
     if (sessionStorage.getItem(LS_SKIP_KEY) === 'true') {
       const saved = parseInt(localStorage.getItem(LS_KEY), 10);
-      if (!isNaN(saved) && saved >= 2000 && saved <= 2099) { return saved; }
+      if (!isNaN(saved) && saved >= 2000 && saved <= 2099) { 
+        return { year: saved, village: null }; 
+      }
     }
 
     let folderYears = [];
@@ -120,9 +122,56 @@ class PreviewHandler {
     const savedDefault = localStorage.getItem(LS_KEY);
     let selectedYear = savedDefault || String(currentYear);
 
+    // Get villages for current commune by scanning existing folders
+    const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
+    let commune = currentProfile?.displayName || null;
+    
+    // Extract commune name (remove profile name suffix like " - Hồ sơ 1")
+    if (commune && commune.includes(' - ')) {
+      commune = commune.split(' - ')[0].trim();
+    }
+    
+    let villages = [];
+    
+    // Scan existing village folders from file system
+    if (commune && selectedYear) {
+      try {
+        const scanResult = await window.ipcRenderer.invoke('scan-village-folders', { 
+          year: selectedYear, 
+          commune: commune 
+        });
+        if (scanResult.success && scanResult.villages) {
+          villages = scanResult.villages;
+        }
+      } catch (e) {}
+    }
+    
     const isExport = action === 'export';
     const okLabel = isExport ? 'Xuất Word' : 'Lưu';
     const okBg = isExport ? '#2563eb' : '#16a34a';
+
+    const villageInputHTML = `
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:13px;color:#555;margin-bottom:6px;">
+          🏘️ Nhập tên Thôn/Xóm <span style="color:#999;">(tùy chọn)</span>
+        </label>
+        <input 
+          id="villageInput" 
+          type="text" 
+          list="villageDatalist"
+          placeholder="VD: Thôn 10, Buôn..." 
+          style="
+            width:100%;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px;
+            font-size:14px;outline:none;box-sizing:border-box;
+          "
+        >
+        ${villages.length > 0 ? `
+          <datalist id="villageDatalist">
+            ${villages.map(v => `<option value="${v}">`).join('')}
+          </datalist>
+        ` : ''}
+      </div>
+    `;
 
     const root = document.createElement('div');
     root.innerHTML = `
@@ -149,6 +198,7 @@ class PreviewHandler {
               font-size:15px;outline:none;
             ">
           </div>
+          ${villageInputHTML}
           <label style="display:flex;align-items:center;gap:7px;margin-bottom:18px;cursor:pointer;font-size:13px;color:#444;">
             <input id="skipPromptCheck" type="checkbox" style="width:15px;height:15px;accent-color:#2563eb;">
             Không hỏi lại, dùng năm này
@@ -170,6 +220,7 @@ class PreviewHandler {
 
     const buttonsContainer = document.getElementById('yearButtonsContainer');
     const yearInput = document.getElementById('exportYearInput');
+    const villageInput = document.getElementById('villageInput');
     const btnOk = document.getElementById('yearPromptOk');
     const btnCancel = document.getElementById('yearPromptCancel');
     const skipCheck = document.getElementById('skipPromptCheck');
@@ -196,21 +247,30 @@ class PreviewHandler {
 
     return new Promise((resolve) => {
       const cleanup = () => root.remove();
-      const saveAndResolve = (val) => {
+      const saveAndResolve = (val, village) => {
         if (val) {
           localStorage.setItem(LS_KEY, String(val));
           sessionStorage.setItem(LS_SKIP_KEY, skipCheck.checked ? 'true' : 'false');
+          resolve({ year: val, village: village || null });
+        } else {
+          cleanup();
+          resolve(null);
         }
-        cleanup();
-        resolve(val);
       };
 
       btnOk.addEventListener('click', () => {
         let val = parseInt(yearInput.value, 10);
         if (isNaN(val) || val < 2000 || val > 2099) {val = parseInt(selectedYear, 10);}
-        saveAndResolve(val);
+        
+        const village = villageInput ? villageInput.value.trim() : null;
+        
+        cleanup();
+        saveAndResolve(val, village);
       });
-      btnCancel.addEventListener('click', () => saveAndResolve(null));
+      btnCancel.addEventListener('click', () => {
+        cleanup();
+        resolve(null);
+      });
       yearInput.addEventListener('input', () => {
         const v = parseInt(yearInput.value, 10);
         if (!isNaN(v) && v >= 2000 && v <= 2099) {
@@ -246,19 +306,25 @@ class PreviewHandler {
       
       const profileId = window.profileManager?.getSelectedProfileId?.();
       
-      const exportYear = await this._askExportYear('export');
+      const exportYearData = await this._askExportYear('export');
       
-      if (!exportYear) {
+      if (!exportYearData) {
         if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
         return;
+      }
+      
+      // Add selected village to formData
+      const formDataWithVillage = { ...exportData.formData };
+      if (exportYearData.village) {
+        formDataWithVillage._selectedVillage = exportYearData.village;
       }
       
       const exportParams = {
         folderPath: exportData.folderPath,
         fileName: exportData.fileName,
-        formData: exportData.formData,
+        formData: formDataWithVillage,
         options: exportData.options,
-        exportYear
+        exportYear: exportYearData.year
       };
       
       if (profileId && profileId.commune && profileId.profile) {

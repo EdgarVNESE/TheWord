@@ -2975,7 +2975,6 @@ function setupTotalAreaAutoUpdate() {
   };
 
   const fromScaledInt = (value) => (value / SCALE).toString();
-
   const calculateTotalAreas = () => {
     let totalCInt = 0;
     let hasValueC = false;

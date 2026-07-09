@@ -656,6 +656,7 @@ class MainApp {
       const isValid = window.validateForm();
       if (!isValid) { return;}
     }
+    
     try {
       this.showLoading();
       const formData = this.collectFormData();
@@ -753,14 +754,15 @@ class MainApp {
         return;
       }
 
-      const exportYear = await window.previewHandler?._askExportYear?.();
-      if (!exportYear) { return; }
+      const exportYearData = await window.previewHandler?._askExportYear?.();
+      if (!exportYearData) { return; }
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
         selectedFile: this.selectedFile,
         autoSave: true,
-        exportYear
+        exportYear: exportYearData.year,
+        exportVillage: exportYearData.village
       });
 
       if (result.success) {
