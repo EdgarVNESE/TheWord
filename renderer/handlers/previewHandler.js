@@ -304,8 +304,10 @@ class PreviewHandler {
         buttonsContainer.appendChild(btn);
       });
     };
+
     renderButtons();
     if (savedDefault) {yearInput.value = savedDefault;}
+
     return new Promise((resolve) => {
       const cleanup = () => root.remove();
       const saveAndResolve = (val, village) => {
@@ -326,7 +328,9 @@ class PreviewHandler {
         cleanup();
         saveAndResolve(val, village);
       });
+
       btnCancel.addEventListener('click', () => { cleanup(); resolve(null);});
+
       yearInput.addEventListener('input', async () => {
         const v = parseInt(yearInput.value, 10);
         if (!isNaN(v) && v >= 2000 && v <= 2099) {
@@ -336,10 +340,12 @@ class PreviewHandler {
           updateVillageDropdown();
         }
       });
+
       yearInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {btnOk.click();}
         if (e.key === 'Escape') {btnCancel.click();}
       });
+
       yearInput.focus();
     });
   }
@@ -396,8 +402,10 @@ class PreviewHandler {
             window.mainAppInstance.currentConfig
           );
         }
+
         if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         await new Promise(resolve => setTimeout(resolve, 100));
+        
         if (window.profileManager) {
           const profileId = window.profileManager.getSelectedProfileId();
           if (profileId && profileId.commune && profileId.profile) {
@@ -619,12 +627,10 @@ class PreviewHandler {
                     }
                   }
                 }
-                if (matchedGroupKey && this._subgroupHasExportedFormData(subgroupId, exportFormData, phMapping)) {
-                  groupMappings[subgroupId] = matchedGroupKey;
-                }
+                if (matchedGroupKey && this._subgroupHasExportedFormData(subgroupId, exportFormData, phMapping)) { groupMappings[subgroupId] = matchedGroupKey;}
               });
 
-              await window.profileManager.trackWordFileUsage( profileId.commune, profileId.profile, exportData.fileName, groupMappings);
+              await window.profileManager.trackWordFileUsage(profileId.commune, profileId.profile, exportData.fileName, groupMappings);
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
               }
@@ -668,7 +674,7 @@ class PreviewHandler {
 
   async closePreview() {
     const modal = document.getElementById('previewModal');
-    if (modal) {modal.style.display = 'none';}
+    if (modal) { modal.style.display = 'none';}
     await this.cleanupPreview();
   }
 
