@@ -96,12 +96,15 @@ class PreviewHandler {
 
   async _askExportYear(action = 'export') {
     const LS_KEY = 'exportYear';
+    const LS_VILLAGE_KEY = 'exportVillage';
     const LS_SKIP_KEY = 'skipYearPrompt';
     const currentYear = new Date().getFullYear();
+    
     if (sessionStorage.getItem(LS_SKIP_KEY) === 'true') {
       const saved = parseInt(localStorage.getItem(LS_KEY), 10);
+      const savedVillage = localStorage.getItem(LS_VILLAGE_KEY) || null;
       if (!isNaN(saved) && saved >= 2000 && saved <= 2099) { 
-        return { year: saved, village: null }; 
+        return { year: saved, village: savedVillage }; 
       }
     }
 
@@ -113,10 +116,13 @@ class PreviewHandler {
 
     const years = [...new Set([...folderYears, currentYear])].sort((a, b) => b - a);
     const savedDefault = localStorage.getItem(LS_KEY);
+    const savedVillage = localStorage.getItem(LS_VILLAGE_KEY) || '';
     let selectedYear = savedDefault || String(currentYear);
+    
     const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
     let commune = currentProfile?.displayName || null;
     if (commune && commune.includes(' - ')) { commune = commune.split(' - ')[0].trim();}
+    
     let villages = [];
     async function scanVillages(year) {
       if (commune && year) {
@@ -124,7 +130,6 @@ class PreviewHandler {
           const scanResult = await window.ipcRenderer.invoke('scan-village-folders', { year: year, commune: commune });
           if (scanResult.success && scanResult.villages) {
             villages = scanResult.villages;
-            console.log('📂 Found villages:', villages);
           }
         } catch (e) {
           console.log('❌ Error scanning villages:', e);
@@ -217,6 +222,12 @@ class PreviewHandler {
     }
     
     updateVillageDropdown();
+    
+    // Set saved village value
+    if (villageInput && savedVillage) {
+      villageInput.value = savedVillage;
+    }
+
     if (villageInput && villageDropdown) {
       let selectedIndex = -1;
       villageInput.addEventListener('focus', () => {
@@ -314,6 +325,14 @@ class PreviewHandler {
         if (val) {
           localStorage.setItem(LS_KEY, String(val));
           sessionStorage.setItem(LS_SKIP_KEY, skipCheck.checked ? 'true' : 'false');
+          
+          // Save village to localStorage
+          if (village) {
+            localStorage.setItem(LS_VILLAGE_KEY, village);
+          } else {
+            localStorage.removeItem(LS_VILLAGE_KEY);
+          }
+          
           resolve({ year: val, village: village || null });
         } else {
           cleanup();
