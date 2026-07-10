@@ -223,7 +223,6 @@ class PreviewHandler {
     
     updateVillageDropdown();
     
-    // Set saved village value
     if (villageInput && savedVillage) {
       villageInput.value = savedVillage;
     }
@@ -325,14 +324,11 @@ class PreviewHandler {
         if (val) {
           localStorage.setItem(LS_KEY, String(val));
           sessionStorage.setItem(LS_SKIP_KEY, skipCheck.checked ? 'true' : 'false');
-          
-          // Save village to localStorage
           if (village) {
             localStorage.setItem(LS_VILLAGE_KEY, village);
           } else {
             localStorage.removeItem(LS_VILLAGE_KEY);
           }
-          
           resolve({ year: val, village: village || null });
         } else {
           cleanup();
@@ -349,7 +345,6 @@ class PreviewHandler {
       });
 
       btnCancel.addEventListener('click', () => { cleanup(); resolve(null);});
-
       yearInput.addEventListener('input', async () => {
         const v = parseInt(yearInput.value, 10);
         if (!isNaN(v) && v >= 2000 && v <= 2099) {
