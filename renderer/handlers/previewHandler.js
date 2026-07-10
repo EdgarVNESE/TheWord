@@ -57,15 +57,9 @@ class PreviewHandler {
             </div>
           </div>
           <div class="modal-footer preview-modal-footer">
-            <button class="btn btn-secondary" onclick="window.previewHandler.closePreview()">
-              ❌ Đóng
-            </button>
-             <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">
-              ✅ Xuất Word
-            </button>
-            <button class="btn btn-warning btn-save-profile" onclick="window.mainAppInstance?.handleSaveProfile()">
-              💾 Lưu
-            </button>
+            <button class="btn btn-secondary" onclick="window.previewHandler.closePreview()">❌ Đóng</button>
+            <button class="btn btn-primary btn-confirm-export" onclick="window.previewHandler.confirmExport()">✅ Xuất Word</button>
+            <button class="btn btn-warning btn-save-profile" onclick="window.mainAppInstance?.handleSaveProfile()">💾 Lưu</button>
           </div>
         </div>
       </div>
@@ -104,7 +98,6 @@ class PreviewHandler {
     const LS_KEY = 'exportYear';
     const LS_SKIP_KEY = 'skipYearPrompt';
     const currentYear = new Date().getFullYear();
-
     if (sessionStorage.getItem(LS_SKIP_KEY) === 'true') {
       const saved = parseInt(localStorage.getItem(LS_KEY), 10);
       if (!isNaN(saved) && saved >= 2000 && saved <= 2099) { 
@@ -121,70 +114,48 @@ class PreviewHandler {
     const years = [...new Set([...folderYears, currentYear])].sort((a, b) => b - a);
     const savedDefault = localStorage.getItem(LS_KEY);
     let selectedYear = savedDefault || String(currentYear);
-
-    // Get villages for current commune by scanning existing folders
     const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
     let commune = currentProfile?.displayName || null;
-    
-    // Extract commune name (remove profile name suffix like " - Hồ sơ 1")
-    if (commune && commune.includes(' - ')) {
-      commune = commune.split(' - ')[0].trim();
-    }
-    
+    if (commune && commune.includes(' - ')) { commune = commune.split(' - ')[0].trim();}
     let villages = [];
-    
-    // Scan existing village folders from file system
-    if (commune && selectedYear) {
-      try {
-        const scanResult = await window.ipcRenderer.invoke('scan-village-folders', { 
-          year: selectedYear, 
-          commune: commune 
-        });
-        if (scanResult.success && scanResult.villages) {
-          villages = scanResult.villages;
+    async function scanVillages(year) {
+      if (commune && year) {
+        try {
+          const scanResult = await window.ipcRenderer.invoke('scan-village-folders', { year: year, commune: commune });
+          if (scanResult.success && scanResult.villages) {
+            villages = scanResult.villages;
+            console.log('📂 Found villages:', villages);
+          }
+        } catch (e) {
+          console.log('❌ Error scanning villages:', e);
         }
-      } catch (e) {}
+      }
     }
     
+    await scanVillages(selectedYear);
     const isExport = action === 'export';
     const okLabel = isExport ? 'Xuất Word' : 'Lưu';
     const okBg = isExport ? '#2563eb' : '#16a34a';
-
     const villageInputHTML = `
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:13px;color:#555;margin-bottom:6px;">
-          🏘️ Nhập tên Thôn/Xóm <span style="color:#999;">(tùy chọn)</span>
-        </label>
-        <input 
-          id="villageInput" 
-          type="text" 
-          list="villageDatalist"
-          placeholder="VD: Thôn 10, Buôn..." 
-          style="
-            width:100%;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px;
-            font-size:14px;outline:none;box-sizing:border-box;
-          "
-        >
-        ${villages.length > 0 ? `
-          <datalist id="villageDatalist">
-            ${villages.map(v => `<option value="${v}">`).join('')}
-          </datalist>
-        ` : ''}
+      <div style="margin-bottom:18px;position:relative;">
+        <label style="display:block;font-size:13px;color:#555;margin-bottom:6px;">🏘️ Nhập tên Thôn/Xóm <span style="color:#999;">(tùy chọn)</span></label>
+        <div style="position:relative;">
+          <input id="villageInput" type="text" placeholder="VD: Thôn 9, Buôn Ea Kar..." autocomplete="off"
+            style="width:100%;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px; font-size:14px;outline:none;box-sizing:border-box;">
+          <div id="villageDropdown" style="display:none; position:absolute; top:100%; left:0; right:0;
+            margin-top:4px; background:#fff; border:1.5px solid #d0d5dd; border-radius:6px;
+            box-shadow:0 4px 12px rgba(0,0,0,0.1); max-height:200px; overflow-y:auto; z-index:1000;"></div>
+        </div>
+        <div id="villageHint" style="margin-top:6px;font-size:12px;color:#888;"></div>
       </div>
     `;
 
     const root = document.createElement('div');
     root.innerHTML = `
-      <div id="yearPromptOverlay" style="
-        position:fixed;top:0;left:0;right:0;bottom:0;
-        background:rgba(0,0,0,0.5);z-index:10000;
-        display:flex;align-items:center;justify-content:center;
-      ">
-        <div style="
-          background:#fff;padding:28px 32px;border-radius:12px;
-          box-shadow:0 8px 30px rgba(0,0,0,0.2);min-width:360px;max-width:460px;
-          font-family:'Segoe UI',system-ui,sans-serif;
-        ">
+      <div id="yearPromptOverlay" style="position:fixed;top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.5);z-index:10000;
+        display:flex;align-items:center;justify-content:center;">
+        <div style="background:#fff;padding:28px 32px;border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,0.2);min-width:360px;max-width:460px;
+          font-family:'Segoe UI',system-ui,sans-serif;">
           <h3 style="margin:0 0 4px;font-size:18px;color:#1a1a1a;">📅 Chọn năm lưu hồ sơ</h3>
           <p style="margin:0 0 18px;font-size:13px;color:#666;">
             Đường dẫn: <code style="font-size:11px;word-break:break-all;">D:\\Ho So Dia Chinh\\<strong>[Năm]</strong>\\...</code>
@@ -193,10 +164,7 @@ class PreviewHandler {
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
             <span style="font-size:13px;color:#555;white-space:nowrap;">Năm khác:</span>
-            <input id="exportYearInput" type="number" placeholder="${currentYear}" min="2000" max="2099" style="
-              flex:1;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px;
-              font-size:15px;outline:none;
-            ">
+            <input id="exportYearInput" type="number" placeholder="${currentYear}" min="2000" max="2099" style="flex:1;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px; font-size:15px;outline:none;">
           </div>
           ${villageInputHTML}
           <label style="display:flex;align-items:center;gap:7px;margin-bottom:18px;cursor:pointer;font-size:13px;color:#444;">
@@ -206,12 +174,10 @@ class PreviewHandler {
           <div style="display:flex;gap:10px;">
             <button id="yearPromptCancel" style="
               flex:1;padding:10px;border:1px solid #d0d5dd;background:#fff;border-radius:6px;
-              cursor:pointer;font-size:14px;color:#555;
-            ">Hủy</button>
+              cursor:pointer;font-size:14px;color:#555;">Hủy</button>
             <button id="yearPromptOk" style="
               flex:1;padding:10px;border:none;background:${okBg};color:#fff;border-radius:6px;
-              cursor:pointer;font-size:14px;font-weight:600;
-            ">${okLabel}</button>
+              cursor:pointer;font-size:14px;font-weight:600;">${okLabel}</button>
           </div>
         </div>
       </div>
@@ -221,9 +187,103 @@ class PreviewHandler {
     const buttonsContainer = document.getElementById('yearButtonsContainer');
     const yearInput = document.getElementById('exportYearInput');
     const villageInput = document.getElementById('villageInput');
+    const villageDropdown = document.getElementById('villageDropdown');
+    const villageHint = document.getElementById('villageHint');
     const btnOk = document.getElementById('yearPromptOk');
     const btnCancel = document.getElementById('yearPromptCancel');
     const skipCheck = document.getElementById('skipPromptCheck');
+
+    function updateVillageDropdown() {
+      if (!villageDropdown || !villageHint) return;
+      if (villages.length > 0) {
+        villageDropdown.innerHTML = villages.map(v => `<div class="village-option" data-value="${v}" style="padding:10px 12px; cursor:pointer; font-size:14px; color:#333; transition:background 0.15s;">${v}</div>`).join('');
+        setupVillageDropdownHandlers();
+      } else {
+        villageDropdown.innerHTML = '';
+        villageHint.innerHTML = '';
+      }
+    }
+    
+    function setupVillageDropdownHandlers() {
+      const villageOptions = villageDropdown.querySelectorAll('.village-option');
+      villageOptions.forEach(option => {
+        option.addEventListener('mouseenter', () => { option.style.background = '#f3f4f6';});
+        option.addEventListener('mouseleave', () => { option.style.background = '';});
+        option.addEventListener('click', () => {
+          villageInput.value = option.getAttribute('data-value');
+          villageDropdown.style.display = 'none';
+        });
+      });
+    }
+    
+    updateVillageDropdown();
+    if (villageInput && villageDropdown) {
+      let selectedIndex = -1;
+      villageInput.addEventListener('focus', () => {
+        if (villages.length > 0) {
+          villageDropdown.style.display = 'block';
+          filterVillages('');
+        }
+      });
+
+      villageInput.addEventListener('input', () => {
+        const query = villageInput.value.toLowerCase();
+        filterVillages(query);
+        if (villages.length > 0) { villageDropdown.style.display = 'block';}
+      });
+      
+      function filterVillages(query) {
+        const villageOptions = villageDropdown.querySelectorAll('.village-option');
+        let hasVisible = false;
+        villageOptions.forEach(option => {
+          const value = option.getAttribute('data-value').toLowerCase();
+          if (value.includes(query)) {
+            option.style.display = 'block';
+            hasVisible = true;
+          } else {
+            option.style.display = 'none';
+          }
+        });
+        villageDropdown.style.display = hasVisible ? 'block' : 'none';
+      }
+      
+      document.addEventListener('click', (e) => {
+        if (!villageInput.contains(e.target) && !villageDropdown.contains(e.target)) { villageDropdown.style.display = 'none';}
+      });
+      
+      villageInput.addEventListener('keydown', (e) => {
+        const villageOptions = villageDropdown.querySelectorAll('.village-option');
+        const visibleOptions = Array.from(villageOptions).filter(opt => opt.style.display !== 'none');
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          selectedIndex = Math.min(selectedIndex + 1, visibleOptions.length - 1);
+          highlightOption(visibleOptions, selectedIndex);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          selectedIndex = Math.max(selectedIndex - 1, 0);
+          highlightOption(visibleOptions, selectedIndex);
+        } else if (e.key === 'Enter' && selectedIndex >= 0 && selectedIndex < visibleOptions.length) {
+          e.preventDefault();
+          villageInput.value = visibleOptions[selectedIndex].getAttribute('data-value');
+          villageDropdown.style.display = 'none';
+          selectedIndex = -1;
+        } else if (e.key === 'Escape') {
+          villageDropdown.style.display = 'none';
+          selectedIndex = -1;
+        }
+      });
+      
+      function highlightOption(visibleOptions, index) {
+        visibleOptions.forEach((opt, i) => {
+          if (i === index) {
+            opt.style.background = '#e0e7ff';
+            opt.scrollIntoView({ block: 'nearest' });
+          } else {
+            opt.style.background = '';
+          }
+        });
+      }
+    }
 
     const renderButtons = () => {
       buttonsContainer.innerHTML = '';
@@ -234,17 +294,18 @@ class PreviewHandler {
         btn.style.cssText = isActive
           ? 'padding:8px 16px;border:none;border-radius:6px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer;'
           : 'padding:8px 16px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#333;font-size:14px;cursor:pointer;';
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           selectedYear = String(year);
           yearInput.value = year;
           renderButtons();
+          await scanVillages(year);
+          updateVillageDropdown();
         });
         buttonsContainer.appendChild(btn);
       });
     };
     renderButtons();
     if (savedDefault) {yearInput.value = savedDefault;}
-
     return new Promise((resolve) => {
       const cleanup = () => root.remove();
       const saveAndResolve = (val, village) => {
@@ -261,21 +322,18 @@ class PreviewHandler {
       btnOk.addEventListener('click', () => {
         let val = parseInt(yearInput.value, 10);
         if (isNaN(val) || val < 2000 || val > 2099) {val = parseInt(selectedYear, 10);}
-        
         const village = villageInput ? villageInput.value.trim() : null;
-        
         cleanup();
         saveAndResolve(val, village);
       });
-      btnCancel.addEventListener('click', () => {
-        cleanup();
-        resolve(null);
-      });
-      yearInput.addEventListener('input', () => {
+      btnCancel.addEventListener('click', () => { cleanup(); resolve(null);});
+      yearInput.addEventListener('input', async () => {
         const v = parseInt(yearInput.value, 10);
         if (!isNaN(v) && v >= 2000 && v <= 2099) {
           selectedYear = String(v);
           renderButtons();
+          await scanVillages(v);
+          updateVillageDropdown();
         }
       });
       yearInput.addEventListener('keydown', (e) => {
@@ -303,22 +361,15 @@ class PreviewHandler {
       const modal = document.getElementById('previewModal');
       if (modal) {modal.style.display = 'none';}
       if (window.mainAppInstance) {window.mainAppInstance.showLoading();}
-      
       const profileId = window.profileManager?.getSelectedProfileId?.();
-      
       const exportYearData = await this._askExportYear('export');
-      
       if (!exportYearData) {
         if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
         return;
       }
       
-      // Add selected village to formData
       const formDataWithVillage = { ...exportData.formData };
-      if (exportYearData.village) {
-        formDataWithVillage._selectedVillage = exportYearData.village;
-      }
-      
+      if (exportYearData.village) { formDataWithVillage._selectedVillage = exportYearData.village;}
       const exportParams = {
         folderPath: exportData.folderPath,
         fileName: exportData.fileName,
@@ -515,9 +566,7 @@ class PreviewHandler {
               }
               const groupMappings = {};
               const fromExportOpts = exportData.options?.visibleSubgroups;
-              const visibleSubgroups = (Array.isArray(fromExportOpts) && fromExportOpts.length > 0)
-                ? new Set(fromExportOpts)
-                : (window.visibleSubgroups || new Set());
+              const visibleSubgroups = (Array.isArray(fromExportOpts) && fromExportOpts.length > 0) ? new Set(fromExportOpts) : (window.visibleSubgroups || new Set());
               const phMapping = exportData.options?.phMapping || window.stateManager?.getRenderDataStructures()?.phMapping || {};
               const subgroupToSavedGroupKeyMap = window.subgroupToSavedGroupKeyMap || new Map();
               const formData = window.collectGenericFormData ? window.collectGenericFormData() : {};
@@ -575,12 +624,7 @@ class PreviewHandler {
                 }
               });
 
-              await window.profileManager.trackWordFileUsage(
-                profileId.commune,
-                profileId.profile,
-                exportData.fileName,
-                groupMappings
-              );
+              await window.profileManager.trackWordFileUsage( profileId.commune, profileId.profile, exportData.fileName, groupMappings);
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
               }
@@ -606,7 +650,7 @@ class PreviewHandler {
       } else if (errorMessage.includes('EPERM')) {
         errorMessage = 'Thao tác không được phép. Vui lòng chạy với quyền Administrator.';
       }
-      if (window.mainAppInstance) {window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);}
+      if (window.mainAppInstance) { window.mainAppInstance.showError('Không thể tạo văn bản: ' + errorMessage);}
     } finally {
       await this.cleanupPreview();
     }
@@ -617,7 +661,7 @@ class PreviewHandler {
     if (sessionData.Ngay_Full) {
       const diaChi = sessionData.Ten_xa ? sessionData.Ten_xa.trim() : '';
       const ngay = sessionData.Ngay_Xnhan ? sessionData.Ngay_Xnhan.trim() : '';
-      if (!diaChi && !ngay) {delete sessionData.Ngay_Full;}
+      if (!diaChi && !ngay) { delete sessionData.Ngay_Full;}
     }
     return sessionData;
   }
