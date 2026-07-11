@@ -1349,16 +1349,34 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
         const folderName = path.basename(folderPath);
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const year = exportYear || new Date().getFullYear();
+        
+        // Get village name from formData (added by frontend dialog)
+        let villageName = null;
+        if (formData && formData._selectedVillage) {
+          villageName = formData._selectedVillage.trim();
+          // Remove from formData as it's not a real field
+          delete formData._selectedVillage;
+        }
+        
+        // Sanitize village name for folder
+        const sanitizedVillageName = villageName ? villageName.replace(/[<>:"/\\|?*]/g, '_') : null;
+        
+        // Build folder structure: Year/Commune/Village/Profile/Template
         const yearFolder = path.join(baseFolder, String(year));
         const communeFolder = path.join(yearFolder, commune);
-        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const villageFolder = sanitizedVillageName ? path.join(communeFolder, sanitizedVillageName) : communeFolder;
+        const profileSubFolder = path.join(villageFolder, sanitizedProfileName);
         const templateSubFolder = path.join(profileSubFolder, folderName);
         
+        // Create folders
         if (!fs.existsSync(yearFolder)) {
           fs.mkdirSync(yearFolder, { recursive: true });
         }
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
+        }
+        if (sanitizedVillageName && !fs.existsSync(villageFolder)) {
+          fs.mkdirSync(villageFolder, { recursive: true });
         }
         if (!fs.existsSync(profileSubFolder)) {
           fs.mkdirSync(profileSubFolder, { recursive: true });
@@ -2092,6 +2110,36 @@ ipcMain.handle("scan-year-folders", async () => {
   } catch (error) {
     console.error('❌ Error in scan-year-folders:', error);
     return { success: true, years: [] };
+  }
+});
+
+ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    if (!baseFolder || !year || !commune) { 
+      return { success: true, villages: [] }; 
+    }
+  
+    const communePath = path.join(baseFolder, String(year), commune);
+    
+    if (!fs.existsSync(communePath)) {
+      return { success: true, villages: [] };
+    }
+    
+    const entries = fs.readdirSync(communePath, { withFileTypes: true });
+    const villageSet = new Set();
+    
+    for (const entry of entries) {
+      if (!entry.isDirectory()) { continue; }
+      if (/^Hồ sơ \d+$/i.test(entry.name)) { continue; }
+      villageSet.add(entry.name);
+    }
+    
+    const villages = [...villageSet].sort();
+    return { success: true, villages };
+  } catch (error) {
+    console.error('❌ Error in scan-village-folders:', error);
+    return { success: true, villages: [] };
   }
 });
 

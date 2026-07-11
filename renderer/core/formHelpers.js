@@ -330,24 +330,41 @@ function setupEditableSelectInput(textarea) {
   };
   const onBlur = () => {
     textarea._suppressNextDropdownOpen = true;
-    searchDebounce = setTimeout(async () => {
+  };
+
+  const onKeydown = async (e) => {
+    const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
+    const isDropdownVisible = dropdown.style.display === 'block';
+    
+    if (e.ctrlKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      e.stopPropagation();
       const value = textarea.value.trim();
       if (value && !options.includes(value)) {
         const newOptions = [...options, value];
         const success = await updateBaseConfigOptions(newOptions);
         if (success) {
           options = newOptions;
-          window.notificationManager.success('Đã thêm tùy chọn mới');
+          window.notificationManager?.success('Đã thêm tùy chọn mới');
+          
+          const baseFieldName = fieldName.replace(/\d+$/, '');
+          document.querySelectorAll('textarea.editable-select-textarea').forEach(otherTextarea => {
+            const otherFieldName = otherTextarea.getAttribute('data-field-name');
+            if (otherFieldName && otherFieldName.replace(/\d+$/, '') === baseFieldName) {
+              otherTextarea.setAttribute('data-options', JSON.stringify(newOptions));
+            }
+          });
+          showDropdown();
         } else {
-          window.notificationManager.error('Không thể thêm tùy chọn');
+          window.notificationManager?.error('Không thể thêm tùy chọn');
         }
+      } else if (value && options.includes(value)) {
+        window.notificationManager?.info('Tùy chọn này đã tồn tại');
+      } else {
+        window.notificationManager?.warning('Vui lòng nhập giá trị');
       }
-    }, 200);
-  };
-
-  const onKeydown = (e) => {
-    const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
-    const isDropdownVisible = dropdown.style.display === 'block';
+      return;
+    }
     
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -2975,7 +2992,6 @@ function setupTotalAreaAutoUpdate() {
   };
 
   const fromScaledInt = (value) => (value / SCALE).toString();
-
   const calculateTotalAreas = () => {
     let totalCInt = 0;
     let hasValueC = false;
