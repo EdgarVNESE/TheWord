@@ -74,11 +74,9 @@
     }
 
     if (event.ctrlKey && key === 's') {
-      // Nếu đang ở textarea với class editable-select-textarea, không xử lý ở đây
-      // (sẽ được xử lý bởi onKeydown trong setupEditableSelectInput)
       if (activeElement && activeElement.tagName === 'TEXTAREA' && 
           activeElement.classList.contains('editable-select-textarea')) {
-        return; // Để textarea tự xử lý
+        return;
       }
       
       event.preventDefault();

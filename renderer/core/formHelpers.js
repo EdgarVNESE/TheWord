@@ -330,14 +330,12 @@ function setupEditableSelectInput(textarea) {
   };
   const onBlur = () => {
     textarea._suppressNextDropdownOpen = true;
-    // Không tự động lưu option mới khi blur - chỉ lưu khi nhấn Ctrl+S
   };
 
   const onKeydown = async (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
     const isDropdownVisible = dropdown.style.display === 'block';
     
-    // Xử lý Ctrl+S: Lưu option mới vào baseConfig
     if (e.ctrlKey && e.key.toLowerCase() === 's') {
       e.preventDefault();
       e.stopPropagation();
@@ -347,9 +345,8 @@ function setupEditableSelectInput(textarea) {
         const success = await updateBaseConfigOptions(newOptions);
         if (success) {
           options = newOptions;
-          window.notificationManager?.success('Đã thêm tùy chọn mới vào baseConfig');
+          window.notificationManager?.success('Đã thêm tùy chọn mới');
           
-          // Cập nhật tất cả các textarea có cùng field name
           const baseFieldName = fieldName.replace(/\d+$/, '');
           document.querySelectorAll('textarea.editable-select-textarea').forEach(otherTextarea => {
             const otherFieldName = otherTextarea.getAttribute('data-field-name');
@@ -357,8 +354,6 @@ function setupEditableSelectInput(textarea) {
               otherTextarea.setAttribute('data-options', JSON.stringify(newOptions));
             }
           });
-          
-          // Cập nhật dropdown hiện tại để hiển thị option mới
           showDropdown();
         } else {
           window.notificationManager?.error('Không thể thêm tùy chọn');
