@@ -66,6 +66,16 @@
     const activeElement = document.activeElement;
     const isInputField = activeElement && ( activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'SELECT');
     const key = event.key.toLowerCase();
+    if (event.altKey && key === '2' && isInputField && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA')) {
+      event.preventDefault();
+      const start = activeElement.selectionStart;
+      const end = activeElement.selectionEnd;
+      const value = activeElement.value;
+      activeElement.value = value.substring(0, start) + 'm²' + value.substring(end);
+      activeElement.selectionStart = activeElement.selectionEnd = start + 2;
+      activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
 
     if (event.ctrlKey && key === 'p') {
       event.preventDefault();
