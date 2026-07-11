@@ -24,5 +24,3 @@ npm-debug.log*
 
 # Ignore all .docx files in templates folder but keep config.json
 templates/**/*.docx
-
-Tung/**/*
