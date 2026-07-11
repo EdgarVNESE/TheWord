@@ -330,24 +330,46 @@ function setupEditableSelectInput(textarea) {
   };
   const onBlur = () => {
     textarea._suppressNextDropdownOpen = true;
-    searchDebounce = setTimeout(async () => {
+    // Không tự động lưu option mới khi blur - chỉ lưu khi nhấn Ctrl+S
+  };
+
+  const onKeydown = async (e) => {
+    const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
+    const isDropdownVisible = dropdown.style.display === 'block';
+    
+    // Xử lý Ctrl+S: Lưu option mới vào baseConfig
+    if (e.ctrlKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      e.stopPropagation();
       const value = textarea.value.trim();
       if (value && !options.includes(value)) {
         const newOptions = [...options, value];
         const success = await updateBaseConfigOptions(newOptions);
         if (success) {
           options = newOptions;
-          window.notificationManager.success('Đã thêm tùy chọn mới');
+          window.notificationManager?.success('Đã thêm tùy chọn mới vào baseConfig');
+          
+          // Cập nhật tất cả các textarea có cùng field name
+          const baseFieldName = fieldName.replace(/\d+$/, '');
+          document.querySelectorAll('textarea.editable-select-textarea').forEach(otherTextarea => {
+            const otherFieldName = otherTextarea.getAttribute('data-field-name');
+            if (otherFieldName && otherFieldName.replace(/\d+$/, '') === baseFieldName) {
+              otherTextarea.setAttribute('data-options', JSON.stringify(newOptions));
+            }
+          });
+          
+          // Cập nhật dropdown hiện tại để hiển thị option mới
+          showDropdown();
         } else {
-          window.notificationManager.error('Không thể thêm tùy chọn');
+          window.notificationManager?.error('Không thể thêm tùy chọn');
         }
+      } else if (value && options.includes(value)) {
+        window.notificationManager?.info('Tùy chọn này đã tồn tại');
+      } else {
+        window.notificationManager?.warning('Vui lòng nhập giá trị');
       }
-    }, 200);
-  };
-
-  const onKeydown = (e) => {
-    const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
-    const isDropdownVisible = dropdown.style.display === 'block';
+      return;
+    }
     
     if (e.key === 'Tab') {
       e.preventDefault();
