@@ -583,7 +583,7 @@
       {"name": "xã Ea Khăl", "villages": []},
       {"name": "xã Ea Kiết", "villages": []},
       {"name": "xã Ea Kly", "villages": []},
-      {"name": "xã Ea Knốp", "villages": ["thôn 1","thôn 2","thôn 3","thôn 4","thôn 5","thôn 6","buôn Ea Sar","thôn Ea Sar 1","thôn Ea Sar 2","thôn Ea Sar 5","thôn Thanh Bình","buôn Xê Đăng","buôn Ea Puk","buôn Cư Ana Săn","buôn Ea Brăh","thôn An Bình","thôn Bình Minh","thôn Ea Tíh","buôn Ea Knốp","thôn Quyết Tâm","thôn Đồng Tâm","thôn Quyết Tiến"]},
+      {"name": "xã Ea Knốp", "villages": ["thôn 1","thôn 2","thôn 3","thôn 4","thôn 5","thôn 6","buôn Ea Sar","thôn Ea Sar 1","thôn Ea Sar 2","thôn Ea Sar 5","thôn Thanh Bình","buôn Xê Đăng","buôn Ea Puk","buôn Cư Ana Săn","buôn Ea Brăh","thôn An Bình","thôn Bình Minh","thôn Ea Tíh","buôn Ea Knốp","thôn Quyết Tâm","thôn Đồng Tâm","thôn Quyết Tiến","thôn Ea Sô 5","BUÔN"]},
       {"name": "xã Ea Knuếc", "villages": []},
       {"name": "xã Ea Ktur", "villages": []},
       {"name": "xã Ea Ly", "villages": []},
@@ -654,7 +654,8 @@
       {"name": "xã Xuân Thọ", "villages": []},
       {"name": "xã Yang Mao", "villages": []},
       {"name": "huyện Ea Kar", "villages": ["thôn 9, xã Ea Đar","thôn 10, xã Ea Đar","thôn 14 xã Ea Đar","thôn Quyết Thắng 2 xã Ea Týhh"]},
-      {"name": "TP Buôn Ma Thuột", "villages": ["phường Thành Nhất"]}
+      {"name": "TP Buôn Ma Thuột", "villages": ["phường Thành Nhất"]},
+      {"name": "xã Ea Knốp (Ea Sar)", "villages": []}
     ]
   },
   {
@@ -1246,7 +1247,7 @@
       {"name": "xã Thạch Xuân", "villages": []},
       {"name": "xã Thiên Cầm", "villages": []},
       {"name": "xã Thượng Đức", "villages": []},
-      {"name": "xã Tiên Điền", "villages": []},
+      {"name": "xã Tiên Điền", "villages": ["thôn Thành long"]},
       {"name": "xã Toàn Lưu", "villages": []},
       {"name": "phường Trần Phú", "villages": []},
       {"name": "xã Trường Lưu", "villages": []},
@@ -2080,7 +2081,8 @@
       {"name": "xã Yên Na", "villages": []},
       {"name": "xã Yên Thành", "villages": []},
       {"name": "xã Yên Trung", "villages": []},
-      {"name": "xã Yên Xuân", "villages": []}
+      {"name": "xã Yên Xuân", "villages": []},
+      {"name": "xã Tiên Điền", "villages": []}
     ]
   },
   {
@@ -3491,6 +3493,12 @@
       {"name": "xã Vinh Kim", "villages": []},
       {"name": "xã Vĩnh Thành", "villages": []},
       {"name": "xã Vĩnh Xuân", "villages": []}
+    ]
+  },
+  {
+    "name": "ĐĂ",
+    "wards": [
+      
     ]
   }
 ]

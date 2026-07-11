@@ -144,7 +144,7 @@
           "province": "tỉnh Đắk Lắk"
         },
         {
-          "name": "Ea Knốp (Ea Knốp)",
+          "name": "Ea Knốp,",
           "HSKV": 0.3,
           "prices": {
             "SLA": 880000,
@@ -162,7 +162,7 @@
           "province": "tỉnh Đắk Lắk"
         },
         {
-          "name": "Ea Knốp (Ea Sô)",
+          "name": "Ea Knốp",
           "province": "tỉnh Đắk Lắk",
           "HSKV": 0.5,
           "prices": {
@@ -180,79 +180,7 @@
           }
         },
         {
-          "name": "Ea Knốp (Ea Tyh)",
-          "province": "tỉnh Đắk Lắk",
-          "HSKV": 0.5,
-          "prices": {
-            "SLA": 615000,
-            "SLB": 730000,
-            "SLC": 780000,
-            "SLD": 950000,
-            "SLE": 1300000,
-            "SLF": 2000000,
-            "SLG": 2400000,
-            "SLH": 2600000,
-            "SLQ": 2800000,
-            "SLK": 3200000,
-            "SLO": 3600000
-          }
-        },
-        {
-          "name": "Ea Knốp (Ea Sar)",
-          "province": "tỉnh Đắk Lắk",
-          "HSKV": 0.5,
-          "prices": {
-            "SLA": 615000,
-            "SLB": 730000,
-            "SLC": 780000,
-            "SLD": 950000,
-            "SLE": 1300000,
-            "SLF": 2000000,
-            "SLG": 2400000,
-            "SLH": 2600000,
-            "SLQ": 2800000,
-            "SLK": 3200000,
-            "SLO": 3600000
-          }
-        },
-        {
-          "name": "Ea Kar (Cư Huê)",
-          "province": "tỉnh Đắk Lắk",
-          "HSKV": 0.3,
-          "prices": {
-            "SLA": 590000,
-            "SLB": 700000,
-            "SLC": 750000,
-            "SLD": 910000,
-            "SLE": 1250000,
-            "SLF": 1920000,
-            "SLG": 2300000,
-            "SLH": 2500000,
-            "SLQ": 2680000,
-            "SLK": 3070000,
-            "SLO": 3450000
-          }
-        },
-        {
-          "name": "Ea Kar( Ea Đar)",
-          "province": "tỉnh Đắk Lắk",
-          "HSKV": 0.3,
-          "prices": {
-            "SLA": 590000,
-            "SLB": 700000,
-            "SLC": 750000,
-            "SLD": 910000,
-            "SLE": 1250000,
-            "SLF": 1920000,
-            "SLG": 2300000,
-            "SLH": 2500000,
-            "SLQ": 2680000,
-            "SLK": 3070000,
-            "SLO": 3450000
-          }
-        },
-        {
-          "name": "Ea Kar (Ea Kmút)",
+          "name": "Ea Kar,",
           "province": "tỉnh Đắk Lắk",
           "HSKV": 0.3,
           "prices": {
@@ -271,24 +199,6 @@
         },
         {
           "name": "Ea Kar ( Cư Ni)",
-          "province": "tỉnh Đắk Lắk",
-          "HSKV": 0.4,
-          "prices": {
-            "SLA": 600000,
-            "SLB": 715000,
-            "SLC": 760000,
-            "SLD": 930000,
-            "SLE": 1270000,
-            "SLF": 1960000,
-            "SLG": 2350000,
-            "SLH": 2550000,
-            "SLQ": 2750000,
-            "SLK": 3140000,
-            "SLO": 3530000
-          }
-        },
-        {
-          "name": "Ea Kar( Xuân Phú)",
           "province": "tỉnh Đắk Lắk",
           "HSKV": 0.4,
           "prices": {
