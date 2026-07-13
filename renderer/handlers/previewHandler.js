@@ -118,7 +118,6 @@ class PreviewHandler {
     const savedDefault = localStorage.getItem(LS_KEY);
     const savedVillage = localStorage.getItem(LS_VILLAGE_KEY) || '';
     let selectedYear = savedDefault || String(currentYear);
-    
     const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
     let commune = currentProfile?.displayName || null;
     if (commune && commune.includes(' - ')) { commune = commune.split(' - ')[0].trim();}
@@ -128,12 +127,8 @@ class PreviewHandler {
       if (commune && year) {
         try {
           const scanResult = await window.ipcRenderer.invoke('scan-village-folders', { year: year, commune: commune });
-          if (scanResult.success && scanResult.villages) {
-            villages = scanResult.villages;
-          }
-        } catch (e) {
-          console.log('❌ Error scanning villages:', e);
-        }
+          if (scanResult.success && scanResult.villages) { villages = scanResult.villages;}
+        } catch (e) { console.log('❌ Error scanning villages:', e);}
       }
     }
     
@@ -223,9 +218,7 @@ class PreviewHandler {
     
     updateVillageDropdown();
     
-    if (villageInput && savedVillage) {
-      villageInput.value = savedVillage;
-    }
+    if (villageInput && savedVillage) { villageInput.value = savedVillage;}
 
     if (villageInput && villageDropdown) {
       let selectedIndex = -1;
