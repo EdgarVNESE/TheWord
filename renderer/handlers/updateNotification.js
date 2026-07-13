@@ -45,10 +45,7 @@ class UpdateNotificationUI {
         margin-bottom: 12px;
       }
 
-      .update-notification-icon {
-        font-size: 32px;
-        animation: bounce 1s infinite;
-      }
+      .update-notification-icon {font-size: 32px; animation: bounce 1s infinite;}
 
       @keyframes bounce {
         0%, 100% { transform: translateY(0); }
@@ -61,11 +58,7 @@ class UpdateNotificationUI {
         margin: 0;
       }
 
-      .update-notification-version {
-        font-size: 14px;
-        opacity: 0.9;
-        margin: 8px 0;
-      }
+      .update-notification-version {font-size: 14px;opacity: 0.9;margin: 8px 0;}
 
       .update-notification-body {
         font-size: 14px;
@@ -76,69 +69,28 @@ class UpdateNotificationUI {
         padding-right: 8px;
       }
 
-      .update-notification-body::-webkit-scrollbar {
-        width: 6px;
+      .update-notification-body::-webkit-scrollbar { width: 6px;}
+      .update-notification-body::-webkit-scrollbar-thumb {background: rgba(255, 255, 255, 0.3); border-radius: 3px;}
+      .update-notification-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.5);}
+      .update-notification-actions { display: flex; gap: 10px; margin-top: 16px;}
+
+      .update-notification-btn {flex: 1; padding: 10px 16px; border: none; border-radius: 6px;
+        font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
       }
 
-      .update-notification-body::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 3px;
-      }
-
-      .update-notification-body::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.5);
-      }
-
-      .update-notification-actions {
-        display: flex;
-        gap: 10px;
-        margin-top: 16px;
-      }
-
-      .update-notification-btn {
-        flex: 1;
-        padding: 10px 16px;
-        border: none;
-        border-radius: 6px;
-        font-size: 14px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-
-      .update-notification-btn-primary {
-        background: white;
-        color: #667eea;
-      }
+      .update-notification-btn-primary {background: white; color: #667eea;}
 
       .update-notification-btn-primary:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
       }
 
-      .update-notification-btn-secondary {
-        background: rgba(255, 255, 255, 0.2);
-        color: white;
-      }
+      .update-notification-btn-secondary {background: rgba(255, 255, 255, 0.2); color: white;}
 
-      .update-notification-btn-secondary:hover {
-        background: rgba(255, 255, 255, 0.3);
-      }
+      .update-notification-btn-secondary:hover {background: rgba(255, 255, 255, 0.3);}
 
-      .update-notification-close {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        background: rgba(255, 255, 255, 0.2);
-        border: none;
-        color: white;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        cursor: pointer;
-        font-size: 16px;
-        line-height: 1;
-        transition: all 0.2s;
+      .update-notification-close {position: absolute;top: 12px;right: 12px;background: rgba(255, 255, 255, 0.2);border: none;
+        color: white;width: 24px;height: 24px;border-radius: 50%;cursor: pointer;font-size: 16px;line-height: 1;transition: all 0.2s;
       }
 
       .update-notification-close:hover {
@@ -147,10 +99,7 @@ class UpdateNotificationUI {
       }
 
       @media (max-width: 600px) {
-        .update-notification {
-          width: calc(100% - 40px);
-          right: 20px;
-        }
+        .update-notification { width: calc(100% - 40px); right: 20px;}
       }
     `;
     document.head.appendChild(style);
@@ -269,10 +218,6 @@ class UpdateNotificationUI {
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.updateNotificationUI = new UpdateNotificationUI();
-}
+if (typeof window !== 'undefined') { window.updateNotificationUI = new UpdateNotificationUI();}
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = UpdateNotificationUI;
-}
+if (typeof module !== 'undefined' && module.exports) { module.exports = UpdateNotificationUI;}
