@@ -143,7 +143,7 @@ class PreviewHandler {
     const okBg = isExport ? '#2563eb' : '#16a34a';
     const villageInputHTML = `
       <div style="margin-bottom:18px;position:relative;">
-        <label style="display:block;font-size:13px;color:#555;margin-bottom:6px;">🏘️ Nhập tên Thôn/Xóm <span style="color:#999;">(tùy chọn)</span></label>
+        <label style="display:block;font-size:13px;color:#555;margin-bottom:6px;">🏘️ Nhập tên Thôn/Buôn hoặc Địa chỉ đất</label>
         <div style="position:relative;">
           <input id="villageInput" type="text" placeholder="VD: Thôn 9, Buôn Ea Kar..." autocomplete="off"
             style="width:100%;padding:9px 12px;border:1.5px solid #d0d5dd;border-radius:6px; font-size:14px;outline:none;box-sizing:border-box;">
