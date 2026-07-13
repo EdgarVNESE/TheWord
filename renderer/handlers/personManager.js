@@ -15,9 +15,7 @@
     getModalBodyHTML() {
       return `
         <div class="person-manager-actions">
-          <button class="person-add-btn">
-            ➕ Thêm NV mới
-          </button>
+          <button class="person-add-btn">➕ Thêm NV mới</button>
         </div>
         <div id="personListContainer" class="person-list-container">
           <!-- Danh sách NV sẽ được hiển thị tại đây -->
@@ -86,12 +84,8 @@
             <div class="person-item-header">
               <div class="person-item-title">${person.name}</div>
               <div class="person-item-actions">
-                <button class="person-edit-btn" data-person-id="${person.id}">
-                  ✏️ Sửa
-                </button>
-                <button class="person-delete-btn" data-person-id="${person.id}">
-                  🗑️ Xóa
-                </button>
+                <button class="person-edit-btn" data-person-id="${person.id}">✏️ Sửa</button>
+                <button class="person-delete-btn" data-person-id="${person.id}">🗑️ Xóa</button>
               </div>
             </div>
             <div class="person-item-details">

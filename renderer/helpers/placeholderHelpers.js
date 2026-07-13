@@ -44,6 +44,7 @@ function resolveAlias(placeholder, config) {
 function getSubgroupId(sg) {return typeof sg === 'string' ? sg : sg.id;}
 function resolveAliases(placeholders, config) {return placeholders.map(ph => resolveAlias(ph, config));}
 function hasNumericSuffix(placeholder) {return /\d+$/.test(placeholder);}
+
 function parsePlaceholder(placeholder) {
   const match = placeholder.match(/^([A-Za-z_]+?)(\d*)$/);
   if (!match) return null;
