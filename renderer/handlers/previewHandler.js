@@ -359,7 +359,6 @@ class PreviewHandler {
         if (e.key === 'Enter') {btnOk.click();}
         if (e.key === 'Escape') {btnCancel.click();}
       });
-
       yearInput.focus();
     });
   }
@@ -419,7 +418,6 @@ class PreviewHandler {
 
         if (window.saveStorage && typeof window.saveStorage === 'function') {await window.saveStorage();}
         await new Promise(resolve => setTimeout(resolve, 100));
-        
         if (window.profileManager) {
           const profileId = window.profileManager.getSelectedProfileId();
           if (profileId && profileId.commune && profileId.profile) {
@@ -597,15 +595,13 @@ class PreviewHandler {
                 if (localStorageSubgroups.has(subgroupId.toLowerCase())) {return;}
                 if (!usedGroupPrefixes.has(subgroupId)) {return;}
                 let matchedGroupKey = null;
-                if (subgroupToSavedGroupKeyMap.has(subgroupId)) {
-                  matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);
-                } else {
+                if (subgroupToSavedGroupKeyMap.has(subgroupId)) { matchedGroupKey = subgroupToSavedGroupKeyMap.get(subgroupId);}
+                else {
                   const candidates = [];
                   for (const [savedGroupKey, savedGroupData] of Object.entries(profileData)) {
                     const baseGroupKey = savedGroupKey.replace(/_\d{8}_\d{6,9}$/, '');
                     if (baseGroupKey === subgroupId) { candidates.push(savedGroupKey);}
                   }
-                  
                   if (candidates.length > 0) {
                     candidates.sort((a, b) => {
                       const timestampA = a.match(/_(\d{8}_\d{6,9})$/)?.[1] || '';
@@ -643,7 +639,6 @@ class PreviewHandler {
                 }
                 if (matchedGroupKey && this._subgroupHasExportedFormData(subgroupId, exportFormData, phMapping)) { groupMappings[subgroupId] = matchedGroupKey;}
               });
-
               await window.profileManager.trackWordFileUsage(profileId.commune, profileId.profile, exportData.fileName, groupMappings);
               if (window.profileManager.updateLastUsed) {
                 window.profileManager.updateLastUsed(profileId.commune, profileId.profile);
@@ -655,9 +650,7 @@ class PreviewHandler {
           window.mainAppInstance.lastExportedPath = result.outputPath;
           window.mainAppInstance.showSuccess('Văn bản đã được tạo thành công!');
         }
-      } else {
-        throw new Error(result.error || 'Export failed');
-      }
+      } else { throw new Error(result.error || 'Export failed');}
     } catch (error) {
       if (window.mainAppInstance) {window.mainAppInstance.hideLoading();}
       let errorMessage = error.message;
