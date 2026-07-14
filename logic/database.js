@@ -254,7 +254,7 @@ class TheWordDatabase {
         return true;
     }
 
-    renameProfile(communeName) {
+    deleteCommune(communeName) {
         const commune = this.getCommune(communeName);
         if (!commune) return false;
         const deleteTxn = this.db.transaction(() => {
