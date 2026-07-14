@@ -842,17 +842,22 @@
     }
 
     reusedGroups.forEach((reusedKey) => {
-      if (!reusedKey.startsWith("localStorage:")) return;
-      const groupKey = reusedKey.replace("localStorage:", "");
-      actuallyReusedLocalStorageGroups.add(groupKey);
-      if (config?.fieldMappings) {
-        const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
-        if (mapping && mapping.subgroups) {
-          mapping.subgroups.forEach((subgroup) => {
-            const subgroupId = typeof subgroup === "string" ? subgroup : subgroup.id;
-            allSubgroupsToExclude.add(subgroupId);
-          });
+      if (reusedKey.startsWith("localStorage:")) {
+        const groupKey = reusedKey.replace("localStorage:", "");
+        actuallyReusedLocalStorageGroups.add(groupKey);
+        if (config?.fieldMappings) {
+          const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
+          if (mapping && mapping.subgroups) {
+            mapping.subgroups.forEach((subgroup) => {
+              const subgroupId = typeof subgroup === "string" ? subgroup : subgroup.id;
+              allSubgroupsToExclude.add(subgroupId);
+            });
+          }
         }
+      } else {
+        // Đây là reused group từ profile khác (không có prefix localStorage:)
+        // Cần loại bỏ nó khỏi dataGroups để tránh tạo duplicate
+        allSubgroupsToExclude.add(reusedKey);
       }
     });
 
