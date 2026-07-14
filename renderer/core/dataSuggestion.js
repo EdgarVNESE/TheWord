@@ -666,7 +666,6 @@
   
   async function selectSuggestion(inputElement, result) {
     const rawData = result.data;
-    // Giữ nguyên data gốc để fill vào form
     const dataToFill = { ...rawData };
     delete dataToFill.fromProfile;
     delete dataToFill.sourceGroup;
@@ -687,7 +686,6 @@
       targetGroupKey = currentPh;
     }
 
-    // Đánh dấu đây là reused group và lưu thông tin nguồn
     if (currentSubgroupId && window.stateManager) {
       window.stateManager.addReusedGroup(currentSubgroupId);
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
@@ -698,23 +696,30 @@
     }
 
     const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
-    
-    // Nếu đang ở profile khác, inject data với fromProfile và sourceGroup để đánh dấu đây là reference
+  
     if (!isSameProfile && currentSelectedId && targetGroupKey) {
-      const referenceData = {
-        fromProfile: {
-          commune: result.commune,
-          profile: result.profile
-        },
-        sourceGroup: result.groupKey
-      };
-      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, referenceData);
+      const allDataGroups = window.profileManager?.getProfileData?.(currentSelectedId.commune, currentSelectedId.profile) || {};
+      const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+        return data && data.fromProfile && 
+               data.fromProfile.commune === result.commune && 
+               data.fromProfile.profile === result.profile && 
+               data.sourceGroup === result.groupKey;
+      });
+
+      if (!existingReference) {
+        const referenceData = {
+          fromProfile: {
+            commune: result.commune,
+            profile: result.profile
+          },
+          sourceGroup: result.groupKey
+        };
+        window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, referenceData);
+      }
     } else if (isSameProfile && currentSelectedId && targetGroupKey) {
-      // Nếu cùng profile, inject data bình thường (không cần fromProfile/sourceGroup vì đã có trong profile)
       window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, dataToFill);
     }
 
-    // Fill form với data
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(dataToFill, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';

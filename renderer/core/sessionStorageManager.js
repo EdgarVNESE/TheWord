@@ -855,8 +855,6 @@
           }
         }
       } else {
-        // Đây là reused group từ profile khác (không có prefix localStorage:)
-        // Cần loại bỏ nó khỏi dataGroups để tránh tạo duplicate
         allSubgroupsToExclude.add(reusedKey);
       }
     });
