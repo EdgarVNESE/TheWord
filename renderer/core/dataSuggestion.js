@@ -663,11 +663,12 @@
     return labels[field] || field;
   }
   
+  
   async function selectSuggestion(inputElement, result) {
     const rawData = result.data;
-    const data = { ...rawData };
-    delete data.fromProfile;
-    delete data.sourceGroup;
+    const dataToFill = { ...rawData };
+    delete dataToFill.fromProfile;
+    delete dataToFill.sourceGroup;
 
     const sourceProfileKey = `${result.commune}/${result.profile}`;
     const currentSelectedId = window.profileManager?.getSelectedProfileId?.();
@@ -690,19 +691,40 @@
       window.stateManager.setReusedGroupSource(currentSubgroupId, {
         sourceFileName: sourceProfileKey,
         sourceGroupKey: result.groupKey,
-        sourceData: data
+        sourceData: dataToFill
       });
     }
 
     const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
-    if (isSameProfile && currentSelectedId && targetGroupKey) {
-      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, data);
+  
+    if (!isSameProfile && currentSelectedId && targetGroupKey) {
+      const allDataGroups = window.profileManager?.getProfileData?.(currentSelectedId.commune, currentSelectedId.profile) || {};
+      const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
+        return data && data.fromProfile && 
+               data.fromProfile.commune === result.commune && 
+               data.fromProfile.profile === result.profile && 
+               data.sourceGroup === result.groupKey;
+      });
+
+      if (!existingReference) {
+        const referenceData = {
+          fromProfile: {
+            commune: result.commune,
+            profile: result.profile
+          },
+          sourceGroup: result.groupKey
+        };
+        window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, referenceData);
+      }
+    } else if (isSameProfile && currentSelectedId && targetGroupKey) {
+      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, dataToFill);
     }
 
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
-      window.DataFiller.fillFormWithMenData(data, suffix);
+      window.DataFiller.fillFormWithMenData(dataToFill, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
-      showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
+      const actionText = isSameProfile ? 'Đã điền' : 'Đã tái sử dụng';
+      showSuccess(`${actionText} dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
     }
   }
 

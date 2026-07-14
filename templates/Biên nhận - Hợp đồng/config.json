@@ -58,6 +58,18 @@
         "CTI": ["CONTRACT"],
         "TTCSD": ["MEN1"]
       }
+    },
+    {
+      "id": "gi-y-bi-n-nh-n-cmd",
+      "filename": "Giấy biên nhận-CMD.docx",
+      "name": "Giấy biên nhận-CMD",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }

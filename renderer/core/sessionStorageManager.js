@@ -842,17 +842,20 @@
     }
 
     reusedGroups.forEach((reusedKey) => {
-      if (!reusedKey.startsWith("localStorage:")) return;
-      const groupKey = reusedKey.replace("localStorage:", "");
-      actuallyReusedLocalStorageGroups.add(groupKey);
-      if (config?.fieldMappings) {
-        const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
-        if (mapping && mapping.subgroups) {
-          mapping.subgroups.forEach((subgroup) => {
-            const subgroupId = typeof subgroup === "string" ? subgroup : subgroup.id;
-            allSubgroupsToExclude.add(subgroupId);
-          });
+      if (reusedKey.startsWith("localStorage:")) {
+        const groupKey = reusedKey.replace("localStorage:", "");
+        actuallyReusedLocalStorageGroups.add(groupKey);
+        if (config?.fieldMappings) {
+          const mapping = config.fieldMappings.find(m => m.group === groupKey && m.source === "localStorage");
+          if (mapping && mapping.subgroups) {
+            mapping.subgroups.forEach((subgroup) => {
+              const subgroupId = typeof subgroup === "string" ? subgroup : subgroup.id;
+              allSubgroupsToExclude.add(subgroupId);
+            });
+          }
         }
+      } else {
+        allSubgroupsToExclude.add(reusedKey);
       }
     });
 
