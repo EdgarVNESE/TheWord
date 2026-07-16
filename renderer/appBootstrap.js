@@ -10,7 +10,7 @@ function openHelpModal() {
       .catch(() => { content.innerHTML = '<p>Không thể tải nội dung hướng dẫn.</p>'; });
   }
 }
-function closeHelpModal() { document.getElementById('helpModal').classList.remove('show'); }
+function closeHelpModal() { document.getElementById('helpModal').classList.remove('show');}
 function openOutputFolder() {
   if (window.electronAPI && window.mainAppInstance && window.mainAppInstance.lastExportedPath) {
     window.electronAPI.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
@@ -85,8 +85,6 @@ document.addEventListener('DOMContentLoaded', async function() {
   const helpBtn = document.getElementById('helpBtn');
   if (helpBtn) { helpBtn.addEventListener('click', openHelpModal); }
   const helpModal = document.getElementById('helpModal');
-  if (helpModal) {
-    helpModal.addEventListener('click', (e) => { if (e.target === helpModal) { closeHelpModal(); } });
-  }
+  if (helpModal) { helpModal.addEventListener('click', (e) => { if (e.target === helpModal) { closeHelpModal(); } });}
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && helpModal.classList.contains('show')) { closeHelpModal(); } });
 });
