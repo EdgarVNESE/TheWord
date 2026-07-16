@@ -328,9 +328,7 @@ function setupEditableSelectInput(textarea) {
     if (textarea._suppressNextDropdownOpen) return;
     showDropdown();
   };
-  const onBlur = () => {
-    textarea._suppressNextDropdownOpen = true;
-  };
+  const onBlur = () => { textarea._suppressNextDropdownOpen = true;};
 
   const onKeydown = async (e) => {
     const items = dropdown.querySelectorAll('.dropdown-item:not(.delete-btn)');
@@ -346,7 +344,6 @@ function setupEditableSelectInput(textarea) {
         if (success) {
           options = newOptions;
           window.notificationManager?.success('Đã thêm tùy chọn mới');
-          
           const baseFieldName = fieldName.replace(/\d+$/, '');
           document.querySelectorAll('textarea.editable-select-textarea').forEach(otherTextarea => {
             const otherFieldName = otherTextarea.getAttribute('data-field-name');
@@ -398,10 +395,7 @@ function setupEditableSelectInput(textarea) {
     }
   };
 
-  const handleDocumentClick = (e) => {
-    if (!wrapper.contains(e.target)) hideDropdown();
-  };
-
+  const handleDocumentClick = (e) => { if (!wrapper.contains(e.target)) hideDropdown();};
   textarea.addEventListener('focus', onFocus);
   textarea.addEventListener('input', onInput);
   textarea.addEventListener('blur', onBlur);
@@ -431,12 +425,8 @@ function setupCustomSelectInput(input) {
   let selectedIndex = -1;
   let isOpen = false;
 
-  if (input._customSelectCleanup) {
-    input._customSelectCleanup();
-  }
-
+  if (input._customSelectCleanup) { input._customSelectCleanup();}
   const isDarkTheme = () => document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
-
   const hideDropdown = () => {
     dropdown.style.display = 'none';
     wrapper.classList.remove('open');
@@ -530,14 +520,10 @@ function setupCustomSelectInput(input) {
     }
   };
 
-  const handleDocumentClick = (e) => {
-    if (!wrapper.contains(e.target)) hideDropdown();
-  };
-
+  const handleDocumentClick = (e) => { if (!wrapper.contains(e.target)) hideDropdown();};
   input.addEventListener('click', onClick);
   input.addEventListener('keydown', onKeydown);
   document.addEventListener('click', handleDocumentClick);
-
   input._customSelectCleanup = () => {
     dropdown.removeEventListener('click', onDropdownClick);
     input.removeEventListener('click', onClick);
@@ -546,7 +532,6 @@ function setupCustomSelectInput(input) {
     input._customSelectCleanup = null;
   };
 }
-
 
 const getOrCreateHiddenField = (key) => {
   let field = document.querySelector(`[data-ph="${key}"]`);
@@ -580,7 +565,6 @@ function setupCurrencyInput(el) {
   const textKey = `${ph}TXT`;
   getOrCreateHiddenField(textKey);
   setupCurrencyLikeInput(el, textKey);
-  
   const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
   const fieldDef = phMapping[ph];
   if (fieldDef?.aliases) {
@@ -601,10 +585,8 @@ function setupCompassInput(el) {
   const ph = el.getAttribute('data-ph');
   const textKey = `${ph}TXT`;
   const textField = getOrCreateHiddenField(textKey);
-  
   setupDecimalInputHandlers(el, (value) => {
     textField.value = value && window.numberToAreaWords ? window.numberToAreaWords(value) || '' : '';
-    
     const phMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
     const fieldDef = phMapping[ph];
     if (fieldDef?.aliases) {
@@ -776,7 +758,6 @@ function setupHTSDInput(fieldWrapper, inputId) {
     }
     updateHiddenValue();
   };
-  
   loai1Toggle.addEventListener('click', () => toggleContent(loai1Toggle, loai1Content, loai2Toggle, loai2Content));
   loai2Toggle.addEventListener('click', () => toggleContent(loai2Toggle, loai2Content, loai1Toggle, loai1Content));
   selectInput.addEventListener('input', updateHiddenValue);
@@ -1029,20 +1010,16 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   const wardDropdown = document.getElementById(`${groupId}_ward_dropdown`);
   const villageDropdown = document.getElementById(`${groupId}_village_dropdown`);
   if (!provinceInput || !wardInput || !villageInput || !provinceDropdown || !wardDropdown || !villageDropdown) return;
-
   if (provinceInput._addressSearchCleanup) provinceInput._addressSearchCleanup();
-
   const cleanupBag = createCleanupBag();
   const addressSetup = { selectedProvince: null, selectedWard: null };
   provinceInput._addressSetup = addressSetup;
   wardInput._addressSetup = addressSetup;
   villageInput._addressSetup = addressSetup;
-
   const filterProvinces = (query) => window.addressData?.filter(p => p.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterWards = (query) => addressSetup.selectedProvince?.wards?.filter(w => w.name.toLowerCase().includes(query.toLowerCase())) || [];
   const filterVillages = (query) => addressSetup.selectedWard?.villages?.filter(v => v.toLowerCase().includes(query.toLowerCase())) || [];
   const hideDropdown = (dropdown) => { dropdown.style.display = 'none'; };
-
   const setInputValueFromDropdown = (input, value, onComplete) => {
     input._programmaticChange = true;
     input.value = value;
@@ -1108,12 +1085,8 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
 
   const showDropdown = (dropdown, items, onSelect, itemType = 'generic') => {
     if (!dropdown) return;
-    if (dropdown._onMouseDown) {
-      dropdown.removeEventListener('mousedown', dropdown._onMouseDown);
-    }
-    if (dropdown._onClick) {
-      dropdown.removeEventListener('click', dropdown._onClick);
-    }
+    if (dropdown._onMouseDown) { dropdown.removeEventListener('mousedown', dropdown._onMouseDown);}
+    if (dropdown._onClick) { dropdown.removeEventListener('click', dropdown._onClick);}
     
     dropdown.innerHTML = items.map((item, idx) => {
       const value = typeof item === 'string' ? item : item.name;
@@ -1221,7 +1194,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
         }
         return;
       }
-      
       const item = e.target.closest('.suggestion-item');
       if (!item) return;
       onSelect(items[Number(item.dataset.index)]);
@@ -1231,7 +1203,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
     dropdown.addEventListener('click', onClick);
     dropdown._onMouseDown = onMouseDown;
     dropdown._onClick = onClick;
-    
     cleanupBag.add(() => {
       dropdown.removeEventListener('mousedown', onMouseDown);
       dropdown.removeEventListener('click', onClick);
@@ -1283,11 +1254,9 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   createInputHandler(provinceInput, provinceHandler);
   createInputHandler(wardInput, wardHandler);
   createInputHandler(villageInput, villageHandler);
-
   const onProvinceKeydown = createNavigationHandler(provinceDropdown, provinceInput, wardInput);
   const onWardKeydown = createNavigationHandler(wardDropdown, wardInput, villageInput);
   const onVillageKeydown = createNavigationHandler(villageDropdown, villageInput, null);
-
   provinceInput.addEventListener('focus', provinceHandler);
   provinceInput.addEventListener('keydown', onProvinceKeydown);
   wardInput.addEventListener('focus', wardHandler);
@@ -1296,7 +1265,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   villageInput.addEventListener('focus', villageHandler);
   villageInput.addEventListener('click', villageHandler);
   villageInput.addEventListener('keydown', onVillageKeydown);
-
   const onProvinceBlur = () => {
     const timer = setTimeout(async () => {
       const enteredValue = provinceInput.value.trim();
@@ -1393,7 +1361,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   provinceInput.addEventListener('blur', onProvinceBlur);
   wardInput.addEventListener('blur', onWardBlur);
   villageInput.addEventListener('blur', onVillageBlur);
-
   const onDocumentClick = (e) => {
     if (!provinceInput.contains(e.target) && !provinceDropdown.contains(e.target)) hideDropdown(provinceDropdown);
     if (!wardInput.contains(e.target) && !wardDropdown.contains(e.target)) hideDropdown(wardDropdown);
@@ -1420,7 +1387,6 @@ function setupAddressSearchInput(provinceInput, wardInput, villageInput, groupId
   });
   provinceInput._addressSearchCleanup = () => cleanupBag.dispose();
 }
-
 
 function setupTabNavigation() {
   const isNavigableField = (el) => {
@@ -1501,7 +1467,6 @@ function setupTabNavigation() {
         const isAddressGroupInput = Boolean(input.closest('.address-group'));
         const isComposite = isCompositeControl(input);
         if (isComposite && !isAddressGroupInput) return;
-        
         if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
           const target = e.target;
           const hasSelectionApi = typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number';
@@ -1595,9 +1560,7 @@ function setupLandTypeDropdown(typeInput, dropdown, onSelect) {
     if (e.key === 'Tab') {
       dropdown.style.display = 'none';
       selectedIndex = -1;
-      if (nextFocusElement) {
-        requestAnimationFrame(() => nextFocusElement.focus());
-      }
+      if (nextFocusElement) { requestAnimationFrame(() => nextFocusElement.focus());}
       return;
     }
     if (e.key === 'ArrowDown') {
@@ -1735,9 +1698,7 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     if (e.key === 'Tab') {
       e.preventDefault();
       dropdown.style.display = 'none';
-      if (nextInput) {
-        requestAnimationFrame(() => nextInput.focus());
-      }
+      if (nextInput) { requestAnimationFrame(() => nextInput.focus());}
       return;
     }
     dropdownHelper.handleKeydown(e, nextInput);
@@ -1777,8 +1738,8 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     hideExtraInputs();
     dropdown.style.display = 'none';
   };
-  const onDocumentClick = (e) => { if (!container.contains(e.target)) dropdown.style.display = 'none'; };
 
+  const onDocumentClick = (e) => { if (!container.contains(e.target)) dropdown.style.display = 'none'; };
   typeInput.addEventListener('input', onTypeInput);
   typeInput.addEventListener('focus', onTypeFocus);
   typeInput.addEventListener('keydown', onTypeKeydown);
@@ -1832,25 +1793,16 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     typeInput.value = '';
     currentTagIndex = -1;
   };
-
   container[hasLocation ? 'reloadLandTypeDetailValue' : 'reloadLandTypeSizeValue'] = reloadFn;
 }
 
-function setupLandTypeDetailInput(container, inputId) {
-  setupLandTypeTagInput(container, inputId, true);
-}
-
-function setupLandTypeSizeInput(container, inputId) {
-  setupLandTypeTagInput(container, inputId, false);
-}
-
+function setupLandTypeDetailInput(container, inputId) { setupLandTypeTagInput(container, inputId, true);}
+function setupLandTypeSizeInput(container, inputId) { setupLandTypeTagInput(container, inputId, false);}
 window._formHelperListeners = window._formHelperListeners || [];
 window._documentListeners = window._documentListeners || [];
 
 function removeAllFormListeners() {
-  window._formHelperListeners.forEach(({ element, event, handler }) => {
-    if (element && element.removeEventListener) { element.removeEventListener(event, handler);}
-  });
+  window._formHelperListeners.forEach(({ element, event, handler }) => { if (element && element.removeEventListener) { element.removeEventListener(event, handler);}});
   window._formHelperListeners = [];
   window._documentListeners.forEach(({ event, handler, options }) => { document.removeEventListener(event, handler, options);});
   window._documentListeners = [];
@@ -1871,9 +1823,7 @@ function addTrackedDocumentListener(event, handler, options) {
 let reSetupTimeout;
 function debouncedReSetupAllInputs(delay = 100) {
   clearTimeout(reSetupTimeout);
-  reSetupTimeout = setTimeout(() => {
-    reSetupAllInputs();
-  }, delay);
+  reSetupTimeout = setTimeout(() => { reSetupAllInputs();}, delay);
 }
 
 function createCleanupBag() {
