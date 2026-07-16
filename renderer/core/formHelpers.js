@@ -401,7 +401,6 @@ function setupEditableSelectInput(textarea) {
   textarea.addEventListener('blur', onBlur);
   textarea.addEventListener('keydown', onKeydown);
   document.addEventListener('click', handleDocumentClick);
-
   textarea._editableSelectCleanup = () => {
     clearTimeout(searchDebounce);
     dropdown.removeEventListener('click', onDropdownClick);
@@ -1963,11 +1962,9 @@ function reSetupAllInputs() {
                   <div class="land-price-chip">
                     <span style="font-weight: 600;">VT${position}:</span>
                     <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-                    <button 
-                      class="chip-delete-btn"
+                    <button class="chip-delete-btn"
                       onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${id}', ${index})" 
-                      title="Xóa vị trí này"
-                    >×</button>
+                      title="Xóa vị trí này">×</button>
                   </div>
                 `;
               }).join('');
@@ -2016,9 +2013,7 @@ function reSetupAllInputs() {
   });
   
   document.querySelectorAll('.land-type-size-container[data-type="ht_field"]').forEach(container => {
-    if (window.setupChiaLDField && !container.dataset.htSetup) {
-      window.setupChiaLDField();
-    }
+    if (window.setupChiaLDField && !container.dataset.htSetup) { window.setupChiaLDField();}
   });
   
   document.querySelectorAll('[data-field-type="htsd_custom"]').forEach(fieldWrapper => {
@@ -2115,12 +2110,9 @@ if (typeof window !== 'undefined') {
 function setupLandPriceRefInput(input, inputId) {
   const displayContainer = document.getElementById(`${inputId}_display`);
   if (!displayContainer) return;
-
   const cleanupBag = createSetupRegistry(input, '_landPriceRefRegistry');
   if (!cleanupBag) return;
-
   if (!input.dataset.landPriceData) input.dataset.landPriceData = JSON.stringify([]);
-
   const updateDisplay = () => {
     try {
       const landPrices = JSON.parse(input.dataset.landPriceData || '[]');
@@ -2239,9 +2231,7 @@ function setupLandPriceRefInput(input, inputId) {
     }
   }
 
-  cleanupBag.add(() => {
-    input._landPriceRefRegistry = null;
-  });
+  cleanupBag.add(() => { input._landPriceRefRegistry = null;});
 }
 
 window.removeLandPriceChipByIndex = function(inputId, index) {
@@ -2265,11 +2255,8 @@ window.removeLandPriceChipByIndex = function(inputId, index) {
             <div class="land-price-chip">
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-              <button 
-                onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
-                class="chip-delete-btn"
-                title="Xóa"
-              >×</button>
+              <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
+                class="chip-delete-btn" title="Xóa">×</button>
             </div>
           `;
         }).join('');
@@ -2304,11 +2291,8 @@ window.removeLandPriceChipByPosition = function(inputId, position) {
             <div class="land-price-chip">
               <span style="font-weight: 600;">VT${pos}:</span>
               <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-              <button 
-                onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
-                class="chip-delete-btn"
-                title="Xóa"
-              >×</button>
+              <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${idx})" 
+                class="chip-delete-btn" title="Xóa">×</button>
             </div>
           `;
         }).join('');
@@ -2401,11 +2385,8 @@ async function fillLandPriceRefFields(groupData, targetSuffix) {
           <div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-            <button 
-              onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
-              class="chip-delete-btn"
-              title="Xóa vị trí này"
-            >×</button>
+            <button onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
+              class="chip-delete-btn" title="Xóa vị trí này">×</button>
           </div>
         `;
       }).join('');
@@ -2533,7 +2514,6 @@ function showConfirmModal(message, callback) {
   yesBtn.focus();
   const handleYes = () => {modal.remove(); callback(true);};
   const handleNo = () => {modal.remove(); callback(false);};
-  
   yesBtn.addEventListener('click', handleYes);
   noBtn.addEventListener('click', handleNo);
   document.addEventListener('keydown', function handleKeydown(e) {
@@ -2741,10 +2721,8 @@ function setupTongStAutoUpdate() {
     const tongStKey = suffix ? `Tong_st${suffix}` : 'Tong_st';
     const input = document.querySelector(`[data-ph="${tongStKey}"]`);
     if (!input) return;
-    
     const values = [];
     let hasAnyFieldWithValue = false;
-    
     slFields.forEach(f => {
       const fieldKey = suffix ? f + suffix : f;
       const el = document.querySelector(`[data-ph="${fieldKey}"]`);
@@ -2840,7 +2818,6 @@ if (document.readyState === 'loading') {
 function setupAreaComparisonAutoUpdate() {
   const cleanupBag = createSetupRegistry(window, '_areaComparisonRegistry');
   if (!cleanupBag) return;
-
   const multiplier = 10000;
   const parseNumeric = (value) => {
     const normalized = String(value || '0').replace(/,/g, '');
@@ -2860,13 +2837,11 @@ function setupAreaComparisonAutoUpdate() {
     const dtichName = suffix ? `DTich_dat_c${suffix}` : 'DTich_dat_c';
     const tangName = suffix ? `Tang_giamDT${suffix}` : 'Tang_giamDT';
     const tgiamName = suffix ? `DTich_Tgiam${suffix}` : 'DTich_Tgiam';
-
     const sField = findField(sName);
     const dtichField = findField(dtichName);
     const tangField = findField(tangName);
     const tgiamField = findField(tgiamName);
     if (!sField || !dtichField || !tangField || !tgiamField) return;
-
     const sVal = parseNumeric(sField.value);
     const dtichVal = parseNumeric(dtichField.value);
     if (!sVal || !dtichVal) {
@@ -2928,11 +2903,9 @@ function setupAreaComparisonAutoUpdate() {
 function setupTotalAreaAutoUpdate() {
   const cleanupBag = createSetupRegistry(window, '_totalAreaRegistry');
   if (!cleanupBag) return;
-
   const dtichDatCPattern = /^DTich_dat_c(\d*)$/;
   const dtichDatMPattern = /^S(\d*)$/;
   const SCALE = 10000;
-
   const toScaledInt = (value) => {
     const normalized = String(value || '').trim().replace(/,/g, '');
     if (!normalized) return 0;
@@ -2940,7 +2913,6 @@ function setupTotalAreaAutoUpdate() {
     if (!Number.isFinite(parsed)) return 0;
     return Math.round(parsed * SCALE);
   };
-
   const fromScaledInt = (value) => (value / SCALE).toString();
   const calculateTotalAreas = () => {
     let totalCInt = 0;
@@ -3124,18 +3096,15 @@ function setupMeasurementPriceAutoUpdate() {
     const gttt = getField('GTTT', suffix);
     const thueVnd = getField('ThueVND', suffix);
     if (!gttt) return;
-
     const lastCTDV = measurementPriceState.lastCTDVBySuffix[suffix] || 0;
     const currentCTDV = ctdvOverride !== null && ctdvOverride !== undefined ? parseNumeric(ctdvOverride) : parseNumeric(ctdv?.value);
     const ctdvValue = currentCTDV > 0 ? currentCTDV : lastCTDV;
     if (ctdvValue > 0) measurementPriceState.lastCTDVBySuffix[suffix] = ctdvValue;
-
     const rawThueValue = thueOverride !== null && thueOverride !== undefined ? String(thueOverride).trim() : String(thue?.value ?? '').trim();
     const thuePercent = rawThueValue === '' ? 0 : Math.max(0, Math.min(100, parseNumeric(rawThueValue)));
     const thueRate = thuePercent / 100;
     const thueValue = ctdvValue * thueRate;
     const gtttValue = ctdvValue + thueValue;
-
     const prevThue = measurementPriceState.lastThueBySuffix[suffix];
     const prevGTTT = measurementPriceState.lastGTTTBySuffix[suffix];
     const nextThue = Number(thuePercent.toFixed(4));
@@ -3145,10 +3114,8 @@ function setupMeasurementPriceAutoUpdate() {
     
     measurementPriceState.lastThueBySuffix[suffix] = nextThue;
     measurementPriceState.lastGTTTBySuffix[suffix] = nextGTTT;
-
     setFieldValue(thueVnd, formatNumber(thueValue));
     syncVietnameseText('ThueVND', formatNumber(thueValue));
-
     setFieldValue(gttt, nextGTTT, 'blur');
     syncVietnameseText('GTTT', nextGTTT);
   };
@@ -3172,13 +3139,11 @@ function setupMeasurementPriceAutoUpdate() {
     const addressMKey = suffix ? `Dchi_dat_m${suffix}` : 'Dchi_dat_m';
     const addressGroup = document.querySelector(`.address-group[data-ph="${addressMKey}"]`) || document.getElementById(`${addressMKey.replace(/[^a-zA-Z0-9]/g, '_')}_address_group`);
     if (!addressGroup) return;
-
     const groupBaseId = addressGroup.id.replace('_address_group', '');
     const provinceInput = document.getElementById(`${groupBaseId}_province`);
     const wardInput = document.getElementById(`${groupBaseId}_ward`);
     const villageInput = document.getElementById(`${groupBaseId}_village`);
     if (!provinceInput?.value || !wardInput?.value) return;
-
     const provinceValue = provinceInput.value.trim();
     const wardValue = wardInput.value.trim();
     const villageValue = villageInput?.value?.trim() || '';
@@ -3234,7 +3199,6 @@ function setupMeasurementPriceAutoUpdate() {
       
       setFieldValue(vndField, totalPrice > 0 ? formatNumber(totalPrice) : '', 'input');
       setFieldValue(txtField, unitPrice > 0 ? formatNumber(unitPrice) : '', 'input');
-      
       priceDetails[`${field}VND`] = totalPrice;
       priceDetails[`${field}TXT`] = unitPrice;
       
@@ -3252,7 +3216,6 @@ function setupMeasurementPriceAutoUpdate() {
       syncVietnameseText('CTDV', nextCTDV);
       measurementPriceState.lastCTDVBySuffix[suffix] = ctdvValue;
     }
-
     calculateGTTTFromCTDV(suffix, ctdvValue, getField('Thue', suffix)?.value);
   };
 
@@ -3437,6 +3400,7 @@ function setupPriceLandAutoUpdate() {
   const timer = setTimeout(recalculateAll, 500);
   cleanupBag.add(() => clearTimeout(timer));
 }
+
 function restoreLandPriceDisplays() {
   const formatPriceChip = (lp) => {
     const position = lp.position || 1;
@@ -3501,10 +3465,8 @@ function restoreLandPriceDisplays() {
   document.querySelectorAll('input[data-type="land_price_ref"]').forEach(landPriceRefInput => {
     const ph = landPriceRefInput.getAttribute('data-ph');
     if (!ph || !landPriceRefInput.dataset.landPriceData) return;
-    
     const match = ph.replace(/\d*$/, '').match(/^[A-Z]+_(.+)$/);
     if (!match) return;
-    
     const suffix = ph.match(/\d*$/)?.[0] || '';
     const priceLandPh = suffix ? `Gia1m2_${match[1]}${suffix}` : `Gia1m2_${match[1]}`;
     const priceLandInput = document.querySelector(`[data-ph="${priceLandPh}"]`);
@@ -3543,10 +3505,10 @@ if (typeof MutationObserver !== 'undefined') {
             const containerId = mutation.target.id;
             const inputId = containerId.replace('_display', '');
             const input = document.getElementById(inputId);
-            
             if (input && input.value && input.value.trim() !== '') {
               setTimeout(() => {
-                if (window.restoreLandPriceDisplays) {window.restoreLandPriceDisplays();}}, 50);
+                if (window.restoreLandPriceDisplays) {window.restoreLandPriceDisplays();}
+              }, 50);
             }
           }
         }
@@ -3576,13 +3538,10 @@ function setupMultiDateField(containerId, hiddenInputId, ph) {
   const dateInput = document.getElementById(`${hiddenInputId}_input`);
   const addBtn = document.getElementById(`${hiddenInputId}_addBtn`);
   if (!container || !hiddenInput || !chipsContainer || !dateInput || !addBtn) return;
-
   const cleanupBag = createSetupRegistry(container, '_multiDateRegistry');
   if (!cleanupBag) return;
-
   let dates = [];
   let renderToken = 0;
-
   const renderChips = () => {
     const token = ++renderToken;
     chipsContainer.innerHTML = '';
@@ -3658,20 +3617,17 @@ if (typeof window !== 'undefined') {window.setupMultiDateField = setupMultiDateF
 function setupAutoCalculation() {
   const cleanupBag = createSetupRegistry(window, '_autoCalculationRegistry');
   if (!cleanupBag) return;
-
   const slPattern = /^(Slan_Bthuong|Stien_Dcoc)(\d*)$/;
   const handleValueChange = (target) => {
     const ph = target?.getAttribute?.('data-ph');
     if (!ph) return;
     const match = ph.match(slPattern);
     if (!match) return;
-
     const suffix = match[2] || '';
     const slanInput = document.querySelector(`[data-ph="Slan_Bthuong${suffix}"]`);
     const stienDcocInput = document.querySelector(`[data-ph="Stien_Dcoc${suffix}"]`);
     const stienBthuongInput = document.querySelector(`[data-ph="Stien_Bthuong${suffix}"]`);
     if (!slanInput || !stienDcocInput || !stienBthuongInput) return;
-
     const slan = parseFloat(String(slanInput.value || '0').replace(/,/g, '')) || 0;
     const stienDcoc = parseFloat(String(stienDcocInput.value || '0').replace(/,/g, '')) || 0;
     const result = preciseCalc.multiply(slan, stienDcoc);
