@@ -44,9 +44,7 @@ const CACHE_TTL_MS = {
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms));}
 function getCacheEntry(cache, key) {
   const entry = cache.get(key);
-  if (!entry) {
-    return null;
-  }
+  if (!entry) { return null;}
   if (entry.expiresAt <= Date.now()) {
     cache.delete(key);
     return null;
@@ -64,9 +62,7 @@ function setCacheEntry(cache, key, value, ttlMs, limit) {
   });
   while (cache.size > limit) {
     const oldestKey = cache.keys().next().value;
-    if (oldestKey === undefined) {
-      break;
-    }
+    if (oldestKey === undefined) { break;}
     cache.delete(oldestKey);
   }
 }
@@ -102,16 +98,12 @@ function invalidateConfigCache(filePath) {
 }
 
 function convertLandPricesToFlat(landPricesData) {
-  if (Array.isArray(landPricesData)) {
-    return landPricesData;
-  }
+  if (Array.isArray(landPricesData)) { return landPricesData;}
   
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
     Object.entries(communes).forEach(([commune, communeData]) => {
-      const items = Array.isArray(communeData)
-        ? communeData
-        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
+      const items = Array.isArray(communeData) ? communeData : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });
@@ -121,9 +113,7 @@ function convertLandPricesToFlat(landPricesData) {
 }
 
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
-  if (!storageAdapter) { 
-    return { success: true, message: 'Storage adapter not initialized' };
-  }
+  if (!storageAdapter) { return { success: true, message: 'Storage adapter not initialized' };}
   const startTime = Date.now();
   let timeoutId;
   const timeoutPromise = new Promise((_, reject) => { 
@@ -157,14 +147,11 @@ async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
 }
 
 async function shutdownApplication() {
-  if (shutdownPromise) { 
-    return shutdownPromise;
-  }
+  if (shutdownPromise) {  return shutdownPromise;}
   
   shutdownPromise = (async () => {
     const shutdownStart = Date.now();
     let fallbackTriggered = false;
-    
     const fallbackTimeoutMs = 30000;
     shutdownFallbackTimer = setTimeout(() => {
       fallbackTriggered = true;
@@ -199,12 +186,9 @@ async function shutdownApplication() {
         clearTimeout(shutdownFallbackTimer);
         shutdownFallbackTimer = null;
       }
-      if (!fallbackTriggered) {
-        app.exit(0);
-      }
+      if (!fallbackTriggered) { app.exit(0);}
     }
   })();
-  
   return shutdownPromise;
 }
 
@@ -214,15 +198,9 @@ function getUserDataDir() {
 }
 
 function getPackagedConfigPath(fileName) {
-  if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', fileName);
-  }
-
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', fileName);}
   const packedAppConfigPath = path.join(process.resourcesPath, 'app.asar', 'renderer', 'config', fileName);
-  if (fs.existsSync(packedAppConfigPath)) {
-    return packedAppConfigPath;
-  }
-
+  if (fs.existsSync(packedAppConfigPath)) { return packedAppConfigPath;}
   return path.join(process.resourcesPath, 'renderer', 'config', fileName);
 }
 
@@ -250,9 +228,7 @@ function compareAppVersions(left, right) {
   return 0;
 }
 
-function getUserDataVersionPath() {
-  return path.join(getUserDataDir(), 'app-version.json');
-}
+function getUserDataVersionPath() { return path.join(getUserDataDir(), 'app-version.json');}
 
 function readStoredAppVersion() {
   const versionPath = getUserDataVersionPath();
@@ -269,10 +245,8 @@ function readStoredAppVersion() {
 function resolveStoredAppVersion() {
   const storedVersion = readStoredAppVersion();
   if (storedVersion) return storedVersion;
-
   const userDataDir = getUserDataDir();
   if (!fs.existsSync(userDataDir)) return null;
-
   const markerFiles = ['baseConfig.json', 'land_prices.json', 'measurement_prices.json', 'address.json'];
   const hasExistingUserData = markerFiles.some(fileName => fs.existsSync(path.join(userDataDir, fileName)));
   return hasExistingUserData ? '0.0.0' : null;
@@ -280,9 +254,7 @@ function resolveStoredAppVersion() {
 
 function writeStoredAppVersion(version) {
   const userDataDir = getUserDataDir();
-  if (!fs.existsSync(userDataDir)) {
-    fs.mkdirSync(userDataDir, { recursive: true });
-  }
+  if (!fs.existsSync(userDataDir)) { fs.mkdirSync(userDataDir, { recursive: true });}
   fs.writeFileSync(
     getUserDataVersionPath(),
     JSON.stringify({ version, syncedAt: new Date().toISOString() }, null, 2),
@@ -297,32 +269,21 @@ function copyPackagedConfigToUserData(fileName, { overwrite = false } = {}) {
     console.warn(`⚠️ Source file not found for sync: ${sourcePath}`);
     return false;
   }
-  if (fs.existsSync(targetPath) && !overwrite) {
-    return false;
-  }
+  if (fs.existsSync(targetPath) && !overwrite) { return false;}
   const targetDir = path.dirname(targetPath);
-  if (!fs.existsSync(targetDir)) {
-    fs.mkdirSync(targetDir, { recursive: true });
-  }
+  if (!fs.existsSync(targetDir)) { fs.mkdirSync(targetDir, { recursive: true });}
   fs.copyFileSync(sourcePath, targetPath);
   return true;
 }
 
 function syncPackagedUserDataFiles() {
-  if (!app.isPackaged) {
-    return;
-  }
-
+  if (!app.isPackaged) { return;}
   const userDataDir = getUserDataDir();
-  if (!fs.existsSync(userDataDir)) {
-    fs.mkdirSync(userDataDir, { recursive: true });
-  }
-
+  if (!fs.existsSync(userDataDir)) { fs.mkdirSync(userDataDir, { recursive: true });}
   const currentVersion = getAppVersion();
   const storedVersion = resolveStoredAppVersion();
   const isFirstInstall = !storedVersion;
   const isUpgrade = !!storedVersion && compareAppVersions(currentVersion, storedVersion) > 0;
-
   const overwriteOnUpgrade = [
     'measurement_prices.json',
     'land_prices.json',
@@ -343,13 +304,8 @@ function syncPackagedUserDataFiles() {
   }
 
   const bootstrapFiles = [...overwriteOnUpgrade, ...preserveOnUpgrade];
-  for (const fileName of bootstrapFiles) {
-    copyPackagedConfigToUserData(fileName, { overwrite: false });
-  }
-
-  if (isFirstInstall || compareAppVersions(currentVersion, storedVersion) !== 0) {
-    writeStoredAppVersion(currentVersion);
-  }
+  for (const fileName of bootstrapFiles) { copyPackagedConfigToUserData(fileName, { overwrite: false });}
+  if (isFirstInstall || compareAppVersions(currentVersion, storedVersion) !== 0) { writeStoredAppVersion(currentVersion);}
 }
 
 function getStorageFilePath() {
@@ -408,19 +364,13 @@ function createTempFilePath(prefix, ext) {
 function readTwdHeader(fd) {
   const header = Buffer.alloc(12);
   fs.readSync(fd, header, 0, 12, 0);
-  if (header.subarray(0, 4).toString('utf8') !== TWDATA_MAGIC) {
-    throw new Error('Invalid .twdata file format');
-  }
+  if (header.subarray(0, 4).toString('utf8') !== TWDATA_MAGIC) { throw new Error('Invalid .twdata file format');}
   const fileVersion = header.readUInt8(4);
   const flags = header.readUInt8(5);
   const reserved = header.readUInt16BE(6);
   const metaLength = header.readUInt32BE(8);
-  if (fileVersion !== TWDATA_VERSION) {
-    throw new Error(`Unsupported .twdata version: ${fileVersion}`);
-  }
-  if (reserved !== 0) {
-    throw new Error('Invalid .twdata header');
-  }
+  if (fileVersion !== TWDATA_VERSION) { throw new Error(`Unsupported .twdata version: ${fileVersion}`);}
+  if (reserved !== 0) { throw new Error('Invalid .twdata header');}
   return { flags, metaLength };
 }
 
@@ -442,12 +392,10 @@ async function encryptStreamToFile(inputStream, outputPath, metadata = {}, { gzi
   header.writeUInt8(gzip ? TWDATA_FLAG_GZIP : 0, 5);
   header.writeUInt16BE(0, 6);
   header.writeUInt32BE(metaBuffer.length, 8);
-
   const output = fs.createWriteStream(outputPath);
   output.write(header);
   output.write(metaBuffer);
   output.write(iv);
-
   const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
   const stages = [inputStream];
   if (gzip) { stages.push(zlib.createGzip()); }
@@ -484,9 +432,7 @@ function decodePathIfNeeded(inputPath) {
 }
 
 function normalizeSafePath(inputPath) {
-  if (!inputPath || typeof inputPath !== 'string') {
-    throw new Error('Đường dẫn không hợp lệ');
-  }
+  if (!inputPath || typeof inputPath !== 'string') { throw new Error('Đường dẫn không hợp lệ');}
   return path.resolve(decodePathIfNeeded(inputPath));
 }
 
@@ -502,9 +448,7 @@ function getAllowedFileRoots() {
   roots.push(getTemplatesDir());
   roots.push(path.join(__dirname, 'renderer', 'config'));
   roots.push(path.join(__dirname, 'output'));
-  if (!app.isPackaged) {
-    roots.push(__dirname);
-  }
+  if (!app.isPackaged) { roots.push(__dirname);}
   return roots.map(root => path.resolve(root));
 }
 
@@ -512,15 +456,11 @@ function assertAllowedAppPath(inputPath, kind = 'file') {
   const safePath = normalizeSafePath(inputPath);
   const allowedRoots = getAllowedFileRoots();
   const allowed = allowedRoots.some(root => safePath === root || isPathInside(safePath, root));
-  if (!allowed) {
-    throw new Error(`Đường dẫn ${kind} không được phép`);
-  }
+  if (!allowed) { throw new Error(`Đường dẫn ${kind} không được phép`);}
   return safePath;
 }
 
-function assertAllowedFolderPath(inputPath) {
-  return assertAllowedAppPath(inputPath, 'folder');
-}
+function assertAllowedFolderPath(inputPath) { return assertAllowedAppPath(inputPath, 'folder');}
 
 function getTemplatesDir() {
   if (app.isPackaged) {
@@ -534,41 +474,31 @@ function getTemplatesDir() {
 function getConfigDir() {return path.join(__dirname, 'renderer', 'config');}
 
 function getLocalStoragePath() {
-   if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', 'local_storage.json');
-  }
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', 'local_storage.json');}
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'local_storage.json');
 }
 
 function getLandPriceStoragePath() {
-  if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', 'land_prices.json');
-  }
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', 'land_prices.json');}
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'land_prices.json');
 }
 
 function getMeasurementPriceStoragePath() {
-  if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
-  }
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');}
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'measurement_prices.json');
 }
 
 function getAddressStoragePath() {
-  if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', 'address.json');
-  }
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', 'address.json');}
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'address.json');
 }
 
 function getBaseConfigPath() {
-  if (!app.isPackaged) {
-    return path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
-  }
+  if (!app.isPackaged) { return path.join(__dirname, 'renderer', 'config', 'baseConfig.json');}
   const userDataDir = getUserDataDir();
   return path.join(userDataDir, 'baseConfig.json');
 }
@@ -576,9 +506,7 @@ function getBaseConfigPath() {
 function ensureBaseConfig() {
   if (!app.isPackaged) {
     const devConfigPath = path.join(__dirname, 'renderer', 'config', 'baseConfig.json');
-    if (!fs.existsSync(devConfigPath)) {
-      console.error('baseConfig.json not found in dev mode at:', devConfigPath);
-    }
+    if (!fs.existsSync(devConfigPath)) { console.error('baseConfig.json not found in dev mode at:', devConfigPath);}
     return;
   }
   
@@ -617,8 +545,7 @@ function ensureTemplatesDir() {
     }
     try {
       deleteFolderRecursiveSafe(resourceTemplatesDir, 2, 100);
-    } catch (err) {
-      }
+    } catch (err) {}
   }
   return templatesDir;
 }
@@ -731,9 +658,7 @@ function ensureLocalStorage() {
   const localStorageDir = path.dirname(localStoragePath);
   if (!fs.existsSync(localStorageDir)) {fs.mkdirSync(localStorageDir, { recursive: true });}
   if (!fs.existsSync(localStoragePath)) {
-    const defaultPath = app.isPackaged
-      ? getPackagedConfigPath('local_storage.json')
-      : path.join(__dirname, 'renderer', 'config', 'local_storage.json');
+    const defaultPath = app.isPackaged ? getPackagedConfigPath('local_storage.json') : path.join(__dirname, 'renderer', 'config', 'local_storage.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, localStoragePath);
     } else {
@@ -748,9 +673,7 @@ function ensureLandPriceStorage() {
   const landPriceDir = path.dirname(landPricePath);
   if (!fs.existsSync(landPriceDir)) {fs.mkdirSync(landPriceDir, { recursive: true });}
   if (!fs.existsSync(landPricePath)) {
-    const defaultPath = app.isPackaged
-      ? getPackagedConfigPath('land_prices.json')
-      : path.join(__dirname, 'renderer', 'config', 'land_prices.json');
+    const defaultPath = app.isPackaged ? getPackagedConfigPath('land_prices.json') : path.join(__dirname, 'renderer', 'config', 'land_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, landPricePath);
     } else {
@@ -765,9 +688,7 @@ function ensureMeasurementPriceStorage() {
   const measurementPriceDir = path.dirname(measurementPricePath);
   if (!fs.existsSync(measurementPriceDir)) {fs.mkdirSync(measurementPriceDir, { recursive: true });}
   if (!fs.existsSync(measurementPricePath)) {
-    const defaultPath = app.isPackaged
-      ? getPackagedConfigPath('measurement_prices.json')
-      : path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
+    const defaultPath = app.isPackaged ? getPackagedConfigPath('measurement_prices.json') : path.join(__dirname, 'renderer', 'config', 'measurement_prices.json');
     if (fs.existsSync(defaultPath)) {
       fs.copyFileSync(defaultPath, measurementPricePath);
     } else {
@@ -813,9 +734,7 @@ function copyFolderRecursive(source, target) {
   });
 }
 
-function delayMs(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+function delayMs(ms) { return new Promise(resolve => setTimeout(resolve, ms));}
 
 async function deleteFolderRecursiveSafe(folderPath, maxRetries = 3, retryDelay = 100) {
   if (!fs.existsSync(folderPath)) { return true;}
@@ -963,8 +882,7 @@ async function cleanupTempFiles() {
     } catch (readError) {
     }
     await cleanupTrackedFiles();
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 let mainWindow = null;
@@ -1113,18 +1031,14 @@ app.whenReady().then(async () => {
     });
   });
 
-  setTimeout(() => {
-    checkForAppUpdates();
-  }, 3000);
+  setTimeout(() => { checkForAppUpdates();}, 3000);
 });
 
 app.on('before-quit', (event) => {
   if (isShuttingDown) { return; }
   event.preventDefault();
   isShuttingDown = true;
-  shutdownApplication().finally(() => {
-    isShuttingDown = false;
-  });
+  shutdownApplication().finally(() => { isShuttingDown = false;});
 });
 
 ipcMain.handle("get-templates-root", async () => {return path.dirname(getTemplatesDir());});
@@ -1183,7 +1097,6 @@ ipcMain.handle("save-temp-file", async (event, { buffer, fileName }) => {
     
     fs.writeFileSync(tempPath, Buffer.from(buffer), { mode: 0o644 });
     trackTempFile(tempPath);
-    
     return tempPath;
   } catch (error) {
     console.error('❌ Error in save-temp-file:', error);
@@ -1212,9 +1125,7 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     
     const isInTempDir = normalizedPath.startsWith(systemTempDir);
     const fileName = path.basename(normalizedPath);
-    const isTheWordFile = fileName.startsWith('theword_') || 
-                          fileName.startsWith('preview_') || 
-                          fileName.endsWith('.tmp.json');
+    const isTheWordFile = fileName.startsWith('theword_') || fileName.startsWith('preview_') || fileName.endsWith('.tmp.json');
     
     if (!isAllowed || !isInTempDir || !isTheWordFile) {
       console.warn(`⚠️ Rejected delete attempt for unauthorized path: ${filePath}`);
@@ -1236,8 +1147,7 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
       try {
         const files = fs.readdirSync(tempDir);
         if (files.length === 0) { fs.rmdirSync(tempDir);}
-      } catch (err) {
-      }
+      } catch (err) {}
     }
     
     return { success: true, deleted: deleted };
@@ -1350,25 +1260,20 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         const year = exportYear || new Date().getFullYear();
         
-        // Get village name from formData (added by frontend dialog)
         let villageName = null;
         if (formData && formData._selectedVillage) {
           villageName = formData._selectedVillage.trim();
-          // Remove from formData as it's not a real field
           delete formData._selectedVillage;
         }
         
-        // Sanitize village name for folder
         const sanitizedVillageName = villageName ? villageName.replace(/[<>:"/\\|?*]/g, '_') : null;
         
-        // Build folder structure: Year/Commune/Village/Profile/Template
         const yearFolder = path.join(baseFolder, String(year));
         const communeFolder = path.join(yearFolder, commune);
         const villageFolder = sanitizedVillageName ? path.join(communeFolder, sanitizedVillageName) : communeFolder;
         const profileSubFolder = path.join(villageFolder, sanitizedProfileName);
         const templateSubFolder = path.join(profileSubFolder, folderName);
         
-        // Create folders
         if (!fs.existsSync(yearFolder)) {
           fs.mkdirSync(yearFolder, { recursive: true });
         }
@@ -1986,9 +1891,7 @@ ipcMain.handle("storage-export", async (event, storageType) => {
 let baseFolderPath = null;
 
 async function getOrCreateBaseFolder() {
-  if (baseFolderPath && fs.existsSync(baseFolderPath)) {
-    return baseFolderPath;
-  }
+  if (baseFolderPath && fs.existsSync(baseFolderPath)) { return baseFolderPath;}
   
   const settingsPath = path.join(app.getPath('userData'), 'base-folder-settings.json');
   
@@ -2041,7 +1944,6 @@ ipcMain.handle("get-base-folder", async () => {
   try {
     const settingsPath = path.join(app.getPath('userData'), 'base-folder-settings.json');
     const folder = await getOrCreateBaseFolder();
-    
     return { 
       success: true, 
       folder,
@@ -2161,9 +2063,7 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         const templatesDir = getTemplatesDir();
         let templateFolder = null;
         
-        const folders = fs.readdirSync(templatesDir, { withFileTypes: true })
-          .filter(item => item.isDirectory())
-          .map(item => item.name);
+        const folders = fs.readdirSync(templatesDir, { withFileTypes: true }).filter(item => item.isDirectory()).map(item => item.name);
         
         for (const folder of folders) {
           const folderPath = path.join(templatesDir, folder);
@@ -2358,9 +2258,7 @@ ipcMain.handle("storage-import", async (event, storageType) => {
               parseErrors.push({ commune: commune.name, profile: profile.name, group_key: group.group_key, group_type: group.group_type, error: parseError.message });
             }
           }
-          if (parseErrors.length > 0) {
-            break;
-          }
+          if (parseErrors.length > 0) { break;}
           const wordFiles = {};
           for (const mapping of mappings) {
             if (!wordFiles[mapping.word_file]) { wordFiles[mapping.word_file] = {}; }
@@ -2481,10 +2379,7 @@ ipcMain.handle("get-template-folders", async (event) => {
     }
     
     const items = fs.readdirSync(templatesDir, { withFileTypes: true });
-    const folders = items
-      .filter(item => item.isDirectory())
-      .map(item => item.name)
-      .sort();
+    const folders = items.filter(item => item.isDirectory()).map(item => item.name).sort();
     
     return { success: true, folders };
   } catch (error) {
@@ -3130,14 +3025,11 @@ function filterMdsdFields(fields) {
       const letter = match[2] || '';
       const sizeDetail = match[4] || '';
       const numSuffix = match[5] || '';
-      
       const baseKey = `MDSD_dat${letter ? `_${letter}` : ''}${numSuffix}`;
       const variantType = sizeDetail ? `_${sizeDetail}` : '';
       const fullVariant = `MDSD_dat${letter ? `_${letter}` : ''}${variantType}${numSuffix}`;
       
-      if (!loaiDatGroups[baseKey]) {
-        loaiDatGroups[baseKey] = [];
-      }
+      if (!loaiDatGroups[baseKey]) { loaiDatGroups[baseKey] = [];}
       loaiDatGroups[baseKey].push({ fieldName, variant: fullVariant });
     }
   });
@@ -3621,7 +3513,6 @@ function processFormDataForImport(data, fieldTypeMap = null) {
             const positionMatch = item.match(/Vị trí\s+(\d+)/);
             const position = positionMatch ? parseInt(positionMatch[1]) : 1;
             const description = item.replace(/:\s*Vị trí\s+\d+.*$/, '').trim();
-            
             const matchingLandPrice = landPricesData.find(lp => {
               const parts = [];
               if (lp.subUnit && lp.subUnit.trim()) parts.push(lp.subUnit);
@@ -3707,7 +3598,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
   try {
     const ExcelJS = require('exceljs');
     if (!storageAdapter) {initializeStorage();}
-    
     const { fieldLabelMap, aliasToMainMap } = loadBaseConfigMaps();
     const labelToFieldMap = {};
     const { fieldSchemaMap } = loadBaseConfigMaps();
@@ -3736,7 +3626,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     labelToFieldMap['[CQ] Họ và tên'] = 'NamePG';
     labelToFieldMap['Giới tính'] = 'GT';
     labelToFieldMap['Họ và tên'] = 'Name';
-    
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(buffer));
     
@@ -4022,16 +3911,9 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
 function readGitHubToken() {
   try {
     const tokenPath = path.join(__dirname, '.github-token');
-    if (!fs.existsSync(tokenPath)) {
-      return null;
-    }
-    
+    if (!fs.existsSync(tokenPath)) { return null;}
     const content = fs.readFileSync(tokenPath, 'utf8');
-    const token = content
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line && !line.startsWith('#'))[0];
-    
+    const token = content.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'))[0];
     return token || null;
   } catch (error) {
     console.warn('Failed to read GitHub token:', error.message);
@@ -4042,16 +3924,9 @@ function readGitHubToken() {
 function readDownloadLink() {
   try {
     const linkPath = path.join(__dirname, '.download-link');
-    if (!fs.existsSync(linkPath)) {
-      return null;
-    }
-    
+    if (!fs.existsSync(linkPath)) { return null;}
     const content = fs.readFileSync(linkPath, 'utf8');
-    const link = content
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line && !line.startsWith('#') && line.startsWith('http'))[0];
-    
+    const link = content.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#') && line.startsWith('http'))[0];
     return link || null;
   } catch (error) {
     console.warn('Failed to read download link:', error.message);
@@ -4108,7 +3983,6 @@ ipcMain.handle('check-for-updates', async () => {
 ipcMain.handle('skip-update-version', async (event, version) => {
   try {
     const githubToken = readGitHubToken();
-    
     const updateChecker = new UpdateChecker({
       owner: 'LuuTung0102',
       repo: 'TheWord',
@@ -4125,10 +3999,7 @@ ipcMain.handle('skip-update-version', async (event, version) => {
   }
 });
 
-ipcMain.handle('get-current-version', async () => {
-  return getAppVersion();
-});
-
+ipcMain.handle('get-current-version', async () => { return getAppVersion();});
 
 ipcMain.handle('open-external-url', async (event, url) => {
   try {
