@@ -153,7 +153,8 @@
           autoScrollInterval = null;
         }
         
-        if (mouseY < scrollThreshold && modalBody.scrollTop > 0) {autoScrollInterval = setInterval(() => {modalBody.scrollTop -= scrollSpeed;}, 20);
+        if (mouseY < scrollThreshold && modalBody.scrollTop > 0) {
+          autoScrollInterval = setInterval(() => {modalBody.scrollTop -= scrollSpeed;}, 20);
         }
         else if (mouseY > rect.height - scrollThreshold && modalBody.scrollTop < modalBody.scrollHeight - modalBody.clientHeight) {
           autoScrollInterval = setInterval(() => {modalBody.scrollTop += scrollSpeed;}, 20);
