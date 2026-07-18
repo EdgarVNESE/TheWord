@@ -290,10 +290,17 @@ function syncPackagedUserDataFiles() {
     'baseConfig.json',
     'local_storage.json'
   ];
+  
+  const isUpdateOnly = process.env.UPDATE_ONLY_MODE === 'true';
+
+  const filesToOverwrite = isUpdateOnly 
+    ? ['baseConfig.json']
+    : overwriteOnUpgrade;
+    
   const preserveOnUpgrade = ['address.json'];
 
   if (isUpgrade) {
-    for (const fileName of overwriteOnUpgrade) {
+    for (const fileName of filesToOverwrite) {
       copyPackagedConfigToUserData(fileName, { overwrite: true });
     }
     for (const fileName of preserveOnUpgrade) {

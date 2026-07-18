@@ -60,16 +60,42 @@ if (!fs.existsSync(headerBmp)) {
 }
 
 console.log('');
-console.log('🔨 Bước 4: Build installer với NSIS...');
-const nsiFile = path.join(installerDir, 'installer.nsi');
+console.log('🔨 Bước 4: Build installers với NSIS...');
+console.log('');
+
+// Build FULL installer
+console.log('📦 Building FULL installer (with data overwrite)...');
+const nsiFileFull = path.join(installerDir, 'installer.nsi');
 
 try {
-  execSync(`${nsisPath} "${nsiFile}"`, { stdio: 'inherit' });
-  console.log('\n✅ Build installer thành công!');
-  console.log('📁 File installer: dist\\TheWord-Setup.exe\n');
+  execSync(`${nsisPath} "${nsiFileFull}"`, { stdio: 'inherit' });
+  console.log('✅ FULL installer build thành công!');
+  console.log('📁 File: dist\\Land file Trong Quy.exe\n');
 } catch (error) {
-  console.error('❌ Lỗi khi build installer:', error.message);
+  console.error('❌ Lỗi khi build FULL installer:', error.message);
   process.exit(1);
 }
 
-console.log('🎉 Hoàn thành! Installer đã sẵn sàng để phân phối.');
+// Build UPDATE installer
+console.log('📦 Building UPDATE installer (preserve user data)...');
+const nsiFileUpdate = path.join(installerDir, 'installer-update.nsi');
+
+try {
+  execSync(`${nsisPath} "${nsiFileUpdate}"`, { stdio: 'inherit' });
+  console.log('✅ UPDATE installer build thành công!');
+  console.log('📁 File: dist\\Land file Trong Quy - Update.exe\n');
+} catch (error) {
+  console.error('❌ Lỗi khi build UPDATE installer:', error.message);
+  process.exit(1);
+}
+
+console.log('🎉 Hoàn thành! Cả 2 bản installer đã sẵn sàng:');
+console.log('');
+console.log('📦 FULL INSTALLER (Ghi đè dữ liệu):');
+console.log('   └─ dist\\Land file Trong Quy.exe');
+console.log('   └─ Dùng cho: Cài mới hoặc reset toàn bộ dữ liệu');
+console.log('');
+console.log('🔄 UPDATE INSTALLER (Giữ dữ liệu):');
+console.log('   └─ dist\\Land file Trong Quy - Update.exe');
+console.log('   └─ Dùng cho: Cập nhật phiên bản mới, giữ nguyên dữ liệu người dùng');
+console.log('');
