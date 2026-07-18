@@ -1,59 +1,16 @@
 {
   "templates": [
     {
-      "id": "hd-tang-cho",
-      "filename": "HD tang cho.docx",
-      "name": "HD tang cho",
+      "id": "h-chuy-n-nh-ng",
+      "filename": "HĐ chuyển nhượng.docx",
+      "name": "HĐ chuyển nhượng",
       "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "groups": ["LAND","ASSET","PAGE","TTCSD"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "hd-chuyen-nhuong",
-      "filename": "HD chuyen nhuong.docx",
-      "name": "HD chuyen nhuong",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3"],
-        "ASSET": ["ASSET","ASSET2","ASSET3"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "hd-dat-coc",
-      "filename": "HD Dat coc.docx",
-      "name": "HD Dat coc",
-      "description": "",
-      "groups": ["LAND","ASSET","CTI","TTCSD","BLC"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "ASSET": ["ASSET"],
-        "CTI": ["CONTRACT"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
-        "BLC": ["MEN5"]
-      }
-    },
-    {
-      "id": "hd-chuyen-nhuong-nthua",
-      "filename": "HD chuyen nhuong NThua.docx",
-      "name": "HD chuyen nhuong NThua",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16","MEN17"],
-        "BNUQ": ["MEN20"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
       }
     }
   ]

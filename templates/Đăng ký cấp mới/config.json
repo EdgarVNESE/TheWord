@@ -1,29 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "trang-so-dc",
-      "filename": "Trang so DC.docx",
-      "name": "Trang so DC",
-      "description": "",
-      "groups": ["LAND","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9"],
-        "TTCSD": ["MEN1","MEN2"]
-      }
-    },
-    {
-      "id": "hs-ang-ky-cap-moi",
-      "filename": "HS đang ky cap moi.docx",
-      "name": "HS đang ky cap moi",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11"],
-        "BNUQ": ["MEN20"]
-      }
-    }
-  ]
+  "templates": []
 }
