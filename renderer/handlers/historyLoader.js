@@ -248,9 +248,7 @@
         
         if (window.showSuccess) {
           if (successCount > 0) {
-            const message = failCount > 0 
-              ? `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}\n\n(${failCount} nhóm không thể load)`
-              : `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}`;
+            const message = failCount > 0  ? `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}\n\n(${failCount} nhóm không thể load)` : `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}`;
             window.showSuccess(message);
           } else {
             window.showWarning(`Không thể load dữ liệu từ: ${fileName}\n\nVui lòng kiểm tra lại.`);
