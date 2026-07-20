@@ -71,7 +71,6 @@
       "!.gitignore",
       "!license/**/*",
       "!templates/**/*",
-      "!Tung/**/*",
       "!dist/**/*"
     ],
     "extraResources": [

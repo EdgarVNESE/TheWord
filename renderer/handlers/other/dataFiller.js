@@ -100,9 +100,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
-  const fillEvent = new CustomEvent('ht-data-filled', { 
-    detail: { groupData, targetSuffix } 
-  });
+  const fillEvent = new CustomEvent('ht-data-filled', { detail: { groupData, targetSuffix } });
   window.dispatchEvent(fillEvent);
   
   Object.keys(groupData).forEach(fieldName => {
@@ -189,9 +187,7 @@ function fillFormWithMenData(groupData, targetSuffix) {
         element.value = JSON.stringify(dates);
         const containerId = `${element.id}_container`;
         const ph = element.getAttribute('data-ph');
-        if (window.setupMultiDateField) {
-          setTimeout(() => { window.setupMultiDateField(containerId, element.id, ph);}, 50);
-        }
+        if (window.setupMultiDateField) { setTimeout(() => { window.setupMultiDateField(containerId, element.id, ph);}, 50);}
         return;
       }
       

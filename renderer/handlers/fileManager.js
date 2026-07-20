@@ -263,18 +263,10 @@
               <div class="file-item-name">${fileName}</div>
             </div>
             <div class="file-item-actions">
-              <button class="file-item-btn file-config-btn" data-file-name="${fileName}" title="Cấu hình">
-                ⚙️
-              </button>
-              <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}" title="Xuất Excel">
-                📊
-              </button>
-              <button class="file-item-btn file-open-btn" data-file-name="${fileName}" title="Mở file">
-                📖
-              </button>
-              <button class="file-item-btn file-delete-btn" data-file-name="${fileName}" title="Xóa file">
-                🗑️
-              </button>
+              <button class="file-item-btn file-config-btn" data-file-name="${fileName}" title="Cấu hình">⚙️</button>
+              <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}" title="Xuất Excel">📊</button>
+              <button class="file-item-btn file-open-btn" data-file-name="${fileName}" title="Mở file">📖</button>
+              <button class="file-item-btn file-delete-btn" data-file-name="${fileName}" title="Xóa file">🗑️</button>
             </div>
           </div>
         `;
@@ -394,7 +386,6 @@
                   showSuccess(`Đã thêm ${detectionResult.newPlaceholders.length} placeholder mới vào baseConfig.json!`);
                   if (window.clearConfigCache) { window.clearConfigCache();}
                   finalMergedConfig = await window.loadFolderConfig(folderPath, true);
-              
                   const configManager = window.configManager;
                   const folderConfigOnly = await configManager.readConfig(folderPath);
                   if (folderConfigOnly && folderConfigOnly.templates) {
@@ -2012,7 +2003,6 @@
           const orderA = schemaOrder[a.schema] || 999;
           const orderB = schemaOrder[b.schema] || 999;
           if (orderA !== orderB) {return orderA - orderB;}
-          
           const baseA = getBaseName(a.name);
           const baseB = getBaseName(b.name);
           const fieldOrderA = fieldOrder[baseA] || 999;

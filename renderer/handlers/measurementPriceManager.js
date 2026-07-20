@@ -338,9 +338,7 @@
           font-style: italic;
         }
 
-        .mp-modal .mp-row-highlight td {
-          background: #ecfeff !important;
-        }
+        .mp-modal .mp-row-highlight td { background: #ecfeff !important;}
 
         .mp-form-modal {
           position: fixed;
@@ -531,10 +529,7 @@
           .mp-modal .mp-table th:nth-child(13),
           .mp-modal .mp-table td:nth-child(13),
           .mp-modal .mp-table th:nth-child(14),
-          .mp-modal .mp-table td:nth-child(14) {
-            min-width: 96px;
-          }
-
+          .mp-modal .mp-table td:nth-child(14) { min-width: 96px;}
           .mp-form-modal .mp-form-container { width: 100vw; max-height: 100vh; border-radius: 0; }
           .mp-form-modal .mp-form-body { padding: 14px; }
           .mp-form-modal .mp-form-footer { padding: 14px; }
@@ -659,18 +654,16 @@
 
     async onInit() {}
 
-    getModalBodyHTML() {
-      return this.buildMainModalHTML();
-    }
+    getModalBodyHTML() { return this.buildMainModalHTML();}
 
     render() {
       if (!BaseModal) {
         console.error('BaseModal is not available');
         return;
       }
-      if (!this.modal) {
-        this.createModal();
-      }
+
+      if (!this.modal) { this.createModal();}
+
       this.updateBody(this.buildMainModalHTML());
       this.setupEventListeners();
       this.show();
@@ -844,9 +837,7 @@
         if (!box || !Array.isArray(items)) return [];
         box.innerHTML = items.map((name, index) => `<button type="button" class="mp-combobox-option" data-index="${index}" data-value="${name}" role="option" aria-selected="false">${name}</button>`).join('') || '<div class="mp-combobox-empty">Không có kết quả</div>';
         const buttons = Array.from(box.querySelectorAll('[data-value]'));
-        buttons.forEach(btn => {
-          this.addEventListener(btn, 'click', () => onPick(btn.dataset.value || ''));
-        });
+        buttons.forEach(btn => { this.addEventListener(btn, 'click', () => onPick(btn.dataset.value || ''));});
         return buttons;
       };
 

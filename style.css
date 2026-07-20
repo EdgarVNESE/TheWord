@@ -1933,6 +1933,31 @@ body.dark-mode .editable-select-dropdown .dropdown-item.selected {
   opacity: 1;
 }
 
+.editable-select-dropdown .dropdown-item.append-mode {
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  color: #2e7d32;
+  border-left: 3px solid #4caf50;
+  font-weight: 500;
+  position: relative;
+}
+
+.editable-select-dropdown .dropdown-item.append-mode:hover {
+  background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+  color: #1b5e20;
+  border-left-color: #388e3c;
+}
+
+body.dark-mode .editable-select-dropdown .dropdown-item.append-mode {
+  background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+  color: #a5d6a7;
+  border-left-color: #66bb6a;
+}
+
+body.dark-mode .editable-select-dropdown .dropdown-item.append-mode:hover {
+  background: linear-gradient(135deg, #2e7d32 0%, #388e3c 100%);
+  color: #c8e6c9;
+}
+
 .editable-select-dropdown .delete-option-btn:hover {
   background: #c82333;
   transform: scale(1.1);

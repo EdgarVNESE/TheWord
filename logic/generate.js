@@ -65,15 +65,11 @@ try {
 }
 
 function convertLandPricesToFlat(landPricesData) {
-  if (Array.isArray(landPricesData)) {
-    return landPricesData;
-  }
+  if (Array.isArray(landPricesData)) { return landPricesData;}
   const flat = [];
   Object.entries(landPricesData).forEach(([landType, communes]) => {
     Object.entries(communes).forEach(([commune, communeData]) => {
-      const items = Array.isArray(communeData)
-        ? communeData
-        : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
+      const items = Array.isArray(communeData) ? communeData : (communeData?.items && Array.isArray(communeData.items) ? communeData.items : []);
       items.forEach(item => {
         flat.push({ landType, commune, ...item });
       });
@@ -296,7 +292,6 @@ function processMeasurementPriceFields(dataObj) {
     const wardName = wardMatch ? wardMatch[0].trim() : addressText.trim();
     const provinceMatch = addressText.match(/^(tỉnh|thành phố|tp\.?|tp)\s+[^,]+/i);
     const provinceName = provinceMatch ? provinceMatch[0].trim() : '';
-    
     const areaInfo = priceData.areas.find(area => {
       if (!area?.name || !area?.province) return false;
       const areaProvince = String(area.province || '').trim().toLowerCase();
@@ -318,10 +313,7 @@ function processMeasurementPriceFields(dataObj) {
       const totalPrice = quantity * unitPrice;
       dataObj[`${rangeId}${suffix}VND`] = totalPrice > 0 ? formatCurrency(totalPrice) : '';
       dataObj[`${rangeId}${suffix}TXT`] = unitPrice > 0 ? formatCurrency(unitPrice) : '';
-      
-      if (quantity > 0) {
-        totalValue += totalPrice;
-      }
+      if (quantity > 0) { totalValue += totalPrice;}
     });
     dataObj[`CTDV${suffix}`] = totalValue > 0 ? formatCurrency(totalValue) : '';
     dataObj[`CTDVTXT${suffix}`] = totalValue > 0 ? numberToVietnameseWords(totalValue) : '';

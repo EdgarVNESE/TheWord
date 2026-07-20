@@ -91,13 +91,13 @@ function setupTemplateEventListeners() {
     if (e.target.closest('.action-btn.add')) {
       const button = e.target.closest('.action-btn.add');
       const file = button.dataset.file;
-      if (file) {await selectTemplate(file);}
+      if (file) { await selectTemplate(file);}
     }
     
     if (e.target.closest('.action-btn.remove')) {
       const button = e.target.closest('.action-btn.remove');
       const file = button.dataset.file;
-      if (file) {await removeTemplate(file);}
+      if (file) { await removeTemplate(file);}
     }
   });
 }

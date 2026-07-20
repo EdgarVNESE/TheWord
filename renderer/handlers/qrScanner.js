@@ -110,9 +110,7 @@
     return result;
   }
 
-  function normalizeName(name) {
-    return name.trim().toUpperCase();
-  }
+  function normalizeName(name) { return name.trim().toUpperCase();}
 
   function parseVietnameseDate(value) {
     const cleaned = value.replace(/\s+/g, ' ').trim();
@@ -134,10 +132,7 @@
     }
 
     const isoMatch = cleaned.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) {
-      return `${isoMatch[3].padStart(2,'0')}/${isoMatch[2].padStart(2,'0')}/${isoMatch[1]}`;
-    }
-
+    if (isoMatch) { return `${isoMatch[3].padStart(2,'0')}/${isoMatch[2].padStart(2,'0')}/${isoMatch[1]}`;}
     return cleaned;
   }
 
@@ -153,7 +148,6 @@
   window.startQRScan = async function() {
     const hasFront = !!window.currentOCRFrontImage;
     const hasBack = !!window.currentOCRBackImage;
-
     const imageDataUrl = hasBack ? window.currentOCRBackImage : (hasFront ? window.currentOCRFrontImage : null);
     const side = hasBack ? 'mặt sau (QR)' : 'mặt trước';
 
@@ -170,7 +164,6 @@
       const startTime = performance.now();
       const result = await scanQRCode(imageDataUrl);
       const duration = ((performance.now() - startTime) / 1000).toFixed(1);
-
       const merged = {
         cccd: result.data.cccd || '',
         name: result.data.name || '',
@@ -181,7 +174,6 @@
         issueDate: result.data.issueDate || '',
         issuePlace: result.data.issuePlace || '',
       };
-
       window.currentOCRData = merged;
       document.getElementById('ocrProgressArea').style.display = 'none';
       displayOCRResults(merged, duration);

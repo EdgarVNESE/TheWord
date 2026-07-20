@@ -121,7 +121,6 @@ function generateMissingVariants(data, field, fullBase) {
   const hasS = field.S !== null;
   const hasD = field.D !== null;
   const count = (hasBase ? 1 : 0) + (hasS ? 1 : 0) + (hasD ? 1 : 0);
-  
   if (count === 3) return;
   
   if (field.S && !field.base) {

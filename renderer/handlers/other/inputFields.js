@@ -82,9 +82,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
         <label for="${safeId}"${requiredClass}><b>${label}</b></label>
         <div style="display: flex; gap: 4px;">
           ${toggleBtnHtml}
-          <button type="button" class="copy-address-btn" data-address-group="${safeId}_address_group" title="Copy địa chỉ" style="padding: 4px 8px; font-size: 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-            📋
-          </button>
+          <button type="button" class="copy-address-btn" data-address-group="${safeId}_address_group" title="Copy địa chỉ" style="padding: 4px 8px; font-size: 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px;">📋</button>
         </div>
       </div>
       <div class="address-group" id="${safeId}_address_group" data-ph="${ph}">
@@ -348,12 +346,10 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
 
 function renderDropdownOptions(dropdown, options, filterText) {
   const filtered = options.filter(opt => opt.toLowerCase().includes(filterText.toLowerCase()));
-  
   if (filtered.length === 0) {
     dropdown.innerHTML = '<div class="dropdown-empty">Không có kết quả</div>';
     return;
   }
-  
   dropdown.innerHTML = filtered.map(opt => `<div class="dropdown-option" data-value="${opt}">${opt}</div>`).join('');
   dropdown.querySelectorAll('.dropdown-option').forEach(optEl => {
     optEl.addEventListener('click', () => {

@@ -243,9 +243,7 @@ function setupLandTypeSync() {
   if (typeof state.cleanup === 'function') state.cleanup();
   const bag = createDisposerBag();
   const previousDataFilledHandler = state.dataFilledHandler;
-  if (previousDataFilledHandler) {
-    window.removeEventListener('data-filled', previousDataFilledHandler);
-  }
+  if (previousDataFilledHandler) { window.removeEventListener('data-filled', previousDataFilledHandler);}
 
   const skipLandFields = window.stateManager.getRenderDataStructures()?.skipLandFields || new Set();
   const allLoaiDatDInputs = document.querySelectorAll('input[data-type="land_type_detail"]');
@@ -646,9 +644,7 @@ function convertLoaiDatDtoS(loaiDatD) {
   }).filter(Boolean).join(';');
 }
 
-function convertLoaiDatDtoBasic(loaiDatD) {
-  return landCodesFromDetailValue(loaiDatD).join('+');
-}
+function convertLoaiDatDtoBasic(loaiDatD) { return landCodesFromDetailValue(loaiDatD).join('+');}
 
 function convertLoaiDatStoD(loaiDatS) {
   const entries = loaiDatS.split(';').map(e => e.trim()).filter(Boolean);
@@ -755,11 +751,9 @@ function generateLandTypeFormatsForSuffix(data, suffix) {
   const loaiDatKey = isNumericSuffix ? `MDSD_dat${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}` : 'MDSD_dat';
   const loaiDatSKey = isNumericSuffix ? `MDSD_dat_S${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}_S` : 'MDSD_dat_S';
   const loaiDatDKey = isNumericSuffix ? `MDSD_dat_D${suffix}` : suffix.startsWith('_') ? `MDSD_dat${suffix}_D` : 'MDSD_dat_D';
-  
   const hasLoaiDat = Object.prototype.hasOwnProperty.call(data, loaiDatKey);
   const hasLoaiDatS = Object.prototype.hasOwnProperty.call(data, loaiDatSKey);
   const hasLoaiDatD = Object.prototype.hasOwnProperty.call(data, loaiDatDKey);
-  
   if (!hasLoaiDat && !hasLoaiDatS && !hasLoaiDatD) return;
   const loaiDat = data[loaiDatKey];
   const loaiDatS = data[loaiDatSKey];
@@ -879,9 +873,7 @@ function generateAllLandTypeFormats(data) {
     return a.localeCompare(b);
   });
 
-  sortedSuffixes.forEach((suffix) => { 
-    generateLandTypeFormatsForSuffix(data, suffix);
-  });
+  sortedSuffixes.forEach((suffix) => { generateLandTypeFormatsForSuffix(data, suffix);});
   Object.keys(data).forEach((key) => { if (key.match(/^MDSD_dat_[SD]_[SD]/)) delete data[key];});
 }
 

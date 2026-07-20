@@ -234,9 +234,7 @@
         }
       });
 
-      if (renderedCount === 0) {
-        formHtml += '<p class="empty-message">Không có dữ liệu để hiển thị</p>';
-      }
+      if (renderedCount === 0) { formHtml += '<p class="empty-message">Không có dữ liệu để hiển thị</p>';}
 
       formHtml += '</div>';
       container.innerHTML = formHtml;
@@ -355,9 +353,7 @@
 
       const cccdInputs = this.querySelectorAll('.cccd-input');
       if (cccdInputs && cccdInputs.length > 0) {
-        cccdInputs.forEach(input => {
-          if (window.setupCCCDInput) { window.setupCCCDInput(input);}
-        });
+        cccdInputs.forEach(input => { if (window.setupCCCDInput) { window.setupCCCDInput(input);}});
       }
     }
 
@@ -436,7 +432,6 @@
     collectFormData() {
       const formData = {};
       const inputs = this.querySelectorAll('[data-ph]');
-      
       inputs.forEach(input => {
         const fieldName = input.getAttribute('data-ph');
         if (input.closest('.address-group') && input.hasAttribute('data-level')) { return;}
@@ -453,21 +448,11 @@
         const provinceInput = document.getElementById(`${groupId}_province`);
         const wardInput = document.getElementById(`${groupId}_ward`);
         const villageInput = document.getElementById(`${groupId}_village`);
-        
         if (!provinceInput) return;
         const parts = [];
-
-        if (villageInput && villageInput.value.trim()) {
-          parts.push(villageInput.value.trim());
-        }
-
-        if (wardInput && wardInput.value.trim()) {
-          parts.push(wardInput.value.trim());
-        }
-
-        if (provinceInput.value.trim()) {
-          parts.push(provinceInput.value.trim());
-        }
+        if (villageInput && villageInput.value.trim()) { parts.push(villageInput.value.trim());}
+        if (wardInput && wardInput.value.trim()) { parts.push(wardInput.value.trim());}
+        if (provinceInput.value.trim()) { parts.push(provinceInput.value.trim());}
         formData[fieldName] = parts.join(', ');
       });
       return formData;
@@ -538,14 +523,8 @@
         });
         
         const preservedFields = ['land_type_size', 'land_type_detail', 'land_type','MDSD_dat_S', 'MDSD_dat_D', 'MDSD_dat_C_S', 'MDSD_dat_C_D'];
-        Object.keys(existingData).forEach(key => {
-          if (key.startsWith('HTSD_dat')) { preservedFields.push(key);}
-        });
-        
-        preservedFields.forEach(field => {
-          if (existingData[field] !== undefined) { mergedData[field] = existingData[field];}
-        });
-        
+        Object.keys(existingData).forEach(key => { if (key.startsWith('HTSD_dat')) { preservedFields.push(key);}});
+        preservedFields.forEach(field => { if (existingData[field] !== undefined) { mergedData[field] = existingData[field];}});
         delete mergedData.fromProfile;
         delete mergedData.sourceGroup;
         profileData[targetGroupKey] = mergedData;

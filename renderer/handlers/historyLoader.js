@@ -39,7 +39,6 @@
 
     async loadDataFromHistory(groupMappings, fileName) {
       if (!groupMappings) return;
-
       try {
         const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
         if (!currentProfile) {
@@ -55,6 +54,7 @@
           if (window.showError) { window.showError('Không tìm thấy dữ liệu hồ sơ');}
           return;
         }
+
         let placeholdersConfig = null;
         if (window.currentTemplate?.selectedFile?.placeholders) { placeholdersConfig = window.currentTemplate.selectedFile.placeholders;}
         else if (window.mainAppInstance?.currentConfig) {
@@ -108,20 +108,7 @@
         
         const loadingOverlay = document.createElement('div');
         loadingOverlay.className = 'history-loading-overlay';
-        loadingOverlay.style.cssText = `
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(255, 255, 255, 0.95);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(3px);
-        `;
+        loadingOverlay.style.cssText = `position: absolute;top: 0;left: 0;right: 0;bottom: 0;background: rgba(255, 255, 255, 0.95);display: flex;flex-direction: column;align-items: center;justify-content: center;z-index: 1000;backdrop-filter: blur(3px);`;
         loadingOverlay.innerHTML = `
           <div style="text-align: center;">
             <div class="loading-spinner" style="margin: 0 auto 20px;"></div>
@@ -254,19 +241,14 @@
           successCount++;
           await new Promise(resolve => setTimeout(resolve, 50));
         }
-        if (window.reSetupAllInputs && typeof window.reSetupAllInputs === 'function') {
-          setTimeout(() => { window.reSetupAllInputs();}, 100);
-        }
+
+        if (window.reSetupAllInputs && typeof window.reSetupAllInputs === 'function') { setTimeout(() => { window.reSetupAllInputs();}, 100);}
         
-        setTimeout(() => {
-          if (loadingOverlay && loadingOverlay.parentNode) { loadingOverlay.remove();}
-        }, 200);
+        setTimeout(() => { if (loadingOverlay && loadingOverlay.parentNode) { loadingOverlay.remove();}}, 200);
         
         if (window.showSuccess) {
           if (successCount > 0) {
-            const message = failCount > 0 
-              ? `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}\n\n(${failCount} nhóm không thể load)`
-              : `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}`;
+            const message = failCount > 0  ? `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}\n\n(${failCount} nhóm không thể load)` : `Đã load ${successCount} nhóm dữ liệu từ: ${fileName}`;
             window.showSuccess(message);
           } else {
             window.showWarning(`Không thể load dữ liệu từ: ${fileName}\n\nVui lòng kiểm tra lại.`);

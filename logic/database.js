@@ -69,23 +69,14 @@ class TheWordDatabase {
     }
 
     seedDefaultCommunes() {
-        const defaultCommunes = [
-            "Xã Ea Kar",
-            "Xã Ea Ô", 
-            "Xã Ea Knốp",
-            "Xã Cư Yang",
-            "Xã Ea Păl"
-        ];
-
+        const defaultCommunes = ["Xã Ea Kar","Xã Ea Ô", "Xã Ea Knốp","Xã Cư Yang","Xã Ea Păl"];
         const checkStmt = this.getStatement('SELECT COUNT(*) as count FROM communes');
         const result = checkStmt.get();
         
         if (result.count === 0) {
             const insertStmt = this.getStatement('INSERT OR IGNORE INTO communes (name) VALUES (?)');
             const insertTxn = this.db.transaction((communes) => {
-                communes.forEach(commune => {
-                    insertStmt.run(commune);
-                });
+                communes.forEach(commune => { insertStmt.run(commune);});
             });
             insertTxn(defaultCommunes);
         }
@@ -100,9 +91,7 @@ class TheWordDatabase {
         let stmt = this.statementCache.get(sql);
         if (stmt) {
             const index = this.statementCacheOrder.indexOf(sql);
-            if (index !== -1) {
-                this.statementCacheOrder.splice(index, 1);
-            }
+            if (index !== -1) { this.statementCacheOrder.splice(index, 1);}
             this.statementCacheOrder.push(sql);
             return stmt;
         }
@@ -112,9 +101,7 @@ class TheWordDatabase {
         this.statementCacheOrder.push(sql);
         if (this.statementCacheOrder.length > this.statementCacheLimit) {
             const oldestSql = this.statementCacheOrder.shift();
-            if (oldestSql !== undefined) {
-                this.statementCache.delete(oldestSql);
-            }
+            if (oldestSql !== undefined) { this.statementCache.delete(oldestSql);}
         }
         return stmt;
     }
@@ -249,7 +236,6 @@ class TheWordDatabase {
             const deleteStmt = this.db.prepare('DELETE FROM profiles WHERE id = ?');
             deleteStmt.run(profileId);
         });
-        
         deleteTxn();
         return true;
     }
@@ -261,7 +247,6 @@ class TheWordDatabase {
             const deleteStmt = this.db.prepare('DELETE FROM communes WHERE id = ?');
             deleteStmt.run(commune.id);
         });
-        
         deleteTxn();
         return true;
     }
@@ -287,11 +272,8 @@ class TheWordDatabase {
             const targetCommune = this.getOrCreateCommune(toCommune);
             const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
             const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
-            if (result.changes === 0) {
-                throw new Error('Failed to move profile');
-            }
+            if (result.changes === 0) { throw new Error('Failed to move profile');}
         });
-        
         moveTxn();
         return true;
     }
@@ -339,7 +321,6 @@ class TheWordDatabase {
             `);
             insertStmt.run(profile.id, groupKey, groupType, dataJson, dataNor);
         }
-        
         if (shouldUpdateLastUsed) {this.updateProfileLastUsed(profile.id);}
     }
 
@@ -372,7 +353,6 @@ class TheWordDatabase {
         if (!profile) { throw new Error(`Profile not found: ${communeName} / ${profileName}`);}
         const sourceMarker = JSON.stringify({ fromProfile: { commune: communeName, profile: profileName }, sourceGroup: groupKey });
         const searchPattern = `%${sourceMarker.replace(/"/g, '\\"')}%`;
-
         const findDerivedStmt = this.db.prepare(`
             SELECT dg.id, dg.profile_id, dg.group_key, dg.data, p.name as profile_name, c.name as commune_name
             FROM data_groups dg
@@ -704,9 +684,7 @@ class TheWordDatabase {
     }
 
     close() {
-        if (!this.db) {
-            return { success: true, message: 'Database already closed' };
-        }
+        if (!this.db) { return { success: true, message: 'Database already closed' };}
 
         try {
             try {
@@ -714,10 +692,8 @@ class TheWordDatabase {
             } catch (checkpointError) {
                 console.warn('⚠️ WAL checkpoint warning:', checkpointError.message);
             }
-            
             this.db.close();
             this.db = null;
-        
             return { success: true, message: 'Database closed successfully' };
         } catch (error) {
             console.error('❌ Error closing database:', error);
@@ -783,8 +759,7 @@ class TheWordDatabase {
         } catch (error) {
             try {
                 exportDb.close();
-            } catch (e) {
-            }
+            } catch (e) {}
             if (fs.existsSync(tempDbPath)) { fs.unlinkSync(tempDbPath);}
             throw error;
         }
@@ -807,11 +782,9 @@ class TheWordDatabase {
         if (!groupType || groupType === 'MEN') { groupTypeList.push('MEN1'); }
         if (groupType === 'HOME') { groupTypeList.push('HOME'); }
         if (!groupType || groupType === 'INFO') { groupTypeList.push('INFO'); }
-
         const groupPlaceholders = groupTypeList.map(() => '?').join(',');
         let sqlConditions = `dg.group_type IN (${groupPlaceholders})`;
         let sqlParams = [...groupTypeList];
-
         const fuzzyName = field === 'Name' && matchType === 'fuzzy';
 
         if (fuzzyName) {
