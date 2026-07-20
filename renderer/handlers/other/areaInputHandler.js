@@ -305,12 +305,12 @@
               if (node.getAttribute && node.getAttribute('data-type') === 'area-input') {hasNewAreaInputs = true;}
               if (node.querySelectorAll) {
                 const areaInputs = node.querySelectorAll('[data-type="area-input"]');
-                if (areaInputs.length > 0) {hasNewAreaInputs = true;}
+                if (areaInputs.length > 0) { hasNewAreaInputs = true;}
               }
             }
           });
         });
-        if (hasNewAreaInputs) {registerTimeout(initAreaInputs, 100, bag);}
+        if (hasNewAreaInputs) { registerTimeout(initAreaInputs, 100, bag);}
       });
       registerObserver(observer, bag).observe(document.body, { childList: true, subtree: true });
     }
@@ -339,7 +339,7 @@
       const suffix = window.OtherHelpers.SuffixHelpers.extractNumericSuffix(ph);
       const suggestions = getAreaSuggestions(suffix);
       renderSuggestions(dropdown, suggestions, input);
-      if (dropdown.style.display === 'block') {dropdown.style.display = 'block';}
+      if (dropdown.style.display === 'block') { dropdown.style.display = 'block';}
     });
   }
   

@@ -204,9 +204,7 @@
       const dataType = target.getAttribute('data-type');
       if (dataType !== 'land_type_size' && dataType !== 'land_type_detail') return;
       clearTimeout(target._areaUpdateTimeout);
-      target._areaUpdateTimeout = registerTimeout(() => {
-        updateAreaFromLandType(target, ph, dataType);
-      }, 500, bag);
+      target._areaUpdateTimeout = registerTimeout(() => { updateAreaFromLandType(target, ph, dataType);}, 500, bag);
     };
 
     const onChange = (e) => {
@@ -298,9 +296,7 @@
           }
         });
       });
-      if (shouldRebind) {
-        registerTimeout(() => setupAreaSuggestions(bag), 0, bag);
-      }
+      if (shouldRebind) { registerTimeout(() => setupAreaSuggestions(bag), 0, bag);}
     });
     registerObserver(observer, bag).observe(document.body, { childList: true, subtree: true });
     state.cleanup = () => {

@@ -16,9 +16,7 @@ function checkFileHasHistory() {
   }
 }
 
-function isFullWidthFieldType(type) {
-  return type === 'textarea' || type === 'ht_field';
-}
+function isFullWidthFieldType(type) { return type === 'textarea' || type === 'ht_field';}
 
 function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, groupLabels, subgroupLabels) {
   const subgroupDiv = document.createElement("div");
@@ -96,7 +94,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     ? availableSubgroups.sort((a, b) => {
         const aId = typeof a === 'string' ? a : a.id;
         const bId = typeof b === 'string' ? b : b.id;
-
         const aMen = /^MEN(\d+)$/.test(aId);
         const bMen = /^MEN(\d+)$/.test(bId);
         const aInfo = /^INFO\d*$/.test(aId);
@@ -105,7 +102,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
         const bHome = /^HOME\d*$/.test(bId);
         const aAsset = /^ASSET\d*$/.test(aId);
         const bAsset = /^ASSET\d*$/.test(bId);
-
         const orderOf = (id) => {
           if (/^MEN\d+$/.test(id)) return 1;
           if (/^INFO\d*$/.test(id)) return 2;
@@ -145,7 +141,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     ? [...currentVisibleSubgroups].sort((a, b) => {
         const aId = typeof a === 'string' ? a : a.id;
         const bId = typeof b === 'string' ? b : b.id;
-
         const aMen = /^MEN(\d+)$/.test(aId);
         const bMen = /^MEN(\d+)$/.test(bId);
         const aInfo = /^INFO\d*$/.test(aId);
@@ -154,7 +149,6 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
         const bHome = /^HOME\d*$/.test(bId);
         const aAsset = /^ASSET\d*$/.test(aId);
         const bAsset = /^ASSET\d*$/.test(bId);
-
         const orderOf = (id) => {
           if (/^MEN\d+$/.test(id)) return 1;
           if (/^INFO\d*$/.test(id)) return 2;
@@ -269,11 +263,9 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       for (let j = 0; j < 3 && i < filteredItems.length; j++) {
         const { ph: currentPh, def: currentDef } = filteredItems[i];
         if (isFullWidthFieldType(currentDef.type)) {break;}
-        
         const currentIsHidden = currentDef && (currentDef.hidden === true || currentDef.hidden === "true");
         const currentIsOldField = currentPh && currentPh.match(/^(Noi_tt_c|Dchi_dat_c)(\d*)$/);
         const currentShouldHide = currentIsHidden || currentIsOldField;
-        
         const { inputHtml } = renderGenericInputField(currentPh, currentDef, groupKey, subKey);
         const cellDiv = document.createElement("div");
         cellDiv.className = "form-cell form-field";
@@ -293,8 +285,7 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
   if (config.fieldMappings) {
     const mapping = config.fieldMappings.find(m => m.group === groupKey);
     if (mapping && mapping.suffixes && mapping.suffixes.length > 0) {
-      const subgroupIndex = mapping.subgroups ? 
-        mapping.subgroups.findIndex(sg => (typeof sg === 'string' ? sg : sg.id) === subKey) : -1;
+      const subgroupIndex = mapping.subgroups ? mapping.subgroups.findIndex(sg => (typeof sg === 'string' ? sg : sg.id) === subKey) : -1;
       if (subgroupIndex >= 0 && subgroupIndex < mapping.suffixes.length) {targetSuffix = mapping.suffixes[subgroupIndex];}
     }
   }

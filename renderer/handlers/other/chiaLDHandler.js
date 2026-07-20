@@ -86,10 +86,8 @@ function setupChiaLDFieldInput(container, inputId, suffix) {
 
   const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
   const thsdKey = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
-
   const getMdsdSValue = () => document.querySelector(`[data-ph="${mdsdSKey}"]`)?.value || '';
   const getThsdValue = () => document.querySelector(`[data-ph="${thsdKey}"]`)?.value || '';
-
   const toggleWrapper = (wrapperId, show) => {
     const wrapper = document.getElementById(wrapperId);
     if (wrapper) wrapper.style.display = show ? 'block' : 'none';
@@ -167,7 +165,6 @@ function setupChiaLDFieldInput(container, inputId, suffix) {
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
       tagEl.innerHTML = `${formatChiaLDDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
-
       tagEl.querySelector('.tag-delete').addEventListener('click', (e) => {
         e.stopPropagation();
         tags.splice(idx, 1);
@@ -386,17 +383,13 @@ const observer = new MutationObserver((mutations) => {
   mutations.forEach((mutation) => {
     mutation.addedNodes.forEach((node) => {
       if (node.nodeType !== 1) return;
-      if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'ht_field') {
-        setupChiaLDField();
-      }
+      if (node.classList?.contains('land-type-size-container') && node.dataset?.type === 'ht_field') { setupChiaLDField();}
       node.querySelectorAll?.('.land-type-size-container[data-type="ht_field"]').forEach(() => setupChiaLDField());
     });
   });
 });
 
-if (document.body) {
-  observer.observe(document.body, { childList: true, subtree: true });
-}
+if (document.body) { observer.observe(document.body, { childList: true, subtree: true });}
 
 if (typeof window !== 'undefined') {
   window.setupChiaLDField = setupChiaLDField;
