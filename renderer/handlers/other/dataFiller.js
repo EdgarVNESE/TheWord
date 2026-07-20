@@ -100,9 +100,7 @@ function clearFormFieldsSilently(targetSuffix, groupData) {
 
 function fillFormWithMenData(groupData, targetSuffix) {
   clearFormFieldsSilently(targetSuffix, groupData);
-  const fillEvent = new CustomEvent('ht-data-filled', { 
-    detail: { groupData, targetSuffix } 
-  });
+  const fillEvent = new CustomEvent('ht-data-filled', { detail: { groupData, targetSuffix } });
   window.dispatchEvent(fillEvent);
   
   Object.keys(groupData).forEach(fieldName => {
