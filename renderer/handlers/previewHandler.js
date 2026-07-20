@@ -75,7 +75,7 @@ class PreviewHandler {
 
   async confirmExport() {
     if (!this.currentData) {
-      if (window.showError) {window.showError('Không có dữ liệu để xuất');}
+      if (window.showError) { window.showError('Không có dữ liệu để xuất');}
       return;
     }
 

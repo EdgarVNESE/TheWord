@@ -12,18 +12,10 @@ class UpdateNotificationUI {
     const style = document.createElement('style');
     style.id = styleId;
     style.textContent = `
-      .update-notification {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        width: 400px;
+      .update-notification { position: fixed; top: 20px; right: 20px; width: 400px;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 12px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-        padding: 20px;
-        z-index: 10000;
-        animation: slideIn 0.4s ease-out;
+        color: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        padding: 20px; z-index: 10000; animation: slideIn 0.4s ease-out;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
 
@@ -45,7 +37,7 @@ class UpdateNotificationUI {
         margin-bottom: 12px;
       }
 
-      .update-notification-icon {font-size: 32px; animation: bounce 1s infinite;}
+      .update-notification-icon { font-size: 32px; animation: bounce 1s infinite;}
 
       @keyframes bounce {
         0%, 100% { transform: translateY(0); }
@@ -73,7 +65,6 @@ class UpdateNotificationUI {
       .update-notification-body::-webkit-scrollbar-thumb {background: rgba(255, 255, 255, 0.3); border-radius: 3px;}
       .update-notification-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.5);}
       .update-notification-actions { display: flex; gap: 10px; margin-top: 16px;}
-
       .update-notification-btn {flex: 1; padding: 10px 16px; border: none; border-radius: 6px;
         font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
       }
@@ -86,9 +77,7 @@ class UpdateNotificationUI {
       }
 
       .update-notification-btn-secondary {background: rgba(255, 255, 255, 0.2); color: white;}
-
       .update-notification-btn-secondary:hover {background: rgba(255, 255, 255, 0.3);}
-
       .update-notification-close {position: absolute;top: 12px;right: 12px;background: rgba(255, 255, 255, 0.2);border: none;
         color: white;width: 24px;height: 24px;border-radius: 50%;cursor: pointer;font-size: 16px;line-height: 1;transition: all 0.2s;
       }
@@ -114,9 +103,7 @@ class UpdateNotificationUI {
   }
 
   show(updateInfo) {
-    if (this.currentNotification) {
-      this.currentNotification.remove();
-    }
+    if (this.currentNotification) { this.currentNotification.remove();}
 
     const notification = document.createElement('div');
     notification.className = 'update-notification';
@@ -124,9 +111,7 @@ class UpdateNotificationUI {
     if (updateInfo.body) {
       const lines = updateInfo.body.split('\n').slice(0, 5);
       changelog = lines.map(line => line.trim()).filter(line => line).join('<br>');
-      if (updateInfo.body.split('\n').length > 5) {
-        changelog += '<br>...';
-      }
+      if (updateInfo.body.split('\n').length > 5) { changelog += '<br>...';}
     }
 
     notification.innerHTML = `
@@ -156,9 +141,7 @@ class UpdateNotificationUI {
     document.body.appendChild(notification);
     this.currentNotification = notification;
     setTimeout(() => {
-      if (this.currentNotification === notification) {
-        this.close();
-      }
+      if (this.currentNotification === notification) { this.close();}
     }, 30000);
   }
 
@@ -186,9 +169,7 @@ class UpdateNotificationUI {
   }
 
   async skipVersion(version) {
-    if (window.ipcRenderer) {
-      await window.ipcRenderer.invoke('skip-update-version', version);
-    }
+    if (window.ipcRenderer) { await window.ipcRenderer.invoke('skip-update-version', version);}
     this.close();
   }
 
@@ -219,5 +200,4 @@ class UpdateNotificationUI {
 }
 
 if (typeof window !== 'undefined') { window.updateNotificationUI = new UpdateNotificationUI();}
-
 if (typeof module !== 'undefined' && module.exports) { module.exports = UpdateNotificationUI;}

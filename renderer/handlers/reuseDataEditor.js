@@ -432,7 +432,6 @@
     collectFormData() {
       const formData = {};
       const inputs = this.querySelectorAll('[data-ph]');
-      
       inputs.forEach(input => {
         const fieldName = input.getAttribute('data-ph');
         if (input.closest('.address-group') && input.hasAttribute('data-level')) { return;}
@@ -449,10 +448,8 @@
         const provinceInput = document.getElementById(`${groupId}_province`);
         const wardInput = document.getElementById(`${groupId}_ward`);
         const villageInput = document.getElementById(`${groupId}_village`);
-        
         if (!provinceInput) return;
         const parts = [];
-
         if (villageInput && villageInput.value.trim()) { parts.push(villageInput.value.trim());}
         if (wardInput && wardInput.value.trim()) { parts.push(wardInput.value.trim());}
         if (provinceInput.value.trim()) { parts.push(provinceInput.value.trim());}

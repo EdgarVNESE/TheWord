@@ -161,9 +161,7 @@
         this.addEventListener(searchTypeSelect, "change", (e) => {
           this.searchType = e.target.value;
           const searchInput = this.querySelector("#profileSearchInput");
-          if (searchInput && searchInput.value) {
-            this.handleSearch(searchInput.value);
-          }
+          if (searchInput && searchInput.value) { this.handleSearch(searchInput.value);}
         });
       }
 
@@ -911,7 +909,6 @@
 
       const createProfile = async () => {
         if (isCreating) return;
-        
         let selectedCommune = communeSelect.value;
         if (selectedCommune === '__NEW__') {
           selectedCommune = newCommuneInput.value.trim();
@@ -920,7 +917,6 @@
             newCommuneInput.focus();
             return;
           }
-          
           const existingCommunes = window.profileManager?.getAllCommunes?.() || [];
           if (existingCommunes.includes(selectedCommune)) {
             if (window.notificationManager) { window.notificationManager.show('Xã này đã tồn tại', 'error');}
@@ -1292,7 +1288,6 @@
       if (window.transferDataToProfile) {
         await window.transferDataToProfile(groupKey, fileName, commune, profileName);
         window._transferDataContext = null;
-
         window.profileManager.selectProfile(commune, profileName);
         await window.profileManager.ensureProfileDataLoaded(commune, profileName);
         this.syncUiAfterProfileSelected();

@@ -339,9 +339,7 @@ class MainApp {
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
     this.pendingFileName = fileName;
-    const applySkipPreference = () => {
-      if (skipCheckbox.checked) { this.suppressCreateProfileDialog = true;}
-    };
+    const applySkipPreference = () => { if (skipCheckbox.checked) { this.suppressCreateProfileDialog = true;}};
 
     const closeModal = () => {
       overlay.remove();
@@ -390,7 +388,7 @@ class MainApp {
           let displayName = fileName.replace('.docx', '');
           if (config && config.templates) {
             const templateConfig = config.templates.find(t => t.filename === fileName);
-            if (templateConfig && templateConfig.name) {displayName = templateConfig.name;}
+            if (templateConfig && templateConfig.name) { displayName = templateConfig.name;}
           }
           return {name: fileName, displayName: displayName, icon: '📄'};
         });
