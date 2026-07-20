@@ -10,7 +10,7 @@
         "LAND": ["INFO","INFO2","INFO3"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"],
+        "TTCSD": ["MEN1","MEN2","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN3","MEN4","MEN13","MEN14","MEN15","MEN16"],
         "BNUQ": ["MEN20"]
       }
     },
@@ -54,6 +54,118 @@
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16","MEN17"],
         "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-chuyen-nhuong-1-nban-1-nmua",
+      "filename": "HD chuyen nhuong-1 Nban- 1 Nmua.docx",
+      "name": "HD chuyen nhuong-1 Nban- 1 Nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-chuyen-nhuong-1-nban-2-nmua",
+      "filename": "HD chuyen nhuong-1 Nban- 2 Nmua.docx",
+      "name": "HD chuyen nhuong-1 Nban- 2 Nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN3","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-chuyen-nhuong-2-nban-1-nmua",
+      "filename": "HD chuyen nhuong-2 Nban- 1 Nmua.docx",
+      "name": "HD chuyen nhuong-2 Nban- 1 Nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-chuyen-nhuong-2-nban-2-nmua",
+      "filename": "HD chuyen nhuong-2 Nban- 2 Nmua.docx",
+      "name": "HD chuyen nhuong-2 Nban- 2 Nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "hd-dat-coc-1-nban-1-nmua",
+      "filename": "HD Dat coc- 1 Nban- 1 Nmua.docx",
+      "name": "HD Dat coc- 1 Nban- 1 Nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3"]
+      }
+    },
+    {
+      "id": "hd-dat-coc-1-nban-2-nmua",
+      "filename": "HD Dat coc- 1 Nban- 2 nmua.docx",
+      "name": "HD Dat coc- 1 Nban- 2 nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5"]
+      }
+    },
+    {
+      "id": "hd-dat-coc-2-nban-1-nmua",
+      "filename": "HD Dat coc- 2 Nban- 1 nmua.docx",
+      "name": "HD Dat coc- 2 Nban- 1 nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN5"]
+      }
+    },
+    {
+      "id": "hd-dat-coc-2-nban-2-nmua",
+      "filename": "HD Dat coc- 2 Nban- 2 nmua.docx",
+      "name": "HD Dat coc- 2 Nban- 2 nmua",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5"]
       }
     }
   ]

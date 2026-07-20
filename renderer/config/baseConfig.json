@@ -219,8 +219,8 @@
         {"name":"Stien_Dcoc","label":"Số tiền đặt cọc","type":"currency","order":13,"required":false},
         {"name":"Slan_Bthuong","label":"Số lần bồi thường","type":"number","order":14,"required":false},
         {"name":"Stien_Bthuong","label":"Số tiền bồi thường","type":"currency","order":15,"required":false},
-        {"name":"TGia_ont_odt","label":"Tổng giá đất","type":"currency","order":15,"required":false},
-        {"name":"Tgia_trungDG","label":"Tổng giá trúng đấu giá","type":"currency","order":15,"required":false},
+        {"name":"TGia_ont_odt","label":"Tổng giá trị đất","type":"currency","order":15,"required":false},
+        {"name":"Tgia_trungDG","label":"Tổng giá trị trúng đấu giá","type":"currency","order":15,"required":false},
         {"name":"AddressTBT","order":16,"label":"Địa chỉ thông báo thuế","type":"address-select","aliases":"Dchi_TBT"},
         {"name":"Tthuan_khac","label":"Thỏa thuận khác","type":"textarea","order":20,"required":false}
       ]

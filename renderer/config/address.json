@@ -655,7 +655,8 @@
       {"name": "xã Yang Mao", "villages": []},
       {"name": "huyện Ea Kar", "villages": ["thôn 9, xã Ea Đar","thôn 10, xã Ea Đar","thôn 14 xã Ea Đar","thôn Quyết Thắng 2 xã Ea Týhh"]},
       {"name": "TP Buôn Ma Thuột", "villages": ["phường Thành Nhất"]},
-      {"name": "xã Ea Knốp (Ea Sar)", "villages": []}
+      {"name": "xã Ea Knốp (Ea Sar)", "villages": []},
+      {"name": "EA", "villages": []}
     ]
   },
   {
