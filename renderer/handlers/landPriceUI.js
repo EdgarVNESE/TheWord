@@ -1160,10 +1160,11 @@ class LandPriceUI {
       { width: 12 },
       { width: 12 },
       { width: 12 },  
-      { width: 12 }   
+      { width: 12 },
+      { width: 0, hidden: true }
     ];
 
-    const headerRow = worksheet.addRow(['STT', 'ĐƠN VỊ HÀNH CHÍNH', 'ĐOẠN ĐƯỜNG TỪ', 'ĐOẠN ĐƯỜNG ĐẾN', 'VT1', 'VT2', 'VT3', 'VT4']);
+    const headerRow = worksheet.addRow(['STT', 'ĐƠN VỊ HÀNH CHÍNH', 'ĐOẠN ĐƯỜNG TỪ', 'ĐOẠN ĐƯỜNG ĐẾN', 'VT1', 'VT2', 'VT3', 'VT4', 'ID']);
     headerRow.eachCell((cell) => {
       cell.font = { bold: true };
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
@@ -1223,7 +1224,8 @@ class LandPriceUI {
             vt1,
             vt2,
             vt3,
-            vt4
+            vt4,
+            item.id || ''
           ]);
           
           row.eachCell((cell, colNumber) => {
@@ -1414,6 +1416,7 @@ class LandPriceUI {
               const vt2 = parseVT(row[5]);
               const vt3 = parseVT(row[6]);
               const vt4 = parseVT(row[7]);
+              const importedId = row[8] ? String(row[8]).trim() : '';
               const hasAnyPrice = vt1 || vt2 || vt3 || vt4;
               const hasAnyInfo = unitName || roadFrom || roadTo;
               
@@ -1426,7 +1429,7 @@ class LandPriceUI {
               let subUnit = unitName || currentSubUnit;
               if (subUnit && subUnit.toUpperCase() === communeName.toUpperCase()) { subUnit = '';}
               const landPriceData = {
-                id: window.landPriceManager.generateId(),
+                id: importedId || window.landPriceManager.generateId(),
                 stt: currentStt,
                 landType: this.filterLandType || 'ONT',
                 commune: communeName,
@@ -1467,14 +1470,22 @@ class LandPriceUI {
           
           for (let idx = 0; idx < importedData.length; idx++) {
             const item = importedData[idx];
-            const existingItem = window.landPriceManager.findByAttributes(
-              item.landType,
-              item.commune,
-              item.stt,
-              item.subUnit,
-              item.roadFrom,
-              item.roadTo
-            );
+            let existingItem = null;
+            
+            if (item.id && item.id.startsWith('lp_')) {
+              existingItem = window.landPriceManager.getLandPriceById(item.id);
+            }
+            
+            if (!existingItem) {
+              existingItem = window.landPriceManager.findByAttributes(
+                item.landType,
+                item.commune,
+                item.stt,
+                item.subUnit,
+                item.roadFrom,
+                item.roadTo
+              );
+            }
             
             if (existingItem) {
               await window.landPriceManager.updateLandPrice(existingItem.id, item);
