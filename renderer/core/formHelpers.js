@@ -317,22 +317,15 @@ function setupEditableSelectInput(textarea) {
     dropdown.addEventListener('click', onDropdownClick);
   };
 
-  // Context menu để chọn thêm giá trị (chuột phải)
   const showContextMenuDropdown = (e) => {
     e.preventDefault();
-    
-    // Kiểm tra nếu textarea đang có giá trị
     const currentValue = textarea.value.trim();
     if (!currentValue) {
-      // Nếu chưa có giá trị, hiển thị dropdown bình thường
       showDropdown();
       return;
     }
     
-    // Lấy tất cả options (không filter theo searchText)
     const allOptions = [...options];
-    
-    // Tạo dropdown với tất cả options
     dropdown.innerHTML = allOptions.map((opt, index) => `
       <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
         <div class="dropdown-item append-mode" data-value="${opt}" data-index="${index}" style="flex: 1;">${opt}</div>
@@ -341,15 +334,11 @@ function setupEditableSelectInput(textarea) {
     
     dropdown.style.display = 'block';
     selectedIndex = -1;
-    
-    // Xử lý click để append giá trị
     const onAppendClick = (e) => {
       const item = e.target.closest('.dropdown-item.append-mode');
       if (item) {
         const newValue = item.getAttribute('data-value');
         const currentValues = textarea.value.split(',').map(v => v.trim()).filter(Boolean);
-        
-        // Kiểm tra nếu giá trị chưa tồn tại thì mới thêm
         if (!currentValues.includes(newValue)) {
           textarea.value = [...currentValues, newValue].join(', ');
           textarea.dispatchEvent(new Event('input', { bubbles: true }));
@@ -361,16 +350,13 @@ function setupEditableSelectInput(textarea) {
       }
     };
     
-    // Xóa event cũ và thêm event mới
     dropdown.removeEventListener('click', onDropdownClick);
     dropdown.addEventListener('click', onAppendClick);
-    
-    // Khi dropdown đóng, phải đăng ký lại onDropdownClick
     const originalHideDropdown = hideDropdown;
     hideDropdown = (suppressReopen = false) => {
       dropdown.removeEventListener('click', onAppendClick);
       originalHideDropdown(suppressReopen);
-      hideDropdown = originalHideDropdown; // Restore lại hàm gốc
+      hideDropdown = originalHideDropdown;
     };
   };
 

@@ -1009,7 +1009,7 @@
             const selectedFile = window.mainAppInstance.selectedFile;
             const selectedFolder = window.mainAppInstance.selectedFolder;
             if (selectedFile && selectedFolder) {
-              window.mainAppInstance.loadFormForFile(selectedFile).catch(() => {showError('Lỗi khi reload form');});
+              window.mainAppInstance.loadFormForFile(selectedFile).catch(() => { showError('Lỗi khi reload form');});
             }
           }
         }
