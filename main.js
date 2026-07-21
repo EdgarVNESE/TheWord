@@ -2016,7 +2016,7 @@ ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
   }
 });
 
-ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false, exportYear }) => {
+ipcMain.handle("profile-export", async (event, { commune, profileName, selectedFile = null, autoSave = false, exportYear, exportVillage }) => {
   try {
     if (!storageAdapter) {initializeStorage();}
     const tempDbPath = storageAdapter.db.exportProfileToDatabase(commune, profileName);
@@ -2051,8 +2051,15 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         const year = exportYear || new Date().getFullYear();
         const yearFolder = path.join(baseFolder, String(year));
         const communeFolder = path.join(yearFolder, commune);
+        
+        let targetFolder = communeFolder;
+        if (exportVillage && exportVillage.trim()) {
+          const sanitizedVillage = exportVillage.trim().replace(/[<>:"/\\|?*]/g, '_');
+          targetFolder = path.join(communeFolder, sanitizedVillage);
+        }
+        
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
-        const profileSubFolder = path.join(communeFolder, sanitizedProfileName);
+        const profileSubFolder = path.join(targetFolder, sanitizedProfileName);
         
         if (!fs.existsSync(yearFolder)) {
           fs.mkdirSync(yearFolder, { recursive: true });
@@ -2060,17 +2067,17 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
         if (!fs.existsSync(communeFolder)) {
           fs.mkdirSync(communeFolder, { recursive: true });
         }
+        if (targetFolder !== communeFolder && !fs.existsSync(targetFolder)) {
+          fs.mkdirSync(targetFolder, { recursive: true });
+        }
         if (!fs.existsSync(profileSubFolder)) {
           fs.mkdirSync(profileSubFolder, { recursive: true });
         }
         
-        // Tên file: {tên_hồ_sơ}.twdata
         const fileName = `${sanitizedProfileName}.twdata`;
-        
         defaultDir = profileSubFolder;
         defaultPath = path.join(profileSubFolder, fileName);
       } else {
-        // Nút "Xuất hồ sơ": Tên file chỉ có tên hồ sơ
         const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
         defaultPath = `${sanitizedProfileName}.twdata`;
       }
