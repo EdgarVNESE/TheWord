@@ -255,13 +255,13 @@ class MainApp {
       } else {
         this.expandedFolder = folderName;
         this.selectedFolder = folderName;
-        if (this.selectedFolder !== folderName) {this.selectedFile = null;}
+        if (this.selectedFolder !== folderName) { this.selectedFile = null;}
         await this.loadFilesInFolder(folderName);
       }
       this.updateFolderSelection();
       this.updateFormStatus();
       this.renderTemplates(); 
-      if (!this.expandedFolder && !this.selectedFile) {this.clearFormArea();}
+      if (!this.expandedFolder && !this.selectedFile) { this.clearFormArea();}
       this.updateExportButton();
     } catch (error) {
       this.showError('Không thể tải files trong folder này');
@@ -378,7 +378,7 @@ class MainApp {
         const folderPath = template.path;
         let config = null;
         try {
-          if (window.loadFolderConfig) {config = await window.loadFolderConfig(folderPath, true);}
+          if (window.loadFolderConfig) { config = await window.loadFolderConfig(folderPath, true);}
         } catch (error) {}
         this.files = template.files.map(fileName => {
           let displayName = fileName.replace('.docx', '');
@@ -593,7 +593,7 @@ class MainApp {
 
   async loadConfig(folderPath) {
     try {
-      if (window.loadFolderConfig) {return await window.loadFolderConfig(folderPath);}
+      if (window.loadFolderConfig) { return await window.loadFolderConfig(folderPath);}
       return null;
     } catch (error) {
       return null;
@@ -749,7 +749,7 @@ class MainApp {
       }
 
       const exportYearData = await window.previewHandler?._askExportYear?.();
-      if (!exportYearData) { return; }
+      if (!exportYearData) { return;}
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
@@ -845,7 +845,7 @@ class MainApp {
   async autoSavePersonData(formData) {
     try {
       if (!window.personDataService) return;
-      if (!window.personDataService.isLoaded) {await window.personDataService.loadPeople();}
+      if (!window.personDataService.isLoaded) { await window.personDataService.loadPeople();}
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);

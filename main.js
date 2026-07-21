@@ -17,7 +17,6 @@ const ENCRYPTION_IV_LENGTH = 16;
 const TWDATA_MAGIC = 'TWD1';
 const TWDATA_VERSION = 1;
 const TWDATA_FLAG_GZIP = 1 << 0;
-const TWDATA_FILE_VERSION = 3.2;
 
 let storageAdapter = null;
 let searchAPI = null;
