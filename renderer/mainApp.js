@@ -197,9 +197,7 @@ class MainApp {
       }
       
       if (e.target.closest('.load-history-subgroup-btn')) {
-        if (window.historyLoader) {
-          window.historyLoader.loadHistoryForCurrentFile();
-        }
+        if (window.historyLoader) { window.historyLoader.loadHistoryForCurrentFile();}
       }
     });
 
@@ -275,9 +273,7 @@ class MainApp {
       const profileId = window.profileManager?.getSelectedProfileId();
       if (!profileId || !profileId.commune || !profileId.profile) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
-        if (window.managementPage) {
-          setTimeout(() => { window.managementPage.openProfileManagement();}, 500);
-        }
+        if (window.managementPage) { setTimeout(() => { window.managementPage.openProfileManagement();}, 500);}
         return;
       }
       this.selectedFile = fileName;
@@ -585,8 +581,8 @@ class MainApp {
       if (window.ipcRenderer) {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
-          if (!placeholders.includes('Ten_xa')) {placeholders.push('Ten_xa');}
-          if (!placeholders.includes('Ngay_Xnhan')) {placeholders.push('Ngay_Xnhan');}
+          if (!placeholders.includes('Ten_xa')) { placeholders.push('Ten_xa');}
+          if (!placeholders.includes('Ngay_Xnhan')) { placeholders.push('Ngay_Xnhan');}
         }
         return placeholders;
       } else {
@@ -723,7 +719,7 @@ class MainApp {
             if (fieldName === 'Ngay_Full') {
               const diaChi = formData.Ten_xa ? formData.Ten_xa.trim() : '';
               const ngay = formData.Ngay ? formData.Ngay.trim() : '';
-              if (!diaChi && !ngay) {return;}
+              if (!diaChi && !ngay) { return;}
             }
             filteredData[key] = value;
           });
@@ -982,7 +978,6 @@ class MainApp {
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
     const fragment = document.createDocumentFragment();
-
     this.templates.forEach(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
@@ -1108,9 +1103,9 @@ class MainApp {
     const exportBtn = window.stateManager.getElement('exportBtn');
     const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
     const loadHistoryBtn = window.stateManager.getElement('loadHistoryBtn');
-    if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
-    if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
-    if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (checkBtn) { checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (exportBtn) { exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (loadHistoryBtn) { loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (saveProfileBtn) {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       saveProfileBtn.disabled = !currentProfile || !currentProfile.commune || !currentProfile.profile;
