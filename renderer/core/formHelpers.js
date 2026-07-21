@@ -365,10 +365,16 @@ function setupEditableSelectInput(textarea) {
       textarea._suppressNextDropdownOpen = false;
       return;
     }
+    if (textarea.dataset.fillingData === 'true') {
+      return;
+    }
     showDropdown();
   };
   const onInput = () => {
     if (textarea._suppressNextDropdownOpen) return;
+    if (textarea.dataset.fillingData === 'true') {
+      return;
+    }
     showDropdown();
   };
   const onBlur = () => { textarea._suppressNextDropdownOpen = true;};

@@ -1862,6 +1862,15 @@ function collectGenericFormData() {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
     const fieldType = el.getAttribute('data-type');
+    
+    if (fieldType === 'select-or-textarea') {
+      const value = (el.value || '').trim();
+      if (value !== '') {
+        data[ph] = value;
+      }
+      return;
+    }
+    
     if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) { return;}
     if (fieldType === 'land_type_size' || fieldType === 'land_type_detail' || fieldType === 'land_type') {
       const value = (el.value || '').trim();
