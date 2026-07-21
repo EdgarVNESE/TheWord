@@ -22,7 +22,33 @@ class SearchAPI {
 
         const safeSortBy = this.normalizeIdentifier(sortBy, this.allowedProfileSortColumns, 'last_used');
         const safeSortOrder = this.normalizeIdentifier(String(sortOrder).toUpperCase(), this.allowedSortOrders, 'DESC');
+        const searchTerms = query.trim().split(/\s+/).filter(term => term.length > 0);
+        
+        if (searchTerms.length === 0) {
+            let sql = `
+                SELECT
+                    p.id,
+                    p.name as profile_name,
+                    c.name as commune_name,
+                    p.created_at,
+                    p.last_used,
+                    COUNT(dg.id) as data_count
+                FROM profiles p
+                JOIN communes c ON p.commune_id = c.id
+                LEFT JOIN data_groups dg ON dg.profile_id = p.id
+            `;
+            const params = [];
+            if (commune) {
+                sql += ` WHERE c.name = ?`;
+                params.push(commune);
+            }
+            sql += ` GROUP BY p.id ORDER BY p.${safeSortBy} ${safeSortOrder} LIMIT ? OFFSET ?`;
+            params.push(limit, offset);
+            return this.db.db.prepare(sql).all(...params);
+        }
 
+        const whereConditions = searchTerms.map(() => `p.name LIKE ?`).join(' AND ');
+        
         let sql = `
             SELECT
                 p.id,
@@ -34,9 +60,11 @@ class SearchAPI {
             FROM profiles p
             JOIN communes c ON p.commune_id = c.id
             LEFT JOIN data_groups dg ON dg.profile_id = p.id
-            WHERE p.name LIKE ?
+            WHERE ${whereConditions}
         `;
-        const params = [`%${query}%`];
+        
+        const params = searchTerms.map(term => `%${term}%`);
+        
         if (commune) {
             sql += ` AND c.name = ?`;
             params.push(commune);

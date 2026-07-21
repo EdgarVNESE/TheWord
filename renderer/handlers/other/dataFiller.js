@@ -192,11 +192,17 @@ function fillFormWithMenData(groupData, targetSuffix) {
       }
       
       if (fieldType === 'select-or-textarea') {
+        // Đánh dấu là đang fill data để tránh dropdown hiện ra
+        element.dataset.fillingData = 'true';
         const wrapper = element.closest('.editable-select-wrapper');
         if (wrapper) {
           const dropdown = wrapper.querySelector('.editable-select-dropdown');
           if (dropdown) {dropdown.style.display = 'none';}
         }
+        // Xóa flag sau khi fill xong
+        setTimeout(() => {
+          delete element.dataset.fillingData;
+        }, 100);
         element.dispatchEvent(new Event('change', { bubbles: true }));
         element.dispatchEvent(new Event('blur', { bubbles: true }));
       } else {
