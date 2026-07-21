@@ -22,12 +22,9 @@ class SearchAPI {
 
         const safeSortBy = this.normalizeIdentifier(sortBy, this.allowedProfileSortColumns, 'last_used');
         const safeSortOrder = this.normalizeIdentifier(String(sortOrder).toUpperCase(), this.allowedSortOrders, 'DESC');
-
-        // Tách query thành các từ riêng biệt
         const searchTerms = query.trim().split(/\s+/).filter(term => term.length > 0);
         
         if (searchTerms.length === 0) {
-            // Nếu không có từ khóa, trả về tất cả
             let sql = `
                 SELECT
                     p.id,
@@ -50,7 +47,6 @@ class SearchAPI {
             return this.db.db.prepare(sql).all(...params);
         }
 
-        // Tạo điều kiện WHERE cho mỗi từ
         const whereConditions = searchTerms.map(() => `p.name LIKE ?`).join(' AND ');
         
         let sql = `
