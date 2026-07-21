@@ -2064,13 +2064,15 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
           fs.mkdirSync(profileSubFolder, { recursive: true });
         }
         
-        const dateStr = new Date().toISOString().split('T')[0];
-        const fileName = `${sanitizedProfileName}_${dateStr}.twdata`;
+        // Tên file: {tên_hồ_sơ}.twdata
+        const fileName = `${sanitizedProfileName}.twdata`;
         
         defaultDir = profileSubFolder;
         defaultPath = path.join(profileSubFolder, fileName);
       } else {
-        defaultPath = `ho_so_${profileName}_${new Date().toISOString().split('T')[0]}.twdata`;
+        // Nút "Xuất hồ sơ": Tên file chỉ có tên hồ sơ
+        const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+        defaultPath = `${sanitizedProfileName}.twdata`;
       }
       
       const result = await dialog.showSaveDialog({
