@@ -1,3 +1,17 @@
 {
-  "templates": []
+  "templates": [
+    {
+      "id": "test3",
+      "filename": "Test3.docx",
+      "name": "Test3",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2"],
+        "CTI": ["CONTRACT","CONTRACT2"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    }
+  ]
 }

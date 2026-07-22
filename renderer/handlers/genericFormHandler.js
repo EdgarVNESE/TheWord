@@ -840,7 +840,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
 
     if (!window.enabledGroups || window.enabledGroups === null) { window.enabledGroups = new Set(Object.keys(availableGroupsWithSubgroups));}
     const workflowLayoutMode = isWorkflowLayoutMode();
-    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || (groupKey !== 'LAND' && groupKey !== 'ASSET' && groupKey !== 'PAGE' && groupKey !== 'CTI')));
+    const visibleGroups = Object.keys(availableGroupsWithSubgroups).filter(groupKey => window.enabledGroups.has(groupKey) && (!workflowLayoutMode || (groupKey !== 'LAND' && groupKey !== 'ASSET' && groupKey !== 'PAGE' && groupKey !== 'CTI' && groupKey !== 'BNUQ')));
     const getActiveTaskbarGroupKey = () => {
       const activeTaskbarBtn = formArea.querySelector('.taskbar-btn.active');
       return activeTaskbarBtn?.dataset?.section || visibleGroups[0] || null;
@@ -863,7 +863,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
       const groupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === groupKey) : null;
       const availableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(groupMapping, groupKey, phMapping);
       if (availableSubgroups.length === 0 || !window.enabledGroups.has(groupKey)) continue;
-      if (workflowLayoutMode && (groupKey === 'LAND' || groupKey === 'ASSET' || groupKey === 'PAGE' || groupKey === 'CTI')) continue;
+      if (workflowLayoutMode && (groupKey === 'LAND' || groupKey === 'ASSET' || groupKey === 'PAGE' || groupKey === 'CTI' || groupKey === 'BNUQ')) continue;
       const visibleGroupIndex = visibleGroups.indexOf(groupKey);
       const sectionDiv = document.createElement('div');
       sectionDiv.className = `form-section ${visibleGroupIndex === 0 ? 'active' : ''}`;
@@ -910,8 +910,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
         if (workflowLayoutMode) {
           const isOrder1Group = (config.groups.find(g => g.id === groupKey)?.order || 999) === 1;
           if (isOrder1Group) {
-            const workflowGroups = ['LAND', 'PAGE', 'ASSET', 'CTI'];
-            workflowGroups.forEach(wGroup => {
+            const workflowGroups = ['LAND', 'ASSET', 'CTI', 'PAGE'];
+            for (const wGroup of workflowGroups) {
               const wGroupMapping = config.fieldMappings ? config.fieldMappings.find(m => m.group === wGroup) : null;
               const wAvailableSubgroups = window.PlaceholderHelpers.getAvailableSubgroups(wGroupMapping, wGroup, phMapping);
               const wPlaceholders = templatePlaceholders[wGroup] || [];
@@ -923,8 +923,36 @@ async function renderGenericForm(placeholders, config, folderPath) {
                 wSubgroupDiv.classList.add(`workflow-${wGroup.toLowerCase()}-subgroup`);
                 groupDiv.appendChild(wSubgroupDiv);
               });
-            });
+            }
+            
             reorderWorkflowSubgroups(groupDiv);
+            if (groupSources['BNUQ'] === 'localStorage') {
+              let suffix = '';
+              if (config.fieldMappings) {
+                const mapping = config.fieldMappings.find(m => m.group === 'BNUQ' && m.source === 'localStorage');
+                if (mapping?.suffixes?.length > 0) suffix = mapping.suffixes[0];
+              }
+              const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
+              const bnuqDiv = document.createElement('div');
+              bnuqDiv.className = 'form-subgroup workflow-bnuq-subgroup';
+              bnuqDiv.innerHTML = `
+                <h4>${groupLabels['BNUQ'] || 'BNUQ'}</h4>
+                <div class="field-wrapper">
+                  <div class="person-buttons" id="person-buttons-BNUQ" data-group="BNUQ" data-suffix="${suffix}">
+                    ${savedPeople.map(person => `
+                      <button type="button" class="person-btn" data-person-id="${person.id}" data-group="BNUQ" onmouseover="this.style.borderColor='#4CAF50'" onmouseout="if(!this.classList.contains('active')) this.style.borderColor='#ddd'">
+                        ${person.data.Name}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div id="preview-BNUQ" class="person-preview-box" style="display: none;">
+                  <h5 class="person-preview-title">Thông tin đã chọn:</h5>
+                  <div id="preview-content-BNUQ" class="person-preview-content"></div>
+                </div>
+              `;
+              groupDiv.appendChild(bnuqDiv);
+            }
           }
         }
       }
