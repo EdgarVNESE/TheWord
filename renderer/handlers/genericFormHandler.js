@@ -488,7 +488,6 @@ function reorderWorkflowSubgroups(groupDiv) {
 function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
   if (!groupDiv || !isWorkflowLayoutMode()) return null;
   const nodes = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
-
   const normalizeNum = (id, prefix) => {
     const clean = id.replace(prefix, '');
     return clean === '' ? 1 : (parseInt(clean, 10) || 0);
@@ -1894,6 +1893,7 @@ function collectGenericFormData() {
       }
     }
   });
+  
   document.querySelectorAll('input[data-ph], select[data-ph], textarea[data-ph]').forEach(el => {
     const ph = el.getAttribute('data-ph');
     if (!ph) return;
