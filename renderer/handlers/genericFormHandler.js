@@ -55,7 +55,6 @@ function computeLandAggregateFields(data) {
     const mdsdSKey = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
     const mdsdDKey = suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
     const mdsdCKey = suffix ? `MDSD_dat_C_S${suffix}` : 'MDSD_dat_C_S';
-
     const hasMdsdS = data[mdsdSKey]?.trim();
     const curSource = hasMdsdS ? mdsdSKey : (data[mdsdDKey]?.trim() ? mdsdDKey : '');
     const curVal = curSource ? String(data[curSource]).trim() : '';
@@ -305,10 +304,13 @@ function getGenericFormUIMode() {
     return 'domain';
   }
 }
+
 function setGenericFormUIMode(mode) {
   try { window.localStorage?.setItem('genericFormLayoutMode', mode); } catch (error) {}
 }
+
 function isWorkflowLayoutMode() {return getGenericFormUIMode() === 'workflow';}
+
 function getLayoutLabel(mode) {
   return mode === 'workflow' ? 'WorkflowLayout' : 'DomainLayout';
 }
@@ -430,7 +432,6 @@ function reorderWorkflowSubgroups(groupDiv) {
   const sorted = subgroups.sort((a, b) => {
     const aId = a.getAttribute('data-subgroup-id') || '';
     const bId = b.getAttribute('data-subgroup-id') || '';
-
     const aMen = /^MEN(\d+)$/.test(aId);
     const bMen = /^MEN(\d+)$/.test(bId);
     const aInfo = /^INFO\d*$/.test(aId);
@@ -483,6 +484,7 @@ function reorderWorkflowSubgroups(groupDiv) {
   });
   sorted.forEach(node => groupDiv.appendChild(node));
 }
+
 function getWorkflowInsertBeforeNode(groupDiv, subgroupId, groupKey) {
   if (!groupDiv || !isWorkflowLayoutMode()) return null;
   const nodes = Array.from(groupDiv.querySelectorAll('.form-subgroup[data-subgroup-id]'));
@@ -1272,6 +1274,7 @@ function getLandFieldsToSkip(allPlaceholders) {
   });
   return skipFields;
 }
+
 function handlePersonButtonClick(clickedButton, allButtons, groupKey) {
   const personId = clickedButton.getAttribute('data-person-id');
   const previewDiv = document.getElementById(`preview-${groupKey}`);
@@ -1347,6 +1350,7 @@ function setupPersonButtonListeners(groupKey, bag = createDisposerBag()) {
     });
   });
 }
+
 async function refreshPersonButtons(groupKey) {
   if (typeof window.savedPeopleCache !== 'undefined') {window.savedPeopleCache = null;}
   const savedPeople = window.loadSavedPeople ? await window.loadSavedPeople() : [];
@@ -1359,13 +1363,16 @@ async function refreshPersonButtons(groupKey) {
   `).join('');
   setupPersonButtonListeners(groupKey);
 }
+
 function setupPersonSelectionListeners(groupSources, grouped, bag = createDisposerBag()) {
   Object.keys(groupSources).forEach(groupKey => {
     if (groupSources[groupKey] !== 'localStorage') return;
     setupPersonButtonListeners(groupKey, bag);
   });
 }
+
 if (typeof window !== 'undefined') { window.refreshPersonButtons = refreshPersonButtons;}
+
 function setupReuseDataListeners() {
   if (window._reuseDataClickHandler) {
     document.removeEventListener('click', window._reuseDataClickHandler);
@@ -1864,6 +1871,7 @@ function setupInlineAddButtonListeners() {
     btn.addEventListener('click', handler);
   });
 }
+
 function collectGenericFormData() {
   const data = {};
   const renderPhMapping = window.stateManager?.getRenderDataStructures()?.phMapping || {};
