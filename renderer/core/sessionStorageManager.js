@@ -957,9 +957,27 @@
         } 
       });
       
+      // Chỉ add lại nếu KHÔNG phải là subgroup của localStorage groups
       Object.keys(newFieldsFromReusedGroups).forEach(groupId => {
         if (Object.keys(newFieldsFromReusedGroups[groupId]).length > 0) {
-          dataGroups[groupId] = newFieldsFromReusedGroups[groupId];
+          // Kiểm tra xem groupId có phải là subgroup của localStorage group không
+          let isLocalStorageSubgroup = false;
+          if (config?.fieldMappings) {
+            for (const mapping of config.fieldMappings) {
+              if (mapping.source === 'localStorage' && mapping.subgroups) {
+                const subgroupIds = mapping.subgroups.map(sg => typeof sg === 'string' ? sg : sg.id);
+                if (subgroupIds.includes(groupId)) {
+                  isLocalStorageSubgroup = true;
+                  break;
+                }
+              }
+            }
+          }
+          
+          // Chỉ add lại nếu không phải localStorage subgroup
+          if (!isLocalStorageSubgroup) {
+            dataGroups[groupId] = newFieldsFromReusedGroups[groupId];
+          }
         }
       });
       
