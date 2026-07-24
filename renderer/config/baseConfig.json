@@ -150,7 +150,7 @@
         {"name":"Tgiam_TLD","label":"Tăng giảm cho từng loại đất","type":"text","order":69,"required":false,"hidden":true},
         {"name":"LD_VT","label":"Loại đất vị trí","type":"text","order":69,"required":false,"hidden":true},
         {"name":"Noi_cdat","label":"BTQ nơi có đất","type":"text","order":69,"required":false},
-        {"name":"Dchi_dat_m","order":70,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
+        {"name":"Dchi_dat_m","order":70,"label":"Đ-chỉ Tđất hiện tại","type":"address-select","required":false},
         {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":71,"required":false},
         {"name":"Dchi_dat","order":71,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
         {"name":"ND_Cviec","label":"Nội dung công việc","type":"textarea","order":71,"required":false},

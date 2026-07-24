@@ -1529,6 +1529,7 @@ let profileIndicatorClickHandler = null;
 function updateProfileIndicator() {
   const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
   const indicator = document.getElementById("activeProfileIndicator");
+  
   if (!indicator) {
     console.warn('⚠️ activeProfileIndicator element not found');
     return;
@@ -1554,6 +1555,7 @@ function updateProfileIndicator() {
     indicator.style.display = "flex";
     indicator.style.cursor = "default";
     indicator.title = "";
+    
     profileIndicatorClickHandler = null;
   }
 }

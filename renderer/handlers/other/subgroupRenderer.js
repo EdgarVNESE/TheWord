@@ -217,11 +217,20 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     </button>
   ` : '';
   
+  // Nút gộp INFO - chỉ hiện cho INFO subgroup đầu tiên
+  const isInfoSubgroup = subKey.match(/^INFO\d*$/);
+  const mergeInfoButtonHtml = (isInfoSubgroup && isFirstVisibleSubgroup) ? `
+    <button class="merge-info-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Gộp dữ liệu INFO từ nhiều file">
+      📋 Gộp INFO
+    </button>
+  ` : '';
+  
   subgroupDiv.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
       <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
       <div style="display: flex; gap: 8px;">
         ${historyButtonHtml}
+        ${mergeInfoButtonHtml}
         ${ocrButtonHtml}
         ${addButtonHtml}
         ${deleteButtonHtml}
