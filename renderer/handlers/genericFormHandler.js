@@ -1941,7 +1941,9 @@ function collectGenericFormData() {
     if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) { return;}
     if (fieldType === 'land_type_size' || fieldType === 'land_type_detail' || fieldType === 'land_type') {
       const value = (el.value || '').trim();
-      if (value) { data[ph] = value; }
+      if (value) { 
+        data[ph] = value;
+      }
       return;
     }
     if (fieldType === 'land_price_ref') {
@@ -1985,12 +1987,14 @@ function collectGenericFormData() {
     }
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
+      console.log(`[collectGenericFormData] Processing land_type_size field:`, ph, 'value:', el.value);
       if (value && value.trim() !== '') {
         data[ph] = value;
       } else {
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');
+          console.log(`[collectGenericFormData] Found ${tags.length} tags for field:`, ph);
           if (tags.length > 0) {
             const tagValues = [];
             const containerType = landTypeSizeContainer.getAttribute('data-type');
@@ -2028,6 +2032,7 @@ function collectGenericFormData() {
             });
             if (tagValues.length > 0) {
               value = tagValues.join(';');
+              console.log(`[collectGenericFormData] Collected value from tags:`, value);
             }
           }
         }
@@ -2035,6 +2040,7 @@ function collectGenericFormData() {
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
         data[ph] = pairs.join(';');
+        console.log(`[collectGenericFormData] Final value for ${ph}:`, data[ph]);
         return;
       }
     }
@@ -2188,10 +2194,7 @@ function collectGenericFormData() {
     console.log('[collectGenericFormData] Merging INFO data from window._infoMergedData');
     Object.keys(window._infoMergedData).forEach(key => {
       const mergedValue = window._infoMergedData[key];
-      
-      // Nếu data chưa có key này (input không tồn tại), thêm vào
       if (!data[key] || data[key] === '') {
-        // Xử lý object values (như HTSD_dat)
         if (typeof mergedValue === 'object' && mergedValue !== null && !Array.isArray(mergedValue)) {
           data[key] = mergedValue;
         } else {
