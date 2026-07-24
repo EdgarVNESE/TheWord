@@ -90,26 +90,36 @@ class InfoMerger {
     if (existing) existing.remove();
 
     const modalHTML = `
-      <div id="infoMergerModal" class="modal info-merger-modal" style="display: flex;">
+      <div id="infoMergerModal" class="modal info-merger-modal">
         <div class="modal-content">
           <div class="modal-header">
-            <h3>📋 Gộp dữ liệu INFO</h3>
+            <div class="modal-header-content">
+              <div class="modal-icon">🔗</div>
+              <h3 class="modal-title">Gộp dữ liệu thửa đất</h3>
+              <p class="modal-subtitle">Chọn các file thửa đất để hợp nhất thông tin</p>
+            </div>
             <button class="modal-close" onclick="window.infoMerger.closeModal()">&times;</button>
           </div>
           <div class="modal-body">
-            <p style="margin-bottom: 15px;">Chọn các file để gộp dữ liệu INFO:</p>
-            <div class="file-list" style="max-height: 400px; overflow-y: auto;">
-              ${files.map(file => `
-                <label class="file-checkbox-item" style="display: flex; align-items: center; padding: 10px; border: 1px solid #ddd; margin-bottom: 8px; border-radius: 4px; cursor: pointer;">
-                  <input type="checkbox" class="file-checkbox" value="${file.key}" style="margin-right: 10px;">
-                  <span>${file.displayName}</span>
-                </label>
-              `).join('')}
+            <div class="file-list-container">
+              <div class="file-list">
+                ${files.map((file, index) => `
+                  <label class="file-checkbox-item" style="animation: fileSlideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) ${index * 0.06}s backwards;">
+                    <input type="checkbox" class="file-checkbox" value="${file.key}">
+                    <span class="file-name">${file.displayName}</span>
+                  </label>
+                `).join('')}
+              </div>
             </div>
           </div>
           <div class="modal-footer">
             <button class="btn btn-secondary" onclick="window.infoMerger.closeModal()">Hủy</button>
-            <button class="btn btn-primary" onclick="window.infoMerger.mergeSelectedFiles()">✓ Gộp dữ liệu</button>
+            <button class="btn btn-primary" onclick="window.infoMerger.mergeSelectedFiles()">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M13 5L6 12L3 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Gộp dữ liệu
+            </button>
           </div>
         </div>
       </div>

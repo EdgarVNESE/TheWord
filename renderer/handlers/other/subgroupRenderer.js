@@ -217,11 +217,24 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     </button>
   ` : '';
   
-  // Nút gộp INFO - chỉ hiện cho INFO subgroup đầu tiên
+  // Nút gộp thửa đất - chỉ hiện cho INFO subgroup đầu tiên
   const isInfoSubgroup = subKey.match(/^INFO\d*$/);
   const mergeInfoButtonHtml = (isInfoSubgroup && isFirstVisibleSubgroup) ? `
-    <button class="merge-info-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Gộp dữ liệu INFO từ nhiều file">
-      📋 Gộp INFO
+    <button class="merge-info-btn" data-group="${groupKey}" data-subgroup="${subKey}" 
+            title="Gộp dữ liệu thửa đất từ nhiều file trong profile"
+            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                   color: white; 
+                   border: none; 
+                   padding: 6px 12px; 
+                   border-radius: 6px; 
+                   font-size: 13px; 
+                   font-weight: 500;
+                   cursor: pointer;
+                   transition: all 0.3s ease;
+                   box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);"
+            onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(102, 126, 234, 0.4)';"
+            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(102, 126, 234, 0.3)';">
+      🔗 Gộp thửa
     </button>
   ` : '';
   
