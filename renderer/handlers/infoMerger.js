@@ -73,13 +73,23 @@ class InfoMerger {
         <div class="modal-content">
           <div class="modal-header">
             <div class="modal-header-content">
-              <div class="modal-icon">🔗</div>
-              <h3 class="modal-title">Gộp dữ liệu thửa đất</h3>
-              <p class="modal-subtitle">Chọn các file thửa đất để hợp nhất thông tin</p>
+              <div class="modal-title-row">
+                <div class="modal-icon">🔗</div>
+                <div class="modal-text">
+                  <h3 class="modal-title">Gộp dữ liệu thửa đất</h3>
+                  <p class="modal-subtitle">Chọn các file thửa đất để hợp nhất thông tin</p>
+                </div>
+              </div>
             </div>
             <button class="modal-close" onclick="window.infoMerger.closeModal()">&times;</button>
           </div>
           <div class="modal-body">
+            <div class="file-list-header">
+              <span class="file-count">${files.length} thửa đất</span>
+              <button class="select-all-btn" onclick="window.infoMerger.toggleSelectAll()">
+                ✓ Chọn tất cả
+              </button>
+            </div>
             <div class="file-list-container">
               <div class="file-list">
                 ${files.map((file, index) => `
@@ -111,6 +121,20 @@ class InfoMerger {
     if (modal) modal.remove();
   }
 
+  toggleSelectAll() {
+    const checkboxes = document.querySelectorAll('.file-checkbox');
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    const btn = document.querySelector('.select-all-btn');
+    
+    checkboxes.forEach(cb => {
+      cb.checked = !allChecked;
+    });
+    
+    if (btn) {
+      btn.textContent = allChecked ? '✓ Chọn tất cả' : '✕ Bỏ chọn tất cả';
+    }
+  }
+
   async mergeSelectedFiles() {
     const checkboxes = document.querySelectorAll('.file-checkbox:checked');
     if (checkboxes.length === 0) {
@@ -140,6 +164,7 @@ class InfoMerger {
         if (window.showError) window.showError('Không tìm thấy dữ liệu INFO trong các file đã chọn');
         return;
       }
+      
       await this.fillDataToForm(allInfoData);
       if (window.showSuccess) {
         window.showSuccess(`Đã gộp ${allInfoData.length} thửa đất từ ${selectedKeys.length} file`);
@@ -153,6 +178,7 @@ class InfoMerger {
 
   async fillDataToForm(infoDataArray) {
     if (infoDataArray.length === 0) return;
+    
     const mergedData = {};
     const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
     
@@ -167,11 +193,30 @@ class InfoMerger {
           mergedData[fieldKey] = value;
         } else {
           const existingValue = mergedData[fieldKey];
+          
           if (fieldType === 'currency' || fieldType === 'compass') {
           } else {
-            if (String(existingValue).trim() === String(value).trim()) return;
+            if (String(existingValue).trim() === String(value).trim()) {
+              return;
+            }
           }
           if (fieldType === 'date' || fieldType === 'date_vn_legal') {
+            return;
+          } else if (fieldType === 'multi-date') {
+            try {
+              let existingArray = Array.isArray(existingValue) ? existingValue : (typeof existingValue === 'string' && existingValue.startsWith('[')) ? JSON.parse(existingValue) : [existingValue];
+              let newArray = Array.isArray(value) ? value : (typeof value === 'string' && value.startsWith('[')) ? JSON.parse(value) : [value];
+              const mergedDates = [...existingArray];
+              newArray.forEach(date => {
+                if (!mergedDates.includes(date)) {
+                  mergedDates.push(date);
+                }
+              });
+              
+              mergedData[fieldKey] = mergedDates;
+            } catch (e) {
+              console.warn(`[InfoMerger] Cannot parse multi-date for ${fieldKey}:`, e);
+            }
             return;
           } else if (fieldType === 'address-select') {
             return;
@@ -245,16 +290,55 @@ class InfoMerger {
             const formatted = total % 1 === 0 ? String(Math.round(total)) : String(total);
             mergedData[fieldKey] = formatted;
           } else if (fieldType === 'select-or-textarea') {
-            const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
-            const newValue = String(value).trim();
-            if (!existingValues.includes(newValue)) {
-              mergedData[fieldKey] = existingValue + ', ' + newValue;
-            }
+            const detectSeparator = (str) => {
+              return str.includes(';') ? ';' : ',';
+            };
+            
+            const separator = detectSeparator(existingValue);
+            const joinSep = separator === ';' ? '; ' : ', ';
+            
+            const splitByBoth = (str) => {
+              return str.split(/[;,]/).map(v => v.trim()).filter(v => v);
+            };
+            
+            const existingValues = splitByBoth(existingValue);
+            const newValues = splitByBoth(String(value));
+            
+            const uniqueValues = [...existingValues];
+            newValues.forEach(val => {
+              if (!uniqueValues.includes(val)) {
+                uniqueValues.push(val);
+              }
+            });
+            
+            mergedData[fieldKey] = uniqueValues.join(joinSep);
           } else {
-            const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
-            const newValue = String(value).trim();
-            if (!existingValues.includes(newValue)) {
-              mergedData[fieldKey] = existingValue + ', ' + newValue;
+            const hasSemicolon = existingValue.includes(';') || String(value).includes(';');
+            
+            if (hasSemicolon) {
+              const splitByBoth = (str) => {
+                return str.split(/[;,]/).map(v => v.trim()).filter(v => v);
+              };
+            
+              const separator = existingValue.includes(';') ? ';' : ',';
+              const joinSep = separator === ';' ? '; ' : ', ';
+              const existingValues = splitByBoth(existingValue);
+              const newValues = splitByBoth(String(value));
+              const uniqueValues = [...existingValues];
+              newValues.forEach(val => {
+                if (!uniqueValues.includes(val)) {
+                  uniqueValues.push(val);
+                }
+              });
+              
+              mergedData[fieldKey] = uniqueValues.join(joinSep);
+            } else {
+              const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
+              const newValue = String(value).trim();
+              
+              if (!existingValues.includes(newValue)) {
+                mergedData[fieldKey] = existingValue + ', ' + newValue;
+              }
             }
           }
         }
@@ -262,6 +346,7 @@ class InfoMerger {
     });
 
     window._infoMergedData = mergedData;
+    
     if (window.DataFiller?.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(mergedData, '');
     } else {

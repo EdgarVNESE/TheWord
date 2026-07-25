@@ -217,11 +217,20 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
     </button>
   ` : '';
   
-  // Nút gộp thửa đất - chỉ hiện cho INFO subgroup đầu tiên
+  // Nút gộp thửa đất - chỉ hiện cho INFO subgroup đầu tiên VÀ khi có >= 2 INFO trong profile
   const isInfoSubgroup = subKey.match(/^INFO\d*$/);
-  const mergeInfoButtonHtml = (isInfoSubgroup && isFirstVisibleSubgroup) ? `
+  let shouldShowMergeButton = false;
+  
+  if (isInfoSubgroup && isFirstVisibleSubgroup) {
+    // Check số lượng INFO trong profile
+    const allSessionData = window.sessionStorageManager?.getAllSessionData?.() || {};
+    const infoCount = Object.keys(allSessionData).filter(key => key.match(/^INFO\d*_\d{8}_\d{6,9}$/)).length;
+    shouldShowMergeButton = infoCount >= 2;
+  }
+  
+  const mergeInfoButtonHtml = shouldShowMergeButton ? `
     <button class="merge-info-btn" data-group="${groupKey}" data-subgroup="${subKey}" 
-            title="Gộp dữ liệu thửa đất từ nhiều file trong profile"
+            title="Gộp dữ liệu thửa đất từ nhiều file trong profile (${Object.keys(window.sessionStorageManager?.getAllSessionData?.() || {}).filter(k => k.match(/^INFO\d*_\d{8}_\d{6,9}$/)).length} thửa)"
             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
                    color: white; 
                    border: none; 
