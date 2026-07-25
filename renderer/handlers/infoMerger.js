@@ -4,14 +4,12 @@ class InfoMerger {
   }
 
   async showFileSelectorModal() {
-    // Lấy danh sách file trong hồ sơ hiện tại
     const profileId = window.profileManager?.getSelectedProfileId?.();
     if (!profileId || !profileId.commune || !profileId.profile) {
       if (window.showError) window.showError('Vui lòng chọn hồ sơ trước');
       return;
     }
 
-    // Lấy danh sách file từ profileManager
     const allFiles = await this.getFilesInProfile(profileId);
     if (!allFiles || allFiles.length === 0) {
       if (window.showError) window.showError('Không có file nào trong hồ sơ này');
@@ -23,29 +21,20 @@ class InfoMerger {
 
   async getFilesInProfile(profileId) {
     try {
-      // Lấy tất cả session data trong profile hiện tại
       const allSessionData = window.sessionStorageManager?.getAllSessionData?.();
       if (!allSessionData) {
-        console.log('[InfoMerger] No session data found');
         return [];
       }
 
-      // Extract files từ INFO groups với displayName
       const files = [];
       
       Object.keys(allSessionData).forEach(key => {
-        // Tìm các keys có format INFO_timestamp hoặc INFO2_timestamp, etc
         if (key.match(/^INFO\d*_\d{8}_\d{6,9}$/)) {
           const data = allSessionData[key];
-          
-          // Sử dụng logic từ sessionStorageManager để tạo displayName
           const timestampMatch = key.match(/^(.+?)_(\d{8}_\d{6,9})$/);
           let displayName = key;
-          
           if (timestampMatch) {
             const timestamp = timestampMatch[2];
-            
-            // Format timestamp (giống logic trong sessionStorageManager)
             const formatTimestamp = (ts) => {
               const year = ts.substring(0, 4);
               const month = ts.substring(4, 6);
@@ -54,15 +43,11 @@ class InfoMerger {
               const minutes = ts.substring(11, 13);
               return `${day}/${month}/${year} ${hours}:${minutes}`;
             };
-            
             const formattedTime = formatTimestamp(timestamp);
-            
-            // Tạo landInfo từ GCN_so/TDS/TBD
             const gcn_so = data.GCN_so || '';
             const tds = data.TDS || '';
             const tbd = data.TBD || '';
             const landInfo = [gcn_so, tds, tbd].filter(Boolean).join('/') || 'Thông tin thửa đất';
-            
             displayName = `${landInfo} (${formattedTime})`;
           }
           
@@ -72,8 +57,6 @@ class InfoMerger {
           });
         }
       });
-
-      console.log('[InfoMerger] Found files in profile:', files.map(f => f.displayName));
       
       return files;
     } catch (error) {
@@ -83,10 +66,8 @@ class InfoMerger {
   }
 
   createModal(files, profileId) {
-    // Xóa modal cũ nếu có
     const existing = document.getElementById('infoMergerModal');
     if (existing) existing.remove();
-
     const modalHTML = `
       <div id="infoMergerModal" class="modal info-merger-modal">
         <div class="modal-content">
@@ -122,7 +103,6 @@ class InfoMerger {
         </div>
       </div>
     `;
-
     document.body.insertAdjacentHTML('beforeend', modalHTML);
   }
 
@@ -132,7 +112,6 @@ class InfoMerger {
   }
 
   async mergeSelectedFiles() {
-    // Lấy danh sách file đã chọn (giá trị là key)
     const checkboxes = document.querySelectorAll('.file-checkbox:checked');
     if (checkboxes.length === 0) {
       if (window.showError) window.showError('Vui lòng chọn ít nhất 1 file');
@@ -143,7 +122,6 @@ class InfoMerger {
     this.closeModal();
 
     try {
-      // Load dữ liệu INFO từ session storage
       const allSessionData = window.sessionStorageManager?.getAllSessionData?.();
       if (!allSessionData) {
         if (window.showError) window.showError('Không tìm thấy dữ liệu session');
@@ -151,12 +129,9 @@ class InfoMerger {
       }
       
       const allInfoData = [];
-      
-      // Collect tất cả INFO data từ các keys đã chọn
       selectedKeys.forEach(key => {
         const data = allSessionData[key];
         if (data && typeof data === 'object') {
-          console.log(`[InfoMerger] Loading data from: ${key}`);
           allInfoData.push(data);
         }
       });
@@ -165,12 +140,7 @@ class InfoMerger {
         if (window.showError) window.showError('Không tìm thấy dữ liệu INFO trong các file đã chọn');
         return;
       }
-
-      console.log(`[InfoMerger] Found ${allInfoData.length} INFO groups from ${selectedKeys.length} files`);
-
-      // Fill dữ liệu vào form
       await this.fillDataToForm(allInfoData);
-      
       if (window.showSuccess) {
         window.showSuccess(`Đã gộp ${allInfoData.length} thửa đất từ ${selectedKeys.length} file`);
       }
@@ -183,51 +153,35 @@ class InfoMerger {
 
   async fillDataToForm(infoDataArray) {
     if (infoDataArray.length === 0) return;
-
-    // Gộp tất cả field values thành 1 object duy nhất
     const mergedData = {};
-    
-    // Lấy phMapping để biết field type
     const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
     
     infoDataArray.forEach((infoData) => {
       Object.keys(infoData).forEach(fieldKey => {
         const value = infoData[fieldKey];
-        if (!value || value === '') return; // Skip empty values
-        
+        if (!value || value === '') return;
         const fieldDef = phMapping[fieldKey];
         const fieldType = fieldDef?.type;
         
         if (!mergedData[fieldKey]) {
-          // First value
           mergedData[fieldKey] = value;
         } else {
-          // Check if need special handling
           const existingValue = mergedData[fieldKey];
-          
-          // Skip if same value (no need to merge)
-          if (String(existingValue).trim() === String(value).trim()) return;
-          
-          // Special handling for different field types
+          if (fieldType === 'currency' || fieldType === 'compass') {
+          } else {
+            if (String(existingValue).trim() === String(value).trim()) return;
+          }
           if (fieldType === 'date' || fieldType === 'date_vn_legal') {
-            // Date fields: Don't merge, keep first value only to avoid export errors
             return;
           } else if (fieldType === 'address-select') {
-            // Address fields: Keep first value only (tỉnh và xã)
             return;
           } else if (fieldType === 'land_type' || fieldType === 'land_type_size' || fieldType === 'land_type_detail') {
-            // Land type fields: Merge with ";" separator (format: CODE|AREA;CODE|AREA)
-            const existingParts = existingValue.split(';').map(v => v.trim()).filter(v => v);
-            const newPart = String(value).trim();
-            if (!existingParts.includes(newPart)) {
-              mergedData[fieldKey] = existingValue + ';' + newPart;
-            }
+            const mergedLandTypes = this.mergeLandTypeEntries(existingValue, value, fieldType);
+            mergedData[fieldKey] = mergedLandTypes;
           } else if (fieldType === 'land_price_ref') {
-            // DDKV_ont_odt: Merge JSON arrays
             try {
               let existingArray = [];
               let newArray = [];
-              
               if (typeof existingValue === 'string' && existingValue.startsWith('[')) {
                 existingArray = JSON.parse(existingValue);
               }
@@ -235,12 +189,10 @@ class InfoMerger {
                 newArray = JSON.parse(value);
               }
               
-              // Merge arrays, chỉ tránh duplicate dựa trên id
               const mergedArray = [...existingArray];
               const existingIds = new Set(existingArray.map(item => item.id).filter(Boolean));
               
               newArray.forEach(newItem => {
-                // Chỉ skip nếu id trùng
                 if (newItem.id && existingIds.has(newItem.id)) {
                   return;
                 }
@@ -249,15 +201,11 @@ class InfoMerger {
               
               mergedData[fieldKey] = JSON.stringify(mergedArray);
             } catch (e) {
-              // Nếu parse lỗi, giữ giá trị đầu tiên
               console.warn(`[InfoMerger] Cannot parse land_price_ref for ${fieldKey}:`, e);
             }
           } else if (fieldType === 'price_land') {
-            // Gia1m2_ont_odt: Merge với "|" separator (format: VT1:2.200|VT3:1.040)
             const existingParts = existingValue.split('|').map(v => v.trim()).filter(v => v);
             const newParts = String(value).split('|').map(v => v.trim()).filter(v => v);
-            
-            // Merge, tránh duplicate VT codes
             const vtMap = new Map();
             existingParts.forEach(part => {
               const vtCode = part.split(':')[0];
@@ -271,19 +219,40 @@ class InfoMerger {
             });
             
             mergedData[fieldKey] = Array.from(vtMap.values()).join('|');
+          } else if (fieldType === 'currency') {
+            const parseNumber = (val) => {
+              if (!val) return 0;
+              const cleaned = String(val).replace(/[,\s₫]/g, '');
+              const num = parseFloat(cleaned);
+              return isNaN(num) ? 0 : num;
+            };
+            
+            const existingNum = parseNumber(existingValue);
+            const newNum = parseNumber(value);
+            const total = existingNum + newNum;
+            mergedData[fieldKey] = total.toLocaleString('en-US').replace(/,/g, ',');
+          } else if (fieldType === 'compass') {
+            const parseCompass = (val) => {
+              if (!val) return 0;
+              const cleaned = String(val).replace(/[,\sm²]/g, '');
+              const num = parseFloat(cleaned);
+              return isNaN(num) ? 0 : num;
+            };
+            
+            const existingNum = parseCompass(existingValue);
+            const newNum = parseCompass(value);
+            const total = Math.round((existingNum + newNum) * 100) / 100;
+            const formatted = total % 1 === 0 ? String(Math.round(total)) : String(total);
+            mergedData[fieldKey] = formatted;
           } else if (fieldType === 'select-or-textarea') {
-            // select-or-textarea: Merge with comma + space
             const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
             const newValue = String(value).trim();
             if (!existingValues.includes(newValue)) {
               mergedData[fieldKey] = existingValue + ', ' + newValue;
             }
           } else {
-            // Default: Merge with comma separator
             const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
             const newValue = String(value).trim();
-            
-            // Only add if not duplicate
             if (!existingValues.includes(newValue)) {
               mergedData[fieldKey] = existingValue + ', ' + newValue;
             }
@@ -292,25 +261,13 @@ class InfoMerger {
       });
     });
 
-    // Lưu merged data vào global variable để collectGenericFormData có thể lấy
     window._infoMergedData = mergedData;
-
-    console.log('[InfoMerger] Merged data:', mergedData);
-    console.log('[InfoMerger] Using DataFiller to fill form...');
-
-    // Sử dụng DataFiller để fill data vào form (không có suffix cho INFO)
     if (window.DataFiller?.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(mergedData, '');
-      console.log('[InfoMerger] ✓ Data filled using DataFiller.fillFormWithMenData');
     } else {
-      console.error('[InfoMerger] ✗ DataFiller not found, falling back to manual fill');
-      // Fallback: manual fill nếu DataFiller không có
       this.manualFillForm(mergedData);
     }
     
-    console.log('[InfoMerger] ✓ Merged data saved to window._infoMergedData for export');
-    
-    // Scroll to first filled field để user thấy
     setTimeout(() => {
       const firstFilledInput = document.querySelector('[data-ph="GCN_so"], [data-ph="TDS"], [data-ph="TBD"]');
       if (firstFilledInput) {
@@ -319,10 +276,96 @@ class InfoMerger {
     }, 300);
   }
 
-  manualFillForm(mergedData) {
-    // Fallback method nếu DataFiller không có
-    let filledCount = 0;
+  mergeLandTypeEntries(existingValue, newValue, fieldType) {
+    const codeInfo = new Map();
+    const parseEntries = (valueStr) => {
+      if (!valueStr || typeof valueStr !== 'string') return [];
+      return valueStr.split(';').map(s => s.trim()).filter(Boolean);
+    };
     
+    const parseEntry = (entry) => {
+      const parts = entry.split('|').map(p => p.trim());
+      if (fieldType === 'land_type') {
+        return { code: parts[0], location: '', area: 0 };
+      } else if (fieldType === 'land_type_size') {
+        return { code: parts[0], location: '', area: parseFloat(parts[1]) || 0 };
+      } else if (fieldType === 'land_type_detail') {
+        return { code: parts[0], location: parts[1] || '', area: parseFloat(parts[2]) || 0 };
+      }
+      
+      return null;
+    };
+    
+    const existingEntries = parseEntries(existingValue);
+    existingEntries.forEach(entry => {
+      const parsed = parseEntry(entry);
+      if (!parsed || !parsed.code) return;
+      const { code, location, area } = parsed;
+      if (!codeInfo.has(code)) {
+        codeInfo.set(code, { locationNums: new Set(), totalArea: 0 });
+      }
+    
+      const info = codeInfo.get(code);
+      if (location) {
+        const locationNums = location.split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(s => parseInt(s, 10))
+          .filter(n => !isNaN(n));
+        locationNums.forEach(n => info.locationNums.add(n));
+      }
+      
+      if (Number.isFinite(area) && area > 0) {
+        info.totalArea = Math.round((info.totalArea + area) * 100) / 100;
+      }
+    });
+    
+    const newEntries = parseEntries(newValue);
+    newEntries.forEach(entry => {
+      const parsed = parseEntry(entry);
+      if (!parsed || !parsed.code) return;
+      const { code, location, area } = parsed;
+      if (!codeInfo.has(code)) {
+        codeInfo.set(code, { locationNums: new Set(), totalArea: 0 });
+      }
+      
+      const info = codeInfo.get(code);
+    
+      if (location) {
+        const locationNums = location.split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(s => parseInt(s, 10))
+          .filter(n => !isNaN(n));
+        locationNums.forEach(n => info.locationNums.add(n));
+      }
+      
+      if (Number.isFinite(area) && area > 0) {
+        info.totalArea = Math.round((info.totalArea + area) * 100) / 100;
+      }
+    });
+    
+    const outputEntries = [];
+    
+    codeInfo.forEach((info, code) => {
+      const sortedLocations = [...info.locationNums].sort((a, b) => a - b);
+      const locStr = sortedLocations.length > 0 ? sortedLocations.join(', ') : '';
+      const areaVal = info.totalArea;
+      const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
+
+      if (fieldType === 'land_type') {
+        outputEntries.push(code);
+      } else if (fieldType === 'land_type_size') {
+        outputEntries.push(`${code}|${areaStr}`);
+      } else if (fieldType === 'land_type_detail') {
+        outputEntries.push(`${code}|${locStr}|${areaStr}`);
+      }
+    });
+    
+    return outputEntries.join(';');
+  }
+
+  manualFillForm(mergedData) {
     Object.keys(mergedData).forEach(fieldKey => {
       let value = mergedData[fieldKey];
       
@@ -341,13 +384,9 @@ class InfoMerger {
         input.value = stringValue;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
-        filledCount++;
       }
     });
-    
-    console.log(`[InfoMerger] Manual fill: ${filledCount} fields filled`);
   }
 }
 
-// Initialize
 window.infoMerger = new InfoMerger();

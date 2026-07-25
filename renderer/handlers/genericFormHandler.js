@@ -1880,8 +1880,6 @@ function setupInlineAddButtonListeners() {
 function setupMergeInfoButtonListeners() {
   const mergeInfoButtons = document.querySelectorAll('.merge-info-btn');
   
-  console.log('[setupMergeInfoButtonListeners] Found', mergeInfoButtons.length, 'buttons');
-  
   mergeInfoButtons.forEach(btn => {
     const oldHandler = btn._clickHandler;
     if (oldHandler) {
@@ -1889,7 +1887,6 @@ function setupMergeInfoButtonListeners() {
     }
     
     const handler = () => {
-      console.log('[MergeInfoButton] Button clicked');
       if (window.infoMerger && typeof window.infoMerger.showFileSelectorModal === 'function') {
         window.infoMerger.showFileSelectorModal();
       } else {
@@ -1987,14 +1984,12 @@ function collectGenericFormData() {
     }
     const landTypeSizeContainer = el.closest('.land-type-size-container');
     if (el.classList.contains('tag-input') && landTypeSizeContainer) {
-      console.log(`[collectGenericFormData] Processing land_type_size field:`, ph, 'value:', el.value);
       if (value && value.trim() !== '') {
         data[ph] = value;
       } else {
         const tagsWrapper = landTypeSizeContainer.querySelector('.tags-wrapper');
         if (tagsWrapper) {
           const tags = tagsWrapper.querySelectorAll('.land-type-tag');
-          console.log(`[collectGenericFormData] Found ${tags.length} tags for field:`, ph);
           if (tags.length > 0) {
             const tagValues = [];
             const containerType = landTypeSizeContainer.getAttribute('data-type');
@@ -2032,7 +2027,6 @@ function collectGenericFormData() {
             });
             if (tagValues.length > 0) {
               value = tagValues.join(';');
-              console.log(`[collectGenericFormData] Collected value from tags:`, value);
             }
           }
         }
@@ -2040,7 +2034,6 @@ function collectGenericFormData() {
       if (value && value.trim()) {
         const pairs = value.split(';').map(p => p.trim()).filter(Boolean);
         data[ph] = pairs.join(';');
-        console.log(`[collectGenericFormData] Final value for ${ph}:`, data[ph]);
         return;
       }
     }
@@ -2189,9 +2182,7 @@ function collectGenericFormData() {
     }
   });
   
-  // Merge INFO data từ infoMerger nếu có
   if (window._infoMergedData) {
-    console.log('[collectGenericFormData] Merging INFO data from window._infoMergedData');
     Object.keys(window._infoMergedData).forEach(key => {
       const mergedValue = window._infoMergedData[key];
       if (!data[key] || data[key] === '') {
