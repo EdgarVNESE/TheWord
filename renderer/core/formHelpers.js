@@ -1764,6 +1764,19 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     const timer = setTimeout(() => nextInput.focus(), 50);
     cleanupBag.add(() => clearTimeout(timer));
   };
+  const onLocationInput = (e) => {
+    // Allow only numbers, commas, and spaces
+    let value = e.target.value.replace(/[^\d,\s]/g, '');
+    // Normalize multiple spaces to single space
+    value = value.replace(/\s+/g, ' ');
+    // Remove spaces around commas (but keep the comma)
+    value = value.replace(/\s*,\s*/g, ', ');
+    // Remove duplicate commas
+    value = value.replace(/,+/g, ',');
+    // Only remove leading commas/spaces, NOT trailing (allow user to type)
+    value = value.replace(/^[,\s]+/g, '');
+    e.target.value = value;
+  };
   const onLocationKeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); areaInput.focus(); } };
   const onAreaInput = (e) => {
     let value = e.target.value.replace(/[^\d.]/g, '');
@@ -1794,7 +1807,10 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
   typeInput.addEventListener('focus', onTypeFocus);
   typeInput.addEventListener('keydown', onTypeKeydown);
   dropdown.addEventListener('click', onDropdownClick);
-  if (locationInput) locationInput.addEventListener('keydown', onLocationKeydown);
+  if (locationInput) {
+    locationInput.addEventListener('input', onLocationInput);
+    locationInput.addEventListener('keydown', onLocationKeydown);
+  }
   areaInput.addEventListener('input', onAreaInput);
   areaInput.addEventListener('keydown', onAreaKeydown);
   addBtn.addEventListener('click', onAddClick);
@@ -1804,7 +1820,10 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     typeInput.removeEventListener('focus', onTypeFocus);
     typeInput.removeEventListener('keydown', onTypeKeydown);
     dropdown.removeEventListener('click', onDropdownClick);
-    if (locationInput) locationInput.removeEventListener('keydown', onLocationKeydown);
+    if (locationInput) {
+      locationInput.removeEventListener('input', onLocationInput);
+      locationInput.removeEventListener('keydown', onLocationKeydown);
+    }
     areaInput.removeEventListener('input', onAreaInput);
     areaInput.removeEventListener('keydown', onAreaKeydown);
     addBtn.removeEventListener('click', onAddClick);

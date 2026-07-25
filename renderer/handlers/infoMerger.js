@@ -1,5 +1,3 @@
-// INFO Merger - Gộp dữ liệu INFO từ nhiều file trong hồ sơ
-
 class InfoMerger {
   constructor() {
     this.selectedFiles = [];

@@ -229,7 +229,7 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
           <div id="${safeId}_dropdown" class="land-type-dropdown"></div>
         </div>
         <div class="tag-input-wrapper" id="${safeId}_location_wrapper" style="display: none;">
-          <input type="number" id="${safeId}_location" class="tag-input" placeholder="Số vị trí (1, 2, 3...)" autocomplete="off" min="1">
+          <input type="text" id="${safeId}_location" class="tag-input" placeholder="Vị trí (vd: 1 hoặc 1, 2, 3)" autocomplete="off">
         </div>
         <div class="tag-input-wrapper" id="${safeId}_area_wrapper" style="display: none;">
           <input type="text" id="${safeId}_area" class="tag-input" placeholder="Diện tích (m²)..." autocomplete="off">
