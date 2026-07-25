@@ -1039,10 +1039,14 @@ function computeLD_VT(dataObj) {
 
       if (!code) return;
       const area = parseFloat(areaStr);
-      if (!codeInfo[code]) codeInfo[code] = { locations: new Set(), totalArea: 0 };
+      if (!codeInfo[code]) codeInfo[code] = { locationNums: new Set(), totalArea: 0 };
       if (location) {
-        const deduped = [...new Set(location.split(',').map(s => s.trim()).filter(Boolean))].join(',');
-        if (deduped) codeInfo[code].locations.add(deduped);
+        const locationNums = location.split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(s => parseInt(s, 10))
+          .filter(n => !isNaN(n));
+        locationNums.forEach(n => codeInfo[code].locationNums.add(n));
       }
       if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea = Math.round((codeInfo[code].totalArea + area) * 100) / 100;
     });
@@ -1058,8 +1062,9 @@ function computeLD_VT(dataObj) {
     const info = codeInfo[code];
     const areaVal = info.totalArea;
     const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
-    const locations = [...info.locations].filter(Boolean);
-    const locStr = locations.length > 0 ? locations.join(', ') : '';
+    const sortedLocations = [...info.locationNums].sort((a, b) => a - b);
+    const locStr = sortedLocations.length > 0 ? sortedLocations.join(', ') : '';
+    
     if (locStr) {
       const part1 = `+ Loại đất ${code}`;
       const part2 = `Vị trí: ${locStr}`;
