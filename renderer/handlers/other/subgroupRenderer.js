@@ -42,7 +42,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       : visibleSubgroupsInGroup;
   const canDelete = !isDefaultVisible && visibleSubgroupsInGroup.length > 1;
   const deleteButtonHtml = canDelete ? `
-    <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Xóa ${subgroupLabels[subKey] || subKey}">
+    <button class="remove-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}"">
       ❌ Xóa
     </button>
   ` : '';
@@ -50,10 +50,9 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   const schema = groupMapping ? groupMapping.schema : null;
   const isPersonalInfoSubgroup = schema === 'PersonalInfo' || subKey.startsWith('MEN');
   const ocrButtonHtml = isPersonalInfoSubgroup ? `
-    <button class="scan-cccd-subgroup-btn" s
+    <button class="scan-cccd-subgroup-btn"
       data-group="${groupKey}" 
-      data-subgroup="${subKey}"
-      title="Quét CCCD">
+      data-subgroup="${subKey}">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
         <circle cx="12" cy="13" r="4"></circle>
@@ -202,7 +201,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   }
   
   const historyButtonHtml = (isFirstVisibleSubgroup && isFirstGroup && hasFileHistory) ? `
-    <button class="load-history-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}" title="Load dữ liệu từ lịch sử xuất Word">
+    <button class="load-history-subgroup-btn" data-group="${groupKey}" data-subgroup="${subKey}">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="1 4 1 10 7 10"></polyline>
         <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
@@ -212,8 +211,35 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
   ` : '';
   
   const addButtonHtml = shouldShowAddButton ? `
-    <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}" title="Thêm ${buttonLabel} mới">
+    <button class="add-subgroup-btn-inline" data-group="${groupKey}" data-subgroup="${subKey}">
       ➕ ${buttonLabel}
+    </button>
+  ` : '';
+  
+  const isInfoSubgroup = subKey.match(/^INFO\d*$/);
+  let shouldShowMergeButton = false;
+  
+  if (isInfoSubgroup && isFirstVisibleSubgroup) {
+    const allSessionData = window.sessionStorageManager?.getAllSessionData?.() || {};
+    const infoCount = Object.keys(allSessionData).filter(key => key.match(/^INFO\d*_\d{8}_\d{6,9}$/)).length;
+    shouldShowMergeButton = infoCount >= 2;
+  }
+  
+  const mergeInfoButtonHtml = shouldShowMergeButton ? `
+    <button class="merge-info-btn" data-group="${groupKey}" data-subgroup="${subKey}" 
+            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                   color: white; 
+                   border: none; 
+                   padding: 6px 12px; 
+                   border-radius: 6px; 
+                   font-size: 13px; 
+                   font-weight: 500;
+                   cursor: pointer;
+                   transition: all 0.3s ease;
+                   box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);"
+            onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(102, 126, 234, 0.4)';"
+            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(102, 126, 234, 0.3)';">
+      🔗 Gộp thửa
     </button>
   ` : '';
   
@@ -222,6 +248,7 @@ function renderSingleSubgroup(groupKey, subKey, config, phMapping, grouped, grou
       <h4 style="margin: 0; color: #1976D2;">${subgroupLabels[subKey] || subKey}</h4>
       <div style="display: flex; gap: 8px;">
         ${historyButtonHtml}
+        ${mergeInfoButtonHtml}
         ${ocrButtonHtml}
         ${addButtonHtml}
         ${deleteButtonHtml}
@@ -357,13 +384,13 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
             <div class="reuse-option" data-value="${group.fileName}|${group.menKey}" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
               <span>${group.displayName}</span>
               <div class="reuse-option-actions">
-                <button class="edit-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chỉnh sửa dữ liệu này">
+                <button class="edit-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
                   ✏️
                 </button>
-                <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Chuyển dữ liệu sang hồ sơ khác">
+                <button class="transfer-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
                   🔄
                 </button>
-                <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}" title="Xóa dữ liệu này">
+                <button class="delete-reuse-btn" data-file-name="${group.fileName}" data-group-key="${group.menKey}">
                   🗑️
                 </button>
               </div>

@@ -261,7 +261,7 @@
                 <div class="subgroup-item">
                   <span class="subgroup-id-badge">${subgroupId}</span>
                   <div class="subgroup-actions">
-                    <button class="subgroup-action-btn subgroup-remove-btn" data-group-id="${groupId}" data-subgroup-id="${subgroupId}" title="Xóa">🗑️</button>
+                    <button class="subgroup-action-btn subgroup-remove-btn" data-group-id="${groupId}" data-subgroup-id="${subgroupId}">🗑️</button>
                   </div>
                 </div>
               `).join('')}

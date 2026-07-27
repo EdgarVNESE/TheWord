@@ -9,28 +9,29 @@
     <link rel="stylesheet" href="node_modules/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="node_modules/flatpickr/dist/plugins/monthSelect/style.css">
     <link rel="stylesheet" href="renderer/styles/formReorderMode.css">
+    <link rel="stylesheet" href="renderer/styles/infoMerger.css">
 </head>
 <body>
     <div class="main-container">
         <main class="main-content">
             <div class="data-panel">
                 <div class="panel-header">
-                     <button id="managePeopleBtn" class="manage-people-header-btn" title="Quản lý">
+                     <button id="managePeopleBtn" class="manage-people-header-btn">
                             ⚙️ Quản lý
                         </button>
                     <div class="panel-status">
                         <div id="activeProfileIndicator" class="profile-indicator" style="display: none;"></div>
-                        <button id="landPriceBtn" class="land-price-btn" title="Quản lý bảng giá đất">
+                        <button id="landPriceBtn" class="land-price-btn">
                             🗺️
                         </button>
-                        <button id="measurementPriceBtn" class="measurement-price-btn" title="Quản lý giá đo đạc">
+                        <button id="measurementPriceBtn" class="measurement-price-btn">
                             📐
                         </button>
-                        <button id="helpBtn" class="help-btn" title="Hướng dẫn sử dụng">
+                        <button id="helpBtn" class="help-btn">
                             <span>❓</span>
                         </button>
                         <div id="layoutModeSwitcherHost" style="display:flex;align-items:center;"></div>
-                        <button id="darkModeToggle" class="dark-mode-toggle" title="Chuyển đổi chế độ sáng/tối">
+                        <button id="darkModeToggle" class="dark-mode-toggle">
                             <span class="dark-mode-icon">🌙</span>
                         </button>
                     </div>
@@ -54,7 +55,7 @@
                         Chọn folder
                     </h2>
                     <div class="template-count">
-                        <button id="viewFieldListBtn" class="view-field-list-btn" title="Xem danh sách trường dữ liệu">
+                        <button id="viewFieldListBtn" class="view-field-list-btn">
                             📋
                         </button>
                         <span id="templateCount">0</span> folder
@@ -248,6 +249,7 @@
     <script src="renderer/handlers/landPriceUI.js"></script>
     <script src="renderer/handlers/historyLoader.js"></script>
     <script src="renderer/handlers/updateNotification.js"></script>
+    <script src="renderer/handlers/infoMerger.js"></script>
 
     <script src="renderer/core/formHelpers.js"></script>
     <script src="renderer/mainApp.js"></script>

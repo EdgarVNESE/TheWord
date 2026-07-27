@@ -63,7 +63,6 @@ console.log('');
 console.log('🔨 Bước 4: Build installers với NSIS...');
 console.log('');
 
-// Build FULL installer
 console.log('📦 Building FULL installer (with data overwrite)...');
 const nsiFileFull = path.join(installerDir, 'installer.nsi');
 
@@ -76,7 +75,6 @@ try {
   process.exit(1);
 }
 
-// Build UPDATE installer
 console.log('📦 Building UPDATE installer (preserve user data)...');
 const nsiFileUpdate = path.join(installerDir, 'installer-update.nsi');
 

@@ -197,9 +197,7 @@ class MainApp {
       }
       
       if (e.target.closest('.load-history-subgroup-btn')) {
-        if (window.historyLoader) {
-          window.historyLoader.loadHistoryForCurrentFile();
-        }
+        if (window.historyLoader) { window.historyLoader.loadHistoryForCurrentFile();}
       }
     });
 
@@ -257,13 +255,13 @@ class MainApp {
       } else {
         this.expandedFolder = folderName;
         this.selectedFolder = folderName;
-        if (this.selectedFolder !== folderName) {this.selectedFile = null;}
+        if (this.selectedFolder !== folderName) { this.selectedFile = null;}
         await this.loadFilesInFolder(folderName);
       }
       this.updateFolderSelection();
       this.updateFormStatus();
       this.renderTemplates(); 
-      if (!this.expandedFolder && !this.selectedFile) {this.clearFormArea();}
+      if (!this.expandedFolder && !this.selectedFile) { this.clearFormArea();}
       this.updateExportButton();
     } catch (error) {
       this.showError('Không thể tải files trong folder này');
@@ -275,9 +273,7 @@ class MainApp {
       const profileId = window.profileManager?.getSelectedProfileId();
       if (!profileId || !profileId.commune || !profileId.profile) {
         showWarning('Vui lòng chọn bộ hồ sơ trước khi làm việc');
-        if (window.managementPage) {
-          setTimeout(() => { window.managementPage.openProfileManagement();}, 500);
-        }
+        if (window.managementPage) { setTimeout(() => { window.managementPage.openProfileManagement();}, 500);}
         return;
       }
       this.selectedFile = fileName;
@@ -382,7 +378,7 @@ class MainApp {
         const folderPath = template.path;
         let config = null;
         try {
-          if (window.loadFolderConfig) {config = await window.loadFolderConfig(folderPath, true);}
+          if (window.loadFolderConfig) { config = await window.loadFolderConfig(folderPath, true);}
         } catch (error) {}
         this.files = template.files.map(fileName => {
           let displayName = fileName.replace('.docx', '');
@@ -585,8 +581,8 @@ class MainApp {
       if (window.ipcRenderer) {
         let placeholders = await window.ipcRenderer.invoke("get-file-placeholders", folderPath, fileName);
         if (placeholders.includes('Ngay_Full')) {
-          if (!placeholders.includes('Ten_xa')) {placeholders.push('Ten_xa');}
-          if (!placeholders.includes('Ngay_Xnhan')) {placeholders.push('Ngay_Xnhan');}
+          if (!placeholders.includes('Ten_xa')) { placeholders.push('Ten_xa');}
+          if (!placeholders.includes('Ngay_Xnhan')) { placeholders.push('Ngay_Xnhan');}
         }
         return placeholders;
       } else {
@@ -597,7 +593,7 @@ class MainApp {
 
   async loadConfig(folderPath) {
     try {
-      if (window.loadFolderConfig) {return await window.loadFolderConfig(folderPath);}
+      if (window.loadFolderConfig) { return await window.loadFolderConfig(folderPath);}
       return null;
     } catch (error) {
       return null;
@@ -723,7 +719,7 @@ class MainApp {
             if (fieldName === 'Ngay_Full') {
               const diaChi = formData.Ten_xa ? formData.Ten_xa.trim() : '';
               const ngay = formData.Ngay ? formData.Ngay.trim() : '';
-              if (!diaChi && !ngay) {return;}
+              if (!diaChi && !ngay) { return;}
             }
             filteredData[key] = value;
           });
@@ -753,7 +749,7 @@ class MainApp {
       }
 
       const exportYearData = await window.previewHandler?._askExportYear?.();
-      if (!exportYearData) { return; }
+      if (!exportYearData) { return;}
       const result = await window.ipcRenderer.invoke('profile-export', {
         commune: currentProfile.commune,
         profileName: currentProfile.profile,
@@ -849,7 +845,7 @@ class MainApp {
   async autoSavePersonData(formData) {
     try {
       if (!window.personDataService) return;
-      if (!window.personDataService.isLoaded) {await window.personDataService.loadPeople();}
+      if (!window.personDataService.isLoaded) { await window.personDataService.loadPeople();}
       const groupedData = {};
       Object.keys(formData).forEach(key => {
         const match = key.match(/^([A-Za-z_]+?)(\d*)$/);
@@ -982,7 +978,6 @@ class MainApp {
     const profileId = window.profileManager?.getSelectedProfileId();
     const hasProfile = profileId && profileId.commune && profileId.profile;
     const fragment = document.createDocumentFragment();
-
     this.templates.forEach(template => {
       const isExpanded = this.expandedFolder === template.name;
       const isSelected = this.selectedFolder === template.name;
@@ -1108,9 +1103,9 @@ class MainApp {
     const exportBtn = window.stateManager.getElement('exportBtn');
     const saveProfileBtn = window.stateManager.getElement('saveProfileBtn');
     const loadHistoryBtn = window.stateManager.getElement('loadHistoryBtn');
-    if (checkBtn) {checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
-    if (exportBtn) {exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
-    if (loadHistoryBtn) {loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (checkBtn) { checkBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (exportBtn) { exportBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
+    if (loadHistoryBtn) { loadHistoryBtn.disabled = !this.selectedFolder || !this.selectedFile || this.isLoading;}
     if (saveProfileBtn) {
       const currentProfile = window.profileHelper?.getCurrentProfileInfo?.();
       saveProfileBtn.disabled = !currentProfile || !currentProfile.commune || !currentProfile.profile;

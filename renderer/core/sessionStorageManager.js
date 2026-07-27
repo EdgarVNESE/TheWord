@@ -533,7 +533,86 @@
       if (hasAnyValue && total > 0) { normalizedFormData[`Tong_st${suffix}`] = total.toString();}
     });
 
-    if (window.LandTypeHandlers?.generateAllLandTypeFormats) { window.LandTypeHandlers.generateAllLandTypeFormats(normalizedFormData);}
+    const landTypeSuffixes = new Set();
+    Object.keys(normalizedFormData).forEach(key => {
+      const match = key.match(/^MDSD_dat(?:_([A-Z]))?(_[SD])?(\d*)$/);
+      if (match) {
+        const letter = match[1] || '';
+        const variant = match[2] || '';
+        const number = match[3] || '';
+        const suffix = letter ? `_${letter}${number}` : number;
+        landTypeSuffixes.add(suffix);
+      }
+    });
+
+    landTypeSuffixes.forEach(suffix => {
+      const baseKey = suffix.startsWith('_') ? `MDSD_dat${suffix}` : suffix ? `MDSD_dat${suffix}` : 'MDSD_dat';
+      const sKey = suffix.startsWith('_') ? `MDSD_dat${suffix}_S` : suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
+      const dKey = suffix.startsWith('_') ? `MDSD_dat${suffix}_D` : suffix ? `MDSD_dat_D${suffix}` : 'MDSD_dat_D';
+      const skipLandFields = window.stateManager?.getRenderDataStructures?.()?.skipLandFields || new Set();
+      const dVisible = !skipLandFields.has(dKey) && document.querySelector(`[data-ph="${dKey}"]`);
+      const sVisible = !skipLandFields.has(sKey) && document.querySelector(`[data-ph="${sKey}"]`);
+      const baseVisible = !skipLandFields.has(baseKey) && document.querySelector(`[data-ph="${baseKey}"]`);
+
+      let locationMap = {};
+      if (normalizedFormData[dKey]) {
+        normalizedFormData[dKey].split(';').forEach(entry => {
+          const parts = entry.split('|');
+          if (parts.length >= 2 && parts[0]) {
+            locationMap[parts[0].trim()] = parts[1] ? parts[1].trim() : '';
+          }
+        });
+      }
+
+      if (dVisible && !sVisible && !baseVisible) {
+        delete normalizedFormData[sKey];
+        delete normalizedFormData[baseKey];
+      } else if (sVisible && !dVisible && !baseVisible) {
+        const sValue = normalizedFormData[sKey];
+        if (sValue) {
+          const codes = sValue.split(';').map(e => e.trim()).filter(Boolean).map(entry => {
+            const match = entry.match(/^([A-Z]+)/);
+            return match ? match[1] : '';
+          }).filter(Boolean);
+          normalizedFormData[dKey] = codes.map(code => `${code}||`).join(';');
+        }
+        delete normalizedFormData[baseKey];
+      } else if (baseVisible && !dVisible && !sVisible) {
+        delete normalizedFormData[dKey];
+        delete normalizedFormData[sKey];
+      }
+
+      if (Object.keys(locationMap).length > 0) {
+        if (!normalizedFormData.__locationMaps) {
+          normalizedFormData.__locationMaps = {};
+        }
+        normalizedFormData.__locationMaps[dKey] = locationMap;
+      }
+    });
+
+    if (window.LandTypeHandlers?.generateAllLandTypeFormats) { 
+      window.LandTypeHandlers.generateAllLandTypeFormats(normalizedFormData);
+    }
+
+    if (normalizedFormData.__locationMaps) {
+      Object.keys(normalizedFormData.__locationMaps).forEach(dKey => {
+        const locationMap = normalizedFormData.__locationMaps[dKey];
+        const dValue = normalizedFormData[dKey];
+        if (dValue) {
+          const entries = dValue.split(';').map(e => e.trim()).filter(Boolean);
+          const updatedEntries = entries.map(entry => {
+            const parts = entry.split('|');
+            const code = parts[0] ? parts[0].trim() : '';
+            const location = locationMap[code] !== undefined ? locationMap[code] : '';
+            const area = parts[2] ? parts[2].trim() : '';
+            return `${code}|${location}|${area}`;
+          });
+          normalizedFormData[dKey] = updatedEntries.join(';');
+        }
+      });
+      delete normalizedFormData.__locationMaps;
+    }
+
     return normalizedFormData;
   }
 
@@ -850,18 +929,13 @@
       const newFieldsFromReusedGroups = {};
       allSubgroupsToExclude.forEach(subgroupId => { 
         if (dataGroups[subgroupId]) {
-          const oldGroupData = allDataGroups[subgroupId] || {};
           const newGroupData = dataGroups[subgroupId];
           Object.keys(newGroupData).forEach(fieldKey => {
             const newValue = newGroupData[fieldKey];
-            const oldValue = oldGroupData[fieldKey];
-            if (oldValue === undefined || oldValue === null || oldValue === '' || 
-                JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
-              if (!newFieldsFromReusedGroups[subgroupId]) {
-                newFieldsFromReusedGroups[subgroupId] = {};
-              }
-              newFieldsFromReusedGroups[subgroupId][fieldKey] = newValue;
+            if (!newFieldsFromReusedGroups[subgroupId]) {
+              newFieldsFromReusedGroups[subgroupId] = {};
             }
+            newFieldsFromReusedGroups[subgroupId][fieldKey] = newValue;
           });
           delete dataGroups[subgroupId]; 
         } 
@@ -881,7 +955,9 @@
               }
             }
           }
-          if (!isLocalStorageSubgroup) { dataGroups[groupId] = newFieldsFromReusedGroups[groupId];}
+          if (!isLocalStorageSubgroup) { 
+            dataGroups[groupId] = newFieldsFromReusedGroups[groupId];
+          }
         }
       });
       

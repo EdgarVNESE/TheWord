@@ -743,7 +743,7 @@
         <tr class="mp-row${this.highlightedAreaName === area.name ? ' mp-row-highlight' : ''}" data-area-name="${area.name}">
           <td class="mp-sticky-col mp-area-name">${area.name}</td><td class="mp-sticky-col-2">${area.HSKV}</td>
           <td>${this.formatCurrency(area.prices.SLA)}</td><td>${this.formatCurrency(area.prices.SLB)}</td><td>${this.formatCurrency(area.prices.SLC)}</td><td>${this.formatCurrency(area.prices.SLD)}</td><td>${this.formatCurrency(area.prices.SLE)}</td><td>${this.formatCurrency(area.prices.SLF)}</td><td>${this.formatCurrency(area.prices.SLG)}</td><td>${this.formatCurrency(area.prices.SLH)}</td><td>${this.formatCurrency(area.prices.SLQ)}</td><td>${this.formatCurrency(area.prices.SLK)}</td><td>${this.formatCurrency(area.prices.SLO)}</td>
-          <td class="mp-action-col"><button class="mp-btn-edit" type="button" onclick="window.measurementPriceManager.openFormModal('${area.name}')" title="Sửa">✏️</button><button class="mp-btn-delete" type="button" onclick="window.measurementPriceManager.confirmDelete('${area.name}')" title="Xóa">🗑️</button></td>
+          <td class="mp-action-col"><button class="mp-btn-edit" type="button" onclick="window.measurementPriceManager.openFormModal('${area.name}')">✏️</button><button class="mp-btn-delete" type="button" onclick="window.measurementPriceManager.confirmDelete('${area.name}')">🗑️</button></td>
         </tr>`).join('');
     }
 

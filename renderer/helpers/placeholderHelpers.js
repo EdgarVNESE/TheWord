@@ -54,9 +54,9 @@ function parsePlaceholder(placeholder) {
 }
 
 if (typeof window !== 'undefined') {
-  window.PlaceholderHelpers = {getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
+  window.PlaceholderHelpers = { getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
+  module.exports = { getAvailableSubgroups, resolveAlias, resolveAliases, getSubgroupId, hasNumericSuffix, parsePlaceholder};
 }

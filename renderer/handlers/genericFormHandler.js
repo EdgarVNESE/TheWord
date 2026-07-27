@@ -1011,6 +1011,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
             }
             setupReuseDataListeners();
             setupInlineAddButtonListeners();
+            setupMergeInfoButtonListeners();
             if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
             setupLandTypeSync();
           }, 50, bag);
@@ -1173,6 +1174,8 @@ async function renderGenericForm(placeholders, config, folderPath) {
         setupLandTypeSync();
         setupPersonSelectionListeners(groupSources, grouped);
         setupReuseDataListeners();
+        setupInlineAddButtonListeners();
+        setupMergeInfoButtonListeners();
         setupLandAggregateUpdateListeners(bag);
         if (window.dataSuggestion?.setupAllSuggestions) window.dataSuggestion.setupAllSuggestions();
         mountGlobalLayoutSwitcher();
@@ -1690,6 +1693,7 @@ function setupInlineAddButtonListeners() {
             }
             setupReuseDataListeners();
             setupInlineAddButtonListeners();
+            setupMergeInfoButtonListeners();
             if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
             setupLandTypeSync();
           }, 50, bag);
@@ -1773,6 +1777,7 @@ function setupInlineAddButtonListeners() {
                 }
                 setupReuseDataListeners();
                 setupInlineAddButtonListeners();
+            setupMergeInfoButtonListeners();
                 if (typeof window.reSetupAllInputs === 'function') window.reSetupAllInputs();
                 setupLandTypeSync();
               }, 50, bag);
@@ -1857,6 +1862,7 @@ function setupInlineAddButtonListeners() {
                 }
                 setupReuseDataListeners();
                 setupInlineAddButtonListeners();
+            setupMergeInfoButtonListeners();
                 if (typeof window.reSetupAllInputs === 'function') {window.reSetupAllInputs();}
                 setupLandTypeSync();
               }, 50);
@@ -1866,6 +1872,28 @@ function setupInlineAddButtonListeners() {
         }
       }
     };
+    btn._clickHandler = handler;
+    btn.addEventListener('click', handler);
+  });
+}
+
+function setupMergeInfoButtonListeners() {
+  const mergeInfoButtons = document.querySelectorAll('.merge-info-btn');
+  
+  mergeInfoButtons.forEach(btn => {
+    const oldHandler = btn._clickHandler;
+    if (oldHandler) {
+      btn.removeEventListener('click', oldHandler);
+    }
+    
+    const handler = () => {
+      if (window.infoMerger && typeof window.infoMerger.showFileSelectorModal === 'function') {
+        window.infoMerger.showFileSelectorModal();
+      } else {
+        console.error('[MergeInfoButton] InfoMerger not found');
+      }
+    };
+    
     btn._clickHandler = handler;
     btn.addEventListener('click', handler);
   });
@@ -1910,7 +1938,9 @@ function collectGenericFormData() {
     if (el.tagName === 'TEXTAREA' && el.classList.contains('htsd-select')) { return;}
     if (fieldType === 'land_type_size' || fieldType === 'land_type_detail' || fieldType === 'land_type') {
       const value = (el.value || '').trim();
-      if (value) { data[ph] = value; }
+      if (value) { 
+        data[ph] = value;
+      }
       return;
     }
     if (fieldType === 'land_price_ref') {
@@ -2151,6 +2181,20 @@ function collectGenericFormData() {
       mdsdSuffixes.add(match[1] || '');
     }
   });
+  
+  if (window._infoMergedData) {
+    Object.keys(window._infoMergedData).forEach(key => {
+      const mergedValue = window._infoMergedData[key];
+      if (!data[key] || data[key] === '') {
+        if (typeof mergedValue === 'object' && mergedValue !== null && !Array.isArray(mergedValue)) {
+          data[key] = mergedValue;
+        } else {
+          data[key] = mergedValue;
+        }
+      }
+    });
+  }
+  
   return data;
 }
 

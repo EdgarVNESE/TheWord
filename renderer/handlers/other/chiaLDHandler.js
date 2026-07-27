@@ -164,7 +164,7 @@ function setupChiaLDFieldInput(container, inputId, suffix) {
       const tagEl = document.createElement('div');
       tagEl.className = 'land-type-tag';
       tagEl.dataset.tagIndex = idx;
-      tagEl.innerHTML = `${formatChiaLDDisplay(tag)}<button class="tag-delete" title="Xóa">×</button>`;
+      tagEl.innerHTML = `${formatChiaLDDisplay(tag)}<button class="tag-delete">×</button>`;
       tagEl.querySelector('.tag-delete').addEventListener('click', (e) => {
         e.stopPropagation();
         tags.splice(idx, 1);
