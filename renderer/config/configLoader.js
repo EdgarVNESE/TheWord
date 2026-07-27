@@ -53,9 +53,7 @@ async function loadFolderConfig(folderPath, forceReload = false) {
         });
       });
     }
-    if (typeof window !== 'undefined') {
-      window._lastLoadedFolderConfig = mergedConfig;
-    }
+    if (typeof window !== 'undefined') { window._lastLoadedFolderConfig = mergedConfig;}
     configCache[decodedFolderPath] = mergedConfig;
     return mergedConfig;
   } catch (error) {
@@ -73,8 +71,8 @@ function clearConfigCache(folderPath = null) {
 }
 
 function validateDotPlaceholder(fieldDef, placeholder) {
-  if (!fieldDef.hasOwnProperty('dotPlaceholder')) {return undefined;}
-  if (typeof fieldDef.dotPlaceholder !== 'string') {return "...........";}
+  if (!fieldDef.hasOwnProperty('dotPlaceholder')) { return undefined;}
+  if (typeof fieldDef.dotPlaceholder !== 'string') { return "...........";}
   return fieldDef.dotPlaceholder;
 }
 
@@ -91,7 +89,7 @@ function buildPlaceholderMapping(config, actualPlaceholders = null) {
       for (const schema of Object.values(config.fieldSchemas)) {
         if (!schema.fields) continue;
         for (const field of schema.fields) {
-          if (field.aliases === baseName) {return field.name + suffix;}
+          if (field.aliases === baseName) { return field.name + suffix;}
         }
       }
       return placeholder;
