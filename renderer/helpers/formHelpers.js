@@ -168,9 +168,9 @@ function buildReuseDropdownOptions(filteredGroups, config) {
       <div class="reuse-option" data-value="${actualFileName}|${actualSourceGroupKey}" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">
         <span>${finalDisplayName}</span>
         <div class="reuse-option-actions">
-          <button class="edit-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chỉnh sửa dữ liệu này">✏️</button>
-          <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Chuyển">🔄</button>
-          <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}" title="Xóa">🗑️</button>
+          <button class="edit-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">✏️</button>
+          <button class="transfer-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">🔄</button>
+          <button class="delete-reuse-btn" data-file-name="${actualFileName}" data-group-key="${actualSourceGroupKey}">🗑️</button>
         </div>
       </div>
     `;

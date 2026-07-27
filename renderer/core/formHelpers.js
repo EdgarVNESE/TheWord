@@ -309,7 +309,7 @@ function setupEditableSelectInput(textarea) {
     dropdown.innerHTML = filteredOptions.map((opt, index) => `
       <div class="dropdown-item-wrapper" style="display: flex; align-items: center; justify-content: space-between;">
         <div class="dropdown-item" data-value="${opt}" data-index="${index}" style="flex: 1;">${opt}</div>
-        <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" title="Xóa">×</button>
+        <button class="delete-option-btn" data-value="${opt}" style="margin-left: 8px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">×</button>
       </div>
     `).join('');
     dropdown.style.display = 'block';
@@ -2197,7 +2197,7 @@ function setupLandPriceRefInput(input, inputId) {
           <div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-            <button class="chip-delete-btn" onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${index})" title="Xóa vị trí này">×</button>
+            <button class="chip-delete-btn" onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${inputId}', ${index})">×</button>
           </div>
         `;
       }).join('');
@@ -2456,7 +2456,7 @@ async function fillLandPriceRefFields(groupData, targetSuffix) {
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
             <button onclick="event.stopPropagation(); window.removeLandPriceChipByPosition('${inputId}', ${position})" 
-              class="chip-delete-btn" title="Xóa vị trí này">×</button>
+              class="chip-delete-btn">×</button>
           </div>
         `;
       }).join('');
@@ -3521,7 +3521,7 @@ function restoreLandPriceDisplays() {
           return `<div class="land-price-chip">
             <span style="font-weight: 600;">VT${position}:</span>
             <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${text}">${text}</span>
-            <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${input.id}', ${index})" class="chip-delete-btn" title="Xóa vị trí này">×</button>
+            <button onclick="event.stopPropagation(); window.removeLandPriceChipByIndex('${input.id}', ${index})" class="chip-delete-btn">×</button>
           </div>`;
         }).join('');
       } else {

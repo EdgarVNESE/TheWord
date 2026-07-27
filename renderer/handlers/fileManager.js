@@ -263,10 +263,10 @@
               <div class="file-item-name">${fileName}</div>
             </div>
             <div class="file-item-actions">
-              <button class="file-item-btn file-config-btn" data-file-name="${fileName}" title="Cấu hình">⚙️</button>
-              <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}" title="Xuất Excel">📊</button>
-              <button class="file-item-btn file-open-btn" data-file-name="${fileName}" title="Mở file">📖</button>
-              <button class="file-item-btn file-delete-btn" data-file-name="${fileName}" title="Xóa file">🗑️</button>
+              <button class="file-item-btn file-config-btn" data-file-name="${fileName}">⚙️</button>
+              <button class="file-item-btn file-export-excel-btn" data-file-name="${fileName}">📊</button>
+              <button class="file-item-btn file-open-btn" data-file-name="${fileName}">📖</button>
+              <button class="file-item-btn file-delete-btn" data-file-name="${fileName}">🗑️</button>
             </div>
           </div>
         `;

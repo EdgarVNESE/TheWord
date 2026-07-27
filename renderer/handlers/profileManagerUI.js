@@ -108,9 +108,9 @@
         <div class="profile-manager-content">
           <div class="profile-manager-header">
             <div class="top-row">
-              <button id="createProfileBtn" class="btn btn-primary" title="Tạo hồ sơ mới">➕ Tạo hồ sơ mới</button>
+              <button id="createProfileBtn" class="btn btn-primary">➕ Tạo hồ sơ mới</button>
               <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
-              <button id="statsBtn" class="btn btn-info" title="Thống kê">📊 Thống kê</button>
+              <button id="statsBtn" class="btn btn-info">📊 Thống kê</button>
             </div>
             
             <div class="bottom-row">
@@ -408,7 +408,7 @@
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${communeProfiles.length} hồ sơ</span>
-                <button class="commune-delete-btn" data-commune="${commune}" title="Xóa xã này">🗑️</button>
+                <button class="commune-delete-btn" data-commune="${commune}">🗑️</button>
               </div>
             </div>
             <div class="commune-profiles ${expandClass}" data-commune-profiles="${commune}">
@@ -436,11 +436,11 @@
                 ${
                   isSelected
                     ? '<span class="profile-item-badge">Đã chọn</span>'
-                    : `<button class="profile-item-btn profile-select-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chọn hồ sơ">✓ Chọn</button>`
+                    : `<button class="profile-item-btn profile-select-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}">✓ Chọn</button>`
                 }
-                ${window._transferDataContext && !isSelected ? `<button class="profile-item-btn profile-transfer-into-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chuyển dữ liệu vào hồ sơ này" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">🔄 Move</button>` : ''}
-                <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Đổi xã">Xã</button>
-                <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xuất hồ sơ">📤</button>
+                ${window._transferDataContext && !isSelected ? `<button class="profile-item-btn profile-transfer-into-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">🔄 Move</button>` : ''}
+                <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}">Xã</button>
+                <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}">📤</button>
                 <button class="profile-item-btn profile-delete-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>🗑️</button>
               </div>
             </div>
@@ -493,8 +493,8 @@
       
       if (currentPage > 1) {
         paginationHTML += `
-          <button class="commune-pagination-btn" data-commune="${commune}" data-page="1" title="Trang đầu">«</button>
-          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage - 1}" title="Trang trước">‹</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="1">«</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage - 1}">‹</button>
         `;
       }
       
@@ -505,8 +505,8 @@
       
       if (currentPage < totalPages) {
         paginationHTML += `
-          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage + 1}" title="Trang sau">›</button>
-          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${totalPages}" title="Trang cuối">»</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${currentPage + 1}">›</button>
+          <button class="commune-pagination-btn" data-commune="${commune}" data-page="${totalPages}">»</button>
         `;
       }
       
@@ -613,7 +613,7 @@
               </div>
               <div class="commune-actions">
                 <span class="commune-count">${profiles.length} hồ sơ</span>
-                <button class="commune-delete-btn" data-commune="${commune}" title="Xóa xã này">🗑️</button>
+                <button class="commune-delete-btn" data-commune="${commune}">🗑️</button>
               </div>
             </div>
             <div class="commune-profiles expanded">
@@ -644,8 +644,8 @@
                     ? '<span class="profile-item-badge">Đã chọn</span>'
                     : `<button class="profile-item-btn profile-select-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Chọn hồ sơ">✓ Chọn</button>`
                 }
-                <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Đổi xã">Xã</button>
-                <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xuất hồ sơ">📤</button>
+                <button class="profile-item-btn profile-move-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}">Xã</button>
+                <button class="profile-item-btn profile-export-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}">📤</button>
                 <button class="profile-item-btn profile-delete-btn" data-commune="${profile.commune}" data-profile-name="${profile.profile}" title="Xóa hồ sơ" ${isSelected ? "disabled" : ""}>🗑️</button>
               </div>
             </div>
@@ -699,8 +699,8 @@
               </div>
               <div class="stats-modal-body">
                 <div class="stats-actions">
-                  <button id="exportAllBtn" class="btn btn-success" title="Xuất tất cả xã">📤 Xuất tất cả</button>
-                  <button id="importExcelBtn" class="btn btn-warning" title="Nhập từ Excel">📥 Nhập Excel</button>
+                  <button id="exportAllBtn" class="btn btn-success">📤 Xuất tất cả</button>
+                  <button id="importExcelBtn" class="btn btn-warning">📥 Nhập Excel</button>
                 </div>
                 <div class="stats-grid">
         `;
@@ -720,7 +720,7 @@
                 <div class="stat-label">Hồ sơ</div>
                 <div class="stat-meta">${stat.data_group_count} nhóm dữ liệu</div>
                 <div class="stat-meta">Hoạt động: ${lastActivity}</div>
-                <button class="stat-export-btn" data-commune="${stat.commune}" title="Xuất Excel cho ${stat.commune}">📤 Xuất Excel</button>
+                <button class="stat-export-btn" data-commune="${stat.commune}">📤 Xuất Excel</button>
               </div>
             </div>
           `;
