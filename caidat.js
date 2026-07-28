@@ -14,14 +14,12 @@ try {
 
 console.log('🔍 Bước 2: Tìm NSIS...');
 let nsisPath = 'makensis';
-
 const possiblePaths = [
   'C:\\Program Files (x86)\\NSIS\\makensis.exe',
   'C:\\Program Files\\NSIS\\makensis.exe',
   path.join(process.env.ProgramFiles || 'C:\\Program Files', 'NSIS', 'makensis.exe'),
   path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'NSIS', 'makensis.exe')
 ];
-
 let nsisFound = false;
 
 try {
@@ -49,20 +47,12 @@ if (!nsisFound) {
 console.log('🎨 Bước 3: Kiểm tra file ảnh...');
 const installerDir = path.join(__dirname, 'installer');
 const wizardBmp = path.join(installerDir, 'wizard.bmp');
-
-if (!fs.existsSync(wizardBmp)) {
-  console.log('⚠️  Chưa có wizard.bmp, sẽ bỏ qua...');
-}
-
+if (!fs.existsSync(wizardBmp)) { console.log('⚠️  Chưa có wizard.bmp, sẽ bỏ qua...');}
 const headerBmp = path.join(installerDir, 'header.bmp');
-if (!fs.existsSync(headerBmp)) {
-  console.log('⚠️  Chưa có header.bmp, sẽ bỏ qua...');
-}
-
+if (!fs.existsSync(headerBmp)) { console.log('⚠️  Chưa có header.bmp, sẽ bỏ qua...');}
 console.log('');
 console.log('🔨 Bước 4: Build installers với NSIS...');
 console.log('');
-
 console.log('📦 Building FULL installer (with data overwrite)...');
 const nsiFileFull = path.join(installerDir, 'installer.nsi');
 
