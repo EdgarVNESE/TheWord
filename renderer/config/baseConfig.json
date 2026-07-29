@@ -149,7 +149,7 @@
         {"name":"TDTich_LDC","label":"Tổng diện tích loại đất cũ","type":"text","order":69,"required":false,"hidden":true},
         {"name":"Tgiam_TLD","label":"Tăng giảm cho từng loại đất","type":"text","order":69,"required":false,"hidden":true},
         {"name":"LD_VT","label":"Loại đất vị trí","type":"text","order":69,"required":false,"hidden":true},
-        {"name":"Noi_cdat","label":"BTQ nơi có đất","type":"text","order":69,"required":false},
+        {"name":"Noi_cdat","label":"BTQ nơi có đất","type":"select-or-textarea","order":69,"required":false,"options":["thôn 1","thôn 2","thôn 3","thôn 4","thôn 5","thôn 6","thôn Bình Minh","thôn An Bình","buôn Ea Knốp","thôn Đồng Tâm","thôn Quyết Tiến","thôn Ea Tih","thôn Quyết Tâm","buôn Ea Puk","buôn Cư Ana Săn","buôn Ea Brăh","thôn Ea Sar 1","thôn Ea Sar 2","thôn Ea Sar 5","buôn Ea Sar","buôn Xê Đăng","thôn Thanh Bình"] },
         {"name":"Dchi_dat_m","order":70,"label":"Địa chỉ T-đất hiện tại","type":"address-select","required":false},
         {"name":"Dchi_dat_c","label":"Đ-chỉ Tđất theo GCN","type":"address-select","order":71,"required":false},
         {"name":"Dchi_dat","order":71,"label":"Địa chỉ T-đất","type":"address-select","required":false,"hidden":true},
