@@ -22,12 +22,8 @@ class InfoMerger {
   async getFilesInProfile(profileId) {
     try {
       const allSessionData = window.sessionStorageManager?.getAllSessionData?.();
-      if (!allSessionData) {
-        return [];
-      }
-
+      if (!allSessionData) { return [];}
       const files = [];
-      
       Object.keys(allSessionData).forEach(key => {
         if (key.match(/^INFO\d*_\d{8}_\d{6,9}$/)) {
           const data = allSessionData[key];
@@ -57,7 +53,6 @@ class InfoMerger {
           });
         }
       });
-      
       return files;
     } catch (error) {
       console.error('[InfoMerger] Error getting files:', error);
@@ -125,14 +120,8 @@ class InfoMerger {
     const checkboxes = document.querySelectorAll('.file-checkbox');
     const allChecked = Array.from(checkboxes).every(cb => cb.checked);
     const btn = document.querySelector('.select-all-btn');
-    
-    checkboxes.forEach(cb => {
-      cb.checked = !allChecked;
-    });
-    
-    if (btn) {
-      btn.textContent = allChecked ? '✓ Chọn tất cả' : '✕ Bỏ chọn tất cả';
-    }
+    checkboxes.forEach(cb => { cb.checked = !allChecked;});
+    if (btn) { btn.textContent = allChecked ? '✓ Chọn tất cả' : '✕ Bỏ chọn tất cả';}
   }
 
   async mergeSelectedFiles() {
@@ -178,10 +167,8 @@ class InfoMerger {
 
   async fillDataToForm(infoDataArray) {
     if (infoDataArray.length === 0) return;
-    
     const mergedData = {};
     const phMapping = window.stateManager?.getRenderDataStructures?.()?.phMapping || {};
-    
     infoDataArray.forEach((infoData) => {
       Object.keys(infoData).forEach(fieldKey => {
         const value = infoData[fieldKey];
@@ -238,9 +225,7 @@ class InfoMerger {
               const existingIds = new Set(existingArray.map(item => item.id).filter(Boolean));
               
               newArray.forEach(newItem => {
-                if (newItem.id && existingIds.has(newItem.id)) {
-                  return;
-                }
+                if (newItem.id && existingIds.has(newItem.id)) { return;}
                 mergedArray.push(newItem);
               });
               
@@ -258,9 +243,7 @@ class InfoMerger {
             });
             newParts.forEach(part => {
               const vtCode = part.split(':')[0];
-              if (!vtMap.has(vtCode)) {
-                vtMap.set(vtCode, part);
-              }
+              if (!vtMap.has(vtCode)) { vtMap.set(vtCode, part);}
             });
             
             mergedData[fieldKey] = Array.from(vtMap.values()).join('|');
@@ -290,20 +273,12 @@ class InfoMerger {
             const formatted = total % 1 === 0 ? String(Math.round(total)) : String(total);
             mergedData[fieldKey] = formatted;
           } else if (fieldType === 'select-or-textarea') {
-            const detectSeparator = (str) => {
-              return str.includes(';') ? ';' : ',';
-            };
-            
+            const detectSeparator = (str) => { return str.includes(';') ? ';' : ',';};
             const separator = detectSeparator(existingValue);
             const joinSep = separator === ';' ? '; ' : ', ';
-            
-            const splitByBoth = (str) => {
-              return str.split(/[;,]/).map(v => v.trim()).filter(v => v);
-            };
-            
+            const splitByBoth = (str) => { return str.split(/[;,]/).map(v => v.trim()).filter(v => v);};
             const existingValues = splitByBoth(existingValue);
             const newValues = splitByBoth(String(value));
-            
             const uniqueValues = [...existingValues];
             newValues.forEach(val => {
               if (!uniqueValues.includes(val)) {
@@ -319,7 +294,6 @@ class InfoMerger {
               const splitByBoth = (str) => {
                 return str.split(/[;,]/).map(v => v.trim()).filter(v => v);
               };
-            
               const separator = existingValue.includes(';') ? ';' : ',';
               const joinSep = separator === ';' ? '; ' : ', ';
               const existingValues = splitByBoth(existingValue);
@@ -335,7 +309,6 @@ class InfoMerger {
             } else {
               const existingValues = existingValue.split(',').map(v => v.trim()).filter(v => v);
               const newValue = String(value).trim();
-              
               if (!existingValues.includes(newValue)) {
                 mergedData[fieldKey] = existingValue + ', ' + newValue;
               }
@@ -377,7 +350,6 @@ class InfoMerger {
       } else if (fieldType === 'land_type_detail') {
         return { code: parts[0], location: parts[1] || '', area: parseFloat(parts[2]) || 0 };
       }
-      
       return null;
     };
     
@@ -437,7 +409,6 @@ class InfoMerger {
       const locStr = sortedLocations.length > 0 ? sortedLocations.join(', ') : '';
       const areaVal = info.totalArea;
       const areaStr = areaVal % 1 === 0 ? String(Math.round(areaVal)) : String(areaVal);
-
       if (fieldType === 'land_type') {
         outputEntries.push(code);
       } else if (fieldType === 'land_type_size') {
@@ -446,7 +417,6 @@ class InfoMerger {
         outputEntries.push(`${code}|${locStr}|${areaStr}`);
       }
     });
-    
     return outputEntries.join(';');
   }
 
