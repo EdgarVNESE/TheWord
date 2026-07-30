@@ -25,9 +25,7 @@ function resetAllTemplateConfigs() {
   let errorCount = 0;
   let noConfigCount = 0;
 
-  const defaultConfig = {
-    templates: []
-  };
+  const defaultConfig = { templates: []};
 
   folders.forEach(folder => {
     const configPath = path.join(templatesDir, folder, 'config.json');
@@ -44,11 +42,7 @@ function resetAllTemplateConfigs() {
       const needsReset = config.templates && config.templates.length > 0;
       
       if (needsReset) {
-        fs.writeFileSync(
-          configPath, 
-          JSON.stringify(defaultConfig, null, 2), 
-          'utf8'
-        );
+        fs.writeFileSync( configPath, JSON.stringify(defaultConfig, null, 2), 'utf8');
         console.log(`🔄 ${folder}: ĐÃ RESET (xóa ${config.templates.length} templates)`);
         resetCount++;
       } else {
@@ -65,15 +59,8 @@ function resetAllTemplateConfigs() {
   console.log(`\n📊 KẾT QUẢ:`);
   console.log(`   ✅ Đã reset:        ${resetCount} folders`);
   console.log(`   ✅ Đã rỗng sẵn:     ${alreadyEmptyCount} folders`);
-  
-  if (noConfigCount > 0) {
-    console.log(`   ⚠️  Không có config: ${noConfigCount} folders`);
-  }
-  
-  if (errorCount > 0) {
-    console.log(`   ❌ Lỗi:             ${errorCount} folders`);
-  }
-  
+  if (noConfigCount > 0) { console.log(`   ⚠️  Không có config: ${noConfigCount} folders`);}
+  if (errorCount > 0) { console.log(`   ❌ Lỗi:             ${errorCount} folders`);}
   console.log(`   📁 Tổng cộng:       ${folders.length} folders`);
   console.log(`\n✅ HOÀN TẤT! Tất cả config đã được reset về trạng thái mặc định.`);
   console.log(`\n💡 Lưu ý: Người dùng cần cấu hình lại templates từ đầu.`);
@@ -98,16 +85,16 @@ về trạng thái mặc định { "templates": [] }
    - Nên backup trước nếu cần giữ lại cấu hình
 
 🚀 CÁCH DÙNG:
-   node reset-template-configs.js              # Chạy và xác nhận
-   node reset-template-configs.js --force      # Chạy không cần xác nhận
-   node reset-template-configs.js --help       # Hiện hướng dẫn này
+   node reset.js              # Chạy và xác nhận
+   node reset.js --force      # Chạy không cần xác nhận
+   node reset.js --help       # Hiện hướng dẫn này
 
 📝 VÍ DỤ:
    # Trước khi commit code
-   node reset-template-configs.js --force
+   node reset.js --force
    
    # Sau khi pull code về máy mới
-   node reset-template-configs.js --force
+   node reset.js --force
 `);
   process.exit(0);
 }
@@ -117,7 +104,7 @@ if (args.includes('--force') || args.includes('-f')) {
 } else {
   console.log(`\n⚠️  CẢNH BÁO: Lệnh này sẽ XÓA TẤT CẢ cấu hình templates!`);
   console.log(`\n💡 Để chạy mà không cần xác nhận:`);
-  console.log(`   node reset-template-configs.js --force\n`);
+  console.log(`   node reset.js --force\n`);
   
   const readline = require('readline');
   const rl = readline.createInterface({

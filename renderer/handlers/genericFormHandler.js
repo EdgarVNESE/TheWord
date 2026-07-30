@@ -321,7 +321,7 @@ function renderGlobalLayoutSwitchButton() {
   const isWorkflow = currentMode === 'workflow';
   
   return `
-    <button type="button" class="ui-mode-btn global-layout-switch-btn" data-ui-mode="${nextMode}" title="${isWorkflow ? 'Workflow Layout' : 'Domain Layout'} - Click để chuyển sang ${getLayoutLabel(nextMode)}" style="
+    <button type="button" class="ui-mode-btn global-layout-switch-btn" data-ui-mode="${nextMode}" style="
       display: flex;
       align-items: center;
       justify-content: center;

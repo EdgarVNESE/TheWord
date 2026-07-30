@@ -39,7 +39,6 @@ class DarkModeManager {
     if (this.toggleButton) {
       const icon = this.toggleButton.querySelector('.dark-mode-icon');
       if (icon) {icon.textContent = this.isDarkMode ? '☀️' : '🌙';}
-      this.toggleButton.title = this.isDarkMode ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
     }
   }
 
