@@ -35,10 +35,10 @@
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
+        "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"],
+        "TTCSD": ["MEN1","MEN2"],
         "BNUQ": ["MEN20"]
       }
     },
