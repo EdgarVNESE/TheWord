@@ -3400,7 +3400,6 @@ function processFormDataForImport(data, fieldTypeMap = null) {
             const codeMatch = entry.match(/Loại đất \d+:\s*([A-Z]+):/i);
             const locationMatch = entry.match(/Vị trí\s+(\d+)/);
             const areaMatch = entry.match(/Diện tích:\s*(\d+(?:\.\d+)?)m²/);
-            
             if (codeMatch) {
               const code = codeMatch[1];
               const location = locationMatch ? locationMatch[1] : '';
@@ -3535,7 +3534,6 @@ ipcMain.handle("import-excel-to-profiles", async (event, { buffer, fileName }) =
     labelToFieldMap['Họ và tên'] = 'Name';
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(buffer));
-    
     let totalProfiles = 0;
     let imported = 0;
     let updated = 0;
