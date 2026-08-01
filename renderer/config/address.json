@@ -1927,7 +1927,7 @@
       {"name": "xã Tà Hine", "villages": []},
       {"name": "xã Tà Năng", "villages": []},
       {"name": "xã Tánh Linh", "villages": []},
-      {"name": "xã Tân Hà Lâm Hà", "villages": []},
+      {"name": "xã Tân Hà Lâm Hà", "villages": ["thôn Phúc Thạch"]},
       {"name": "xã Tân Hải", "villages": []},
       {"name": "xã Tân Hội", "villages": []},
       {"name": "xã Tân Lập", "villages": []},
@@ -1946,7 +1946,8 @@
       {"name": "phường Xuân Trường - Đà Lạt", "villages": []},
       {"name": "P1. Bảo Lộc", "villages": []},
       {"name": "P2. Bảo Lộc", "villages": []},
-      {"name": "P3. Bảo Lộc", "villages": []}
+      {"name": "P3. Bảo Lộc", "villages": []},
+      {"name": "huyện Lâm Hà", "villages": ["thôn Phúc Thạch, xã Liên Hà"]}
     ]
   },
   {

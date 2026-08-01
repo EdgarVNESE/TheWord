@@ -192,14 +192,12 @@ function fillFormWithMenData(groupData, targetSuffix) {
       }
       
       if (fieldType === 'select-or-textarea') {
-        // Đánh dấu là đang fill data để tránh dropdown hiện ra
         element.dataset.fillingData = 'true';
         const wrapper = element.closest('.editable-select-wrapper');
         if (wrapper) {
           const dropdown = wrapper.querySelector('.editable-select-dropdown');
           if (dropdown) {dropdown.style.display = 'none';}
         }
-        // Xóa flag sau khi fill xong
         setTimeout(() => {
           delete element.dataset.fillingData;
         }, 100);
@@ -259,8 +257,20 @@ function fillAddressField(placeholder, addressString) {
   const parts = addressString.split(',').map(p => p.trim());
   if (parts.length < 2) return;
   const wardInput = addressGroup.querySelector('input[data-level="ward"]');
-  const villageInput = addressGroup.querySelector('input[data-level="village"]')
-  if (!window.addressData) return;
+  const villageInput = addressGroup.querySelector('input[data-level="village"]');
+  
+  if (!window.addressData) {
+    provinceInput.value = parts[parts.length - 1] || '';
+    if (wardInput) {
+      wardInput.value = parts.length >= 2 ? parts[parts.length - 2] : '';
+      wardInput.disabled = false;
+    }
+    if (villageInput) {
+      villageInput.value = parts.length >= 3 ? parts.slice(0, parts.length - 2).join(', ') : '';
+      villageInput.disabled = false;
+    }
+    return;
+  }
   const provinceName = parts[parts.length - 1];
   const cleanProvinceName = provinceName.replace(/^(T\.|TP\.|Tỉnh|Thành phố)\s*/i, '').trim();
   const province = window.addressData.find(p => {
@@ -268,7 +278,18 @@ function fillAddressField(placeholder, addressString) {
     return cleanPName.toLowerCase().includes(cleanProvinceName.toLowerCase()) || cleanProvinceName.toLowerCase().includes(cleanPName.toLowerCase());
   });
   
-  if (!province) {return;}
+  if (!province) {
+    provinceInput.value = provinceName;
+    if (wardInput) {
+      wardInput.value = parts.length >= 2 ? parts[parts.length - 2] : '';
+      wardInput.disabled = false;
+    }
+    if (villageInput) {
+      villageInput.value = parts.length >= 3 ? parts.slice(0, parts.length - 2).join(', ') : '';
+      villageInput.disabled = false;
+    }
+    return;
+  }
   if (!provinceInput._addressSetup) {return;}
   provinceInput.value = province.name;
   provinceInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -278,34 +299,37 @@ function fillAddressField(placeholder, addressString) {
   
   setTimeout(() => {
     if (parts.length < 2) return;
+    
     let wardName = null;
     let wardIndex = -1;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.)\s*/i.test(part)) {
-        wardName = part;
+    const districtPrefixes = /^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.)\s*/i;
+    const communePrefixes = /^(Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i;
+    
+    for (let i = parts.length - 2; i >= 0; i--) {
+      if (districtPrefixes.test(parts[i])) {
+        wardName = parts[i];
         wardIndex = i;
         break;
       }
     }
     
     if (!wardName) {
-      for (let i = 0; i < parts.length - 1; i++) {
-        const part = parts[i];
-        if (/^(Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i.test(part)) {
-          wardName = part;
+      for (let i = parts.length - 2; i >= 0; i--) {
+        if (communePrefixes.test(parts[i])) {
+          wardName = parts[i];
           wardIndex = i;
           break;
         }
       }
     }
-    
+
     if (!wardName && parts.length >= 2) {
       wardName = parts[parts.length - 2];
       wardIndex = parts.length - 2;
     }
     
     if (!wardName) return;
+    
     const ward = province.wards?.find(w => {
       if (w.name.toLowerCase() === wardName.toLowerCase()) {return true;}
       const cleanWardName = wardName.replace(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
@@ -314,31 +338,47 @@ function fillAddressField(placeholder, addressString) {
       const wPrefix = w.name.match(/^(Huyện|Quận|Thành phố|Thị xã|TP\.|TX\.|H\.|Q\.|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i)?.[0] || '';
       const wardPrefixType = wardPrefix.toLowerCase().replace(/\./g, '').trim();
       const wPrefixType = wPrefix.toLowerCase().replace(/\./g, '').trim();
-      const districtPrefixes = ['huyện', 'quận', 'thành phố', 'thị xã', 'tp', 'tx', 'h', 'q'];
-      const wardPrefixes = ['xã', 'phường', 'thị trấn', 'tt', 'p', 'x'];
-      const wardIsDistrict = districtPrefixes.includes(wardPrefixType);
-      const wIsDistrict = districtPrefixes.includes(wPrefixType);
-      const wardIsWard = wardPrefixes.includes(wardPrefixType);
-      const wIsWard = wardPrefixes.includes(wPrefixType);
+      const districtTypes = ['huyện', 'quận', 'thành phố', 'thị xã', 'tp', 'tx', 'h', 'q'];
+      const wardTypes = ['xã', 'phường', 'thị trấn', 'tt', 'p', 'x'];
+      const wardIsDistrict = districtTypes.includes(wardPrefixType);
+      const wIsDistrict = districtTypes.includes(wPrefixType);
+      const wardIsWard = wardTypes.includes(wardPrefixType);
+      const wIsWard = wardTypes.includes(wPrefixType);
       if ((wardIsDistrict && wIsDistrict) || (wardIsWard && wIsWard) || (!wardPrefix && !wPrefix)) {
         return cleanWName.toLowerCase().includes(cleanWardName.toLowerCase()) || cleanWardName.toLowerCase().includes(cleanWName.toLowerCase());
       }
       return false;
     });
     
-    if (!ward) {return;}
+    if (!ward) {
+      if (wardInput) {
+        wardInput.value = wardName;
+      }
+
+      if (villageInput && wardIndex > 0) {
+        villageInput.value = parts.slice(0, wardIndex).join(', ');
+        villageInput.disabled = false;
+      }
+      return;
+    }
+
     if (!wardInput) return;
     wardInput.value = ward.name;
     wardInput.dispatchEvent(new Event('input', { bubbles: true }));
     wardInput.dispatchEvent(new Event('change', { bubbles: true }));
     if (wardInput._addressSetup) {wardInput._addressSetup.selectedWard = ward;}
     if (villageInput) {villageInput.disabled = false;}
+    
     if (villageInput) {
       setTimeout(() => {
-        const villageParts = [];
-        for (let i = 0; i < wardIndex; i++) { villageParts.push(parts[i]);}
-        for (let i = wardIndex + 1; i < parts.length - 1; i++) { villageParts.push(parts[i]);}
+        if (wardIndex === 0) {
+          villageInput.value = '';
+          return;
+        }
+        
+        const villageParts = parts.slice(0, wardIndex);
         const fullAddress = villageParts.join(', ');
+        
         if (ward.villages && ward.villages.length > 0 && villageParts.length > 0) {
           const lastPart = villageParts[villageParts.length - 1] || '';
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
@@ -346,14 +386,11 @@ function fillAddressField(placeholder, addressString) {
             const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
             return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) || cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
           });
-          if (village) {
-            villageInput.value = village;
-          } else {
-            villageInput.value = fullAddress;
-          }
+          villageInput.value = village || fullAddress;
         } else {
           villageInput.value = fullAddress;
         }
+        
         villageInput.dispatchEvent(new Event('input', { bubbles: true }));
         villageInput.dispatchEvent(new Event('change', { bubbles: true }));
       }, 100);
