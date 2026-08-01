@@ -43,7 +43,19 @@
     }
   }
 
-  async function findSimilarByName(searchName) {return await findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');}
+  async function findSimilarByName(searchName) {
+    // Search in both MEN and INFO groups for Name field
+    const menResults = await findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');
+    const infoResults = await findSimilarByField(searchName, 'Name', 'INFO', 'fuzzy');
+    
+    // Combine and sort by similarity
+    const combined = [...menResults, ...infoResults];
+    combined.sort((a, b) => (b.similarity || 0) - (a.similarity || 0));
+    
+    // Return top MAX_RESULTS
+    return combined.slice(0, MAX_RESULTS);
+  }
+  
   async function findSimilarByNamePG(searchNamePG) {return await findSimilarByField(searchNamePG, 'NamePG', 'HOME', 'fuzzy');}
   async function findSimilarByLandField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'INFO', 'exact');}
   async function findSimilarByContractField(searchValue, fieldName) {return await findSimilarByField(searchValue, fieldName, 'CONTRACT', 'exact');}

@@ -779,12 +779,36 @@ class TheWordDatabase {
             : field;
 
         const groupTypeList = [];
-        if (!groupType || groupType === 'MEN') { groupTypeList.push('MEN1'); }
-        if (groupType === 'HOME') { groupTypeList.push('HOME'); }
-        if (!groupType || groupType === 'INFO') { groupTypeList.push('INFO'); }
-        const groupPlaceholders = groupTypeList.map(() => '?').join(',');
-        let sqlConditions = `dg.group_type IN (${groupPlaceholders})`;
-        let sqlParams = [...groupTypeList];
+        if (!groupType || groupType === 'MEN') {
+            groupTypeList.push('MEN1', 'MEN');
+        }
+        if (groupType === 'HOME') { 
+            groupTypeList.push('HOME'); 
+        }
+        if (!groupType || groupType === 'INFO') { 
+            groupTypeList.push('INFO'); 
+        }
+        
+        let sqlConditions = '';
+        let sqlParams = [];
+        
+        if (groupType === 'MEN' || !groupType) {
+            sqlConditions += `(dg.group_type IN ('MEN', 'MEN1') OR dg.group_key LIKE 'MEN%')`;
+        }
+        
+        if (groupType === 'INFO' || !groupType) {
+            if (sqlConditions) sqlConditions += ' OR ';
+            sqlConditions += `(dg.group_type = 'INFO' OR dg.group_key LIKE 'INFO%')`;
+        }
+        
+        if (groupType === 'HOME') {
+            if (sqlConditions) sqlConditions += ' OR ';
+            sqlConditions += `dg.group_type = 'HOME'`;
+        }
+        
+        if (sqlConditions) {
+            sqlConditions = `(${sqlConditions})`;
+        }
         const fuzzyName = field === 'Name' && matchType === 'fuzzy';
 
         if (fuzzyName) {
