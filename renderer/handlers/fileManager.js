@@ -524,6 +524,223 @@
 
     async addPlaceholdersToBaseConfig(placeholderConfigs) {await window.ipcRenderer.invoke('write-base-config', placeholderConfigs);}
     async deleteFieldFromBaseConfig(schemaName, fieldName) {await window.ipcRenderer.invoke('delete-field-from-base-config', { schemaName, fieldName });}
+    async updateFieldInBaseConfig(schemaName, fieldName, updatedField) {await window.ipcRenderer.invoke('update-field-in-base-config', { schemaName, fieldName, updatedField });}
+
+    async showEditFieldModal(schemaName, fieldName, parentCloseCallback) {
+      try {
+        const baseConfig = await window.ipcRenderer.invoke('read-base-config');
+        if (!baseConfig || !baseConfig.fieldSchemas || !baseConfig.fieldSchemas[schemaName]) {
+          showError('Không thể tải cấu hình trường');
+          return;
+        }
+        
+        const schema = baseConfig.fieldSchemas[schemaName];
+        const field = schema.fields.find(f => f.name === fieldName);
+        if (!field) {
+          showError('Không tìm thấy trường dữ liệu');
+          return;
+        }
+
+        const editModalHTML = `
+          <div class="edit-field-modal" id="editFieldModal">
+            <div class="edit-field-modal-overlay"></div>
+            <div class="edit-field-modal-content">
+              <div class="edit-field-modal-header">
+                <h3>✏️ Chỉnh sửa: ${fieldName}</h3>
+                <button class="edit-field-modal-close" id="closeEditFieldBtn" type="button">&times;</button>
+              </div>
+              <div class="edit-field-modal-body">
+                <div class="edit-field-form">
+                  <div class="edit-field-row">
+                    <div class="edit-field-group">
+                      <label>Tên trường <span class="required-mark">*</span></label>
+                      <input type="text" id="editFieldName" class="edit-field-input" value="${field.name}" readonly disabled />
+                    </div>
+                    
+                    <div class="edit-field-group">
+                      <label>Nhãn hiển thị <span class="required-mark">*</span></label>
+                      <input type="text" id="editFieldLabel" class="edit-field-input" value="${field.label || ''}" placeholder="Nhập nhãn..." />
+                    </div>
+                  </div>
+                  
+                  <div class="edit-field-row">
+                    <div class="edit-field-group">
+                      <label>Loại dữ liệu</label>
+                      <select id="editFieldType" class="edit-field-input">
+                        <option value="text" ${field.type === 'text' ? 'selected' : ''}>Văn bản</option>
+                        <option value="number" ${field.type === 'number' ? 'selected' : ''}>Số</option>
+                        <option value="date" ${field.type === 'date' ? 'selected' : ''}>Ngày tháng năm</option>
+                        <option value="date_vn_legal" ${field.type === 'date_vn_legal' ? 'selected' : ''}>Ngày công văn + TXT chữ</option>
+                        <option value="datetime" ${field.type === 'datetime' ? 'selected' : ''}>Ngày giờ</option>
+                        <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>Văn bản dài</option>
+                        <option value="select" ${field.type === 'select' ? 'selected' : ''}>Lựa chọn cố định</option>
+                        <option value="select-or-textarea" ${field.type === 'select-or-textarea' ? 'selected' : ''}>Danh sách lựa chọn động</option>
+                        <option value="address-select" ${field.type === 'address-select' ? 'selected' : ''}>Địa chỉ</option>
+                        <option value="currency" ${field.type === 'currency' ? 'selected' : ''}>Tiền tệ</option>
+                        <option value="compass" ${field.type === 'compass' ? 'selected' : ''}>Diện tích (m²)</option>
+                        <option value="land_price_ref" ${field.type === 'land_price_ref' ? 'selected' : ''}>Địa chỉ từ bảng giá đất</option>
+                        <option value="land_type" ${field.type === 'land_type' ? 'selected' : ''}>Loại đất</option>
+                        <option value="land_type_size" ${field.type === 'land_type_size' ? 'selected' : ''}>Loại đất kèm diện tích</option>
+                        <option value="land_type_detail" ${field.type === 'land_type_detail' ? 'selected' : ''}>Loại đất chi tiết</option>
+                      </select>
+                    </div>
+                    
+                    <div class="edit-field-group">
+                      <label>Placeholder</label>
+                      <input type="text" id="editFieldPlaceholder" class="edit-field-input" value="${field.placeholder || ''}" placeholder="Nhập placeholder..." />
+                    </div>
+                  </div>
+                  
+                  <div id="editFieldOptionsGroup" class="edit-field-options-container" style="display: ${field.options ? 'block' : 'none'};">
+                    <label class="edit-field-options-label">Các lựa chọn (mỗi dòng một tùy chọn)</label>
+                    <textarea id="editFieldOptions" class="edit-field-input edit-field-options-textarea" rows="4" placeholder="Mỗi dòng 1 tùy chọn">${field.options ? field.options.join('\n') : ''}</textarea>
+                  </div>
+                  
+                  <div class="edit-field-row">
+                    <div class="edit-field-group">
+                      <label>Dấu chấm khi để trống</label>
+                      <input type="text" id="editFieldDotPlaceholder" class="edit-field-input" value="${field.dotPlaceholder || ''}" placeholder="........................" />
+                    </div>
+                    
+                    <div class="edit-field-group edit-field-checkbox-group">
+                      <label style="margin-bottom: 8px;">Tùy chọn khác</label>
+                      <label class="edit-field-checkbox-label">
+                        <input type="checkbox" id="editFieldRequired" ${field.required ? 'checked' : ''} />
+                        <span>Bắt buộc nhập</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="edit-field-modal-footer">
+                <button class="edit-field-btn edit-field-btn-danger" id="deleteFieldBtn">
+                  🗑️ Xóa
+                </button>
+                <div style="flex: 1;"></div>
+                <button class="edit-field-btn edit-field-btn-secondary" id="cancelEditFieldBtn">Hủy</button>
+                <button class="edit-field-btn edit-field-btn-primary" id="saveEditFieldBtn">
+                  💾 Lưu
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.body.insertAdjacentHTML('beforeend', editModalHTML);
+        const editModal = document.getElementById('editFieldModal');
+        editModal.style.display = 'flex';
+
+        // Show/hide options based on field type
+        const typeSelect = document.getElementById('editFieldType');
+        const optionsGroup = document.getElementById('editFieldOptionsGroup');
+        typeSelect.addEventListener('change', () => {
+          const selectedType = typeSelect.value;
+          if (selectedType === 'select' || selectedType === 'select-or-textarea' || selectedType === 'htsd_custom') {
+            optionsGroup.style.display = 'block';
+          } else {
+            optionsGroup.style.display = 'none';
+          }
+        });
+
+        const closeEditModal = () => {
+          editModal.style.display = 'none';
+          setTimeout(() => {if (editModal && editModal.parentNode) {editModal.remove();}}, 300);
+        };
+
+        const closeBtn = document.getElementById('closeEditFieldBtn');
+        const cancelBtn = document.getElementById('cancelEditFieldBtn');
+        if (closeBtn) {closeBtn.addEventListener('click', closeEditModal);}
+        if (cancelBtn) {cancelBtn.addEventListener('click', closeEditModal);}
+        editModal.querySelector('.edit-field-modal-overlay').addEventListener('click', closeEditModal);
+
+        const deleteBtn = document.getElementById('deleteFieldBtn');
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', async () => {
+            showConfirm(
+              `Xác nhận xóa trường "${fieldName}"?\n\nTrường này sẽ bị xóa khỏi hệ thống.`,
+              async () => {
+                try {
+                  await this.deleteFieldFromBaseConfig(schemaName, fieldName);
+                  showInfo(`Đã xóa trường "${fieldName}"`);
+                  closeEditModal();
+                  if (parentCloseCallback) {parentCloseCallback();}
+                  if (window.clearConfigCache) {window.clearConfigCache();}
+                  if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {await window.updateForm();}
+                  setTimeout(() => this.showBaseConfigFields(), 300);
+                } catch (error) {
+                  showError(`Không thể xóa trường: ${error.message}`);
+                }
+              },
+              () => {}
+            );
+          });
+        }
+
+        const saveBtn = document.getElementById('saveEditFieldBtn');
+        if (saveBtn) {
+          saveBtn.addEventListener('click', async () => {
+            const labelInput = document.getElementById('editFieldLabel');
+            const typeInput = document.getElementById('editFieldType');
+            const optionsInput = document.getElementById('editFieldOptions');
+            const placeholderInput = document.getElementById('editFieldPlaceholder');
+            const dotPlaceholderInput = document.getElementById('editFieldDotPlaceholder');
+            const requiredInput = document.getElementById('editFieldRequired');
+
+            const label = labelInput.value.trim();
+            if (!label) {
+              showError('Nhãn hiển thị không được để trống');
+              labelInput.focus();
+              return;
+            }
+
+            const updatedField = {
+              name: field.name,
+              label: label,
+              type: typeInput.value
+            };
+
+            // Chỉ thêm nếu có giá trị
+            const placeholderValue = placeholderInput.value.trim();
+            if (placeholderValue) {
+              updatedField.placeholder = placeholderValue;
+            }
+
+            const dotPlaceholderValue = dotPlaceholderInput.value.trim();
+            if (dotPlaceholderValue) {
+              updatedField.dotPlaceholder = dotPlaceholderValue;
+            }
+
+            // Required chỉ thêm nếu true
+            if (requiredInput.checked) {
+              updatedField.required = true;
+            }
+
+            const selectedType = typeInput.value;
+            if (selectedType === 'select' || selectedType === 'select-or-textarea' || selectedType === 'htsd_custom') {
+              const optionsText = optionsInput.value.trim();
+              if (optionsText) {
+                updatedField.options = optionsText.split('\n').map(o => o.trim()).filter(o => o);
+              }
+            }
+
+            try {
+              await this.updateFieldInBaseConfig(schemaName, fieldName, updatedField);
+              showSuccess(`Đã cập nhật trường "${fieldName}"`);
+              closeEditModal();
+              if (parentCloseCallback) {parentCloseCallback();}
+              if (window.clearConfigCache) {window.clearConfigCache();}
+              if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {await window.updateForm();}
+              setTimeout(() => this.showBaseConfigFields(), 300);
+            } catch (error) {
+              showError(`Không thể cập nhật trường: ${error.message}`);
+            }
+          });
+        }
+
+      } catch (error) {
+        showError(`Không thể mở modal chỉnh sửa: ${error.message}`);
+      }
+    }
     async showConfigWizard(fileName, tempFilePath) {
           try {
             if (!this.selectedFolder) {
@@ -1130,22 +1347,8 @@
             const fieldName = item.getAttribute('data-field-name');
             const schemaName = item.getAttribute('data-schema');
             
-            showConfirm(
-              `Xác nhận xóa trường "${fieldName}"?\n\nTrường này sẽ bị xóa khỏi hệ thống.`,
-              async () => {
-                try {
-                  await self.deleteFieldFromBaseConfig(schemaName, fieldName);
-                  showInfo(`Đã xóa trường "${fieldName}"`);
-                  closeModal();
-                  if (window.clearConfigCache) {window.clearConfigCache();}
-                  if (window.selectedTemplates && window.selectedTemplates.length > 0 && window.updateForm) {await window.updateForm();}
-                  setTimeout(() => self.showBaseConfigFields(), 300);
-                } catch (error) {
-                  showError(`Không thể xóa trường: ${error.message}`);
-                }
-              },
-              () => {}
-            );
+            // Mở modal chỉnh sửa thay vì confirm xóa
+            await self.showEditFieldModal(schemaName, fieldName, closeModal);
           });
         });
         

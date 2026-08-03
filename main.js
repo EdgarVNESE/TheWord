@@ -2732,6 +2732,30 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
   }
 });
 
+ipcMain.handle("update-field-in-base-config", async (event, { schemaName, fieldName, updatedField }) => {
+  try {
+    const baseConfigPath = getBaseConfigPath();
+    const config = readJsonFileCached(baseConfigPath);
+    if (!config.fieldSchemas || !config.fieldSchemas[schemaName]) { 
+      throw new Error(`Schema "${schemaName}" not found in baseConfig`);
+    }
+    const schema = config.fieldSchemas[schemaName];
+    const fieldIndex = schema.fields.findIndex(f => f.name === fieldName);
+    if (fieldIndex === -1) {
+      throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);
+    }
+    
+    // Thay thế hoàn toàn field (không merge) để xóa các key không cần thiết
+    schema.fields[fieldIndex] = updatedField;
+    
+    fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
+    invalidateConfigCache(baseConfigPath);
+    return { success: true };
+  } catch (error) {
+    throw error;
+  }
+});
+
 ipcMain.handle("update-field-options", async (event, { fieldName, newOptions }) => {
   try {
     if (!fieldName) { throw new Error('Field name is required');}

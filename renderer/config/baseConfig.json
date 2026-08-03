@@ -54,7 +54,7 @@
         {"name":"Address","label":"tesst","type":"text","order":25,"required":false},
         {"name":"MST","order":26,"label":"Mã số thuế","type":"number","required":false},
         {"name":"STK","label":"Số tài khoản","type":"textarea","order":27,"required":false,"placeholder":"Nhập STK ngân hàng"},
-        {"name":"Ndung_cket","label":"Nội dung cam kết","type":"number","order":28,"required":false},
+        {"name":"Ndung_cket","label":"Nội dung cam kết","type":"number"},
         {"name":"Ccuoc_CcuocCD","label":"C cước- C cước CD (Bsao)","type":"number","order":28,"required":false},
         {"name":"Noi_capTC","label":"Nơi cấp văn bản TCTS","type":"select-or-textarea","order":29,"required":false,"options":["Văn phòng công chứng Đào Thịnh Vượng, tỉnh Hưng Yên"]},
         {"name":"Ngay_capTC","label":"Ngày cấp TCTS","type":"date","order":30,"required":false},
