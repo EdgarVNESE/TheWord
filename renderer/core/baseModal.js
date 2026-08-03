@@ -32,7 +32,10 @@
           <div class="${baseClass}-container">
             <div class="${baseClass}-header">
               <h2>${this.title}</h2>
-              <button class="${baseClass}-close">✕</button>
+              <div class="${baseClass}-header-actions">
+                ${this.getHeaderActionsHTML()}
+                <button class="${baseClass}-close">✕</button>
+              </div>
             </div>
             <div class="${baseClass}-body">${this.getModalBodyHTML()}</div>
           </div>
@@ -42,6 +45,10 @@
       this.modal = document.getElementById(this.modalId);
     }
 
+    getHeaderActionsHTML() {
+      return '';
+    }
+
     setupEventListeners() {
       if (!this.modal) {return;}
       const baseClass = this.modalClass.replace(/-modal$/, '');
@@ -49,8 +56,11 @@
       if (closeBtn) {
         this.addEventListener(closeBtn, 'click', () => this.destroy());
       } else {}
+      this.setupHeaderActions();
       this.setupCustomEventListeners();
     }
+
+    setupHeaderActions() {}
 
     setupCustomEventListeners() {}
     addEventListener(element, event, handler, options) {

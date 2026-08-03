@@ -2857,6 +2857,34 @@ body.dark-mode .tag-input::placeholder {
   color: #333;
 }
 
+.file-manager-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-manager-info-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: #666;
+  cursor: pointer;
+  padding: 4px 8px;
+  width: 32px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.file-manager-info-btn:hover {
+  background: #e3f2fd;
+  color: #1976d2;
+  transform: scale(1.05);
+}
+
 .file-manager-close {
   background: none;
   border: none;
@@ -6370,6 +6398,7 @@ body.dark-mode .management-page-header h2 {
 body.dark-mode .person-manager-close,
 body.dark-mode .config-wizard-close,
 body.dark-mode .file-manager-close,
+body.dark-mode .file-manager-info-btn,
 body.dark-mode .management-page-close {
   color: #94a3b8;
 }
@@ -6377,9 +6406,15 @@ body.dark-mode .management-page-close {
 body.dark-mode .person-manager-close:hover,
 body.dark-mode .config-wizard-close:hover,
 body.dark-mode .file-manager-close:hover,
+body.dark-mode .file-manager-info-btn:hover,
 body.dark-mode .management-page-close:hover {
   background: #3d4458;
   color: #e2e8f0;
+}
+
+body.dark-mode .file-manager-info-btn:hover {
+  background: #1e3a5f;
+  color: #64b5f6;
 }
 
 /* Modal Bodies */

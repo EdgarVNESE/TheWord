@@ -86,6 +86,17 @@
       this.files = [];
     }
 
+    getHeaderActionsHTML() {
+      return `<button class="file-manager-info-btn" id="showPlaceholderInfoBtn" title="Xem danh sách trường dữ liệu">📋</button>`;
+    }
+
+    setupHeaderActions() {
+      const infoBtn = this.querySelector('#showPlaceholderInfoBtn');
+      if (infoBtn) {
+        this.addEventListener(infoBtn, 'click', () => this.showBaseConfigFields());
+      }
+    }
+
     async onInit() {
       await this.loadFolders();
       this.renderFolderList();
