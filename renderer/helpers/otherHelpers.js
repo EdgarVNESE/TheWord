@@ -164,5 +164,5 @@ const PlaceholderKeyHelpers = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OtherHelpers = {SuffixHelpers, DropdownNavigator, EventHelpers, FieldTypeHelpers, PlaceholderKeyHelpers};
+  window.OtherHelpers = { SuffixHelpers, DropdownNavigator, EventHelpers, FieldTypeHelpers, PlaceholderKeyHelpers};
 }

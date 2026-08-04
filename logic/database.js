@@ -765,7 +765,7 @@ class TheWordDatabase {
         }
     }
 
-    searchDataByField(field, value, groupType, excludeProfileId, matchType = 'exact', limit = 30) {
+    searchDataByField(field, value, groupType, excludeCommune, excludeProfile, matchType = 'exact', limit = 30) {
         const originalValue = String(value).trim();
         if (!originalValue) { return []; }
         const queryNor = normalizeVietnamese(originalValue);
@@ -779,12 +779,36 @@ class TheWordDatabase {
             : field;
 
         const groupTypeList = [];
-        if (!groupType || groupType === 'MEN') { groupTypeList.push('MEN1'); }
-        if (groupType === 'HOME') { groupTypeList.push('HOME'); }
-        if (!groupType || groupType === 'INFO') { groupTypeList.push('INFO'); }
-        const groupPlaceholders = groupTypeList.map(() => '?').join(',');
-        let sqlConditions = `dg.group_type IN (${groupPlaceholders})`;
-        let sqlParams = [...groupTypeList];
+        if (!groupType || groupType === 'MEN') {
+            groupTypeList.push('MEN1', 'MEN');
+        }
+        if (groupType === 'HOME') { 
+            groupTypeList.push('HOME'); 
+        }
+        if (!groupType || groupType === 'INFO') { 
+            groupTypeList.push('INFO'); 
+        }
+        
+        let sqlConditions = '';
+        let sqlParams = [];
+        
+        if (groupType === 'MEN' || !groupType) {
+            sqlConditions += `(dg.group_type IN ('MEN', 'MEN1') OR dg.group_key LIKE 'MEN%')`;
+        }
+        
+        if (groupType === 'INFO' || !groupType) {
+            if (sqlConditions) sqlConditions += ' OR ';
+            sqlConditions += `(dg.group_type = 'INFO' OR dg.group_key LIKE 'INFO%')`;
+        }
+        
+        if (groupType === 'HOME') {
+            if (sqlConditions) sqlConditions += ' OR ';
+            sqlConditions += `dg.group_type = 'HOME'`;
+        }
+        
+        if (sqlConditions) {
+            sqlConditions = `(${sqlConditions})`;
+        }
         const fuzzyName = field === 'Name' && matchType === 'fuzzy';
 
         if (fuzzyName) {
@@ -797,10 +821,10 @@ class TheWordDatabase {
             sqlConditions += ` AND (lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ? OR json_extract(dg.data, '$.${normalizedField}') = ?)`;
             sqlParams.push(`%${originalValue}%`, originalValue);
         }
-
-        if (excludeProfileId) {
-            sqlConditions += ` AND dg.profile_id != ?`;
-            sqlParams.push(String(excludeProfileId));
+        
+        if (excludeCommune && excludeProfile) {
+            sqlConditions += ` AND NOT (c.name = ? AND p.name = ?)`;
+            sqlParams.push(String(excludeCommune), String(excludeProfile));
         }
         sqlParams.push(limit);
 

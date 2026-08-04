@@ -138,13 +138,15 @@
         { value: 'datetime', label: 'Ngày giờ'},
         { value: 'textarea', label: 'Văn bản dài' },
         { value: 'select', label: 'Lựa chọn cố định' },
-        { value: 'select-or-textarea', label: 'Danh sách lựa chọn động' },
+        { value: 'select-or-textarea', label: 'Lựa chọn tùy chỉnh' },
         { value: 'address-select', label: 'Địa chỉ' },
         { value: 'currency', label: 'Tiền tệ' },
         { value: 'compass', label: 'Diện tích (m²)' },
         { value: 'land_price_ref', label: 'Địa chỉ từ bảng giá đất' },
+        { value: 'price_land', label: 'Giá tiền theo vị trí' },
         { value: 'land_type', label: 'Loại đất' },
-        { value: 'land_type_size', label: 'Loại đất kèm diện tích' }
+        { value: 'land_type_size', label: 'Loại đất kèm diện tích' },
+        { value: 'land_type_detail', label: 'Loại đất chi tiết' }
       ];
       return dataTypes.map(dt => `<option value="${dt.value}">${dt.label}</option>`).join('');
     }
