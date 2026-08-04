@@ -184,9 +184,9 @@ function processLandTypeFields(data) {
 }
 
 if (typeof window !== 'undefined') {
-  window.LandTypeProcessor = {parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
+  window.LandTypeProcessor = { parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
+  module.exports = { parseLandTypeKey, getLandTypeKeys, generateMissingVariants, processLandTypeFields};
 }
