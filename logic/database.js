@@ -765,7 +765,7 @@ class TheWordDatabase {
         }
     }
 
-    searchDataByField(field, value, groupType, excludeProfileId, matchType = 'exact', limit = 30) {
+    searchDataByField(field, value, groupType, excludeCommune, excludeProfile, matchType = 'exact', limit = 30) {
         const originalValue = String(value).trim();
         if (!originalValue) { return []; }
         const queryNor = normalizeVietnamese(originalValue);
@@ -821,10 +821,10 @@ class TheWordDatabase {
             sqlConditions += ` AND (lower(json_extract(dg.data, '$.${normalizedField}')) LIKE ? OR json_extract(dg.data, '$.${normalizedField}') = ?)`;
             sqlParams.push(`%${originalValue}%`, originalValue);
         }
-
-        if (excludeProfileId) {
-            sqlConditions += ` AND dg.profile_id != ?`;
-            sqlParams.push(String(excludeProfileId));
+        
+        if (excludeCommune && excludeProfile) {
+            sqlConditions += ` AND NOT (c.name = ? AND p.name = ?)`;
+            sqlParams.push(String(excludeCommune), String(excludeProfile));
         }
         sqlParams.push(limit);
 

@@ -1801,10 +1801,10 @@ ipcMain.handle("vacuum-analyze", async () => {
   }
 });
 
-ipcMain.handle("search-data-similar", async (event, { field, value, groupType, excludeProfileId, matchType, limit }) => {
+ipcMain.handle("search-data-similar", async (event, { field, value, groupType, excludeCommune, excludeProfile, matchType, limit }) => {
   try {
     if (!storageAdapter) { initializeStorage(); }
-    const results = storageAdapter.searchDataByField(field, value, groupType, excludeProfileId, matchType, limit);
+    const results = storageAdapter.searchDataByField(field, value, groupType, excludeCommune, excludeProfile, matchType, limit);
     return { success: true, data: results };
   } catch (error) {
     console.error('Error in search-data-similar:', error);

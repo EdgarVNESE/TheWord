@@ -15,13 +15,15 @@
     const minLength = matchType === 'fuzzy' ? 2 : 1;
     if (!searchValue || searchValue.trim().length < minLength) return [];
     const currentProfile = window.profileManager?.getSelectedProfileId();
-    const excludeProfileId = currentProfile?.id || null;
+    const excludeCommune = currentProfile?.commune || null;
+    const excludeProfile = currentProfile?.profile || null;
     try {
       const result = await window.ipcRenderer.invoke("search-data-similar", {
         field: fieldName,
         value: searchValue.trim(),
         groupType: groupFilter,
-        excludeProfileId,
+        excludeCommune,
+        excludeProfile,
         matchType,
         limit: MAX_RESULTS
       });
@@ -44,15 +46,10 @@
   }
 
   async function findSimilarByName(searchName) {
-    // Search in both MEN and INFO groups for Name field
     const menResults = await findSimilarByField(searchName, 'Name', 'MEN', 'fuzzy');
     const infoResults = await findSimilarByField(searchName, 'Name', 'INFO', 'fuzzy');
-    
-    // Combine and sort by similarity
     const combined = [...menResults, ...infoResults];
     combined.sort((a, b) => (b.similarity || 0) - (a.similarity || 0));
-    
-    // Return top MAX_RESULTS
     return combined.slice(0, MAX_RESULTS);
   }
   
@@ -707,36 +704,10 @@
       });
     }
 
-    const isSameProfile = currentSelectedId && currentSelectedId.commune === result.commune && currentSelectedId.profile === result.profile;
-  
-    if (!isSameProfile && currentSelectedId && targetGroupKey) {
-      const allDataGroups = window.profileManager?.getProfileData?.(currentSelectedId.commune, currentSelectedId.profile) || {};
-      const existingReference = Object.entries(allDataGroups).find(([key, data]) => {
-        return data && data.fromProfile && 
-               data.fromProfile.commune === result.commune && 
-               data.fromProfile.profile === result.profile && 
-               data.sourceGroup === result.groupKey;
-      });
-
-      if (!existingReference) {
-        const referenceData = {
-          fromProfile: {
-            commune: result.commune,
-            profile: result.profile
-          },
-          sourceGroup: result.groupKey
-        };
-        window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, referenceData);
-      }
-    } else if (isSameProfile && currentSelectedId && targetGroupKey) {
-      window.profileManager?.injectGroupData?.(currentSelectedId.commune, currentSelectedId.profile, targetGroupKey, dataToFill);
-    }
-
     if (window.DataFiller && window.DataFiller.fillFormWithMenData) {
       window.DataFiller.fillFormWithMenData(dataToFill, suffix);
       const groupType = result.matchField === 'NamePG' ? 'HOME' : result.matchField === 'GCN_so' ? 'thửa đất' : 'MEN';
-      const actionText = isSameProfile ? 'Đã điền' : 'Đã tái sử dụng';
-      showSuccess(`${actionText} dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
+      showSuccess(`Đã điền dữ liệu ${groupType} từ ${result.commune}/${result.profile} - ${result.groupKey}`);
     }
   }
 

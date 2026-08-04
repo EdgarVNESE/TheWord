@@ -407,10 +407,10 @@ class StorageAdapter {
         }
     }
 
-    searchDataByField(field, value, groupType, excludeProfileId, matchType, limit) {
+    searchDataByField(field, value, groupType, excludeCommune, excludeProfile, matchType, limit) {
         try {
             if (!this.db) { throw new Error('Database not initialized');}
-            return this.db.searchDataByField(field, value, groupType, excludeProfileId, matchType, limit);
+            return this.db.searchDataByField(field, value, groupType, excludeCommune, excludeProfile, matchType, limit);
         } catch (error) {
             console.error('❌ Error in searchDataByField:', error);
             return [];
