@@ -107,7 +107,7 @@
         {"name":"THSD_ont","label":"Thời hạn S-dụng đất ở","type":"textarea","order":33,"required":false},
         {"name":"HTSD_dat","order":33,"label":"Hình thức S-dụng đất ","type":"htsd_custom","options":["Sử dụng chung","Sử dụng chung của vợ và chồng","Sử dụng chung của nhóm người được cấp Giấy chứng nhận","Sử dụng riêng"]},
         {"name":"TDSD_dat","label":"Thời điểm sử dụng","type":"text","order":34,"required":false},
-        {"name":"DTich_Nthue","label":"Diện tích nộp thuế đất","type":"compass","order":35,"required":false,"aliases":"Diện Tích nộp Thuế"},
+        {"name":"DTich_Nthue","label":"Diện tích nộp thuế đất","type":"compass","order":35,"required":false},
         {"name":"DTich_THD","label":"Diện tích trong hạn mức","type":"compass","order":36,"required":false},
         {"name":"DTich_VHD","label":"Diện tích vượt hạn mức","type":"compass","order":37,"required":false},
         {"name":"GCN_BGoc_Bsao","order":38,"label":"Giấy CNQSDĐ Bgốc(Bsao)","type":"select-or-textarea","options":["Giấy CNQSD đất có ..bản gốc","Giấy CNQSD đất, quyền SHTS gắn liền với đất có ..bản gốc","Giấy CNQSD đất, quyền SH nhà ở và TSK gắn liền với đất có ..bản gốc","Giấy CNQSD đất có ..bản sao","Giấy CNQSD đất, quyền SHTS gắn liền với đất có ..bản sao","Giấy CNQSD đất, quyền SH nhà ở và TSK gắn liền với đất có ..bản sao"]},

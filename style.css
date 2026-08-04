@@ -10848,7 +10848,8 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   box-shadow: var(--shadow-lg);
   max-width: 900px;
   width: 90%;
-  max-height: 80vh;
+  max-height: 85vh;
+  height: 85vh;
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease-out;
@@ -11077,15 +11078,15 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
 
 .placeholder-info-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
   background-color: var(--bg-tertiary);
   border-radius: 6px;
   border: 1px solid var(--border-primary);
   transition: all 0.2s ease;
   position: relative;
+  min-height: 48px;
 }
 
 .placeholder-info-item-deletable {
@@ -11106,18 +11107,19 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   box-shadow: var(--shadow-sm);
 }
 
-.placeholder-info-left {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: right;
+.placeholder-info-right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-.placeholder-info-right {
+.placeholder-info-left {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  flex: 0 0 auto;
 }
 
 .placeholder-info-label-main {
@@ -11125,6 +11127,9 @@ body.dark-mode .placeholder-config-btn-cancel:hover {
   font-size: 0.8rem;
   font-weight: 500;
   display: block;
+  white-space: normal;
+  line-height: 1.4;
+  word-wrap: break-word;
 }
 
 .placeholder-info-badge-primary {
