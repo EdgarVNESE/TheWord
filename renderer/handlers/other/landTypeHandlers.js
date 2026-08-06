@@ -228,14 +228,33 @@ function clearThsdAndThanManualFlags(thsdPh, suffix) {
 
 function attachLandTypeDerivedFieldListeners(element, { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling, bag }) {
   if (!element) return;
-  const syncToTHSD = () => writeThsdField(thsdPh, getLandCodes(), { isDataFilling, gateOnDataFilling: gateThsdOnDataFilling });
-  const syncToTHanCanXnhan = () => writeThanCanXnhanField({ suffix, isDataFilling, entries: getThanEntries() });
+  
+  let syncTimeout = null;
+  const debouncedSync = () => {
+    if (syncTimeout) clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(() => {
+      writeThsdField(thsdPh, getLandCodes(), { isDataFilling, gateOnDataFilling: gateThsdOnDataFilling });
+      writeThanCanXnhanField({ suffix, isDataFilling, entries: getThanEntries() });
+    }, 100);
+    bag.add(() => { if (syncTimeout) clearTimeout(syncTimeout); });
+  };
+  
+  const immediateSync = () => {
+    if (syncTimeout) clearTimeout(syncTimeout);
+    writeThsdField(thsdPh, getLandCodes(), { isDataFilling, gateOnDataFilling: gateThsdOnDataFilling });
+    writeThanCanXnhanField({ suffix, isDataFilling, entries: getThanEntries() });
+  };
+  
   const clearManual = () => clearThsdAndThanManualFlags(thsdPh, suffix);
-  registerListener(element, 'input', syncToTHSD, false, bag);
-  registerListener(element, 'change', syncToTHSD, false, bag);
-  registerListener(element, 'input', clearManual, false, bag);
-  registerListener(element, 'input', syncToTHanCanXnhan, false, bag);
-  registerListener(element, 'change', syncToTHanCanXnhan, false, bag);
+  
+  const handleInput = () => {
+    clearManual();
+    immediateSync();
+  };
+  
+  registerListener(element, 'input', handleInput, false, bag);
+  registerListener(element, 'change', immediateSync, false, bag);
+  registerListener(element, 'blur', immediateSync, false, bag);
 }
 
 function setupLandTypeSync() {
@@ -504,6 +523,8 @@ function setupStandaloneLandTypeToTHSD(externalBag) {
   const allLoaiDatInputs = document.querySelectorAll('input[data-type="land_type"]');
   allLoaiDatInputs.forEach(loaiDatInput => {
     const basicPh = loaiDatInput.getAttribute('data-ph');
+    if (!basicPh) return;
+    
     let suffix = '';
     let detailPh = 'MDSD_dat_D';
     let sizePh = 'MDSD_dat_S';
@@ -522,11 +543,9 @@ function setupStandaloneLandTypeToTHSD(externalBag) {
       sizePh = suffix ? `MDSD_dat_S${suffix}` : 'MDSD_dat_S';
       thsdPh = suffix ? `THSD_dat${suffix}` : 'THSD_dat';
     }
+    
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
-    if (loaiDatDInput && loaiDatDInput.closest('.land-type-size-container')) return;
-    if (loaiDatSInput && loaiDatSInput.closest('.land-type-size-container')) return;
-    
     const getLandCodes = () => (loaiDatInput.value ? landCodesFromBasicValue(loaiDatInput.value) : []);
     const getThanEntries = () => (loaiDatInput.value ? parseBasicFormatToThanEntries(loaiDatInput.value) : []);
     const syncOpts = { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling: false, bag };
