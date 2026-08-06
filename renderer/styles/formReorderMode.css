@@ -1,6 +1,3 @@
-/* Form Reorder Mode - Modal Style */
-
-/* Modal Overlay */
 .reorder-modal-overlay {
   position: fixed;
   top: 0;
@@ -15,7 +12,6 @@
   animation: fadeIn 0.2s ease;
 }
 
-/* Dark mode */
 body.dark-mode .reorder-modal-overlay {
   background: rgba(0, 0, 0, 0.7);
 }
@@ -25,7 +21,6 @@ body.dark-mode .reorder-modal-overlay {
   to { opacity: 1; }
 }
 
-/* Modal Container */
 .reorder-modal {
   background: white;
   border-radius: 12px;
@@ -38,7 +33,6 @@ body.dark-mode .reorder-modal-overlay {
   animation: slideUp 0.3s ease;
 }
 
-/* Dark mode */
 body.dark-mode .reorder-modal {
   background: #1e293b;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
@@ -55,7 +49,6 @@ body.dark-mode .reorder-modal {
   }
 }
 
-/* Modal Header */
 .reorder-modal-header {
   padding: 20px 24px;
   border-bottom: 2px solid #e5e7eb;
@@ -93,7 +86,6 @@ body.dark-mode .reorder-modal {
   transform: scale(1.1);
 }
 
-/* Modal Body */
 .reorder-modal-body {
   padding: 20px 24px;
   overflow-y: auto;
@@ -110,21 +102,18 @@ body.dark-mode .reorder-modal {
   color: #1e40af;
 }
 
-/* Dark mode */
 body.dark-mode .reorder-instructions {
   background: #1e3a5f;
   border-color: #2563eb;
   color: #93c5fd;
 }
 
-/* Reorder Grid - 4 columns layout */
 .reorder-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 
-/* Reorder Field (like form field) */
 .reorder-field {
   background: #f9fafb;
   border: 2px solid #e5e7eb;
@@ -157,7 +146,6 @@ body.dark-mode .reorder-instructions {
   z-index: 1000;
 }
 
-/* Dark mode */
 body.dark-mode .reorder-field {
   background: #334155;
   border-color: #475569;
@@ -195,7 +183,6 @@ body.dark-mode .reorder-field.dragging {
   cursor: grabbing;
 }
 
-/* Field Header */
 .reorder-field-header {
   display: flex;
   justify-content: space-between;

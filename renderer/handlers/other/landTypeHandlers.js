@@ -524,7 +524,9 @@ function setupStandaloneLandTypeToTHSD(externalBag) {
     }
     const loaiDatDInput = document.querySelector(`[data-ph="${detailPh}"]`);
     const loaiDatSInput = document.querySelector(`[data-ph="${sizePh}"]`);
-    if (loaiDatDInput || loaiDatSInput) return;
+    if (loaiDatDInput && loaiDatDInput.closest('.land-type-size-container')) return;
+    if (loaiDatSInput && loaiDatSInput.closest('.land-type-size-container')) return;
+    
     const getLandCodes = () => (loaiDatInput.value ? landCodesFromBasicValue(loaiDatInput.value) : []);
     const getThanEntries = () => (loaiDatInput.value ? parseBasicFormatToThanEntries(loaiDatInput.value) : []);
     const syncOpts = { thsdPh, suffix, isDataFilling, getLandCodes, getThanEntries, gateThsdOnDataFilling: false, bag };
