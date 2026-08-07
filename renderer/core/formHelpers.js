@@ -767,6 +767,8 @@ function setupLandTypeInput(el, id) {
       const lastPlusIndex = currentValue.lastIndexOf('+');
       el.value = !currentValue ? key : lastPlusIndex >= 0 ? currentValue.substring(0, lastPlusIndex + 1) + key : key;
       dropdown.style.display = "none";
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
     }
   });
   const handleClickOutside = (e) => {if (!el?.contains(e.target) && !dropdown?.contains(e.target)) {dropdown.style.display = "none";}};
@@ -1765,15 +1767,10 @@ function setupLandTypeTagInput(container, inputId, hasLocation) {
     cleanupBag.add(() => clearTimeout(timer));
   };
   const onLocationInput = (e) => {
-    // Allow only numbers, commas, and spaces
     let value = e.target.value.replace(/[^\d,\s]/g, '');
-    // Normalize multiple spaces to single space
     value = value.replace(/\s+/g, ' ');
-    // Remove spaces around commas (but keep the comma)
     value = value.replace(/\s*,\s*/g, ', ');
-    // Remove duplicate commas
     value = value.replace(/,+/g, ',');
-    // Only remove leading commas/spaces, NOT trailing (allow user to type)
     value = value.replace(/^[,\s]+/g, '');
     e.target.value = value;
   };
