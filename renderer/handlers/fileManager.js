@@ -629,8 +629,6 @@
         document.body.insertAdjacentHTML('beforeend', editModalHTML);
         const editModal = document.getElementById('editFieldModal');
         editModal.style.display = 'flex';
-
-        // Show/hide options based on field type
         const typeSelect = document.getElementById('editFieldType');
         const optionsGroup = document.getElementById('editFieldOptionsGroup');
         typeSelect.addEventListener('change', () => {
@@ -699,12 +697,10 @@
               type: typeInput.value
             };
 
-            // Giữ lại thuộc tính order nếu có
             if (field.order !== undefined) {
               updatedField.order = field.order;
             }
 
-            // Chỉ thêm nếu có giá trị
             const placeholderValue = placeholderInput.value.trim();
             if (placeholderValue) {
               updatedField.placeholder = placeholderValue;
@@ -715,7 +711,6 @@
               updatedField.dotPlaceholder = dotPlaceholderValue;
             }
 
-            // Required chỉ thêm nếu true
             if (requiredInput.checked) {
               updatedField.required = true;
             }
@@ -1351,8 +1346,6 @@
             e.stopPropagation();
             const fieldName = item.getAttribute('data-field-name');
             const schemaName = item.getAttribute('data-schema');
-            
-            // Mở modal chỉnh sửa thay vì confirm xóa
             await self.showEditFieldModal(schemaName, fieldName, closeModal);
           });
         });
