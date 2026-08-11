@@ -1,15 +1,3 @@
 {
-  "templates": [
-    {
-      "id": "n-bi-n-ng-t7",
-      "filename": "đơn biến động t7.docx",
-      "name": "đơn biến động t7",
-      "description": "",
-      "groups": ["LAND","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "TTCSD": ["MEN1"]
-      }
-    }
-  ]
+  "templates": []
 }
