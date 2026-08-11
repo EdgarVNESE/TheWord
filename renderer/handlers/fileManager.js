@@ -699,6 +699,11 @@
               type: typeInput.value
             };
 
+            // Giữ lại thuộc tính order nếu có
+            if (field.order !== undefined) {
+              updatedField.order = field.order;
+            }
+
             // Chỉ thêm nếu có giá trị
             const placeholderValue = placeholderInput.value.trim();
             if (placeholderValue) {
