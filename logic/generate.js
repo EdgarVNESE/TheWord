@@ -1705,7 +1705,7 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
         const newValue = data[newKey]?.trim?.() || '';
         if (oldValue || newValue) {
           if (oldValue && newValue) {
-            data[mainKey] = `${oldValue}, nay là ${newValue}`;
+            data[mainKey] = `${oldValue} (nay là ${newValue})`;
           } else if (oldValue) {
             data[mainKey] = oldValue;
           } else if (newValue) {

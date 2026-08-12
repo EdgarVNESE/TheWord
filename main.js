@@ -111,7 +111,9 @@ function convertLandPricesToFlat(landPricesData) {
 }
 
 async function closeStorageAdapterWithTimeout(timeoutMs = 5000) {
-  if (!storageAdapter) { return { success: true, message: 'Storage adapter not initialized' };}
+  if (!storageAdapter) { 
+    return { success: true, message: 'Storage adapter not initialized' };
+  }
   const startTime = Date.now();
   let timeoutId;
   const timeoutPromise = new Promise((_, reject) => { 
@@ -289,7 +291,9 @@ function copyPackagedConfigToUserData(fileName, { overwrite = false } = {}) {
 function syncPackagedUserDataFiles() {
   if (!app.isPackaged) { return;}
   const userDataDir = getUserDataDir();
-  if (!fs.existsSync(userDataDir)) { fs.mkdirSync(userDataDir, { recursive: true });}
+  if (!fs.existsSync(userDataDir)) { 
+    fs.mkdirSync(userDataDir, { recursive: true });
+  }
   const currentVersion = getAppVersion();
   const storedVersion = resolveStoredAppVersion();
   const isFirstInstall = !storedVersion;
@@ -383,7 +387,9 @@ function readTwdHeader(fd) {
   if (fileVersion !== TWDATA_VERSION) { 
     throw new Error(`Unsupported .twdata version: ${fileVersion}`);
   }
-  if (reserved !== 0) { throw new Error('Invalid .twdata header');}
+  if (reserved !== 0) { 
+    throw new Error('Invalid .twdata header');
+  }
   return { flags, metaLength };
 }
 
@@ -592,7 +598,9 @@ function mergeTemplates(sourceDir, targetDir) {
     } else {
       const sourceConfigPath = path.join(sourceFolderPath, 'config.json');
       const targetConfigPath = path.join(targetFolderPath, 'config.json');
-      if (fs.existsSync(sourceConfigPath)) { mergeConfigJson(sourceConfigPath, targetConfigPath);}
+      if (fs.existsSync(sourceConfigPath)) { 
+        mergeConfigJson(sourceConfigPath, targetConfigPath);
+      }
       const sourceFiles = fs.readdirSync(sourceFolderPath);
       for (const file of sourceFiles) {
         if (file.endsWith('.docx')) {
@@ -768,7 +776,9 @@ function ensureAddressStorage() {
 }
 
 function copyFolderRecursive(source, target) {
-  if (!fs.existsSync(target)) { fs.mkdirSync(target, { recursive: true });}
+  if (!fs.existsSync(target)) { 
+    fs.mkdirSync(target, { recursive: true });
+  }
   const files = fs.readdirSync(source);
   files.forEach(file => {
     const sourcePath = path.join(source, file);
@@ -937,6 +947,7 @@ async function cleanupTempFiles() {
 }
 
 let mainWindow = null;
+
 function createWindow() {
   mainWindow = new BrowserWindow({width: 1100, height: 900, icon: path.join(__dirname, 'icon.ico'), autoHideMenuBar: true,
     frame: true, show: false, titleBarStyle: 'default', webPreferences: { nodeIntegration: true, contextIsolation: false},
@@ -1023,7 +1034,9 @@ ipcMain.handle("address-read", async () => {
     if (!fs.existsSync(fileDir)) { 
       fs.mkdirSync(fileDir, { recursive: true });
     }
-    if (!fs.existsSync(filePath)) { ensureAddressStorage();}
+    if (!fs.existsSync(filePath)) { 
+      ensureAddressStorage();
+    }
     const fileContent = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(fileContent);
   } catch (error) {
@@ -1202,7 +1215,9 @@ ipcMain.handle("delete-temp-file", async (event, filePath) => {
     
     tempFilesTracker.delete(normalizedPath);
     const deleted = await deleteFileSafe(normalizedPath, 3, 100);
-    if (!deleted) { console.warn(`⚠️ Could not delete temp file (may be locked): ${normalizedPath}`);}
+    if (!deleted) { 
+      console.warn(`⚠️ Could not delete temp file (may be locked): ${normalizedPath}`);
+    }
     
     const tempDir = path.join(os.tmpdir(), 'theword_ocr');
     if (fs.existsSync(tempDir)) {
@@ -1385,7 +1400,9 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
       enabledGroups: options.enabledGroups ? new Set(options.enabledGroups) : new Set()
     } : {};
     await generateDocx(filePath, formData, outputPath, generateOptions);
-    if (!fs.existsSync(outputPath)) { throw new Error('Tạo văn bản thất bại');}
+    if (!fs.existsSync(outputPath)) { 
+      throw new Error('Tạo văn bản thất bại');
+    }
     return {
       success: true,
       outputPath: outputPath,
@@ -1533,7 +1550,7 @@ ipcMain.handle("read-folder-config", async (event, folderPath) => {
   try {
     const safeFolderPath = assertAllowedFolderPath(folderPath);
     const configPath = path.join(safeFolderPath, "config.json");
-    if (!fs.existsSync(configPath)) {return null;}
+    if (!fs.existsSync(configPath)) { return null;}
     const data = fs.readFileSync(configPath, "utf8");
     return JSON.parse(data);
   } catch (err) {
@@ -1625,7 +1642,7 @@ ipcMain.handle("storage-backup", async (event) => {
       defaultPath: `theword_backup_${new Date().toISOString().split('T')[0]}.db`,
       filters: [{ name: 'SQLite Database', extensions: ['db'] }]
     });
-    if (!savePath) {return { success: false, error: 'Cancelled' };}
+    if (!savePath) { return { success: false, error: 'Cancelled' };}
     return await storageAdapter.backup(savePath);
   } catch (error) {
     console.error('❌ Error in storage-backup:', error);
@@ -2040,8 +2057,12 @@ ipcMain.handle("get-base-folder", async () => {
 
 ipcMain.handle("set-base-folder", async (event, folderPath) => {
   try {
-    if (!folderPath) { return { success: false, error: 'Folder path is required' };}
-    if (!fs.existsSync(folderPath)) { fs.mkdirSync(folderPath, { recursive: true });}
+    if (!folderPath) { 
+      return { success: false, error: 'Folder path is required' };
+    }
+    if (!fs.existsSync(folderPath)) { 
+      fs.mkdirSync(folderPath, { recursive: true });
+    }
     saveBaseFolderSettings(folderPath);
     return { success: true, folder: folderPath };
   } catch (error) {
@@ -2074,12 +2095,14 @@ ipcMain.handle("choose-base-folder", async () => {
 ipcMain.handle("scan-year-folders", async () => {
   try {
     const baseFolder = await getOrCreateBaseFolder();
-    if (!baseFolder) { return { success: true, years: [] }; }
+    if (!baseFolder) { 
+      return { success: true, years: [] }; 
+    }
     const entries = fs.readdirSync(baseFolder, { withFileTypes: true });
     const yearSet = new Set();
     for (const entry of entries) {
-      if (!entry.isDirectory()) { continue; }
-      if (/^\d{4}$/.test(entry.name)) { yearSet.add(parseInt(entry.name, 10)); }
+      if (!entry.isDirectory()) { continue;}
+      if (/^\d{4}$/.test(entry.name)) { yearSet.add(parseInt(entry.name, 10));}
     }
     const years = [...yearSet].sort((a, b) => b - a);
     return { success: true, years };
@@ -2092,14 +2115,18 @@ ipcMain.handle("scan-year-folders", async () => {
 ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
   try {
     const baseFolder = await getOrCreateBaseFolder();
-    if (!baseFolder || !year || !commune) {  return { success: true, villages: [] }; }
+    if (!baseFolder || !year || !commune) { 
+      return { success: true, villages: [] }; 
+    }
     const communePath = path.join(baseFolder, String(year), commune);
-    if (!fs.existsSync(communePath)) { return { success: true, villages: [] };}
+    if (!fs.existsSync(communePath)) { 
+      return { success: true, villages: [] };
+    }
     const entries = fs.readdirSync(communePath, { withFileTypes: true });
     const villageSet = new Set();
     for (const entry of entries) {
       if (!entry.isDirectory()) { continue; }
-      if (/^Hồ sơ \d+$/i.test(entry.name)) { continue; }
+      if (/^Hồ sơ \d+$/i.test(entry.name)) { continue;}
       villageSet.add(entry.name);
     }
     const villages = [...villageSet].sort();
@@ -2138,7 +2165,9 @@ ipcMain.handle("profile-export", async (event, { commune, profileName, selectedF
           }
         }
         
-        if (!templateFolder) { return { success: false, error: 'Không tìm thấy folder chứa file Word' };}
+        if (!templateFolder) { 
+          return { success: false, error: 'Không tìm thấy folder chứa file Word' };
+        }
         
         const year = exportYear || new Date().getFullYear();
         const yearFolder = path.join(baseFolder, String(year));
@@ -2357,7 +2386,6 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         }
       });
       txn();
-
       return {
         success: true,
         importedProfiles,
@@ -2383,7 +2411,9 @@ ipcMain.handle("storage-import", async (event, storageType) => {
 
 ipcMain.handle("search-profiles", async (event, query, options) => {
   try {
-    if (!searchAPI) { return { success: false, error: 'Search API not initialized' };}
+    if (!searchAPI) { 
+      return { success: false, error: 'Search API not initialized' };
+    }
     const t0 = Date.now();
     const results = searchAPI.searchProfiles(query, options);
     return { success: true, data: results };
@@ -2395,7 +2425,9 @@ ipcMain.handle("search-profiles", async (event, query, options) => {
 
 ipcMain.handle("search-people", async (event, query, options) => {
   try {
-    if (!searchAPI) { return { success: false, error: 'Search API not initialized' };}
+    if (!searchAPI) { 
+      return { success: false, error: 'Search API not initialized' };
+    }
     const t0 = Date.now();
     const results = searchAPI.searchPeople(query, options);
     return { success: true, data: results };
@@ -2407,7 +2439,9 @@ ipcMain.handle("search-people", async (event, query, options) => {
 
 ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options) => {
   try {
-    if (!searchAPI) { return { success: false, error: 'Search API not initialized' };}
+    if (!searchAPI) { 
+      return { success: false, error: 'Search API not initialized' };
+    }
     const results = searchAPI.searchByDateRange(startDate, endDate, options);
     return { success: true, data: results };
   } catch (error) {
@@ -2418,7 +2452,9 @@ ipcMain.handle("search-by-date-range", async (event, startDate, endDate, options
 
 ipcMain.handle("get-recent-profiles", async (event, limit, commune) => {
   try {
-    if (!searchAPI) { return { success: false, error: 'Search API not initialized' };}
+    if (!searchAPI) { 
+      return { success: false, error: 'Search API not initialized' };
+    }
     const results = searchAPI.getRecentProfiles(limit, commune);
     return { success: true, data: results };
   } catch (error) {
@@ -2429,7 +2465,9 @@ ipcMain.handle("get-recent-profiles", async (event, limit, commune) => {
 
 ipcMain.handle("get-stats-by-commune", async (event) => {
   try {
-    if (!searchAPI) { return { success: false, error: 'Search API not initialized' };}
+    if (!searchAPI) { 
+      return { success: false, error: 'Search API not initialized' };
+    }
     const results = searchAPI.getStatsByCommune();
     return { success: true, data: results };
   } catch (error) {
@@ -2441,7 +2479,9 @@ ipcMain.handle("get-stats-by-commune", async (event) => {
 ipcMain.handle("get-template-folders", async (event) => {
   try {
     const templatesDir = getTemplatesDir();
-    if (!fs.existsSync(templatesDir)) { return { success: true, folders: [] };}
+    if (!fs.existsSync(templatesDir)) { 
+      return { success: true, folders: [] };
+    }
     const items = fs.readdirSync(templatesDir, { withFileTypes: true });
     const folders = items.filter(item => item.isDirectory()).map(item => item.name).sort();
     return { success: true, folders };
@@ -2454,10 +2494,14 @@ ipcMain.handle("get-template-folders", async (event) => {
 ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
   try {
     if (!storageAdapter) { initializeStorage();}
-    if (!folderName) { return { success: false, error: 'Folder name is required' };}
+    if (!folderName) { 
+      return { success: false, error: 'Folder name is required' };
+    }
     const templatesDir = getTemplatesDir();
     const folderPath = path.join(templatesDir, folderName);
-    if (!fs.existsSync(folderPath)) { return { success: true, profiles: [] };}
+    if (!fs.existsSync(folderPath)) { 
+      return { success: true, profiles: [] };
+    }
     const files = fs.readdirSync(folderPath).filter(file => file.endsWith('.docx') && !file.startsWith('~$'));
     if (files.length === 0) { return { success: true, profiles: [] };}
     const db = storageAdapter.db.db;
@@ -2488,14 +2532,18 @@ ipcMain.handle("get-profiles-by-folder", async (event, folderName) => {
 
 ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formData, options }) => {
   try {
-    if (!folderPath || !fileName || !formData) { throw new Error('Missing required parameters');}
+    if (!folderPath || !fileName || !formData) { 
+      throw new Error('Missing required parameters');
+    }
     const sanitizedFileName = path.basename(fileName);
     if (!sanitizedFileName || sanitizedFileName === '.' || sanitizedFileName === '..') {
       throw new Error('Invalid file name');
     }
     
     const ext = path.extname(sanitizedFileName).toLowerCase();
-    if (ext !== '.docx') { throw new Error('Only .docx files are allowed for preview');}
+    if (ext !== '.docx') { 
+      throw new Error('Only .docx files are allowed for preview');
+    }
     
     const projectRoot = path.dirname(getTemplatesDir());
     const fullFolderPath = path.join(projectRoot, folderPath);
@@ -2527,7 +2575,9 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
     } : {};
     
     await generateDocx(filePath, formData, previewPath, generateOptions);
-    if (!fs.existsSync(previewPath)) { throw new Error('Tạo preview thất bại');}
+    if (!fs.existsSync(previewPath)) { 
+      throw new Error('Tạo preview thất bại');
+    }
     trackTempFile(previewPath);
     const result = await mammoth.convertToHtml({ 
       path: previewPath,
@@ -2569,7 +2619,9 @@ ipcMain.handle("generate-preview", async (event, { folderPath, fileName, formDat
 
 ipcMain.handle("delete-preview-file", async (event, filePath) => {
   try {
-    if (!filePath || typeof filePath !== 'string') { return { success: false, error: 'Invalid file path' };}
+    if (!filePath || typeof filePath !== 'string') { 
+      return { success: false, error: 'Invalid file path' };
+    }
     const normalizedPath = path.normalize(filePath);
     const systemTempDir = os.tmpdir();
     const previewDir = path.join(systemTempDir, 'theword_preview');
@@ -2584,7 +2636,9 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
       return { success: false, error: 'Unauthorized file path' };
     }
     
-    if (!fs.existsSync(normalizedPath)) { return { success: true, deleted: false, message: 'File does not exist' };}
+    if (!fs.existsSync(normalizedPath)) { 
+      return { success: true, deleted: false, message: 'File does not exist' };
+    }
     
     const deleted = deleteFileSafe(normalizedPath, 3, 100);
     if (!deleted) {
@@ -2610,7 +2664,9 @@ ipcMain.handle("delete-preview-file", async (event, filePath) => {
 ipcMain.handle("read-base-config", async () => {
   try {
     const baseConfigPath = getBaseConfigPath();
-    if (!fs.existsSync(baseConfigPath)) { throw new Error('baseConfig.json not found');}
+    if (!fs.existsSync(baseConfigPath)) { 
+      throw new Error('baseConfig.json not found');
+    }
     const config = readJsonFileCached(baseConfigPath);
     return config;
   } catch (error) {
@@ -2623,7 +2679,9 @@ ipcMain.handle("save-base-config", async (event, config) => {
     const baseConfigPath = getBaseConfigPath();
     const baseConfigDir = path.dirname(baseConfigPath);
     const backupPath = baseConfigPath.replace('.json', `.backup.${Date.now()}.json`);
-    if (fs.existsSync(baseConfigPath)) { fs.copyFileSync(baseConfigPath, backupPath);}
+    if (fs.existsSync(baseConfigPath)) { 
+      fs.copyFileSync(baseConfigPath, backupPath);
+    }
     const formattedConfig = formatConfig(config);
     fs.writeFileSync(baseConfigPath, formattedConfig, 'utf-8');
     try {
@@ -2744,10 +2802,7 @@ ipcMain.handle("update-field-in-base-config", async (event, { schemaName, fieldN
     if (fieldIndex === -1) {
       throw new Error(`Field "${fieldName}" not found in schema "${schemaName}"`);
     }
-    
-    // Thay thế hoàn toàn field (không merge) để xóa các key không cần thiết
     schema.fields[fieldIndex] = updatedField;
-    
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     invalidateConfigCache(baseConfigPath);
     return { success: true };
@@ -2785,10 +2840,14 @@ ipcMain.handle("update-field-options", async (event, { fieldName, newOptions }) 
 
 ipcMain.handle("write-json-file", async (event, { path: filePath, data }) => {
   try {
-    if (!filePath) { throw new Error('File path is required');}
+    if (!filePath) { 
+      throw new Error('File path is required');
+    }
     const fullPath = path.isAbsolute(filePath) ? assertAllowedAppPath(filePath) : assertAllowedAppPath(path.join(__dirname, filePath));
     const dir = path.dirname(fullPath);
-    if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true });}
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     const jsonContent = JSON.stringify(data, null, 2);
     fs.writeFileSync(fullPath, jsonContent, 'utf-8');
     return { success: true, path: fullPath };

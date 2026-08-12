@@ -382,10 +382,23 @@ function fillAddressField(placeholder, addressString) {
         if (ward.villages && ward.villages.length > 0 && villageParts.length > 0) {
           const lastPart = villageParts[villageParts.length - 1] || '';
           const cleanLastPart = lastPart.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
-          const village = ward.villages.find(v => {
+        
+          let village = ward.villages.find(v => {
             const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
-            return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) || cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
+            return cleanVName.toLowerCase() === cleanLastPart.toLowerCase();
           });
+          
+          if (!village) {
+            const matches = ward.villages.filter(v => {
+              const cleanVName = v.replace(/^(Thôn|Buôn|Xóm|TDP|Tổ|Xã|Phường|TT\.|Thị trấn|P\.|X\.)\s*/i, '').trim();
+              return cleanVName.toLowerCase().includes(cleanLastPart.toLowerCase()) || cleanLastPart.toLowerCase().includes(cleanVName.toLowerCase());
+            });
+            if (matches.length > 0) {
+              matches.sort((a, b) => b.length - a.length);
+              village = matches[0];
+            }
+          }
+          
           villageInput.value = village || fullAddress;
         } else {
           villageInput.value = fullAddress;
