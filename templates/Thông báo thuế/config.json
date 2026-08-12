@@ -1,4 +1,39 @@
 {
   "templates": [
+    {
+      "id": "02-bds-tncn-to-khai-thue-tnncn",
+      "filename": "02.BDS-TNCN. To khai thue TNNCN.docx",
+      "name": "02.BDS-TNCN. To khai thue TNNCN",
+      "description": "",
+      "groups": ["LAND","ASSET","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"]
+      }
+    },
+    {
+      "id": "03-mgth-thong-thuong",
+      "filename": "03.MGTH-thong thuong.docx",
+      "name": "03.MGTH-thong thuong",
+      "description": "",
+      "groups": ["LAND","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "04-tk-sddpnn-thong-thuong",
+      "filename": "04-TK-SDDPNN-thong thuong.docx",
+      "name": "04-TK-SDDPNN-thong thuong",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1","MEN2","MEN3"]
+      }
+    }
   ]
 }

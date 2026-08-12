@@ -24,6 +24,66 @@
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11"],
         "BNUQ": ["MEN20"]
       }
+    },
+    {
+      "id": "bbkt-xac-minh-cap-moi",
+      "filename": "BBKT xac minh cap moi.docx",
+      "name": "BBKT xac minh cap moi",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "don-dang-ky-cap-moi",
+      "filename": "Don dang ky cap moi.docx",
+      "name": "Don dang ky cap moi",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "5-don-trinh-bay-nguon-goc-cm-k-hoang",
+      "filename": "5-Don trinh bay nguon goc (CM k-hoang).docx",
+      "name": "5-Don trinh bay nguon goc (CM k-hoang)",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "mau-15a-2-vo-chong",
+      "filename": "Mau 15a- 2 vo chong.docx",
+      "name": "Mau 15a- 2 vo chong",
+      "description": "",
+      "groups": ["PAGE","TTCSD"],
+      "placeholders": {
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "10-giay-uy-quyen-cap-moi-ea-knop-2-nguoi",
+      "filename": "10- giay uy quyen cap moi - EA KNOP-2 nguoi.docx",
+      "name": "10- giay uy quyen cap moi - EA KNOP-2 nguoi",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

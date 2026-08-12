@@ -70,6 +70,42 @@
         "CTI": ["CONTRACT"],
         "TTCSD": ["MEN1"]
       }
+    },
+    {
+      "id": "8-v-n-b-n-tho-thu-n",
+      "filename": "8. văn bản thoả thuận.docx",
+      "name": "8. văn bản thoả thuận",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5"]
+      }
+    },
+    {
+      "id": "bb-k-t-th-c",
+      "filename": "Bb kết thúc.docx",
+      "name": "Bb kết thúc",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "bb-ni-m-y-t-c-ng-khai",
+      "filename": "Bb niêm yết công khai.docx",
+      "name": "Bb niêm yết công khai",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
     }
   ]
 }

@@ -81,6 +81,19 @@
         "TTCSD": ["MEN1","MEN2"],
         "BNUQ": ["MEN20"]
       }
+    },
+    {
+      "id": "05-t-khai-ti-n-s-d-ng-t",
+      "filename": "05 Tờ khai tiền sử dụng đất.docx",
+      "name": "05 Tờ khai tiền sử dụng đất",
+      "description": "",
+      "groups": ["LAND","ASSET","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }
