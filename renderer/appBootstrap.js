@@ -11,12 +11,13 @@ function openHelpModal() {
   }
 }
 function closeHelpModal() { document.getElementById('helpModal').classList.remove('show');}
-function openOutputFolder() {
+async function openOutputFolder() {
   if (window.electronAPI && window.mainAppInstance && window.mainAppInstance.lastExportedPath) {
-    window.electronAPI.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
+    await window.electronAPI.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
   } else if (window.electronAPI) {
-    window.electronAPI.invoke('open-output-folder');
+    await window.electronAPI.invoke('open-output-folder');
   }
+  closeSuccessModal();
 }
 
 document.addEventListener('DOMContentLoaded', async function() {

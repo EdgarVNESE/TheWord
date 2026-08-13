@@ -268,12 +268,13 @@
             }
         }
         function closeHelpModal() {document.getElementById('helpModal').classList.remove('show');}
-        function openOutputFolder() {
+        async function openOutputFolder() {
             if (window.ipcRenderer && window.mainAppInstance && window.mainAppInstance.lastExportedPath) {
-                window.ipcRenderer.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
+                await window.ipcRenderer.invoke('open-output-folder', window.mainAppInstance.lastExportedPath);
             } else if (window.ipcRenderer) {
-                window.ipcRenderer.invoke('open-output-folder');
+                await window.ipcRenderer.invoke('open-output-folder');
             }
+            closeSuccessModal();
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
