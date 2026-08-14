@@ -7,10 +7,37 @@ const path = require("path");
 const { toTitleCase, replaceM2InXml, replaceDongSuperscriptInXml, toSuperscript, checkRemovalPolicy, cleanCommaSegments } = require("./xmlUtils");
 const { processDateVnLegalExport, parseFlexibleDateVnLegal } = require("../renderer/helpers/dateVnLegalFormat.js");
 
+function getConfigPath(fileName) {
+  try {
+    const { app } = require('electron');
+    const os = require('os');
+    
+    if (app.isPackaged) {
+      const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+      const userDataDir = path.join(localAppData, 'TheWord', 'user-data');
+      return path.join(userDataDir, fileName);
+    } else {
+      return path.join(__dirname, '..', 'renderer', 'config', fileName);
+    }
+  } catch (e) {
+    return path.join(__dirname, '..', 'renderer', 'config', fileName);
+  }
+}
+
 let cachedFieldTypeMapForExport = null;
 let cachedFieldTypeMapMtimeMs = 0;
+
+let cachedLandTypesMap = null;
+let cachedLandTypesMtimeMs = 0;
+
+let cachedMeasurementPrices = null;
+let cachedMeasurementPricesMtimeMs = 0;
+
+let cachedLandPrices = null;
+let cachedLandPricesMtimeMs = 0;
+
 function getFieldTypeMapFromBaseConfig() {
-  const basePath = path.join(__dirname, '..', 'renderer', 'config', 'baseConfig.json');
+  const basePath = getConfigPath('baseConfig.json');
   try {
     const stats = fs.statSync(basePath);
     if (cachedFieldTypeMapForExport && cachedFieldTypeMapMtimeMs === stats.mtimeMs) return cachedFieldTypeMapForExport;
@@ -30,6 +57,49 @@ function getFieldTypeMapFromBaseConfig() {
     cachedFieldTypeMapForExport = {};
   }
   return cachedFieldTypeMapForExport;
+}
+
+function getCachedLandTypesMap() {
+  const landTypesPath = getConfigPath('land_types.json');
+  try {
+    const stats = fs.statSync(landTypesPath);
+    if (cachedLandTypesMap && cachedLandTypesMtimeMs === stats.mtimeMs) return cachedLandTypesMap;
+    cachedLandTypesMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
+    cachedLandTypesMtimeMs = stats.mtimeMs;
+    return cachedLandTypesMap;
+  } catch (e) {
+    cachedLandTypesMap = {};
+    return {};
+  }
+}
+
+function getCachedMeasurementPrices() {
+  const measurementPricesPath = getConfigPath('measurement_prices.json');
+  try {
+    const stats = fs.statSync(measurementPricesPath);
+    if (cachedMeasurementPrices && cachedMeasurementPricesMtimeMs === stats.mtimeMs) return cachedMeasurementPrices;
+    cachedMeasurementPrices = JSON.parse(fs.readFileSync(measurementPricesPath, 'utf8'));
+    cachedMeasurementPricesMtimeMs = stats.mtimeMs;
+    return cachedMeasurementPrices;
+  } catch (e) {
+    cachedMeasurementPrices = null;
+    return null;
+  }
+}
+
+function getCachedLandPrices() {
+  const landPricesPath = getConfigPath('land_prices.json');
+  try {
+    const stats = fs.statSync(landPricesPath);
+    if (cachedLandPrices && cachedLandPricesMtimeMs === stats.mtimeMs) return cachedLandPrices;
+    const rawData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
+    cachedLandPrices = convertLandPricesToFlat(rawData);
+    cachedLandPricesMtimeMs = stats.mtimeMs;
+    return cachedLandPrices;
+  } catch (e) {
+    cachedLandPrices = [];
+    return [];
+  }
 }
 
 const LAND_TYPE_ORDER = [
@@ -54,15 +124,7 @@ function sortCodesByLandTypeOrder(codes) {
   });
 }
 
-let landTypesMap = {};
-
-try {
-  const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
-  const landTypesData = fs.readFileSync(landTypesPath, 'utf8');
-  landTypesMap = JSON.parse(landTypesData);
-} catch (e) {
-  console.error('Error loading land_types.json:', e);
-}
+let landTypesMap = getCachedLandTypesMap();
 
 function convertLandPricesToFlat(landPricesData) {
   if (Array.isArray(landPricesData)) { return landPricesData;}
@@ -266,14 +328,7 @@ function processCurrencyFields(dataObj, phMapping = {}) {
 }
 
 function processMeasurementPriceFields(dataObj) {
-  const measurementPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'measurement_prices.json');
-  let priceData = null;
-  try {
-    priceData = JSON.parse(fs.readFileSync(measurementPricesPath, 'utf8'));
-  } catch (e) {
-    return;
-  }
-
+  const priceData = getCachedMeasurementPrices();
   if (!priceData || !priceData.areas) return;
 
   const suffixes = new Set(['']);
@@ -1636,20 +1691,11 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
     
     computeCtdvTaxValues(data);
     processMeasurementPriceFields(data);
-    const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
-    let landTypeMap = {};
-    try {
-      landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
-    } catch (e) {}
+    const landTypeMap = getCachedLandTypesMap();
     
     const loaiDatKeys = Object.keys(data).filter(k => k.match(/^MDSD_dat(?:_([A-Z]))?(?:_[SD])?(\d*)$/));
     const suffixes = collectLoaiDatSuffixes(data);
-    const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
-    let landPricesData = [];
-    try {
-      const rawData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
-      landPricesData = convertLandPricesToFlat(rawData);
-    } catch (e) {}
+    const landPricesData = getCachedLandPrices();
     
     applyLandPriceFormatting(data, landPricesData);
     processCMNDField(data, '');
@@ -2168,7 +2214,18 @@ function cleanDoubleCommasInXml(xml) {
   });
 }
 
-module.exports = { generateDocx, applyDotPlaceholder, processFormDataForExport };
+function clearExportCache() {
+  cachedFieldTypeMapForExport = null;
+  cachedFieldTypeMapMtimeMs = 0;
+  cachedLandTypesMap = null;
+  cachedLandTypesMtimeMs = 0;
+  cachedMeasurementPrices = null;
+  cachedMeasurementPricesMtimeMs = 0;
+  cachedLandPrices = null;
+  cachedLandPricesMtimeMs = 0;
+}
+
+module.exports = { generateDocx, applyDotPlaceholder, processFormDataForExport, clearExportCache };
 
 function processFormDataForExport(data, phMapping = {}) {
   const processedData = { ...data };
@@ -2201,17 +2258,8 @@ function processFormDataForExport(data, phMapping = {}) {
     }
   });
   
-  const landTypesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_types.json');
-  let landTypeMap = {};
-  try {
-    landTypeMap = JSON.parse(fs.readFileSync(landTypesPath, 'utf8'));
-  } catch (e) {}
-  const landPricesPath = path.join(__dirname, '..', 'renderer', 'config', 'land_prices.json');
-  let landPricesData = [];
-  try {
-    const rawData = JSON.parse(fs.readFileSync(landPricesPath, 'utf8'));
-    landPricesData = convertLandPricesToFlat(rawData);
-  } catch (e) {}
+  const landTypeMap = getCachedLandTypesMap();
+  const landPricesData = getCachedLandPrices();
   
   delete processedData.Ngay_Full;
   Object.keys(processedData).forEach(key => {

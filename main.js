@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const zlib = require("zlib");
 const { pipeline } = require("stream/promises");
 const mammoth = require("mammoth");
-const { generateDocx } = require("./logic/generate");
+const { generateDocx, clearExportCache } = require("./logic/generate");
 const { getPlaceholders } = require("./logic/placeholder");
 const { createFieldDefinition } = require("./logic/fieldDefinitionHelper");
 const StorageAdapter = require("./logic/storageAdapter");
@@ -986,6 +986,7 @@ ipcMain.handle("land-price-write", async (event, data) => {
     }
     const jsonString = JSON.stringify(data, null, 2);
     fs.writeFileSync(filePath, jsonString, 'utf8');
+    clearExportCache();
     return { success: true };
   } catch (error) {
     return { success: false, error: error.message };
@@ -1021,6 +1022,17 @@ ipcMain.handle("measurement-price-write", async (event, data) => {
     }
     const jsonString = JSON.stringify(data, null, 2);
     fs.writeFileSync(filePath, jsonString, 'utf8');
+    clearExportCache();
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("clear-export-cache", async () => {
+  try {
+    clearExportCache();
+    invalidateConfigCache();
     return { success: true };
   } catch (error) {
     return { success: false, error: error.message };
@@ -2762,6 +2774,7 @@ ipcMain.handle("write-base-config", async (event, placeholderConfigs) => {
       const formattedContent = formatConfig(config);
       fs.writeFileSync(baseConfigPath, formattedContent, 'utf-8');
       invalidateConfigCache(baseConfigPath);
+      clearExportCache();
     }
     return { success: true };
   } catch (error) {
@@ -2784,6 +2797,7 @@ ipcMain.handle("delete-field-from-base-config", async (event, { schemaName, fiel
     schema.fields.splice(fieldIndex, 1);
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     invalidateConfigCache(baseConfigPath);
+    clearExportCache();
     return { success: true };
   } catch (error) {
     throw error;
@@ -2805,6 +2819,7 @@ ipcMain.handle("update-field-in-base-config", async (event, { schemaName, fieldN
     schema.fields[fieldIndex] = updatedField;
     fs.writeFileSync(baseConfigPath, formatConfig(config), 'utf-8');
     invalidateConfigCache(baseConfigPath);
+    clearExportCache();
     return { success: true };
   } catch (error) {
     throw error;
