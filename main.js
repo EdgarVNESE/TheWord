@@ -1342,6 +1342,14 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     if (!fs.existsSync(filePath)) { 
       throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);
     }
+    
+    let exportFileName = fileName;
+    if (profileName) {
+      const fileNameWithoutExt = path.basename(fileName, '.docx');
+      const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+      exportFileName = `${fileNameWithoutExt}-${sanitizedProfileName}.docx`;
+    }
+    
     let defaultPath;
     let defaultFolder;
     if (commune && profileName) {
@@ -1381,14 +1389,14 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
         }
         
         defaultFolder = templateSubFolder;
-        defaultPath = path.join(templateSubFolder, fileName);
+        defaultPath = path.join(templateSubFolder, exportFileName);
       } else {
         defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-        defaultPath = path.join(defaultFolder, fileName);
+        defaultPath = path.join(defaultFolder, exportFileName);
       }
     } else {
       defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-      defaultPath = path.join(defaultFolder, fileName);
+      defaultPath = path.join(defaultFolder, exportFileName);
     }
     
     const result = await dialog.showSaveDialog({
