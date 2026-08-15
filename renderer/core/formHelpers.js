@@ -303,6 +303,10 @@ function setupEditableSelectInput(textarea) {
   };
 
   const showDropdown = () => {
+    if (!Array.isArray(options)) {
+      options = getCurrentOptions();
+    }
+    
     const searchText = textarea.value.toLowerCase();
     const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchText));
     if (filteredOptions.length === 0) return hideDropdown();
@@ -319,6 +323,11 @@ function setupEditableSelectInput(textarea) {
 
   const showContextMenuDropdown = (e) => {
     e.preventDefault();
+    
+    if (!Array.isArray(options)) {
+      options = getCurrentOptions();
+    }
+    
     const currentValue = textarea.value.trim();
     if (!currentValue) {
       showDropdown();
