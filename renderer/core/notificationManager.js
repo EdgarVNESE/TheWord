@@ -46,10 +46,10 @@
       return notification;
     }
     
-    success(message, duration = 2000) {return this.show(message, 'success', duration);}
-    error(message, duration = 2500) {return this.show(message, 'error', duration);}
-    warning(message, duration = 2500) {return this.show(message, 'warning', duration);}
-    info(message, duration = 2000) {return this.show(message, 'info', duration);}
+    success(message, duration = 3000) {return this.show(message, 'success', duration);}
+    error(message, duration = 4000) {return this.show(message, 'error', duration);}
+    warning(message, duration = 3500) {return this.show(message, 'warning', duration);}
+    info(message, duration = 2500) {return this.show(message, 'info', duration);}
     confirm(message, onConfirm, onCancel) {
       return new Promise((resolve) => {
         const existingModals = document.querySelectorAll('.notification-modal');
