@@ -2143,14 +2143,14 @@ ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
       return { success: true, villages: [] };
     }
     const entries = fs.readdirSync(communePath, { withFileTypes: true });
-    const villageSet = new Set();
+    const villages = [];
+    
     for (const entry of entries) {
       if (!entry.isDirectory()) { continue; }
-      if (/^Hồ sơ \d+$/i.test(entry.name)) { continue;}
-      villageSet.add(entry.name);
+      villages.push(entry.name);
     }
-    const villages = [...villageSet].sort();
-    return { success: true, villages };
+    
+    return { success: true, villages: villages.sort() };
   } catch (error) {
     console.error('❌ Error in scan-village-folders:', error);
     return { success: true, villages: [] };
@@ -2202,12 +2202,19 @@ ipcMain.handle("scan-profile-folders", async (event, { year, commune, village })
     }
     
     const entries = fs.readdirSync(profilePath, { withFileTypes: true });
-    const profiles = entries
-      .filter(entry => entry.isDirectory())
-      .map(entry => entry.name)
-      .sort();
+    const profiles = [];
     
-    return { success: true, profiles };
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const entryPath = path.join(profilePath, entry.name);
+      const hasTwdata = fs.readdirSync(entryPath).some(file => file.endsWith('.twdata'));
+      
+      if (hasTwdata) {
+        profiles.push(entry.name);
+      }
+    }
+    
+    return { success: true, profiles: profiles.sort() };
   } catch (error) {
     console.error('❌ Error in scan-profile-folders:', error);
     return { success: true, profiles: [] };
@@ -2264,6 +2271,28 @@ ipcMain.handle("scan-twdata-files", async (event, { year, commune, village, prof
   }
 });
 
+ipcMain.handle("check-folder-has-twdata", async (event, { year, commune, folderName }) => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    if (!baseFolder || !year || !commune || !folderName) {
+      return { success: false, hasTwdata: false };
+    }
+    
+    const folderPath = path.join(baseFolder, String(year), commune, folderName);
+    if (!fs.existsSync(folderPath)) {
+      return { success: false, hasTwdata: false };
+    }
+    
+    const entries = fs.readdirSync(folderPath);
+    const hasTwdata = entries.some(file => file.endsWith('.twdata'));
+    
+    return { success: true, hasTwdata, folderPath };
+  } catch (error) {
+    console.error('❌ Error in check-folder-has-twdata:', error);
+    return { success: false, hasTwdata: false, error: error.message };
+  }
+});
+    
 ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommune, targetProfile }) => {
   try {
     if (!storageAdapter) { initializeStorage();}

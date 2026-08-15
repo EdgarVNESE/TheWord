@@ -1035,7 +1035,17 @@
           btn.addEventListener('click', async () => {
             const village = btn.dataset.village;
             this.wizardState.village = village;
-            await this.showProfileSelectionStep(year, commune, village, wizardOverlay, mainModal);
+            const checkResult = await window.ipcRenderer.invoke('check-folder-has-twdata', {
+              year,
+              commune,
+              folderName: village
+            });
+            
+            if (checkResult.success && checkResult.hasTwdata) {
+              await this.showTwdataFileSelection(year, commune, null, village, wizardOverlay, mainModal);
+            } else {
+              await this.showProfileSelectionStep(year, commune, village, wizardOverlay, mainModal);
+            }
           });
         });
       } catch (error) {
