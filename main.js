@@ -1342,6 +1342,14 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
     if (!fs.existsSync(filePath)) { 
       throw new Error(`Không tìm thấy file: ${fileName} trong ${folderPath}`);
     }
+    
+    let exportFileName = fileName;
+    if (profileName) {
+      const fileNameWithoutExt = path.basename(fileName, '.docx');
+      const sanitizedProfileName = profileName.replace(/[<>:"/\\|?*]/g, '_');
+      exportFileName = `${fileNameWithoutExt}-${sanitizedProfileName}.docx`;
+    }
+    
     let defaultPath;
     let defaultFolder;
     if (commune && profileName) {
@@ -1381,14 +1389,14 @@ ipcMain.handle("export-single-document", async (event, { folderPath, fileName, f
         }
         
         defaultFolder = templateSubFolder;
-        defaultPath = path.join(templateSubFolder, fileName);
+        defaultPath = path.join(templateSubFolder, exportFileName);
       } else {
         defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-        defaultPath = path.join(defaultFolder, fileName);
+        defaultPath = path.join(defaultFolder, exportFileName);
       }
     } else {
       defaultFolder = global.lastOutputFolder || app.getPath('downloads');
-      defaultPath = path.join(defaultFolder, fileName);
+      defaultPath = path.join(defaultFolder, exportFileName);
     }
     
     const result = await dialog.showSaveDialog({
@@ -2146,6 +2154,215 @@ ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
   } catch (error) {
     console.error('❌ Error in scan-village-folders:', error);
     return { success: true, villages: [] };
+  }
+});
+
+ipcMain.handle("scan-commune-folders", async (event, { year }) => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    
+    if (!baseFolder || !year) { 
+      return { success: true, communes: [] }; 
+    }
+    const yearPath = path.join(baseFolder, String(year));
+    
+    if (!fs.existsSync(yearPath)) { 
+      return { success: true, communes: [] };
+    }
+    const entries = fs.readdirSync(yearPath, { withFileTypes: true });
+    const communes = entries
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort();
+    
+    return { success: true, communes };
+  } catch (error) {
+    console.error('❌ Error in scan-commune-folders:', error);
+    return { success: true, communes: [] };
+  }
+});
+
+ipcMain.handle("scan-profile-folders", async (event, { year, commune, village }) => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    
+    if (!baseFolder || !year || !commune) { 
+      return { success: true, profiles: [] }; 
+    }
+    
+    let profilePath;
+    if (village) {
+      profilePath = path.join(baseFolder, String(year), commune, village);
+    } else {
+      profilePath = path.join(baseFolder, String(year), commune);
+    }
+    
+    if (!fs.existsSync(profilePath)) { 
+      return { success: true, profiles: [] };
+    }
+    
+    const entries = fs.readdirSync(profilePath, { withFileTypes: true });
+    const profiles = entries
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort();
+    
+    return { success: true, profiles };
+  } catch (error) {
+    console.error('❌ Error in scan-profile-folders:', error);
+    return { success: true, profiles: [] };
+  }
+});
+
+ipcMain.handle("scan-twdata-files", async (event, { year, commune, village, profile }) => {
+  try {
+    const baseFolder = await getOrCreateBaseFolder();
+    
+    if (!baseFolder || !year || !commune || !profile) { 
+      return { success: true, files: [] }; 
+    }
+    
+    let profilePath;
+    if (village) {
+      profilePath = path.join(baseFolder, String(year), commune, village, profile);
+    } else {
+      profilePath = path.join(baseFolder, String(year), commune, profile);
+    }
+    
+    if (!fs.existsSync(profilePath)) { 
+      return { success: true, files: [] };
+    }
+    
+    const entries = fs.readdirSync(profilePath, { withFileTypes: true });
+    const files = [];
+    
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.twdata')) continue;
+      
+      const filePath = path.join(profilePath, entry.name);
+      try {
+        const stats = fs.statSync(filePath);
+        const sizeKB = (stats.size / 1024).toFixed(2);
+        const modified = new Date(stats.mtime).toLocaleDateString('vi-VN');
+        
+        files.push({
+          name: entry.name,
+          path: filePath,
+          size: `${sizeKB} KB`,
+          modified: modified
+        });
+      } catch (err) {
+        console.warn('Cannot stat file:', filePath, err);
+      }
+    }
+    
+    files.sort((a, b) => a.name.localeCompare(b.name));
+    return { success: true, files };
+  } catch (error) {
+    console.error('❌ Error in scan-twdata-files:', error);
+    return { success: true, files: [] };
+  }
+});
+
+ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommune, targetProfile }) => {
+  try {
+    if (!storageAdapter) { initializeStorage();}
+    if (!fs.existsSync(filePath)) {
+      throw new Error('File không tồn tại: ' + filePath);
+    }
+    const tempDecryptedPath = path.join(os.tmpdir(), `decrypt_${Date.now()}_${crypto.randomBytes(8).toString('hex')}.db`);
+    const metadata = await decryptStreamToFile(filePath, tempDecryptedPath);
+    
+    if (!metadata || metadata.version !== TWDATA_VERSION) {
+      if (fs.existsSync(tempDecryptedPath)) { try { fs.unlinkSync(tempDecryptedPath); } catch (_) {} }
+      if (fs.existsSync(`${tempDecryptedPath}-wal`)) { try { fs.unlinkSync(`${tempDecryptedPath}-wal`); } catch (_) {} }
+      if (fs.existsSync(`${tempDecryptedPath}-shm`)) { try { fs.unlinkSync(`${tempDecryptedPath}-shm`); } catch (_) {} }
+      return {
+        success: false,
+        error: 'File không đúng định dạng. Chỉ hỗ trợ file .twdata streaming mới.'
+      };
+    }
+    
+    const Database = require('better-sqlite3');
+    const importDb = new Database(tempDecryptedPath, { readonly: true });
+    
+    try {
+      const existingProfile = storageAdapter.db.getProfile(targetCommune, targetProfile);
+      if (existingProfile) {
+        importDb.close();
+        if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+        return {
+          success: false,
+          error: `Profile "${targetProfile}" đã tồn tại trong xã "${targetCommune}". Vui lòng xóa profile cũ trước khi import.`
+        };
+      }
+
+      const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(targetCommune);
+      if (!importCommune) {
+        importDb.close();
+        if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+        return { success: false, error: 'Không tìm thấy xã trong file import' };
+      }
+      
+      const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, targetProfile);
+      if (!importProfile) {
+        importDb.close();
+        if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+        return { success: false, error: 'Không tìm thấy profile trong file import' };
+      }
+
+      const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
+      const mappings = importDb.prepare('SELECT * FROM word_files_mapping WHERE profile_id = ?').all(importProfile.id);
+      const parsedGroups = [];
+      for (const group of dataGroups) {
+        parsedGroups.push({
+          group_key: group.group_key,
+          group_type: group.group_type,
+          data: typeof group.data === 'string' ? JSON.parse(group.data) : group.data
+        });
+      }
+
+      const wordFiles = {};
+      for (const mapping of mappings) {
+        if (!wordFiles[mapping.word_file]) { wordFiles[mapping.word_file] = {}; }
+        wordFiles[mapping.word_file][mapping.placeholder] = mapping.group_key;
+      }
+
+      importDb.close();
+
+      const importTransaction = storageAdapter.db.transaction(() => {
+        storageAdapter.db.createProfile(targetCommune, targetProfile, importProfile.created_at, importProfile.last_used);
+        for (const group of parsedGroups) {
+          storageAdapter.db.saveDataGroup(targetCommune, targetProfile, group.group_key, group.group_type, group.data, false);
+        }
+        if (Object.keys(wordFiles).length > 0) {
+          storageAdapter.db.syncWordFileMappings(targetCommune, targetProfile, wordFiles);
+        }
+      });
+      importTransaction();
+      
+      if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+      if (fs.existsSync(`${tempDecryptedPath}-wal`)) { try { fs.unlinkSync(`${tempDecryptedPath}-wal`); } catch (_) {} }
+      if (fs.existsSync(`${tempDecryptedPath}-shm`)) { try { fs.unlinkSync(`${tempDecryptedPath}-shm`); } catch (_) {} }
+      
+      return { 
+        success: true, 
+        importedCount: parsedGroups.length,
+        message: `Đã import ${parsedGroups.length} nhóm dữ liệu vào profile "${targetProfile}"`
+      };
+    } catch (importError) {
+      try { importDb.close(); } catch (_) {}
+      if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+      if (fs.existsSync(`${tempDecryptedPath}-wal`)) { try { fs.unlinkSync(`${tempDecryptedPath}-wal`); } catch (_) {} }
+      if (fs.existsSync(`${tempDecryptedPath}-shm`)) { try { fs.unlinkSync(`${tempDecryptedPath}-shm`); } catch (_) {} }
+      throw importError;
+    }
+  } catch (error) {
+    console.error('❌ Error importing twdata file:', error);
+    return { 
+      success: false, 
+      error: error.message 
+    };
   }
 });
 

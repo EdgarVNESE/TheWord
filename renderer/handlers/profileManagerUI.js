@@ -109,6 +109,7 @@
           <div class="profile-manager-header">
             <div class="top-row">
               <button id="createProfileBtn" class="btn btn-primary">➕ Tạo hồ sơ mới</button>
+              <button id="importFromDiskBtn" class="btn btn-success">📥 Nhập từ ổ đĩa</button>
               <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
               <button id="statsBtn" class="btn btn-info">📊 Thống kê</button>
             </div>
@@ -142,6 +143,8 @@
     setupCustomEventListeners() {
       const createBtn = this.querySelector("#createProfileBtn");
       if (createBtn) {this.addEventListener(createBtn, "click", () => this.handleCreateProfile());}
+      const importBtn = this.querySelector("#importFromDiskBtn");
+      if (importBtn) {this.addEventListener(importBtn, "click", () => this.showImportFromDiskWizard());}
       const toggleBtn = this.querySelector("#toggleShowAllBtn");
       if (toggleBtn) {this.addEventListener(toggleBtn, "click", () => this.handleToggleShowAll());}
       const statsBtn = this.querySelector("#statsBtn");
@@ -805,6 +808,427 @@
           toggleIcon.textContent = '▶';
           this.expandedCommunes.delete(commune);
         }
+      }
+    }
+
+    async showImportFromDiskWizard() {
+      const mainModal = document.getElementById('profileManagerModal');
+      if (mainModal) { mainModal.style.display = 'none';}
+      
+      this.wizardState = {
+        year: null,
+        commune: null,
+        village: null,
+        profile: null,
+        years: [],
+        communes: [],
+        villages: [],
+        profiles: []
+      };
+      
+      try {
+        const yearsResult = await window.ipcRenderer.invoke('scan-year-folders');
+        if (!yearsResult.success || !yearsResult.years || yearsResult.years.length === 0) {
+          showWarning('Không tìm thấy folder "Ho So Dia Chinh" trên ổ đĩa');
+          if (mainModal) { mainModal.style.display = 'flex';}
+          return;
+        }
+
+        this.wizardState.years = yearsResult.years;
+        this.showYearSelectionStep(yearsResult.years, mainModal);
+      } catch (error) {
+        console.error('Error scanning years:', error);
+        showError('Không thể quét folder trên ổ đĩa: ' + error.message);
+        if (mainModal) { mainModal.style.display = 'flex';}
+      }
+    }
+
+    showYearSelectionStep(years, mainModal) {
+      const modalHTML = `
+        <div class="import-wizard-overlay" id="importWizardOverlay">
+          <div class="import-wizard-modal">
+            <div class="import-wizard-header">
+              <h3>📥 Nhập hồ sơ từ ổ đĩa - Chọn Năm</h3>
+              <button class="modal-close" id="closeImportWizard">&times;</button>
+            </div>
+            <div class="import-wizard-body">
+              <p class="wizard-hint">Chọn năm cần nhập dữ liệu:</p>
+              <div class="year-selection-grid">
+                ${years.sort((a, b) => b - a).map(year => `
+                  <button class="year-select-btn" data-year="${year}">
+                    <div class="year-icon">📅</div>
+                    <div class="year-text">${year}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="import-wizard-footer">
+              <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+      const overlay = document.getElementById('importWizardOverlay');
+
+      overlay.querySelector('#closeImportWizard').addEventListener('click', () => {
+        overlay.remove();
+        if (mainModal) { mainModal.style.display = 'flex';}
+      });
+
+      overlay.querySelector('#cancelImportWizard').addEventListener('click', () => {
+        overlay.remove();
+        if (mainModal) { mainModal.style.display = 'flex';}
+      });
+
+      overlay.querySelectorAll('.year-select-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const year = btn.dataset.year;
+          this.wizardState.year = year;
+          await this.showCommuneSelectionStep(year, overlay, mainModal);
+        });
+      });
+    }
+
+    async showCommuneSelectionStep(year, wizardOverlay, mainModal) {
+      try {
+        const result = await window.ipcRenderer.invoke('scan-commune-folders', { year });
+        if (!result.success || !result.communes || result.communes.length === 0) {
+          showWarning(`Không tìm thấy xã nào trong năm ${year}`);
+          return;
+        }
+
+        this.wizardState.communes = result.communes;
+        
+        const body = wizardOverlay.querySelector('.import-wizard-body');
+        const header = wizardOverlay.querySelector('.import-wizard-header h3');
+        const footer = wizardOverlay.querySelector('.import-wizard-footer');
+        
+        header.textContent = `📥 Nhập hồ sơ - Năm ${year} - Chọn Xã`;
+
+        body.innerHTML = `
+          <div class="wizard-search-box">
+            <input type="text" class="wizard-search-input" placeholder="🔍 Tìm kiếm xã/phường..." id="communeSearchInput">
+          </div>
+          <p class="wizard-hint">Chọn xã/phường cần nhập:</p>
+          <div class="commune-selection-list" id="communeSelectionList">
+            ${result.communes.map(commune => `
+              <button class="commune-select-btn" data-commune="${commune}">
+                <div class="commune-icon">🏘️</div>
+                <div class="commune-text">${commune}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        const searchInput = body.querySelector('#communeSearchInput');
+        const communeList = body.querySelector('#communeSelectionList');
+        
+        searchInput.addEventListener('input', (e) => {
+          const searchTerm = e.target.value.toLowerCase().trim();
+          const buttons = communeList.querySelectorAll('.commune-select-btn');
+          
+          buttons.forEach(btn => {
+            const communeName = btn.dataset.commune.toLowerCase();
+            if (communeName.includes(searchTerm)) {
+              btn.style.display = 'flex';
+            } else {
+              btn.style.display = 'none';
+            }
+          });
+        });
+
+        footer.innerHTML = `
+          <button class="btn btn-secondary" id="backToYearBtn">← Quay lại</button>
+          <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+        `;
+
+        footer.querySelector('#backToYearBtn').addEventListener('click', () => {
+          this.showYearSelectionStep(this.wizardState.years, mainModal);
+        });
+
+        footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
+          wizardOverlay.remove();
+          if (mainModal) { mainModal.style.display = 'flex';}
+        });
+
+        body.querySelectorAll('.commune-select-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const commune = btn.dataset.commune;
+            this.wizardState.commune = commune;
+            await this.showVillageSelectionStep(year, commune, wizardOverlay, mainModal);
+          });
+        });
+      } catch (error) {
+        console.error('Error scanning communes:', error);
+        showError('Không thể quét folder xã: ' + error.message);
+      }
+    }
+
+    async showVillageSelectionStep(year, commune, wizardOverlay, mainModal) {
+      try {
+        const result = await window.ipcRenderer.invoke('scan-village-folders', { year, commune });
+        
+        const body = wizardOverlay.querySelector('.import-wizard-body');
+        const header = wizardOverlay.querySelector('.import-wizard-header h3');
+        const footer = wizardOverlay.querySelector('.import-wizard-footer');
+        
+        header.textContent = `📥 Nhập hồ sơ - ${year}/${commune} - Chọn Thôn`;
+
+        if (!result.success || !result.villages || result.villages.length === 0) {
+          this.wizardState.villages = [];
+          this.wizardState.village = null;
+          await this.showProfileSelectionStep(year, commune, null, wizardOverlay, mainModal);
+          return;
+        }
+
+        this.wizardState.villages = result.villages;
+
+        body.innerHTML = `
+          <div class="wizard-search-box">
+            <input type="text" class="wizard-search-input" placeholder="🔍 Tìm kiếm thôn/buôn..." id="villageSearchInput">
+          </div>
+          <p class="wizard-hint">Chọn thôn/buôn cần nhập:</p>
+          <div class="village-selection-list" id="villageSelectionList">
+            ${result.villages.map(village => `
+              <button class="village-select-btn" data-village="${village}">
+                <div class="village-icon">🏡</div>
+                <div class="village-text">${village}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        const searchInput = body.querySelector('#villageSearchInput');
+        const villageList = body.querySelector('#villageSelectionList');
+        
+        searchInput.addEventListener('input', (e) => {
+          const searchTerm = e.target.value.toLowerCase().trim();
+          const buttons = villageList.querySelectorAll('.village-select-btn');
+          
+          buttons.forEach(btn => {
+            const villageName = btn.dataset.village.toLowerCase();
+            if (villageName.includes(searchTerm)) {
+              btn.style.display = 'flex';
+            } else {
+              btn.style.display = 'none';
+            }
+          });
+        });
+
+        footer.innerHTML = `
+          <button class="btn btn-secondary" id="backToCommuneBtn">← Quay lại</button>
+          <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+        `;
+
+        footer.querySelector('#backToCommuneBtn').addEventListener('click', () => {
+          this.showCommuneSelectionStep(this.wizardState.year, wizardOverlay, mainModal);
+        });
+
+        footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
+          wizardOverlay.remove();
+          if (mainModal) { mainModal.style.display = 'flex';}
+        });
+
+        body.querySelectorAll('.village-select-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const village = btn.dataset.village;
+            this.wizardState.village = village;
+            await this.showProfileSelectionStep(year, commune, village, wizardOverlay, mainModal);
+          });
+        });
+      } catch (error) {
+        console.error('Error scanning villages:', error);
+        showError('Không thể quét folder thôn: ' + error.message);
+      }
+    }
+
+    async showProfileSelectionStep(year, commune, village, wizardOverlay, mainModal) {
+      try {
+        const result = await window.ipcRenderer.invoke('scan-profile-folders', { year, commune, village });
+        
+        if (!result.success || !result.profiles || result.profiles.length === 0) {
+          showWarning(`Không tìm thấy hồ sơ nào trong ${village || commune}`);
+          return;
+        }
+
+        this.wizardState.profiles = result.profiles;
+
+        const body = wizardOverlay.querySelector('.import-wizard-body');
+        const header = wizardOverlay.querySelector('.import-wizard-header h3');
+        const footer = wizardOverlay.querySelector('.import-wizard-footer');
+        
+        const locationText = village ? `${commune}/${village}` : commune;
+        header.textContent = `📥 Nhập hồ sơ - ${year}/${locationText} - Chọn Hồ sơ`;
+
+        body.innerHTML = `
+          <div class="wizard-search-box">
+            <input type="text" class="wizard-search-input" placeholder="🔍 Tìm kiếm hồ sơ..." id="profileSearchInput">
+          </div>
+          <p class="wizard-hint">Chọn hồ sơ cần nhập:</p>
+          <div class="profile-selection-list" id="profileSelectionList">
+            ${result.profiles.map(profile => `
+              <button class="profile-folder-select-btn" data-profile="${profile}">
+                <div class="profile-folder-icon">📋</div>
+                <div class="profile-folder-text">${profile}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        const searchInput = body.querySelector('#profileSearchInput');
+        const profileList = body.querySelector('#profileSelectionList');
+        
+        searchInput.addEventListener('input', (e) => {
+          const searchTerm = e.target.value.toLowerCase().trim();
+          const buttons = profileList.querySelectorAll('.profile-folder-select-btn');
+          
+          buttons.forEach(btn => {
+            const profileName = btn.dataset.profile.toLowerCase();
+            if (profileName.includes(searchTerm)) {
+              btn.style.display = 'flex';
+            } else {
+              btn.style.display = 'none';
+            }
+          });
+        });
+
+        footer.innerHTML = `
+          <button class="btn btn-secondary" id="backToVillageBtn">← Quay lại</button>
+          <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+        `;
+
+        footer.querySelector('#backToVillageBtn').addEventListener('click', () => {
+          this.showVillageSelectionStep(this.wizardState.year, this.wizardState.commune, wizardOverlay, mainModal);
+        });
+
+        footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
+          wizardOverlay.remove();
+          if (mainModal) { mainModal.style.display = 'flex';}
+        });
+
+        body.querySelectorAll('.profile-folder-select-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const profile = btn.dataset.profile;
+            this.wizardState.profile = profile;
+            await this.showTwdataFileSelection(year, commune, village, profile, wizardOverlay, mainModal);
+          });
+        });
+      } catch (error) {
+        console.error('Error scanning profiles:', error);
+        showError('Không thể quét folder hồ sơ: ' + error.message);
+      }
+    }
+
+    async showTwdataFileSelection(year, commune, village, profile, wizardOverlay, mainModal) {
+      try {
+        const result = await window.ipcRenderer.invoke('scan-twdata-files', { year, commune, village, profile });
+        
+        if (!result.success || !result.files || result.files.length === 0) {
+          showWarning(`Không tìm thấy file .twdata nào trong hồ sơ "${profile}"`);
+          return;
+        }
+
+        if (result.files.length === 1) {
+          const filePath = result.files[0].path;
+          await this.importTwdataFile(filePath, commune, profile, wizardOverlay, mainModal);
+          return;
+        }
+
+        const body = wizardOverlay.querySelector('.import-wizard-body');
+        const header = wizardOverlay.querySelector('.import-wizard-header h3');
+        const footer = wizardOverlay.querySelector('.import-wizard-footer');
+        
+        header.textContent = `📥 Nhập hồ sơ - Chọn file .twdata`;
+
+        body.innerHTML = `
+          <p class="wizard-hint">Chọn file .twdata để nhập:</p>
+          <div class="twdata-file-list">
+            ${result.files.map(file => `
+              <button class="twdata-file-btn" data-file="${file.name}" data-path="${file.path}">
+                <div class="twdata-file-icon">📄</div>
+                <div class="twdata-file-info">
+                  <div class="twdata-file-name">${file.name}</div>
+                  <div class="twdata-file-meta">${file.size} • ${file.modified}</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <button class="btn btn-secondary" id="backToProfileBtn">← Quay lại</button>
+          <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+        `;
+
+        footer.querySelector('#backToProfileBtn').addEventListener('click', () => {
+          this.showProfileSelectionStep(this.wizardState.year, this.wizardState.commune, this.wizardState.village, wizardOverlay, mainModal);
+        });
+
+        footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
+          wizardOverlay.remove();
+          if (mainModal) { mainModal.style.display = 'flex';}
+        });
+
+        body.querySelectorAll('.twdata-file-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const filePath = btn.dataset.path;
+            await this.importTwdataFile(filePath, commune, profile, wizardOverlay, mainModal);
+          });
+        });
+      } catch (error) {
+        console.error('Error scanning twdata files:', error);
+        showError('Không thể quét file .twdata: ' + error.message);
+      }
+    }
+
+    async importTwdataFile(filePath, commune, profile, wizardOverlay, mainModal) {
+      try {
+        showInfo('Đang nhập dữ liệu...');
+        
+        const result = await window.ipcRenderer.invoke('storage-import-from-file', {
+          filePath,
+          targetCommune: commune,
+          targetProfile: profile
+        });
+
+        if (result.success) {
+          const message = result.message || `Đã nhập thành công ${result.importedCount || 0} nhóm dữ liệu`;
+          showSuccess(`${message} vào hồ sơ "${commune} - ${profile}"`);
+          
+          if (window.profileManager) {
+            window.profileManager.invalidateCache();
+            await window.profileManager.ensureCache();
+          }
+          
+          const autoSelectData = { 
+            commune: commune, 
+            profileName: profile, 
+            timestamp: Date.now()
+          };
+          localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
+          
+          wizardOverlay.remove();
+          
+          if (window.profileManagerUI && typeof window.profileManagerUI.destroy === 'function') {
+            window.profileManagerUI.destroy();
+          }
+          
+          window.notificationManager.show(
+            `${message}\n\nĐang mở hồ sơ "${profile}"...`,
+            'success'
+          );
+          
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+        } else {
+          showError('Không thể nhập file: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        console.error('Error importing twdata:', error);
+        showError('Lỗi khi nhập file: ' + error.message);
       }
     }
 

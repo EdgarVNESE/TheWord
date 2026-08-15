@@ -30,17 +30,50 @@ class MainApp {
       try {
         const profileInfo = JSON.parse(autoSelectProfileStr);
         const now = Date.now();
-        if (profileInfo.timestamp && (now - profileInfo.timestamp) < 10000) {
+        const timeElapsed = now - profileInfo.timestamp;
+        
+        if (profileInfo.timestamp && timeElapsed < 10000) {
           localStorage.removeItem('autoSelectProfile');
+          
           if (window.profileManager && profileInfo.commune && profileInfo.profileName) {
-            window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
-            await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
-            if (window.updateProfileIndicator) { window.updateProfileIndicator();}
-            setTimeout(() => {
-              if (window.notificationManager) {
-                window.notificationManager.show(`Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,'success');
+            await window.profileManager.ensureCache();
+            const profileExists = window.profileManager.profileExists(profileInfo.commune, profileInfo.profileName);
+            
+            if (!profileExists) {
+              window.notificationManager.show(
+                `Không tìm thấy hồ sơ "${profileInfo.profileName}" trong xã "${profileInfo.commune}"`,
+                'error'
+              );
+              return;
+            }
+            
+            const selected = window.profileManager.selectProfile(profileInfo.commune, profileInfo.profileName);
+            
+            if (selected) {
+              await window.profileManager.ensureProfileDataLoaded(profileInfo.commune, profileInfo.profileName);
+              
+              if (window.updateProfileIndicator) { 
+                window.updateProfileIndicator();
               }
-            }, 500);
+              
+              if (window.mainAppInstance) {
+                await window.mainAppInstance.loadTemplates();
+                window.mainAppInstance.renderTemplates();
+                window.mainAppInstance.updateFormStatus();
+                window.mainAppInstance.updateExportButton();
+              }
+              
+              setTimeout(() => {
+                if (window.notificationManager) {
+                  window.notificationManager.show(`Đã tự động chọn hồ sơ: ${profileInfo.profileName}`,'success');
+                }
+              }, 500);
+            } else {
+              window.notificationManager.show(
+                `Không thể chọn hồ sơ "${profileInfo.profileName}"`,
+                'error'
+              );
+            }
           }
           return;
         } else {
@@ -49,6 +82,7 @@ class MainApp {
       } catch (error) {
         console.error('Error auto-selecting profile:', error);
         localStorage.removeItem('autoSelectProfile');
+        window.notificationManager.show('Lỗi khi tự động chọn hồ sơ: ' + error.message, 'error');
       }
     }
     
