@@ -2146,7 +2146,7 @@ ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
     const villages = [];
     
     for (const entry of entries) {
-      if (!entry.isDirectory()) { continue; }
+      if (!entry.isDirectory()) { continue;}
       villages.push(entry.name);
     }
     

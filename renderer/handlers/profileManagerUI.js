@@ -108,8 +108,8 @@
         <div class="profile-manager-content">
           <div class="profile-manager-header">
             <div class="top-row">
-              <button id="createProfileBtn" class="btn btn-primary">➕ Tạo hồ sơ mới</button>
-              <button id="importFromDiskBtn" class="btn btn-success">📥 Nhập từ ổ đĩa</button>
+              <button id="createProfileBtn" class="btn btn-primary">➕ Tạo file mới</button>
+              <button id="importFromDiskBtn" class="btn btn-success">📥 Mở file từ máy</button>
               <button id="toggleShowAllBtn" class="btn btn-secondary">📋 Tất cả</button>
               <button id="statsBtn" class="btn btn-info">📊 Thống kê</button>
             </div>
@@ -279,7 +279,7 @@
           <div class="profile-empty-state">
             <div class="profile-empty-state-icon">📁</div>
             <p>Chưa có hồ sơ nào</p>
-            <p class="profile-empty-hint">Nhấn "Tạo hồ sơ mới" để bắt đầu</p>
+            <p class="profile-empty-hint">Nhấn "Tạo file mới" để bắt đầu</p>
           </div>
         `;
         return;
@@ -843,12 +843,51 @@
       }
     }
 
-    showYearSelectionStep(years, mainModal) {
+    showYearSelectionStep(years, mainModal, wizardOverlay = null) {
+      if (wizardOverlay) {
+        const body = wizardOverlay.querySelector('.import-wizard-body');
+        const header = wizardOverlay.querySelector('.import-wizard-header h3');
+        const footer = wizardOverlay.querySelector('.import-wizard-footer');
+        
+        header.textContent = `📥 Nhập hồ sơ từ ổ đĩa - Chọn Năm`;
+        
+        body.innerHTML = `
+          <p class="wizard-hint">Chọn năm cần nhập dữ liệu:</p>
+          <div class="year-selection-grid">
+            ${years.sort((a, b) => b - a).map(year => `
+              <button class="year-select-btn" data-year="${year}">
+                <div class="year-icon">📅</div>
+                <div class="year-text">${year}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        
+        footer.innerHTML = `
+          <button class="btn btn-secondary" id="cancelImportWizard">Hủy</button>
+        `;
+        
+        footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
+          wizardOverlay.remove();
+          if (mainModal) { mainModal.style.display = 'flex';}
+        });
+        
+        body.querySelectorAll('.year-select-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const year = btn.dataset.year;
+            this.wizardState.year = year;
+            await this.showCommuneSelectionStep(year, wizardOverlay, mainModal);
+          });
+        });
+        
+        return;
+      }
+      
       const modalHTML = `
         <div class="import-wizard-overlay" id="importWizardOverlay">
           <div class="import-wizard-modal">
             <div class="import-wizard-header">
-              <h3>📥 Nhập hồ sơ từ ổ đĩa - Chọn Năm</h3>
+              <h3>📥 Mở file từ máy - Chọn Năm</h3>
               <button class="modal-close" id="closeImportWizard">&times;</button>
             </div>
             <div class="import-wizard-body">
@@ -945,7 +984,7 @@
         `;
 
         footer.querySelector('#backToYearBtn').addEventListener('click', () => {
-          this.showYearSelectionStep(this.wizardState.years, mainModal);
+          this.showYearSelectionStep(this.wizardState.years, mainModal, wizardOverlay);
         });
 
         footer.querySelector('#cancelImportWizard').addEventListener('click', () => {
@@ -1255,7 +1294,7 @@
         <div class="create-profile-modal-overlay" id="createProfileModalOverlay">
           <div class="create-profile-modal">
             <div class="create-profile-modal-header">
-              <h3>➕ Tạo hồ sơ mới</h3>
+              <h3>➕ Tạo file mới</h3>
               <button class="create-profile-modal-close" id="closeCreateProfileModal">&times;</button>
             </div>
             <div class="create-profile-modal-body">
