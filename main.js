@@ -2146,7 +2146,7 @@ ipcMain.handle("scan-village-folders", async (event, { year, commune }) => {
     const villages = [];
     
     for (const entry of entries) {
-      if (!entry.isDirectory()) { continue; }
+      if (!entry.isDirectory()) { continue;}
       villages.push(entry.name);
     }
     
@@ -2316,28 +2316,47 @@ ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommu
     const importDb = new Database(tempDecryptedPath, { readonly: true });
     
     try {
-      const existingProfile = storageAdapter.db.getProfile(targetCommune, targetProfile);
+      let actualProfileName = targetProfile;
+      let actualCommune = targetCommune;
+      
+      if (metadata.type === 'single-profile' && metadata.profileName) {
+        actualProfileName = metadata.profileName;
+        actualCommune = metadata.commune || targetCommune;
+      } else {
+        const communes = importDb.prepare('SELECT * FROM communes').all();
+        if (communes.length > 0) {
+          const firstCommune = communes[0];
+          actualCommune = firstCommune.name;
+          
+          const profiles = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ?').all(firstCommune.id);
+          if (profiles.length > 0) {
+            actualProfileName = profiles[0].name;
+          }
+        }
+      }
+      
+      const existingProfile = storageAdapter.db.getProfile(actualCommune, actualProfileName);
       if (existingProfile) {
         importDb.close();
         if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
         return {
           success: false,
-          error: `Profile "${targetProfile}" đã tồn tại trong xã "${targetCommune}". Vui lòng xóa profile cũ trước khi import.`
+          error: `Profile "${actualProfileName}" đã tồn tại trong xã "${actualCommune}". Vui lòng xóa profile cũ trước khi import.`
         };
       }
 
-      const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(targetCommune);
+      const importCommune = importDb.prepare('SELECT * FROM communes WHERE name = ?').get(actualCommune);
       if (!importCommune) {
         importDb.close();
         if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
         return { success: false, error: 'Không tìm thấy xã trong file import' };
       }
       
-      const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, targetProfile);
+      const importProfile = importDb.prepare('SELECT * FROM profiles WHERE commune_id = ? AND name = ?').get(importCommune.id, actualProfileName);
       if (!importProfile) {
         importDb.close();
         if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
-        return { success: false, error: 'Không tìm thấy profile trong file import' };
+        return { success: false, error: `Không tìm thấy profile "${actualProfileName}" trong file import` };
       }
 
       const dataGroups = importDb.prepare('SELECT * FROM data_groups WHERE profile_id = ?').all(importProfile.id);
@@ -2360,12 +2379,12 @@ ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommu
       importDb.close();
 
       const importTransaction = storageAdapter.db.transaction(() => {
-        storageAdapter.db.createProfile(targetCommune, targetProfile, importProfile.created_at, importProfile.last_used);
+        storageAdapter.db.createProfile(actualCommune, actualProfileName, importProfile.created_at, importProfile.last_used);
         for (const group of parsedGroups) {
-          storageAdapter.db.saveDataGroup(targetCommune, targetProfile, group.group_key, group.group_type, group.data, false);
+          storageAdapter.db.saveDataGroup(actualCommune, actualProfileName, group.group_key, group.group_type, group.data, false);
         }
         if (Object.keys(wordFiles).length > 0) {
-          storageAdapter.db.syncWordFileMappings(targetCommune, targetProfile, wordFiles);
+          storageAdapter.db.syncWordFileMappings(actualCommune, actualProfileName, wordFiles);
         }
       });
       importTransaction();
@@ -2377,7 +2396,9 @@ ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommu
       return { 
         success: true, 
         importedCount: parsedGroups.length,
-        message: `Đã import ${parsedGroups.length} nhóm dữ liệu vào profile "${targetProfile}"`
+        profileName: actualProfileName,
+        commune: actualCommune,
+        message: `Đã import ${parsedGroups.length} nhóm dữ liệu vào profile "${actualProfileName}"`
       };
     } catch (importError) {
       try { importDb.close(); } catch (_) {}

@@ -1243,8 +1243,11 @@
         });
 
         if (result.success) {
+          const actualProfileName = result.profileName || profile;
+          const actualCommune = result.commune || commune;
+          
           const message = result.message || `Đã nhập thành công ${result.importedCount || 0} nhóm dữ liệu`;
-          showSuccess(`${message} vào hồ sơ "${commune} - ${profile}"`);
+          showSuccess(message);
           
           if (window.profileManager) {
             window.profileManager.invalidateCache();
@@ -1252,8 +1255,8 @@
           }
           
           const autoSelectData = { 
-            commune: commune, 
-            profileName: profile, 
+            commune: actualCommune, 
+            profileName: actualProfileName, 
             timestamp: Date.now()
           };
           localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
@@ -1265,7 +1268,7 @@
           }
           
           window.notificationManager.show(
-            `${message}\n\nĐang mở hồ sơ "${profile}"...`,
+            `${message}\n\nĐang mở hồ sơ "${actualProfileName}"...`,
             'success'
           );
           
