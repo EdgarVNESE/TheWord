@@ -2558,9 +2558,16 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         const { commune, profileName } = metadata;
         const existingProfile = storageAdapter.db.getProfile(commune, profileName);
         if (existingProfile) {
+          importDb.close();
+          if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
+          if (fs.existsSync(`${tempDbPath}-wal`)) { try { fs.unlinkSync(`${tempDbPath}-wal`); } catch (_) {} }
+          if (fs.existsSync(`${tempDbPath}-shm`)) { try { fs.unlinkSync(`${tempDbPath}-shm`); } catch (_) {} }
           return {
             success: false,
-            error: `Profile "${profileName}" đã tồn tại trong xã "${commune}". Vui lòng xóa profile cũ trước khi import.`
+            alreadyExists: true,
+            commune: commune,
+            profileName: profileName,
+            error: `Profile "${profileName}" đã tồn tại trong xã "${commune}"`
           };
         }
 

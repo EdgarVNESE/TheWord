@@ -119,6 +119,30 @@ class StorageManagerUI {
           window.notificationManager.show(`${message}\n\nĐang reload hệ thống để cập nhật dữ liệu...`,'success');
         }
         setTimeout(() => {window.location.reload();}, 2000);
+      } else if (result.alreadyExists && result.commune && result.profileName) {
+        // Hồ sơ đã tồn tại, chuyển đến hồ sơ đó
+        const autoSelectData = { 
+          commune: result.commune, 
+          profileName: result.profileName, 
+          timestamp: Date.now()
+        };
+        localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
+        
+        if (window.profileManager) {
+          window.profileManager.invalidateCache();
+          await window.profileManager.ensureCache();
+        }
+        
+        this.close();
+        
+        window.notificationManager.show(
+          `Hồ sơ "${result.profileName}" đã tồn tại.\n\nĐang mở hồ sơ...`,
+          'info'
+        );
+        
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
       } else if (result.error !== 'Cancelled') {
         window.notificationManager.show(`Import thất bại: ${result.error}`,'error');
       }

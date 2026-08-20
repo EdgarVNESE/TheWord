@@ -267,9 +267,7 @@ class TheWordDatabase {
         if (!profile) { throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
         const finalProfileName = newProfileName || profileName;
         
-        // FIX: Wrap the entire operation in transaction to prevent race condition
         const moveTxn = this.db.transaction(() => {
-            // Re-check inside transaction for atomicity
             const existingProfile = this.getProfile(toCommune, finalProfileName);
             if (existingProfile) { 
                 throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);
@@ -693,7 +691,6 @@ class TheWordDatabase {
         if (!this.db) { return { success: true, message: 'Database already closed' };}
 
         try {
-            // FIX: Cleanup statement cache to prevent memory leaks
             if (this.statementCache) {
                 this.statementCache.clear();
                 this.statementCache = null;
@@ -785,7 +782,6 @@ class TheWordDatabase {
         if (!originalValue) { return []; }
         const queryNor = normalizeVietnamese(originalValue);
 
-        // FIX: SQL Injection protection - Whitelist allowed field names
         const ALLOWED_FIELDS = ['Name', 'NamePG', 'GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'CCCD', 'Dchi_dat', 'Noi_tt'];
         const normalizedField = field === 'NamePG' ? 'NamePG'
             : field === 'GCN_so' ? 'GCN_so'
@@ -795,7 +791,6 @@ class TheWordDatabase {
             : field === 'S' ? 'S'
             : field;
         
-        // Validate field name against whitelist
         if (!ALLOWED_FIELDS.includes(normalizedField)) {
             console.warn(`⚠️ Rejected potentially unsafe field name: ${field}`);
             return [];
