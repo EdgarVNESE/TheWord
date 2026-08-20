@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+﻿const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -2339,9 +2339,14 @@ ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommu
       if (existingProfile) {
         importDb.close();
         if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+        if (fs.existsSync(`${tempDecryptedPath}-wal`)) { try { fs.unlinkSync(`${tempDecryptedPath}-wal`); } catch (_) {} }
+        if (fs.existsSync(`${tempDecryptedPath}-shm`)) { try { fs.unlinkSync(`${tempDecryptedPath}-shm`); } catch (_) {} }
         return {
           success: false,
-          error: `Profile "${actualProfileName}" đã tồn tại trong xã "${actualCommune}". Vui lòng xóa profile cũ trước khi import.`
+          alreadyExists: true,
+          profileName: actualProfileName,
+          commune: actualCommune,
+          error: `Profile "${actualProfileName}" đã tồn tại trong xã "${actualCommune}"`
         };
       }
 
@@ -2553,9 +2558,16 @@ ipcMain.handle("storage-import", async (event, storageType) => {
         const { commune, profileName } = metadata;
         const existingProfile = storageAdapter.db.getProfile(commune, profileName);
         if (existingProfile) {
+          importDb.close();
+          if (fs.existsSync(tempDbPath)) { try { fs.unlinkSync(tempDbPath); } catch (_) {} }
+          if (fs.existsSync(`${tempDbPath}-wal`)) { try { fs.unlinkSync(`${tempDbPath}-wal`); } catch (_) {} }
+          if (fs.existsSync(`${tempDbPath}-shm`)) { try { fs.unlinkSync(`${tempDbPath}-shm`); } catch (_) {} }
           return {
             success: false,
-            error: `Profile "${profileName}" đã tồn tại trong xã "${commune}". Vui lòng xóa profile cũ trước khi import.`
+            alreadyExists: true,
+            commune: commune,
+            profileName: profileName,
+            error: `Profile "${profileName}" đã tồn tại trong xã "${commune}"`
           };
         }
 

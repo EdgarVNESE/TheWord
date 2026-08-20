@@ -1275,6 +1275,37 @@
           setTimeout(() => {
             window.location.reload();
           }, 1500);
+        } else if (result.alreadyExists && result.profileName && result.commune) {
+          // Hồ sơ đã tồn tại, chuyển đến hồ sơ đó
+          const actualProfileName = result.profileName;
+          const actualCommune = result.commune;
+          
+          if (window.profileManager) {
+            window.profileManager.invalidateCache();
+            await window.profileManager.ensureCache();
+          }
+          
+          const autoSelectData = { 
+            commune: actualCommune, 
+            profileName: actualProfileName, 
+            timestamp: Date.now()
+          };
+          localStorage.setItem('autoSelectProfile', JSON.stringify(autoSelectData));
+          
+          wizardOverlay.remove();
+          
+          if (window.profileManagerUI && typeof window.profileManagerUI.destroy === 'function') {
+            window.profileManagerUI.destroy();
+          }
+          
+          window.notificationManager.show(
+            `Hồ sơ "${actualProfileName}" đã tồn tại.\n\nĐang mở hồ sơ...`,
+            'info'
+          );
+          
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
         } else {
           showError('Không thể nhập file: ' + (result.error || 'Unknown error'));
         }
