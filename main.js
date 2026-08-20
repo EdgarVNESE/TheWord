@@ -2339,9 +2339,14 @@ ipcMain.handle("storage-import-from-file", async (event, { filePath, targetCommu
       if (existingProfile) {
         importDb.close();
         if (fs.existsSync(tempDecryptedPath)) { fs.unlinkSync(tempDecryptedPath); }
+        if (fs.existsSync(`${tempDecryptedPath}-wal`)) { try { fs.unlinkSync(`${tempDecryptedPath}-wal`); } catch (_) {} }
+        if (fs.existsSync(`${tempDecryptedPath}-shm`)) { try { fs.unlinkSync(`${tempDecryptedPath}-shm`); } catch (_) {} }
         return {
           success: false,
-          error: `Profile "${actualProfileName}" đã tồn tại trong xã "${actualCommune}". Vui lòng xóa profile cũ trước khi import.`
+          alreadyExists: true,
+          profileName: actualProfileName,
+          commune: actualCommune,
+          error: `Profile "${actualProfileName}" đã tồn tại trong xã "${actualCommune}"`
         };
       }
 
