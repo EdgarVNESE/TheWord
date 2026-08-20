@@ -1,4 +1,4 @@
-const fs = require("fs");
+﻿const fs = require("fs");
 const PizZip = require("pizzip");
 const Docxtemplater = require("docxtemplater");
 const expressionParser = require("docxtemplater/expressions.js");
@@ -1107,7 +1107,11 @@ function computeLD_VT(dataObj) {
           .filter(n => !isNaN(n));
         locationNums.forEach(n => codeInfo[code].locationNums.add(n));
       }
-      if (Number.isFinite(area) && area > 0) codeInfo[code].totalArea = Math.round((codeInfo[code].totalArea + area) * 100) / 100;
+      if (Number.isFinite(area) && area > 0) {
+        // FIX: Use Number.EPSILON for better precision with floating point
+        const sum = codeInfo[code].totalArea + area;
+        codeInfo[code].totalArea = Math.round((sum + Number.EPSILON) * 100) / 100;
+      }
     });
   });
 

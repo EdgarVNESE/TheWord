@@ -1,4 +1,4 @@
-const Database = require('better-sqlite3');
+﻿const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
@@ -266,9 +266,15 @@ class TheWordDatabase {
         const profile = this.getProfile(fromCommune, profileName);
         if (!profile) { throw new Error(`Profile not found: ${fromCommune} / ${profileName}`);}
         const finalProfileName = newProfileName || profileName;
-        const existingProfile = this.getProfile(toCommune, finalProfileName);
-        if (existingProfile) { throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);}
+        
+        // FIX: Wrap the entire operation in transaction to prevent race condition
         const moveTxn = this.db.transaction(() => {
+            // Re-check inside transaction for atomicity
+            const existingProfile = this.getProfile(toCommune, finalProfileName);
+            if (existingProfile) { 
+                throw new Error(`Profile already exists in target commune: ${toCommune} / ${finalProfileName}`);
+            }
+            
             const targetCommune = this.getOrCreateCommune(toCommune);
             const stmt = this.db.prepare('UPDATE profiles SET commune_id = ?, name = ? WHERE id = ?');
             const result = stmt.run(targetCommune.id, finalProfileName, profile.id);
@@ -687,6 +693,15 @@ class TheWordDatabase {
         if (!this.db) { return { success: true, message: 'Database already closed' };}
 
         try {
+            // FIX: Cleanup statement cache to prevent memory leaks
+            if (this.statementCache) {
+                this.statementCache.clear();
+                this.statementCache = null;
+            }
+            if (this.statementCacheOrder) {
+                this.statementCacheOrder = [];
+            }
+            
             try {
                 this.db.pragma('wal_checkpoint(TRUNCATE)');
             } catch (checkpointError) {
@@ -770,6 +785,8 @@ class TheWordDatabase {
         if (!originalValue) { return []; }
         const queryNor = normalizeVietnamese(originalValue);
 
+        // FIX: SQL Injection protection - Whitelist allowed field names
+        const ALLOWED_FIELDS = ['Name', 'NamePG', 'GCN_so', 'S_vaoso', 'TDS', 'TBD', 'S', 'CCCD', 'Dchi_dat', 'Noi_tt'];
         const normalizedField = field === 'NamePG' ? 'NamePG'
             : field === 'GCN_so' ? 'GCN_so'
             : field === 'S_vaoso' ? 'S_vaoso'
@@ -777,6 +794,12 @@ class TheWordDatabase {
             : field === 'TBD' ? 'TBD'
             : field === 'S' ? 'S'
             : field;
+        
+        // Validate field name against whitelist
+        if (!ALLOWED_FIELDS.includes(normalizedField)) {
+            console.warn(`⚠️ Rejected potentially unsafe field name: ${field}`);
+            return [];
+        }
 
         const groupTypeList = [];
         if (!groupType || groupType === 'MEN') {

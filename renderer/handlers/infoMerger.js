@@ -1,4 +1,4 @@
-class InfoMerger {
+﻿class InfoMerger {
   constructor() {
     this.selectedFiles = [];
   }
@@ -373,7 +373,9 @@ class InfoMerger {
       }
       
       if (Number.isFinite(area) && area > 0) {
-        info.totalArea = Math.round((info.totalArea + area) * 100) / 100;
+        // FIX: Use Number.EPSILON for better precision
+        const sum = info.totalArea + area;
+        info.totalArea = Math.round((sum + Number.EPSILON) * 100) / 100;
       }
     });
     
@@ -398,7 +400,9 @@ class InfoMerger {
       }
       
       if (Number.isFinite(area) && area > 0) {
-        info.totalArea = Math.round((info.totalArea + area) * 100) / 100;
+        // FIX: Use Number.EPSILON for better precision
+        const sum = info.totalArea + area;
+        info.totalArea = Math.round((sum + Number.EPSILON) * 100) / 100;
       }
     });
     
