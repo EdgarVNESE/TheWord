@@ -5,12 +5,13 @@
       "filename": "HĐ chuyển nhượng.docx",
       "name": "HĐ chuyển nhượng",
       "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD"],
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BLC"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3"],
         "ASSET": ["ASSET","ASSET2","ASSET3"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6"],
+        "BLC": ["MEN7","MEN8","MEN9","MEN10","MEN11","MEN12","MEN13","MEN14","MEN15","MEN16"]
       }
     }
   ]

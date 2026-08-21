@@ -98,6 +98,9 @@
     }
 
     async onInit() {
+      this.selectedFolder = null;
+      this.files = [];
+      
       await this.loadFolders();
       this.renderFolderList();
       const lastFolderName = localStorage.getItem('lastSelectedFolder');
@@ -332,7 +335,10 @@
     }
 
     async handleOpenFile(fileName) {
-      if (!this.selectedFolder) return
+      if (!this.selectedFolder || !this.selectedFolder.path) {
+        showError('Vui lòng chọn folder trước');
+        return;
+      }
       try {
         const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
@@ -344,8 +350,8 @@
     }
 
     async handleConfigFile(fileName) {
-      if (!this.selectedFolder) {
-        showError('Không có folder nào được chọn');
+      if (!this.selectedFolder || !this.selectedFolder.path) {
+        showError('Vui lòng chọn folder trước');
         return;
       }
 
@@ -353,6 +359,8 @@
         const path = require('path');
         const templatesRoot = await window.ipcRenderer.invoke("get-templates-root");
         const folderPath = window.joinTemplatePath(templatesRoot, this.selectedFolder.path);
+        const selectedFolderName = this.selectedFolder.name; // Lưu trước khi async
+        
         const filePath = path.join(folderPath, fileName);
         const analyzer = new window.PlaceholderAnalyzer();
         const analysis = await analyzer.analyzePlaceholders(filePath);
@@ -511,9 +519,15 @@
             }
             await configManager.writeConfig(folderPath, config);
           }
-          this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-          this.renderFileList();
-          window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
+          
+          if (this.selectedFolder && this.selectedFolder.path) {
+            this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+            this.renderFileList();
+            window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: this.selectedFolder.name } }));
+          } else {
+            window.dispatchEvent(new CustomEvent('templates-updated', { detail: { folderName: selectedFolderName } }));
+          }
+          
           showSuccess('Đã lưu cấu hình template thành công!');
         }
       } catch (error) {
@@ -743,8 +757,8 @@
     }
     async showConfigWizard(fileName, tempFilePath) {
           try {
-            if (!this.selectedFolder) {
-              showError('Không có folder nào được chọn');
+            if (!this.selectedFolder || !this.selectedFolder.path) {
+              showError('Vui lòng chọn folder trước');
               await this.cleanupTempFile(tempFilePath);
               return;
             }
@@ -822,8 +836,10 @@
 
               if (!shouldContinue) {
                 showInfo('Đã giữ nguyên cấu hình cũ');
-                this.files = await this.loadFilesInFolder(this.selectedFolder.path);
-                this.renderFileList();
+                if (this.selectedFolder && this.selectedFolder.path) {
+                  this.files = await this.loadFilesInFolder(this.selectedFolder.path);
+                  this.renderFileList();
+                }
                 await this.cleanupTempFile(tempFilePath);
                 return;
               }
@@ -950,8 +966,8 @@
         }
 
     async handleDeleteFile(fileName) {
-      if (!this.selectedFolder) {
-        showError('Không có folder nào được chọn');
+      if (!this.selectedFolder || !this.selectedFolder.path) {
+        showError('Vui lòng chọn folder trước');
         return;
       }
       const confirmed = await new Promise((resolve) => {
@@ -1568,7 +1584,7 @@
     }
 
     async handleExportExcel(fileName) {
-      if (!this.selectedFolder || !fileName) {
+      if (!this.selectedFolder || !this.selectedFolder.path || !fileName) {
         showError('Vui lòng chọn file Word');
         return;
       }
