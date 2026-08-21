@@ -106,6 +106,18 @@
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"]
       }
+    },
+    {
+      "id": "gi-y-giao-ti-n",
+      "filename": "Giấy giao tiên.docx",
+      "name": "Giấy giao tiên",
+      "description": "",
+      "groups": ["LAND","CTI","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "TTCSD": ["MEN1"]
+      }
     }
   ]
 }
