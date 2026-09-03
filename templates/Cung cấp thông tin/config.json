@@ -94,6 +94,33 @@
         "CTI": ["CONTRACT"],
         "TTCSD": ["MEN1"]
       }
+    },
+    {
+      "id": "cung-cao-tt-va-do-dac",
+      "filename": "Cung cao TT va Do Dac.docx",
+      "name": "Cung cao TT va Do Dac",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac-xa",
+      "filename": "Cung cap TT va Do dac-Xa.docx",
+      "name": "Cung cap TT va Do dac-Xa",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }

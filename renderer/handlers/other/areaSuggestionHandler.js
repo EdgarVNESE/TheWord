@@ -224,7 +224,8 @@
   function updateAreaFromLandType(target, ph, dataType) {
     const value = target.value;
     if (!value || !value.trim()) return;
-    let totalArea = 0;
+    const SCALE = 10000;
+    let totalAreaScaled = 0;
     const entries = value.split(';').map(e => e.trim()).filter(Boolean);
     entries.forEach(entry => {
       const parts = entry.split('|');
@@ -234,8 +235,11 @@
       } else {
         area = parts[1] ? parseFloat(parts[1]) : 0;
       }
-      if (!isNaN(area)) {totalArea += area;}
+      if (!isNaN(area)) {
+        totalAreaScaled += Math.round(area * SCALE);
+      }
     });
+    const totalArea = totalAreaScaled / SCALE;
     
     if (totalArea === 0) return;
     let targetAreaPh = null;

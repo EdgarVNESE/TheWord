@@ -1,16 +1,16 @@
 {
   "templates": [
     {
-      "id": "hd-uq",
+      "id": "gi-y-y-quy-n",
       "filename": "Giấy ủy quyền.docx",
       "name": "Giấy ủy quyền",
-      "description": "Giấy ủy quyền",
-      "groups": ["BUQ","BNUQ","LAND","PAGE"],
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "BUQ": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"],
         "LAND": ["INFO"],
-        "PAGE": ["HOME"]
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
       }
     },
     {

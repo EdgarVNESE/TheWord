@@ -16,18 +16,13 @@
       "icon": "📄"
     },
     {
-      "name": "Đăng ký biến động",
-      "path": "templates/Đăng ký biến động",
-      "icon": "📋"
-    },
-    {
-      "name": "Chuyển mục đích",
+           "name": "Chuyển mục đích",
       "path": "templates/Chuyển mục đích",
       "icon": "🏗️"
     },
     {
-      "name": "Cung cấp thông tin",
-      "path": "templates/Cung cấp thông tin",
+      "name": "Tách hợp thửa đất",
+      "path": "templates/Tách hợp thửa đất",
       "icon": "ℹ️"
     },
     {
