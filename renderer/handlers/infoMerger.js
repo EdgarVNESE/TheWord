@@ -269,7 +269,8 @@
             
             const existingNum = parseCompass(existingValue);
             const newNum = parseCompass(value);
-            const total = Math.round((existingNum + newNum) * 100) / 100;
+            const SCALE = 10000;
+            const total = (Math.round(existingNum * SCALE) + Math.round(newNum * SCALE)) / SCALE;
             const formatted = total % 1 === 0 ? String(Math.round(total)) : String(total);
             mergedData[fieldKey] = formatted;
           } else if (fieldType === 'select-or-textarea') {
