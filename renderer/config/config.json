@@ -24,6 +24,11 @@
       "name": "Tách hợp thửa đất",
       "path": "templates/Tách hợp thửa đất",
       "icon": "ℹ️"
+      },
+    {
+      "name": "Cung cấp thông tin",
+      "path": "templates/Cung cấp thông tin",
+      "icon": "ℹ️"
     },
     {
       "name": "Cấp lại-cấp đổi-biến động",

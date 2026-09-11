@@ -2,9 +2,11 @@
   "LUC": "Đất chuyên trồng lúa nước",
   "LUK": "Đất trồng lúa nước còn lại",
   "LUA": "Đất trồng lúa",
-  "CHN": "Đất trồng cây hằng năm",
-  "CLN": "Đất trồng cây lâu năm",
   "HNK": "Đất trồng cây hằng năm khác",
+  "CHN": "Đất trồng cây hằng năm",
+  "NKH": "Đất nông nghiệp khác",
+  "NHK": "Đất trồng cây hằng năm",
+  "CLN": "Đất trồng cây lâu năm",
   "LNP": "Đất lâm nghiệp",
   "RDD": "Đất rừng đặc dụng",
   "RPH": "Đất rừng phòng hộ",
@@ -13,7 +15,6 @@
   "NTS": "Đất nuôi trồng thủy sản",
   "CNT": "Đất chăn nuôi tập trung",
   "LMU": "Đất làm muối",
-  "NKH": "Đất nông nghiệp khác",
   "OTC": "Đất ở",
   "ONT": "Đất ở tại nông thôn",
   "ODT": "Đất ở tại đô thị",
@@ -63,6 +64,5 @@
   "BCS": "Đất bằng chưa sử dụng",
   "DCS": "Đất đồi núi chưa sử dụng",
   "NCS": "Núi đá không có rừng cây",
-  "MCS": "Đất có mặt nước chưa sử dụng",
-  "NHK": "Đất trồng cây hằng năm"
+  "MCS": "Đất có mặt nước chưa sử dụng"
 }

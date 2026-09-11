@@ -1,121 +1,53 @@
 {
   "templates": [
     {
-      "id": "cung-cap-tt-va-do-dac-cd-bbcons",
-      "filename": "Cung cap TT va Do dac-CD-BBCONS.docx",
-      "name": "Cung cap TT va Do dac-CD-BBCONS",
+      "id": "cv-chinh-ly-hsdc",
+      "filename": "CV  chinh ly HSDC.docx",
+      "name": "CV  chinh ly HSDC",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO2","INFO3","INFO4","INFO5","INFO6","INFO7"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-cly-cty",
+      "filename": "Cung cap TT Cly-Cty.docx",
+      "name": "Cung cap TT Cly-Cty",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-cly-xa",
+      "filename": "Cung cap TT Cly-Xa.docx",
+      "name": "Cung cap TT Cly-Xa",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-cly-cn",
+      "filename": "Cung cap TT Cly-CN.docx",
+      "name": "Cung cap TT Cly-CN",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-va-do-dac-cd-cn",
-      "filename": "Cung cap TT va Do dac-CD-CN.docx",
-      "name": "Cung cap TT va Do dac-CD-CN",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-va-do-dac-cm",
-      "filename": "Cung cap TT va Do dac-CM.docx",
-      "name": "Cung cap TT va Do dac-CM",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-va-do-dac-cm-tluc",
-      "filename": "Cung cap TT va Do dac-CM-TLUC.docx",
-      "name": "Cung cap TT va Do dac-CM-TLUC",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "hs-kiem-tra-do-dac-cd-hdong",
-      "filename": "HS Kiem tra  Do dac-CD-HDong.docx",
-      "name": "HS Kiem tra  Do dac-CD-HDong",
-      "description": "",
-      "groups": ["LAND","CTI","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "TTCSD": ["MEN1"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-va-do-dac-cd-hdong",
-      "filename": "Cung cap TT va Do dac-CD-HDong.docx",
-      "name": "Cung cap TT va Do dac-CD-HDong",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "05-t-khai-ti-n-s-d-ng-t",
-      "filename": "05 Tờ khai tiền sử dụng đất.docx",
-      "name": "05 Tờ khai tiền sử dụng đất",
-      "description": "",
-      "groups": ["LAND","ASSET","CTI","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "ASSET": ["ASSET"],
-        "CTI": ["CONTRACT"],
-        "TTCSD": ["MEN1"]
-      }
-    },
-    {
-      "id": "cung-cao-tt-va-do-dac",
-      "filename": "Cung cao TT va Do Dac.docx",
-      "name": "Cung cao TT va Do Dac",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1"]
-      }
-    },
-    {
-      "id": "cung-cap-tt-va-do-dac-xa",
-      "filename": "Cung cap TT va Do dac-Xa.docx",
-      "name": "Cung cap TT va Do dac-Xa",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1"],
