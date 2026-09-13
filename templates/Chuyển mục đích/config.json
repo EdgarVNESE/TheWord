@@ -23,7 +23,7 @@
       "placeholders": {
         "LAND": ["INFO"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
+        "TTCSD": ["MEN1"],
         "BNUQ": ["MEN20"]
       }
     },
