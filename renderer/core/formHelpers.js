@@ -1,12 +1,12 @@
 const LAND_TYPE_ORDER = [
-  'ODT', 'ONT', 'CLN', 'CHN', 'NKH', 'HNK','NTS', 'LUA', 'LUC', 'LUK', 'RSX',
-  'LNP', 'RDD', 'RPH', 'RSN', 'CNT', 'LMU',
+  'ODT', 'ONT', 'CLN', 'CHN', 'NTS', 'LUA', 'LUC', 'LUK', 'RSX',
+  'LNP', 'RDD', 'RPH', 'RSN', 'CNT', 'LMU', 'NKH', 'HNK',
   'OTC', 'TSC', 'CQA', 'CQP', 'CAN', 'DSN', 'DVH', 'DXH', 'DYT',
   'DGD', 'DTT', 'DKH', 'DMT', 'DKT', 'DNG', 'DSK', 'CSK', 'SCC',
   'SKK', 'SKN', 'SCT', 'TMD', 'SKC', 'SKS', 'CCC', 'DGT', 'DTL',
   'DCT', 'DPC', 'DDD', 'DRA', 'DNL', 'DBV', 'DCH', 'DKV', 'TON',
   'TIN', 'NTD', 'TVC', 'MNC', 'SON', 'PNK', 'CSD', 'CGT', 'BCS',
-  'DCS', 'NCS', 'MCS',
+  'DCS', 'NCS', 'MCS', 'NHK'
 ];
 
 function sortLandTypeKeys(keys) {

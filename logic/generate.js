@@ -400,24 +400,20 @@ function parseLandPriceSelection(value) {
 
 function formatLandPriceItems(landPrices, withPrice = false) {
   return landPrices.map((landPrice) => {
-    const position = landPrice.position || 1;
     const landType = landPrice.landType || '';
+    const position = landPrice.position || 1;
+    
     const parts = [];
-    if (landPrice.subUnit && landPrice.subUnit.trim()) parts.push(landPrice.subUnit);
     if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') parts.push(`đoạn từ ${landPrice.roadFrom}`);
     if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') parts.push(`đến ${landPrice.roadTo}`);
     
-    let text;
+    let result;
     if (parts.length > 0) {
-      text = parts.join(' ');
+      const roadInfo = parts.join(' ');
+      result = `${landType}: Vị trí ${position} ${roadInfo};`;
     } else {
-      const landType = landPrice.landType || '';
-      const isRiceLand = ['LUK', 'LUA', 'LUC'].includes(landType.toUpperCase());
-      text = isRiceLand ? 'Đất NN' : landType;
+      result = `${landType}: Vị trí ${position};`;
     }
-    
-   
-    let result = `${landType}: Vị trí ${position}: ${text};`;
     
     if (withPrice) {
       const priceField = `vt${position}`;
