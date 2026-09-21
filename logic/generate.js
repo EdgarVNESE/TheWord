@@ -2161,7 +2161,7 @@ function processLoaiDatFields(data, suffix, landTypeMap) {
 function processTDCSPLField(data, suffix) {
   const tdcsplKey = suffix ? `TDCSPL${suffix}` : 'TDCSPL';
   if (data[tdcsplKey] && data[tdcsplKey].trim()) {
-    data[tdcsplKey] = `. Thay đổi cơ sở pháp lý ngày ${data[tdcsplKey].trim()}`;
+    data[tdcsplKey] = `Thay đổi cơ sở pháp lý ngày ${data[tdcsplKey].trim()}`;
   }
 }
 
