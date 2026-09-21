@@ -53,6 +53,48 @@
         "TTCSD": ["MEN1"],
         "BNUQ": ["MEN20"]
       }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac-cd-ca-nhan",
+      "filename": "Cung cap TT va Do dac-CD ca nhan.docx",
+      "name": "Cung cap TT va Do dac-CD ca nhan",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-c-lai-c-doi",
+      "filename": "Cung cap TT - C lai-C Doi.docx",
+      "name": "Cung cap TT - C lai-C Doi",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-va-do-dac-cd",
+      "filename": "Cung cap TT va Do dac-CD.docx",
+      "name": "Cung cap TT va Do dac-CD",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
     }
   ]
 }
