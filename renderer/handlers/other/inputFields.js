@@ -242,12 +242,32 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
     `;
   } else if (type === "textarea") {
     const rows = fieldDef.rows || 2;
-    inputHtml = `
-      ${wrapperStart}
-      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
-      <textarea id="${safeId}" data-ph="${ph}" rows="${rows}" class="input-field" placeholder="${placeholder}" spellcheck="false"></textarea>
-      ${wrapperEnd}
-    `;
+    const isThsdField = ph === 'THSD_dat' || ph === 'THSD_datC' || ph === 'THSD_datM' || ph === 'THSD_ont' || /^THSD_dat[A-Z]?\d*$/.test(ph);
+    
+    const labelHtml = `<label for="${safeId}"${requiredClass}><b>${label}</b></label>`;
+    const textareaHtml = `<textarea id="${safeId}" data-ph="${ph}" rows="${rows}" class="input-field" placeholder="${placeholder}" spellcheck="false"></textarea>`;
+    const buttonHtml = isThsdField 
+      ? `<button type="button" class="thsd-toggle-btn" onclick="window.toggleThsdFormat('${ph}')" title="Chuyển đổi giữa đầy đủ và viết tắt">⇄</button>`
+      : '';
+    
+    if (isThsdField) {
+      inputHtml = `
+        ${wrapperStart}
+        <div class="textarea-header-with-toggle">
+          ${labelHtml}
+          ${buttonHtml}
+        </div>
+        ${textareaHtml}
+        ${wrapperEnd}
+      `;
+    } else {
+      inputHtml = `
+        ${wrapperStart}
+        ${labelHtml}
+        ${textareaHtml}
+        ${wrapperEnd}
+      `;
+    }
   } else if (type === "tel") {
     inputHtml = `
       ${wrapperStart}

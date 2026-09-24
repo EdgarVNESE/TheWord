@@ -19191,3 +19191,48 @@ body.dark-mode .edit-field-btn-secondary {
 body.dark-mode .edit-field-btn-secondary:hover {
   background: #4b5563;
 }
+
+/* THSD Toggle Button */
+.textarea-header-with-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.thsd-toggle-btn {
+  padding: 4px 8px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.95em;
+  white-space: nowrap;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+}
+
+.thsd-toggle-btn:hover {
+  background: #2563eb;
+  transform: scale(1.05);
+}
+
+.thsd-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+/* Dark mode */
+body.dark-mode .thsd-toggle-btn {
+  background: #2563eb;
+  color: #e0e7ff;
+}
+
+body.dark-mode .thsd-toggle-btn:hover {
+  background: #1d4ed8;
+}

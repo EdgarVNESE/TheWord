@@ -142,13 +142,80 @@ function collectLandCodesSizeBasic(loaiDatSInput, loaiDatInput) {
   return landCodes;
 }
 
-function formatThsdValueFromLandCodes(landCodes) {
+function formatThsdValueFromLandCodes(landCodes, useAbbreviated = false) {
   const landTypes = window.landTypeMap || {};
+  
   return landCodes.map(code => {
     const name = landTypes[code];
-    if (code === 'ONT' || code === 'ODT') return name ? `${name}: lâu dài` : `${code}: lâu dài`;
-    return name ? `${name}:     ` : `${code}:     `;
+    const displayName = useAbbreviated ? code : (name || code);
+    
+    if (code === 'ONT' || code === 'ODT') {
+      return `${displayName}: lâu dài`;
+    }
+    return `${displayName}:     `;
   }).join('; ');
+}
+
+function toggleThsdFormat(thsdPh) {
+  console.log('[DEBUG] toggleThsdFormat called with:', thsdPh);
+  
+  const thsdInput = document.querySelector(`[data-ph="${thsdPh}"]`);
+  if (!thsdInput || !thsdInput.value) {
+    console.log('[DEBUG] No input found or empty value:', { thsdInput, value: thsdInput?.value });
+    return;
+  }
+  
+  console.log('[DEBUG] Current value:', thsdInput.value);
+  
+  const currentValue = thsdInput.value;
+  const landTypes = window.landTypeMap || {};
+  
+  // Kiểm tra xem hiện tại là dạng đầy đủ hay viết tắt
+  const isCurrentlyFull = Object.values(landTypes).some(name => currentValue.includes(name + ':'));
+  
+  console.log('[DEBUG] isCurrentlyFull:', isCurrentlyFull);
+  
+  // Parse ra landCodes và thời hạn từ giá trị hiện tại
+  const entries = currentValue.split(';').map(e => e.trim()).filter(Boolean);
+  const landCodesWithPeriod = entries.map(entry => {
+    const match = entry.match(/^([^:]+):\s*(.*)$/);
+    if (!match) return null;
+    const label = match[1].trim();
+    const period = match[2].trim();
+    
+    // Tìm code từ label
+    let code;
+    if (isCurrentlyFull) {
+      // Đang là đầy đủ, tìm code từ tên
+      code = Object.keys(landTypes).find(key => landTypes[key] === label);
+      if (!code) code = label; // Fallback nếu không tìm thấy
+    } else {
+      // Đang là viết tắt, label chính là code
+      code = label;
+    }
+    
+    return { code, period };
+  }).filter(Boolean);
+  
+  console.log('[DEBUG] landCodesWithPeriod:', landCodesWithPeriod);
+  
+  // Toggle: nếu đang đầy đủ thì chuyển sang viết tắt và ngược lại
+  const useAbbreviated = isCurrentlyFull;
+  const newValue = landCodesWithPeriod.map(({ code, period }) => {
+    const displayName = useAbbreviated ? code : (landTypes[code] || code);
+    return `${displayName}: ${period}`;
+  }).join('; ');
+  
+  console.log('[DEBUG] newValue:', newValue);
+  
+  thsdInput.value = newValue;
+  thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
+  thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
+  
+  if (window.notificationManager) {
+    const formatName = isCurrentlyFull ? 'viết tắt' : 'đầy đủ';
+    window.notificationManager.success(`Đã chuyển sang định dạng ${formatName}`);
+  }
 }
 
 function writeThsdField(thsdPh, landCodes, { isDataFilling, gateOnDataFilling }) {
@@ -160,7 +227,7 @@ function writeThsdField(thsdPh, landCodes, { isDataFilling, gateOnDataFilling })
     thsdInput.value = '';
     return;
   }
-  thsdInput.value = formatThsdValueFromLandCodes(landCodes);
+  thsdInput.value = formatThsdValueFromLandCodes(landCodes, false);
   thsdInput.dispatchEvent(new Event('input', { bubbles: true }));
   thsdInput.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -916,6 +983,7 @@ window.LandTypeHandlers = {
   convertLoaiDatFtoD: convertLoaiDatStoD,
   convertLoaiDatFtoBasic: convertLoaiDatStoBasic,
   convertLoaiDatBasicToF: convertLoaiDatBasicToS,
+  formatThsdValueFromLandCodes,
   cleanupLandTypeSync() {
     const state = getLandTypeSyncState();
     if (typeof state.cleanup === 'function') state.cleanup();
@@ -929,3 +997,6 @@ window.LandTypeHandlers = {
   registerWebSocket,
   registerFsWatcher,
 };
+
+// Expose toggleThsdFormat globally
+window.toggleThsdFormat = toggleThsdFormat;
