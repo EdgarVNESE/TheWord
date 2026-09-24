@@ -175,28 +175,37 @@ function toggleThsdFormat(thsdPh) {
   
   console.log('[DEBUG] isCurrentlyFull:', isCurrentlyFull);
   
-  // Parse ra landCodes từ giá trị hiện tại
+  // Parse ra landCodes và thời hạn từ giá trị hiện tại
   const entries = currentValue.split(';').map(e => e.trim()).filter(Boolean);
-  const landCodes = entries.map(entry => {
-    const match = entry.match(/^([^:]+):/);
-    if (!match) return '';
+  const landCodesWithPeriod = entries.map(entry => {
+    const match = entry.match(/^([^:]+):\s*(.*)$/);
+    if (!match) return null;
     const label = match[1].trim();
+    const period = match[2].trim();
     
     // Tìm code từ label
+    let code;
     if (isCurrentlyFull) {
       // Đang là đầy đủ, tìm code từ tên
-      const code = Object.keys(landTypes).find(key => landTypes[key] === label);
-      return code || label;
+      code = Object.keys(landTypes).find(key => landTypes[key] === label);
+      if (!code) code = label; // Fallback nếu không tìm thấy
     } else {
       // Đang là viết tắt, label chính là code
-      return label;
+      code = label;
     }
+    
+    return { code, period };
   }).filter(Boolean);
   
-  console.log('[DEBUG] landCodes:', landCodes);
+  console.log('[DEBUG] landCodesWithPeriod:', landCodesWithPeriod);
   
   // Toggle: nếu đang đầy đủ thì chuyển sang viết tắt và ngược lại
-  const newValue = formatThsdValueFromLandCodes(landCodes, isCurrentlyFull);
+  const useAbbreviated = isCurrentlyFull;
+  const newValue = landCodesWithPeriod.map(({ code, period }) => {
+    const displayName = useAbbreviated ? code : (landTypes[code] || code);
+    return `${displayName}: ${period}`;
+  }).join('; ');
+  
   console.log('[DEBUG] newValue:', newValue);
   
   thsdInput.value = newValue;

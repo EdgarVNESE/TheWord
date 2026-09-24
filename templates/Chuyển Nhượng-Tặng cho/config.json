@@ -1,3 +1,17 @@
 {
-  "templates": []
+  "templates": [
+    {
+      "id": "h-chuy-n-nh-ng",
+      "filename": "HĐ chuyển nhượng.docx",
+      "name": "HĐ chuyển nhượng",
+      "description": "",
+      "groups": ["LAND","ASSET","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "ASSET": ["ASSET","ASSET2","ASSET3"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"]
+      }
+    }
+  ]
 }
