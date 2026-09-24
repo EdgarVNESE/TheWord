@@ -1,20 +1,6 @@
 {
   "templates": [
     {
-      "id": "5-thua-hop-thanh-1-thua",
-      "filename": "5 thua hop thanh 1 thua.docx",
-      "name": "5 thua hop thanh 1 thua",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO4","INFO5","INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
       "id": "tach-thanh-5-thua",
       "filename": "Tach thanh 5 thua.docx",
       "name": "Tach thanh 5 thua",
@@ -22,20 +8,6 @@
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "4-thua-hop-thanh-1-thua",
-      "filename": "4 thua hop thanh 1 thua.docx",
-      "name": "4 thua hop thanh 1 thua",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO4","INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"],
@@ -119,7 +91,7 @@
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO"],
+        "LAND": ["INFO2","INFO4","INFO","INFO3"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"],
@@ -133,7 +105,21 @@
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO","INFO4"],
+        "LAND": ["INFO2","INFO3","INFO4","INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "4-thua-hop-thanh-1-thua",
+      "filename": "4 thua hop thanh 1 thua.docx",
+      "name": "4 thua hop thanh 1 thua",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO2","INFO3","INFO4","INFO5","INFO"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"],
