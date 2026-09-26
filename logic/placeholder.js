@@ -31,6 +31,13 @@ function getPlaceholders(filePath) {
         continue;
       }
 
+      // Xử lý placeholder với đuôi _NAME (ví dụ: DDKV_ont_odt_NAME)
+      if (ph.endsWith('_NAME')) {
+        const normalized = ph.slice(0, -5); // Loại bỏ "_NAME"
+        placeholders.push(normalized);
+        continue;
+      }
+
       if (ph && (ph.length === 1 || /^[a-zA-Z_][a-zA-Z0-9_]*\*?$/.test(ph))) {
         const normalized = ph.replace(/\*$/, '');
         placeholders.push(normalized);

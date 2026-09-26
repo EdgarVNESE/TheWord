@@ -727,11 +727,18 @@ async function renderGenericForm(placeholders, config, folderPath) {
       ...placeholderList.map(p => window.PlaceholderHelpers.resolveAlias(p, config))
     ]);
     const validPlaceholders = allPlaceholders.filter(ph => {
+      // Xử lý placeholder với đuôi _NAME (chỉ lấy tên đường, không render field)
+      if (ph.endsWith('_NAME')) {
+        return false;
+      }
+      
       const match = ph.match(/^([A-Za-z_]+?)(\d*)$/);
       if (!match) return true;
       const baseName = match[1];
       const suffix = match[2];
       if (['Sex', 'NameT', 'Ngay_Full', 'gt', 'TDTich_LD', 'TDTich_LDC', 'LD_VT', 'Tgiam_TLD'].includes(baseName)) return true;
+      
+      // Xử lý placeholder với đuôi TXT hoặc VND
       if (baseName.endsWith('TXT') || baseName.endsWith('VND')) {
         if (!templatePlaceholderSet.has(ph)) return false;
         const baseFieldName = baseName.slice(0, -3);
@@ -743,6 +750,7 @@ async function renderGenericForm(placeholders, config, folderPath) {
         }
         return false;
       }
+      
       if (baseName.match(/^(Noi_tt|Dchi_dat)(?:_(?:c|m))?$/) && suffix) return true;
       if (baseName === 'Noi_tt' || baseName === 'Dchi_dat') return true;
       if (config?.fieldSchemas) {

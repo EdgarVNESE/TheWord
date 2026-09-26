@@ -477,6 +477,10 @@ function applyLandPriceFormatting(data, landPricesData, phMapping = {}) {
     
     // Tự động tạo variant với TXT_VND (có tên đường và giá)
     data[`${key}TXT_VND`] = formatLandPriceItems(landPrices, true, true);
+    
+    // Tự động tạo variant với _NAME (chỉ lấy danh sách tên đường/subUnit duy nhất)
+    const uniqueSubUnits = [...new Set(landPrices.map(lp => lp.subUnit).filter(Boolean))];
+    data[`${key}_NAME`] = uniqueSubUnits.length > 0 ? uniqueSubUnits.join(', ') : '';
   });
 }
 
@@ -1825,6 +1829,14 @@ async function generateDocx(templatePath, data, outputPath, options = {}) {
       }
       if (ph.endsWith('TXT')) {
         const baseField = ph.slice(0, -3);
+        const realBaseField = aliasMap[baseField] || baseField;
+        if (!fullData[realBaseField] && data[realBaseField]) {
+          fullData[realBaseField] = data[realBaseField];
+        }
+      }
+      // Xử lý placeholder với đuôi _NAME (lấy danh sách subUnit)
+      if (ph.endsWith('_NAME')) {
+        const baseField = ph.slice(0, -5);
         const realBaseField = aliasMap[baseField] || baseField;
         if (!fullData[realBaseField] && data[realBaseField]) {
           fullData[realBaseField] = data[realBaseField];
