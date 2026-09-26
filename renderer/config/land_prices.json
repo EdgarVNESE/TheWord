@@ -14267,8 +14267,8 @@
         "vt2": "170",
         "vt3": "",
         "vt4": "",
-        "roadFrom": "Đập số 01",
-        "roadTo": "Hết đường"
+        "roadFrom": "từ Đập số 01",
+        "roadTo": "đến Hết đường"
       },
       {
         "id": "lp_1780534500587_ywlxeajh9",
@@ -24843,6 +24843,17 @@
         "vt4": "",
         "roadFrom": "",
         "roadTo": ""
+      },
+      {
+        "id": "lp_1790324623633_5w4zoppx4",
+        "stt": "47",
+        "subUnit": "",
+        "vt1": "",
+        "vt2": "",
+        "vt3": "30",
+        "vt4": "",
+        "roadFrom": "",
+        "roadTo": ""
       }
     ],
     "XÃ EA PĂL": [
@@ -24907,19 +24918,7 @@
     },
     "XÃ EA KNỐP": {
       "note": "Vị trí 1: Các thôn 5, thôn 6 A, thôn 6 B, thôn Quyết Tiến 1, Quyết Tiến 2, Đồng Tâm 1, Đồng Tâm 2, Trung An, Trung Hòa, Đoàn Kết 1, Quyết Thắng 1; thôn Ea Sar 2, thôn Ea Sar 3, thôn Ea Sar 4, thôn Ea Sar 8, thôn Ea Sar 9, buôn Ea Sar; thôn Ea Sô 1, thôn Ea Sô 2, thôn Ea Sô 5.\nVị trí 2: Các thôn 2, thôn 4 A, thôn 4 B, thôn 9, thôn 11, thôn 14, thôn Quyết Tiến, Trung Tâm, Đoàn Kết 2, An Bình, Quyết Thắng 2; thôn Ea Sar 1, thôn 6, Thanh Bình, Thanh Sơn, buôn Sê Đăng; thôn Ea Sô 6, buôn Ea Buk.\nVị trí 3: Các khu vực còn lại.",
-      "items": [
-        {
-          "id": "lp_1781771344729_yg3tg3lpd",
-          "stt": "50",
-          "subUnit": "",
-          "vt1": "50",
-          "vt2": "39",
-          "vt3": "30",
-          "vt4": "",
-          "roadFrom": "",
-          "roadTo": ""
-        }
-      ]
+      "items": []
     },
     "XÃ EA PĂL": {
       "note": "Vị trí 1: Các thôn 2, thôn 5, thôn 7 Ea Păl, thôn 9, thôn 12, thôn 13, thôn 14, thôn 6 A, thôn 7 Cư Prông, thôn 15. \nVị trí 2: Các thôn 3, 10, 16 \nVị trí 3: Các thôn 1, thôn 4, thôn 6 B, thôn 6 C, thôn 8, thôn 11, thôn Hạ Long, buôn M'um và các khu vực còn lại.",

@@ -327,6 +327,18 @@ function renderGenericInputField(ph, fieldDef, group, subgroup) {
       </div>
       ${wrapperEnd}
     `;
+  } else if (type === "land_price_ref") {
+    inputHtml = `
+      ${wrapperStart}
+      <label for="${safeId}"${requiredClass}><b>${label}</b></label>
+      <input type="hidden" id="${safeId}" data-ph="${ph}" data-type="land_price_ref" />
+      <div id="${safeId}_display" class="land-price-ref-chips-container" 
+        style="min-height: 40px; padding: 8px; border: 2px solid var(--border-primary); border-radius: 6px; background: var(--bg-secondary); cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;"
+        title="Click để chọn từ bảng giá đất">
+        <span class="land-price-ref-placeholder" style="color: var(--text-secondary); font-size: 0.8em;">Click để chọn từ bảng giá đất...</span>
+      </div>
+      ${wrapperEnd}
+    `;
   } else if (type === "price_land") {
     inputHtml = `
       ${wrapperStart}

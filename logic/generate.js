@@ -398,37 +398,62 @@ function parseLandPriceSelection(value) {
   return [];
 }
 
-function formatLandPriceItems(landPrices, withPrice = false) {
+function formatLandPriceItems(landPrices, withPrice = false, includeName = false) {
   return landPrices.map((landPrice) => {
-    const landType = landPrice.landType || '';
+    const roadFrom = landPrice.roadFrom || '';
+    const roadTo = landPrice.roadTo || '';
     const position = landPrice.position || 1;
+    const subUnit = landPrice.subUnit || '';
     
-    const parts = [];
-    if (landPrice.roadFrom && landPrice.roadFrom.trim() && landPrice.roadFrom !== '-') parts.push(`đoạn từ ${landPrice.roadFrom}`);
-    if (landPrice.roadTo && landPrice.roadTo.trim() && landPrice.roadTo !== '-') parts.push(`đến ${landPrice.roadTo}`);
+    // Format tùy theo includeName
+    let result = '';
     
-    let result;
-    if (parts.length > 0) {
-      const roadInfo = parts.join(' ');
-      result = `${landType}: Vị trí ${position} ${roadInfo};`;
+    if (roadFrom && roadTo && roadFrom.trim() && roadTo.trim() && roadFrom !== '-' && roadTo !== '-') {
+      // Có cả roadFrom và roadTo
+      if (includeName && subUnit) {
+        result = `${subUnit}: Từ ${roadFrom} đến ${roadTo}`;
+      } else {
+        result = `Đoạn từ ${roadFrom} đến ${roadTo}`;
+      }
+    } else if (roadFrom && roadFrom.trim() && roadFrom !== '-') {
+      // Chỉ có roadFrom
+      if (includeName && subUnit) {
+        result = `${subUnit}: Từ ${roadFrom}`;
+      } else {
+        result = `Đoạn từ ${roadFrom}`;
+      }
+    } else if (roadTo && roadTo.trim() && roadTo !== '-') {
+      // Chỉ có roadTo
+      if (includeName && subUnit) {
+        result = `${subUnit}: Đến ${roadTo}`;
+      } else {
+        result = `Đến ${roadTo}`;
+      }
     } else {
-      result = `${landType}: Vị trí ${position};`;
+      // Không có thông tin đường
+      if (includeName && subUnit) {
+        result = `${subUnit}: Vị trí ${position}`;
+      } else {
+        result = `Vị trí ${position}`;
+      }
     }
     
+    // Thêm giá nếu cần
     if (withPrice) {
       const priceField = `vt${position}`;
       const price = landPrice[priceField] || 0;
       if (price > 0) {
         const priceInVND = price * 1000;
         const formattedPrice = priceInVND.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        result = result.slice(0, -1) + `, Giá đất: ${formattedPrice} đồng/m²;`;
+        result += `; Giá đất: ${formattedPrice} đồng/m²`;
       }
     }
-    return result;
+    
+    return result + ';';
   }).join(' ');
 }
 
-function applyLandPriceFormatting(data, landPricesData) {
+function applyLandPriceFormatting(data, landPricesData, phMapping = {}) {
   Object.keys(data).forEach(key => {
     const value = data[key];
     const selections = parseLandPriceSelection(value);
@@ -440,8 +465,18 @@ function applyLandPriceFormatting(data, landPricesData) {
       })
       .filter(Boolean);
     if (landPrices.length === 0) return;
-    data[key] = formatLandPriceItems(landPrices, false);
-    data[`${key}VND`] = formatLandPriceItems(landPrices, true);
+    
+    // Format bình thường (không có tên đường)
+    data[key] = formatLandPriceItems(landPrices, false, false);
+    
+    // Tự động tạo variant với VND (có giá)
+    data[`${key}VND`] = formatLandPriceItems(landPrices, true, false);
+    
+    // Tự động tạo variant với TXT (có tên đường, không giá)
+    data[`${key}TXT`] = formatLandPriceItems(landPrices, false, true);
+    
+    // Tự động tạo variant với TXT_VND (có tên đường và giá)
+    data[`${key}TXT_VND`] = formatLandPriceItems(landPrices, true, true);
   });
 }
 
