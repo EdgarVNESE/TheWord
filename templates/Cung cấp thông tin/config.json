@@ -41,20 +41,6 @@
       }
     },
     {
-      "id": "cung-cap-tt-va-do-dac-cd",
-      "filename": "Cung cap TT va Do dac-CD.docx",
-      "name": "Cung cap TT va Do dac-CD",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
       "id": "cung-cap-tt-cly-cd",
       "filename": "Cung cap TT CLY-CD.docx",
       "name": "Cung cap TT CLY-CD",
@@ -72,6 +58,20 @@
       "id": "cung-cap-tt-cly-cm-cty-hd",
       "filename": "Cung cap TT -CLY-CM CTY HD.docx",
       "name": "Cung cap TT -CLY-CM CTY HD",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "cung-cap-tt-cly-cap-moi-ea-knop",
+      "filename": "Cung cap TT -CLY cap moi- Ea Knop.docx",
+      "name": "Cung cap TT -CLY cap moi- Ea Knop",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {

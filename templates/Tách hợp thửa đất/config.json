@@ -1,9 +1,37 @@
 {
   "templates": [
     {
-      "id": "tach-thanh-5-thua",
-      "filename": "Tach thanh 5 thua.docx",
-      "name": "Tach thanh 5 thua",
+      "id": "2-thua-hop-thanh-1-thua",
+      "filename": "2 thua hop thanh 1 thua.docx",
+      "name": "2 thua hop thanh 1 thua",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "3-thua-hop-thanh-1-thua",
+      "filename": "3 thua hop thanh 1 thua.docx",
+      "name": "3 thua hop thanh 1 thua",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "4-thua-hop-thanh-1-thua",
+      "filename": "4 thua hop thanh 1 thua.docx",
+      "name": "4 thua hop thanh 1 thua",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
@@ -15,13 +43,69 @@
       }
     },
     {
-      "id": "tach-thanh-4-thua",
-      "filename": "Tach thanh 4 thua.docx",
-      "name": "Tach thanh 4 thua",
+      "id": "5-thua-hop-thanh-1-thua",
+      "filename": "5 thua hop thanh 1 thua.docx",
+      "name": "5 thua hop thanh 1 thua",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "5-thua-hop-thanh-02-thua",
+      "filename": "5 thua hop thanh 02 thua.docx",
+      "name": "5 thua hop thanh 02 thua",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "tach-2-thua-1-loai-dat",
+      "filename": "Tach 2 thua-1 Loai dat.docx",
+      "name": "Tach 2 thua-1 Loai dat",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
+        "CTI": ["CONTRACT"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "tach-thanh-02-thua-ht-02",
+      "filename": "Tach thanh 02 thua HT 02.docx",
+      "name": "Tach thanh 02 thua HT 02",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO6","INFO5"],
+        "CTI": ["CONTRACT","CONTRACT3"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "BNUQ": ["MEN20"]
+      }
+    },
+    {
+      "id": "tach-thanh-2-thua",
+      "filename": "Tach thanh 2 thua.docx",
+      "name": "Tach thanh 2 thua",
+      "description": "",
+      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
+      "placeholders": {
+        "LAND": ["INFO","INFO2","INFO3"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"],
@@ -43,83 +127,27 @@
       }
     },
     {
-      "id": "tach-thanh-02-ht-02",
-      "filename": "Tach thanh 02 HT 02.docx",
-      "name": "Tach thanh 02 HT 02",
+      "id": "tach-thanh-4-thua",
+      "filename": "Tach thanh 4 thua.docx",
+      "name": "Tach thanh 4 thua",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO6","INFO5","INFO7"],
-        "CTI": ["CONTRACT","CONTRACT3"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5"],
+        "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
         "BNUQ": ["MEN20"]
       }
     },
     {
-      "id": "tach-2-thua-1md",
-      "filename": "Tach 2 thua-1MD.docx",
-      "name": "Tach 2 thua-1MD",
+      "id": "tach-thanh-5-thua",
+      "filename": "Tach thanh 5 thua.docx",
+      "name": "Tach thanh 5 thua",
       "description": "",
       "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
       "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "tach-thanh-02-ht-02-m",
-      "filename": "Tach thanh 02 HT 02-m.docx",
-      "name": "Tach thanh 02 HT 02-m",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO6","INFO5","INFO7"],
-        "CTI": ["CONTRACT","CONTRACT3"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "2-thua-hop-thanh-1-thua",
-      "filename": "2 thua hop thanh 1 thua.docx",
-      "name": "2 thua hop thanh 1 thua",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO2","INFO4","INFO","INFO3"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "3-thua-hop-thanh-1-thua",
-      "filename": "3 thua hop thanh 1 thua.docx",
-      "name": "3 thua hop thanh 1 thua",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO4","INFO"],
-        "CTI": ["CONTRACT"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
-      "id": "4-thua-hop-thanh-1-thua",
-      "filename": "4 thua hop thanh 1 thua.docx",
-      "name": "4 thua hop thanh 1 thua",
-      "description": "",
-      "groups": ["LAND","CTI","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO2","INFO3","INFO4","INFO5","INFO"],
+        "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6"],
         "CTI": ["CONTRACT"],
         "PAGE": ["HOME"],
         "TTCSD": ["MEN1","MEN2"],

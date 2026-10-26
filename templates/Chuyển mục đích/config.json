@@ -1,20 +1,6 @@
 {
   "templates": [
     {
-      "id": "don-cmd-su-dung",
-      "filename": "Don CMD su dung.docx",
-      "name": "Don CMD su dung",
-      "description": "",
-      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
-      "placeholders": {
-        "LAND": ["INFO"],
-        "ASSET": ["ASSET"],
-        "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2"],
-        "BNUQ": ["MEN20"]
-      }
-    },
-    {
       "id": "don-mdsd-qd57-nn-1-nguoi",
       "filename": "Don MDSD -QD57-NN (1 nguoi).docx",
       "name": "Don MDSD -QD57-NN (1 nguoi)",
@@ -71,11 +57,12 @@
       "filename": "Don MDSD -QD57-ONT- 1Nguoi.docx",
       "name": "Don MDSD -QD57-ONT- 1Nguoi",
       "description": "",
-      "groups": ["LAND","PAGE","TTCSD","BNUQ"],
+      "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO"],
+        "ASSET": ["ASSET"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN2","MEN3","MEN4"],
+        "TTCSD": ["MEN1"],
         "BNUQ": ["MEN20"]
       }
     }
