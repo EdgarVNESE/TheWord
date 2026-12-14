@@ -90,12 +90,36 @@
       "filename": "HS đang ky cap moi- Ctrinh.docx",
       "name": "HS đang ky cap moi- Ctrinh",
       "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "don-dang-ky-da",
+      "filename": "Don dang ky DA.docx",
+      "name": "Don dang ky DA",
+      "description": "",
+      "groups": ["LAND","PAGE","TTCSD"],
+      "placeholders": {
+        "LAND": ["INFO"],
+        "PAGE": ["HOME"],
+        "TTCSD": ["MEN1","MEN2"]
+      }
+    },
+    {
+      "id": "hs-ang-ky-cap-moi-cn",
+      "filename": "HS đang ky cap moi- CN.docx",
+      "name": "HS đang ky cap moi- CN",
+      "description": "",
       "groups": ["LAND","ASSET","PAGE","TTCSD","BNUQ"],
       "placeholders": {
         "LAND": ["INFO","INFO2","INFO3","INFO4","INFO5","INFO6","INFO7","INFO8","INFO9","INFO10"],
         "ASSET": ["ASSET"],
         "PAGE": ["HOME"],
-        "TTCSD": ["MEN1","MEN3","MEN2","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10","MEN11"],
+        "TTCSD": ["MEN1","MEN2","MEN3","MEN4","MEN5","MEN6","MEN7","MEN8","MEN9","MEN10"],
         "BNUQ": ["MEN20"]
       }
     }
