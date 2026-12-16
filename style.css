@@ -4759,6 +4759,90 @@ body.dark-mode .editable-select-dropdown::-webkit-scrollbar-thumb {
   align-items: center;
 }
 
+/* === CTRL+CLICK MULTI-SELECT === */
+.reuse-option-selected {
+  background: linear-gradient(90deg, #fef3c7 0%, #fefce8 100%) !important;
+  border-left: 3px solid #f59e0b !important;
+  padding-left: 9px !important;
+}
+
+.reuse-bulk-delete-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #fff7ed;
+  border-bottom: 1px solid #fed7aa;
+  border-radius: 4px 4px 0 0;
+  font-size: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.reuse-bulk-count {
+  flex: 1;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.reuse-bulk-delete-btn {
+  padding: 4px 10px;
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.reuse-bulk-delete-btn:hover {
+  background: #dc2626;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+}
+
+.reuse-bulk-clear-btn {
+  padding: 2px 6px;
+  background: transparent;
+  color: #92400e;
+  border: 1px solid #fbbf24;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  line-height: 1.4;
+}
+
+.reuse-bulk-clear-btn:hover {
+  background: #fef3c7;
+}
+
+body.dark-mode .reuse-bulk-delete-bar {
+  background: #2d2008;
+  border-bottom-color: #78350f;
+}
+
+body.dark-mode .reuse-bulk-count {
+  color: #fcd34d;
+}
+
+body.dark-mode .reuse-bulk-clear-btn {
+  color: #fcd34d;
+  border-color: #78350f;
+}
+
+body.dark-mode .reuse-bulk-clear-btn:hover {
+  background: #3d2a0a;
+}
+
+body.dark-mode .reuse-option-selected {
+  background: linear-gradient(90deg, #2d2008 0%, #3d2a0a 100%) !important;
+  border-left-color: #f59e0b !important;
+}
+
 /* Custom scrollbar for reuse dropdown */
 .reuse-dropdown-menu::-webkit-scrollbar {
   width: 8px;
