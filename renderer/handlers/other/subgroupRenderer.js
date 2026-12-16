@@ -377,6 +377,11 @@ function renderReuseDataDropdown(groupKey, subKey, config) {
           <span>▼</span>
         </div>
         <div class="reuse-dropdown-menu" id="${dropdownId}" data-target-group="${groupKey}" data-target-subgroup="${subKey}" data-target-suffix="${targetSuffix}">
+          <div class="reuse-bulk-delete-bar" style="display:none">
+            <span class="reuse-bulk-count"></span>
+            <button class="reuse-bulk-delete-btn" data-dropdown-id="${dropdownId}">🗑️ Xóa đã chọn</button>
+            <button class="reuse-bulk-clear-btn" data-dropdown-id="${dropdownId}">✖</button>
+          </div>
           <div class="reuse-option" data-value="">
             <span>-- Nhập mới --</span>
           </div>

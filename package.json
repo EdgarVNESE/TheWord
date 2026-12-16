@@ -7,7 +7,7 @@
     "type": "git",
     "url": "https://github.com/LuuTung0102/TheWord.git"
   },
-  "scripts": {
+  "scripts": { 
     "start": "electron .",
     "build": "electron-builder",
     "build:win": "electron-builder --win",

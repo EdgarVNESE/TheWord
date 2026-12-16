@@ -1442,6 +1442,14 @@ function setupReuseDataListeners() {
       const value = option.getAttribute('data-value');
       const menu = option.closest('.reuse-dropdown-menu');
       if (!menu) return;
+
+      // Ctrl+click: toggle chọn để xóa hàng loạt (chỉ cho option có data)
+      if (e.ctrlKey && value) {
+        option.classList.toggle('reuse-option-selected');
+        _updateBulkDeleteBar(menu);
+        return;
+      }
+
       const trigger = menu.previousElementSibling;
       const selectedText = trigger?.querySelector('.selected-text');
       const targetGroup = menu.getAttribute('data-target-group');
@@ -1630,6 +1638,83 @@ function setupReuseDataListeners() {
       await showTransferDataModal(btn.getAttribute('data-group-key'), btn.getAttribute('data-file-name'));
     });
   });
+
+  // === CTRL+CLICK BULK DELETE ===
+  function _updateBulkDeleteBar(menu) {
+    const selected = menu.querySelectorAll('.reuse-option-selected');
+    const bar = menu.querySelector('.reuse-bulk-delete-bar');
+    if (!bar) return;
+    if (selected.length > 0) {
+      bar.style.display = 'flex';
+      const countEl = bar.querySelector('.reuse-bulk-count');
+      if (countEl) countEl.textContent = `${selected.length} đã chọn`;
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  activeSection.querySelectorAll('.reuse-bulk-clear-btn').forEach(btn => {
+    bindClick(btn, (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const dropdownId = btn.getAttribute('data-dropdown-id');
+      const menu = document.getElementById(dropdownId);
+      if (!menu) return;
+      menu.querySelectorAll('.reuse-option-selected').forEach(opt => opt.classList.remove('reuse-option-selected'));
+      _updateBulkDeleteBar(menu);
+    });
+  });
+
+  activeSection.querySelectorAll('.reuse-bulk-delete-btn').forEach(btn => {
+    bindClick(btn, async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const dropdownId = btn.getAttribute('data-dropdown-id');
+      const menu = document.getElementById(dropdownId);
+      if (!menu) return;
+      const selectedOptions = [...menu.querySelectorAll('.reuse-option-selected')];
+      if (selectedOptions.length === 0) return;
+      const items = selectedOptions.map(opt => ({
+        fileName: opt.getAttribute('data-file-name'),
+        groupKey: opt.getAttribute('data-group-key'),
+        displayName: opt.querySelector('span')?.textContent?.trim() || opt.getAttribute('data-group-key')
+      }));
+      const nameList = items.map(it => `• ${it.displayName}`).join('\n');
+      const confirmed = await window.FormHelpers.confirmAction(
+        `Xóa ${items.length} dữ liệu sau khỏi danh sách?\n\n${nameList}\n\nHành động này không thể hoàn tác.`
+      );
+      if (!confirmed) return;
+      if (!window.profileManager) { showError('Không thể xóa: profile manager chưa sẵn sàng'); return; }
+      const selectedProfileId = window.profileManager.getSelectedProfileId();
+      if (!selectedProfileId.commune || !selectedProfileId.profile) { showError('Chưa chọn hồ sơ'); return; }
+      let successCount = 0;
+      let totalCascade = 0;
+      const errors = [];
+      for (const item of items) {
+        try {
+          const result = await window.profileManager.deleteDataGroup(selectedProfileId.commune, selectedProfileId.profile, item.groupKey);
+          if (result.success) {
+            successCount++;
+            if (result.cascadeDeleted) totalCascade += result.cascadeDeleted;
+          } else {
+            errors.push(`${item.displayName}: ${result.error || 'Lỗi không xác định'}`);
+          }
+        } catch (err) {
+          errors.push(`${item.displayName}: ${err.message || 'Lỗi không xác định'}`);
+        }
+      }
+      if (successCount > 0) {
+        let message = `Đã xóa ${successCount} dữ liệu`;
+        if (totalCascade > 0) message += ` và ${totalCascade} dữ liệu liên quan`;
+        showSuccess(message);
+      }
+      if (errors.length > 0) {
+        showError(`Không thể xóa ${errors.length} mục:\n${errors.join('\n')}`);
+      }
+      if (window.FormHelpers?.refreshAllReuseDropdowns) window.FormHelpers.refreshAllReuseDropdowns();
+    });
+  });
+
   getGenericFormState().cleanup = () => bag.dispose();
 }
 
