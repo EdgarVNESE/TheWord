@@ -1812,6 +1812,25 @@
           showError(`Không có hồ sơ nào sử dụng file "${fileName}"`);
           return;
         }
+
+        // Sắp xếp theo họ tên (lấy chữ cuối cùng — tên) thay vì chữ đầu
+        filteredProfiles.sort((a, b) => {
+          const getLastWord = (str) => {
+            if (!str) return '';
+            const parts = str.trim().split(/\s+/);
+            // Bỏ qua các token thuần số ở cuối (vd: "Hồ sơ 1" → lấy "sơ")
+            for (let i = parts.length - 1; i >= 0; i--) {
+              if (!/^\d+$/.test(parts[i])) return parts[i];
+            }
+            return parts[parts.length - 1];
+          };
+          const nameA = getLastWord(a.name);
+          const nameB = getLastWord(b.name);
+          const cmp = nameA.localeCompare(nameB, 'vi', { sensitivity: 'base' });
+          if (cmp !== 0) return cmp;
+          // Nếu tên giống nhau thì so sánh toàn bộ chuỗi
+          return a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' });
+        });
         
         ExcelLoadingModal.updateMessage('Đang tạo file Excel...', `Đang xử lý ${filteredProfiles.length} hồ sơ`);
         ExcelLoadingModal.updateProgress(30);

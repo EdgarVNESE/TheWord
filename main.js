@@ -3652,7 +3652,8 @@ ipcMain.handle("export-commune-to-excel", async (event, { commune, dateFrom, dat
     const { fieldOrderMap, fieldLabelMap, fieldSchemaMap, aliasToMainMap } = loadBaseConfigMaps();
     const profiles = storageAdapter.db.getProfilesByCommune(commune);
     if (!profiles || profiles.length === 0) { return { success: false, error: `Không có hồ sơ nào trong xã "${commune}"` };}
-    profiles.sort((a, b) => a.id - b.id);
+    const _getLastWord = (str) => { if (!str) return ''; const p = str.trim().split(/\s+/); for (let i = p.length - 1; i >= 0; i--) { if (!/^\d+$/.test(p[i])) return p[i]; } return p[p.length - 1]; };
+    profiles.sort((a, b) => { const cmp = _getLastWord(a.name).localeCompare(_getLastWord(b.name), 'vi', { sensitivity: 'base' }); return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '', 'vi', { sensitivity: 'base' }); });
     let filteredProfiles = profiles;
     if (dateFrom || dateTo) {
       let fromDate = null;
@@ -3743,7 +3744,8 @@ ipcMain.handle("export-all-communes-to-excel", async (event, { communes, dateFro
     for (const commune of communes) {
       const profiles = storageAdapter.db.getProfilesByCommune(commune);
       if (!profiles || profiles.length === 0) continue;
-      profiles.sort((a, b) => a.id - b.id);
+      const _getLastWord2 = (str) => { if (!str) return ''; const p = str.trim().split(/\s+/); for (let i = p.length - 1; i >= 0; i--) { if (!/^\d+$/.test(p[i])) return p[i]; } return p[p.length - 1]; };
+      profiles.sort((a, b) => { const cmp = _getLastWord2(a.name).localeCompare(_getLastWord2(b.name), 'vi', { sensitivity: 'base' }); return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '', 'vi', { sensitivity: 'base' }); });
       let filteredProfiles = profiles;
       if (dateFrom || dateTo) {
         let fromDate = null;
